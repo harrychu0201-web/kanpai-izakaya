@@ -2111,6 +2111,9 @@ def i3_wait(c, why, limit=20000):
     while (time.time() - t0) * 1000 < limit:
         if c.page.evaluate("!!(HOME3&&HOME3.kind==='island'&&document.querySelector('.home3 .i3hud button'))"):
             c.page.wait_for_timeout(1000)
+            # 第一次進島會先跳出捏角色畫面（2026/11/29）；別的情境不測它，直接真實點「先用這樣」關掉
+            if c.page.evaluate("!!document.querySelector('.avd [data-av=cancel]')"):
+                c.page.click('.avd [data-av=cancel]'); c.page.wait_for_timeout(400)
             return c.page.evaluate("(()=>{const p=HOME3.probe();delete p.npcs;return p})()")
         c.page.wait_for_timeout(300)
     raise AssertionError('%s：3D 島沒有開起來\n%s' % (why, c.diag()))
@@ -2285,6 +2288,10 @@ def sc_home3d(b, base):
             p0 = c.page.evaluate("HOME3.probe().me")
             for k in keys: c.page.keyboard.down(k)
             c.page.wait_for_timeout(900)
+            for _ in range(8):   # 3D 角色讓無頭瀏覽器畫得慢、一樣時間走得比較短：多給一點時間，量的是「卡不卡住」不是速度（2026/11/29）
+                p1 = c.page.evaluate("HOME3.probe().me")
+                if ((p1['x'] - p0['x']) ** 2 + (p1['z'] - p0['z']) ** 2) ** .5 >= 1.5: break
+                c.page.wait_for_timeout(250)
             for k in keys: c.page.keyboard.up(k)
             c.page.wait_for_timeout(200)
             p1 = c.page.evaluate("HOME3.probe().me")
@@ -2292,7 +2299,11 @@ def sc_home3d(b, base):
                 raise AssertionError('廣場噴水池旁按 %s 走不動（卡住）：%s → %s' % ('+'.join(keys), p0, p1))
         # 側邊長椅（轉 90 度）旁邊要能沿著長椅走過去，不能被看不見的牆擋住
         c.page.evaluate("HOME3.teleport(-5.5,1.6);HOME3.setYaw(0)"); c.page.wait_for_timeout(300)
-        p0 = c.page.evaluate("HOME3.probe().me"); c.page.keyboard.down('a'); c.page.wait_for_timeout(500); c.page.keyboard.up('a'); c.page.wait_for_timeout(200)
+        p0 = c.page.evaluate("HOME3.probe().me"); c.page.keyboard.down('a'); c.page.wait_for_timeout(500)
+        for _ in range(8):   # 同上：等走夠遠，量的是有沒有被擋住
+            if p0['x'] - c.page.evaluate("HOME3.probe().me")['x'] >= 1.2: break
+            c.page.wait_for_timeout(200)
+        c.page.keyboard.up('a'); c.page.wait_for_timeout(200)
         p1 = c.page.evaluate("HOME3.probe().me")
         if p0['x'] - p1['x'] < 1.2:
             raise AssertionError('廣場左側長椅後面有看不見的牆（往左走不過去）：%s → %s' % (p0, p1))
@@ -2412,10 +2423,21 @@ def sc_home3d(b, base):
         # 往下拖空地：視角往房間深處移
         cvb = c.page.locator('.home3 canvas.twcv').bounding_box(); cam0 = p['cam']
         sx, sy_ = cvb['x'] + cvb['width'] * .72, cvb['y'] + cvb['height'] * .2
+        # 起點要真的是空地：離每件家具都遠一點（畫面很忙時，按在家具上拖得慢會被當成長按拿起來）
+        its = [(i['x'], i['y']) for i in h3_probe(c)['items']]
+        for fx in (.72, .6, .84, .5, .9, .4):
+            for fy in (.2, .3, .12, .4):
+                x_, y_ = cvb['x'] + cvb['width'] * fx, cvb['y'] + cvb['height'] * fy
+                if all(((x_ - a) ** 2 + (y_ - b2) ** 2) ** .5 > 70 for a, b2 in its): sx, sy_ = x_, y_; break
+            else: continue
+            break
         c.page.mouse.move(sx, sy_); c.page.mouse.down()
         for k in range(1, 9):
             c.page.mouse.move(sx, sy_ + k * 10); c.page.wait_for_timeout(20)
         c.page.mouse.up(); c.page.wait_for_timeout(900); p = h3_probe(c)
+        for _ in range(10):   # 3D 角色（2026/11/29）讓無頭瀏覽器的軟體繪圖變慢，鏡頭滑過去要多等幾幀；量的是方向，不是速度
+            if p['cam']['z'] <= cam0['z'] - .5: break
+            c.page.wait_for_timeout(400); p = h3_probe(c)
         if p['cam']['z'] > cam0['z'] - .5:
             raise AssertionError('布置時往下拖空地，視角沒有往房間深處移：%s→%s' % (cam0, p['cam']))
         # 轉方向直接用兩指（2026/11/27 使用者要求不要 ⟲⟳ 按鈕）：真實雙指觸控，畫面要跟著手指同方向轉，跨過 180° 也不能多轉一圈
@@ -2647,6 +2669,76 @@ def sc_chrestart(b, base):
         if not res2['on'] or res2['strikes'] != 0 or res2['day'] != 1 or res2['coins'] != 3000 or res2['sec'] > 5 or not res2['hasR'] or res2['modal'] or '0/3' not in res2['pill'] or abs(res2['dl'] - 159*24/8.5) > 0.01:
             raise AssertionError('無限挑戰「開店營業」後狀態不對（應該歸零、營業時間為無限挑戰長度）：%s' % res2)
         c.page.evaluate("chQuit()")
+    finally:
+        c.close()
+
+
+def sc_avatar(b, base):
+    """捏角色（2026/11/29，我的島，作者／管理員限定）：第一次進島自動跳出捏角色畫面；真實點擊換髮色、上衣顏色、隨機、儲存；
+    存檔有 av、島上自己變成 3D 角色；按 👤 角色 再打開 → 取消不會改；重開島不會再自動跳出；
+    按鈕實際大小至少 44px。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'av-admin',name:'Author Check',photo:''};CL.isStaff=false;if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', wait=300)
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            st = c.page.evaluate("(()=>{try{const p=HOME3&&HOME3.probe();return p&&p.avEd}catch(e){return null}})()")
+            if st and st.get('ok'): break
+            c.page.wait_for_timeout(400)
+        else:
+            raise AssertionError('第一次進島沒有跳出捏角色畫面（或角色載入不出來）\n%s' % c.diag())
+        for bt in c.page.locator('.avd button:not([disabled])').all():
+            bb = bt.bounding_box()
+            if bb and bb['height'] > 0 and (bb['height'] < 44 or bb['width'] < 44) and bb['y'] < 390 and bb['y'] + bb['height'] > 0:
+                raise AssertionError('捏角色的按鈕太小（實際 px）：%s %s' % (bt.inner_text(), bb))
+        av0 = c.page.evaluate("HOME3.probe().avEd.av")
+        c.page.click('.avd [data-av=c][data-k=hair][data-v="#f6a6c6"]'); c.page.wait_for_timeout(300)
+        c.page.click('.avd [data-av=tab][data-k=top]'); c.page.wait_for_timeout(200)
+        c.page.click('.avd [data-av=c][data-k=top][data-v="#5a9ad8"]'); c.page.wait_for_timeout(300)
+        c.page.click('.avd [data-av=tab][data-k=skin]'); c.page.wait_for_timeout(200)
+        c.page.click('.avd [data-av=c][data-k=skin][data-v="#f0c8a6"]'); c.page.wait_for_timeout(2500)
+        c.page.screenshot(path='/tmp/check-avatar-editor.png')
+        st = c.page.evaluate("HOME3.probe().avEd")
+        if st['av']['c']['hair'] != '#f6a6c6' or st['av']['c']['top'] != '#5a9ad8' or st['av']['c']['skin'] != '#f0c8a6':
+            raise AssertionError('點了顏色沒有改到：%s' % st['av'])
+        c.page.click('.avd [data-av=save]'); c.page.wait_for_timeout(500)
+        if c.has('.avd'):
+            raise AssertionError('按儲存後捏角色畫面沒有關掉')
+        saved = c.page.evaluate("(JSON.parse(localStorage.getItem(HOME_KEY)||'{}').av)||null")
+        if not saved or saved['c']['hair'] != '#f6a6c6':
+            raise AssertionError('捏好的角色沒有存進本機存檔：%s' % saved)
+        t0 = time.time()
+        while time.time() - t0 < 30:
+            p = c.page.evaluate("HOME3.probe()")
+            if p['meAv'] and p['avOk'] >= 3: break
+            c.page.wait_for_timeout(400)
+        else:
+            raise AssertionError('島上的人沒有變成 3D 角色：%s' % {k: p.get(k) for k in ('meAv', 'avOk')})
+        c.page.wait_for_timeout(800)
+        c.page.screenshot(path='/tmp/check-avatar-island.png')
+        calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
+        print('    avatar island draw calls:', calls, 'tris:', c.page.evaluate("HOME3.probe().tris"))
+        # 再按 👤 角色打開，改了再取消 → 不能存
+        c.click('.home3 [data-i3=avatar]', wait=600)
+        if not c.has('.avd'):
+            raise AssertionError('按「👤 角色」沒有打開捏角色畫面')
+        c.page.click('.avd [data-av=rnd]'); c.page.wait_for_timeout(300)
+        c.page.click('.avd [data-av=cancel]'); c.page.wait_for_timeout(400)
+        if c.has('.avd') or c.page.evaluate("HOME3.probe().myAv.c.hair") != '#f6a6c6':
+            raise AssertionError('取消後角色被改掉了（或畫面沒關）')
+        # 關掉重開：已經捏過就不會再自動跳出
+        c.page.evaluate("closeModal&&closeModal()"); c.page.wait_for_timeout(500)
+        c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', wait=300)
+        i3_wait(c, '重開我的島')
+        c.page.wait_for_timeout(1200)
+        if c.has('.avd'):
+            raise AssertionError('已經捏過角色，重開島又跳出捏角色畫面')
+        if c.errors:
+            raise AssertionError('捏角色過程有 JS 錯誤：%s' % c.errors[:3])
     finally:
         c.close()
 
@@ -3119,7 +3211,7 @@ def sc_corner(b, base):
 SCENARIOS = [('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
 def main():

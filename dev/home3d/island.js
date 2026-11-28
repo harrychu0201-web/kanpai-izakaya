@@ -14,6 +14,7 @@ import { NPCS, KIND } from '../town3d/npcs.js';
 import { ctex, rrect, GLOW, FONT } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { lifeUI, neighborState } from './life.js';
+import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -398,23 +399,32 @@ export function island(o) {
   const shadowT = ctex(64, 64, x => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
   function nameTex(name, kind) { return ctex(512, 112, (x, w, h) => { x.textAlign = 'center'; x.textBaseline = 'middle'; let fs = 52; x.font = `900 ${fs}px ${FONT}`; const s = String(name || '').slice(0, 16); while (x.measureText(s).width > w - 80 && fs > 22) { fs -= 2; x.font = `900 ${fs}px ${FONT}`; } const tw = Math.min(w - 12, x.measureText(s).width + 56); x.fillStyle = kind === 'me' ? '#ffffffee' : '#2a2a48e0'; x.strokeStyle = kind === 'me' ? '#3a2a1a' : '#c8c0ff'; x.lineWidth = 7; rrect(x, (w - tw) / 2, 14, tw, h - 28, (h - 28) / 2); x.fill(); x.stroke(); x.fillStyle = kind === 'me' ? '#3a2a1a' : '#fff3d6'; x.fillText(s, w / 2, h / 2 + 2); }); }
   const bubT = ctex(128, 112, (x) => { x.strokeStyle = '#2a1810'; x.lineWidth = 6; x.lineJoin = 'round'; x.fillStyle = '#ffffff'; rrect(x, 12, 8, 104, 66, 24); x.fill(); x.stroke(); x.beginPath(); x.moveTo(44, 72); x.lineTo(34, 100); x.lineTo(66, 74); x.closePath(); x.fill(); x.stroke(); x.fillRect(46, 68, 18, 8); x.fillStyle = '#2a1810'; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(40 + i * 24, 42, 6, 0, 7); x.fill(); } });
+  const S0dead = () => S.dead;
+  /* 2D 立牌（沒有 3D 角色、或 3D 角色載入失敗時用） */
+  function bill(p, src) { const geo = new PlaneGeometry(1, 1); geo.translate(0, .5, 0); const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: 0xffffff }); const m = new Mesh(geo, mat); p.grp.add(m); p.m = m; p.mat = mat; p.ch = null; p.ar = .8; p.w = p.h * .8;
+    loadTex(src, t => { mat.map = t; mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; }); }
+  /* 換成某一組捏好的角色（捏角色存檔後即時換） */
+  function setAv(p, av, seed) {
+    const A = makeAvatar(av, { seed }); const old = p.ch && p.ch.dispose ? p.ch : null;
+    const put = () => { if (S0dead()) { A.dispose(); return; } if (old) { p.grp.remove(old.root); old.dispose(); } else if (p.m && p.m !== A.root) { p.grp.remove(p.m); } p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; p.ar = .5; p.w = p.h * .5; };
+    if (!p.m) { p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; }
+    A.ready.then(() => { if (p.ch !== A) put(); }).catch(() => { if (p.ch === A) { p.grp.remove(A.root); bill(p, p.src); } });
+    return A;
+  }
   function mkPerson(src, h, opt) {
     opt = opt || {}; const grp = new Group(); scene.add(grp);
     const ck = CHIBI_ON && specKey(src);
-    if (ck) {   /* 3D Q 版角色（chibi.js）；p.m 是角色本體、p.mat 是它的材質（淡出用） */
-      const ch = makeChibi(ck); grp.add(ch.root);
-      var p = { grp, m: ch.root, mat: ch.mat, ch, hd: Math.random() * 6.28, h0: h, h: h * PS, ar: .62, w: h * PS * .62, x: 0, z: 0, y: 0, face: 1, ph: Math.random() * 7, moving: false };
-    } else {
-    const geo = new PlaneGeometry(1, 1); geo.translate(0, .5, 0); const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: 0xffffff }); const m = new Mesh(geo, mat); grp.add(m);
-    var p = { grp, m, mat, h0: h, h: h * PS, ar: .8, w: h * PS * .8, x: 0, z: 0, y: 0, face: 1, ph: Math.random() * 7, moving: false };
-    loadTex(src, t => { mat.map = t; mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
-    }
+    var p = { grp, m: null, mat: null, h0: h, h: h * PS, ar: .8, w: h * PS * .8, x: 0, z: 0, y: 0, face: 1, ph: Math.random() * 7, moving: false, hd: Math.random() * 6.28, src };
+    if (AV_ON && 'av' in opt) setAv(p, opt.av, opt.seed);   /* 捏的 3D 角色（avatar.js）；opt.av 沒存過就用種子隨機 */
+    else if (ck) {   /* 3D Q 版角色（chibi.js）；p.m 是角色本體、p.mat 是它的材質（淡出用） */
+      const ch = makeChibi(ck); grp.add(ch.root); Object.assign(p, { m: ch.root, mat: ch.mat, ch, ar: .62, w: h * PS * .62 });
+    } else bill(p, src);
     const sh = new Mesh(new CircleGeometry(.5, 16), new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh); p.sh = sh;
     if (opt.name) { const nt = new Sprite(new SpriteMaterial({ map: nameTex(opt.name, opt.nk), transparent: true, depthTest: false })); nt.renderOrder = 30; nt.scale.set(2.2, .48, 1); scene.add(nt); p.tag = nt; }
     if (opt.bubble) { const bs = new Sprite(new SpriteMaterial({ map: bubT, transparent: true, depthWrite: false })); bs.scale.set(.85, .74, 1); scene.add(bs); p.bub = bs; }
     people.push(p); return p;
   }
-  const me = mkPerson(o.me.src, 1.5, { name: o.me.name || '我', nk: 'me' }); let S0yaw = .35;
+  const me = mkPerson(o.me.src, 1.5, Object.assign({ name: o.me.name || '我', nk: 'me' }, AV_ON ? { av: own ? (D.av || null) : (o.me.av || null), seed: 'me:' + (o.me.name || '') } : {})); let S0yaw = .35;
   if (o.spawn === 'door' && myHouse) { me.x = myHouse.face.x; me.z = myHouse.face.z - myHouse.inw * .9; } else if (o.spawn === 'front' && myHouse) { me.x = myHouse.face.x + .8; me.z = myHouse.face.z - myHouse.inw * 1.9; S0yaw = myHouse.f === 2 ? Math.PI : 0; } else if (o.spawn === 'shop') { me.x = SHOPS[0].face.x; me.z = SHOPS[0].face.z + .9; } else { me.x = 0; me.z = 11.5; }
 
   /* ───────── 碰撞、找路 ───────── */
@@ -447,7 +457,7 @@ export function island(o) {
   const npcs = [];
   const RESIDENTS = HOUSES.filter(h => !h.own).map(h => h.npc);
   const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, mobile ? 4 : 7);
-  pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 1 }); p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
+  pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, AV_ON ? { bubble: 1, av: null, seed: 'npc:' + d.spr } : { bubble: 1 }); p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
   /* 住戶：不在家的人真的站在他說的地方 */
   const today = () => String(cb.today ? cb.today() : Math.floor(Date.now() / 864e5));
   const nbState = id => neighborState(id, today(), new Date().getHours());
@@ -455,7 +465,7 @@ export function island(o) {
   function syncNeighbors() {
     const key = today() + ':' + (new Date().getHours() >> 1); if (key === nbSlot) return; nbSlot = key;
     RESIDENTS.forEach((id, i) => { const d = NPCS.find(n => n.spr === id); if (!d || !o.walk || !o.walk[id]) return; const st = nbState(id); let p = outP[id];
-      if (!st.home) { if (!p) { p = outP[id] = mkPerson(o.walk[id], d.h, { bubble: 1 }); p.d = d; p.sp = 0; p.state = 'stay'; p.stay = 1; npcs.push(p); } p.x = st.spot[1] + (i % 3 - 1) * 1.1; p.z = st.spot[2] + (i % 2) * .8; p.gone = false; }
+      if (!st.home) { if (!p) { p = outP[id] = mkPerson(o.walk[id], d.h, AV_ON ? { bubble: 1, av: null, seed: 'npc:' + id } : { bubble: 1 }); p.d = d; p.sp = 0; p.state = 'stay'; p.stay = 1; npcs.push(p); } p.x = st.spot[1] + (i % 3 - 1) * 1.1; p.z = st.spot[2] + (i % 2) * .8; p.gone = false; }
       else if (p) { p.gone = true; p.x = -999; p.z = -999; } });
   }
   syncNeighbors();
@@ -482,7 +492,7 @@ export function island(o) {
   function hudBtns() {
     timeTop.style.display = fpTop.style.display = S.mode === 'edit' ? 'none' : ''; fpTop.classList.toggle('on', !!S.fp);
     if (S.mode === 'edit') { hud.innerHTML = `<button class="h3b hot" type="button" data-i3="done"><i>✓</i>完成</button>`; return; }
-    hud.innerHTML = (own ? `<button class="h3b hot" type="button" data-i3="edit" aria-label="外觀"><i>🎨</i>外觀</button>` : '') + `<button class="h3b" type="button" data-i3="home" aria-label="${own ? '回家' : '他家'}"><i>🏠</i>${own ? '回家' : '他家'}</button><button class="h3b" type="button" data-i3="shopin" aria-label="${own ? '我的店' : '他的店'}"><i>🏮</i>${own ? '我的店' : '他的店'}</button>${own ? '<button class="h3b" type="button" data-i3="bag" aria-label="背包"><i>🎒</i>背包</button>' : ''}${cb.stats ? `<button class="h3b" type="button" data-i3="stats" aria-label="店況"><i>📋</i>店況</button>` : ''}`;
+    hud.innerHTML = (own ? `<button class="h3b hot" type="button" data-i3="edit" aria-label="外觀"><i>🎨</i>外觀</button>` + (AV_ON ? `<button class="h3b" type="button" data-i3="avatar" aria-label="角色"><i>👤</i>角色</button>` : '') : '') + `<button class="h3b" type="button" data-i3="home" aria-label="${own ? '回家' : '他家'}"><i>🏠</i>${own ? '回家' : '他家'}</button><button class="h3b" type="button" data-i3="shopin" aria-label="${own ? '我的店' : '他的店'}"><i>🏮</i>${own ? '我的店' : '他的店'}</button>${own ? '<button class="h3b" type="button" data-i3="bag" aria-label="背包"><i>🎒</i>背包</button>' : ''}${cb.stats ? `<button class="h3b" type="button" data-i3="stats" aria-label="店況"><i>📋</i>店況</button>` : ''}`;
   }
   function updInfo() { const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60); info.innerHTML = `<b>🏝️ ${esc(own ? (D.name ? D.name.replace(/的(小店|家)$/, '') + '的島' : '我的島') : ((o.owner && o.owner.name) || '好友') + '的島')}</b>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}・${h < 5 || h >= 19.5 ? '夜晚 🌙' : h < 7 ? '清晨 🌅' : h < 16.5 ? '白天 ☀️' : '傍晚 🌇'}`; }
   /* 頂部列：🕐 時間、👁 視角，放在「回首頁」左邊（無外框，只有圖示） */
@@ -528,6 +538,14 @@ export function island(o) {
     pan.innerHTML = `<div class="h3tabs">${tabs}</div><div class="i3row">${opts}</div>`;
   }
   function setMode(m) { S.mode = m; setTimeout(joyRest, 0); closeCard(); S.tgt = null; pan.classList.toggle('on', m === 'edit'); hudBtns(); info.style.display = m === 'edit' ? 'none' : ''; if (m === 'edit') { drawPan(); S.distT = 14; S.pitchT = .5; S.yawT = myHouse.f === 2 ? Math.PI : 0; } else { S.distT = 11; S.pitchT = .6; save(); } }
+  /* 捏角色：開一個全畫面的編輯器（自己的 WebGL），開著的時候島先不畫 */
+  function openAv(first) {
+    if (S.avEd || !own || !AV_ON) return; closeCard && closeCard();
+    S.avEd = avatarEditor({ root, av: D.av, seed: 'me:' + (o.me.name || ''), first, test: !!o.test,
+      onSave: av => { S.avEd = null; D.av = av; try { cb.save && cb.save(D, true); } catch (_) { } setAv(me, av); toast && toast(first ? '角色捏好了！之後可以按 👤 角色 再改' : '角色已儲存'); },
+      onClose: () => { S.avEd = null; } });
+  }
+  if (own && AV_ON && !D.av) setTimeout(() => { if (!S.dead) openAv(true); }, 700);   /* 第一次來島上：先捏角色 */
   let saveT = 0; function save() { if (!own) return; clearTimeout(saveT); saveT = setTimeout(() => { try { cb.save && cb.save(D); } catch (_) { } }, 500); }
 
   /* 對話卡 */
@@ -546,6 +564,7 @@ export function island(o) {
     if (a === 'close') closeCard();
     else if (a === 'more' && S.talk) openCard(S.talk);
     else if (a === 'edit') { if (S.mode === 'walk') setMode('edit'); }
+    else if (a === 'avatar') { if (S.mode === 'walk') openAv(false); }
     else if (a === 'done') setMode('walk');
     else if (a === 'tab') { edTab = b.dataset.k; drawPan(); }
     else if (a === 'opt') { const v = b.dataset.v; D.ex[edTab] = /^\d$/.test(v) ? +v : v; placeHouse(myHouse); shFlag = true; drawPan(); save(); }
@@ -642,11 +661,11 @@ export function island(o) {
   const ctl = {
     get dead() { return S.dead; }, set dead(v) { if (v) dispose(); }, dispose, kind: 'island',
     life, nbState: id => nbState(id),
-    probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible) continue; const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
+    probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     teleport(x, z) { me.x = x; me.z = z; S.cam.set(x, 1, z); }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
-  function dispose() { if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
+  function dispose() { if (S.dead) return; S.dead = true; if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
     document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose();
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { } }
@@ -660,6 +679,7 @@ export function island(o) {
     if (W === cw && Hh === ch && dpr === dprv) return; cw = W; ch = Hh; dprv = dpr; pr = clamp((r.width * dpr) / W, .5, 2); pr = Math.min(pr, Math.sqrt((mobile ? 1.3e6 : 2.2e6) / (W * Hh))); prFloor = Math.max(Math.min(pr, .9), pr * .8); renderer.setPixelRatio(pr); renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame);
+    if (S.avEd) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
     fpsT += dt; fpsN++; if (fpsT > 1.5) { const slowF = fpsT / fpsN > .024; if (slowF && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { x.needsUpdate = true; }); }); } else if (slowF && pr > prFloor + .01) { pr = Math.max(prFloor, pr * .9); renderer.setPixelRatio(pr); renderer.setSize(cw, ch, false); } fpsT = 0; fpsN = 0; }
     const h = hourNow(); if (Math.abs(h - lastH) > .02) { applyTime(h); lastH = h; updInfo(); shFlag = true; }

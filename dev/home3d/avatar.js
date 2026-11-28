@@ -1,0 +1,289 @@
+/* 捏角色（2026/11/29）：我的島的人物改用 VRoid 做的 3D Q 版角色，玩家可以自己捏。
+   零件庫 AVLIB：每一個 .vrm 是作者在 VRoid 捏好的一個角色，拆成「髮型、臉、上衣、下身、鞋子」五種零件；
+   玩家從不同角色挑零件組合，再用調色盤改髮色、眼睛、膚色、衣服顏色。
+   - 骨架一律用「身體」那一個角色（av.p.body），其他角色的零件依骨頭名稱接上去（VRoid 的骨頭名稱都一樣）。
+     所以作者在 VRoid 捏零件角色時，體型滑桿要全部一樣，衣服才會貼合。
+   - Q 版比例：載入後放大頭、縮短手腳（骨頭縮放），不用作者在 VRoid 裡捏到很 Q。
+   - 改顏色的零件：貼圖先轉成淡灰階，再乘上玩家選的顏色（原本的明暗細節留著）。
+   - 每個人的材質各自一份（顏色不同），幾何和貼圖共用。
+   存檔格式 av = { v:1, p:{ body, hair, face, top, bot, shoe }（零件來自第幾號角色的 id）, c:{ hair, eye, skin, top, bot, shoe } }
+   沒有存過的人（NPC、還沒捏的玩家）用 randomAv(種子) 產生。 */
+import {
+  Group, Color, Vector3, Quaternion, Euler, Box3, CanvasTexture, SRGBColorSpace, WebGLRenderer, Scene, PerspectiveCamera,
+  HemisphereLight, DirectionalLight, Mesh, CircleGeometry, MeshBasicMaterial, Skeleton, Bone, Matrix4,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { VRMLoaderPlugin } from '@pixiv/three-vrm';
+
+export const AV_ON = !/[?&]noav/.test(typeof location !== 'undefined' ? location.search : '');
+
+/* 零件庫：作者每傳一個 VRoid 角色，就在這裡加一行。檔案先跑 tools/vrm_simplify.mjs 再跑 tools/vrm_slim.py，放在 img/av/，檔名要帶內容 hash（sw.js 對 img/ 是永久快取，同檔名換內容玩家會拿到舊的） */
+export const AVLIB = [
+  { id: 's1', url: 'img/av/sample1-fa8db210.vrm', name: '範例 A', tmp: 1 },   // pixiv 官方範例（可商用、可改、可再散布），等作者的角色來了就換掉
+];
+export const SLOTS = ['hair', 'face', 'top', 'bot', 'shoe'];
+export const SLOT_NAMES = { hair: '髮型', face: '臉', top: '上衣', bot: '下身', shoe: '鞋子' };
+export const PAL = {
+  hair: ['#2a2220', '#5a3a2a', '#8a5a34', '#c8904a', '#ecc98c', '#f2eee6', '#a8a8b0', '#c8283a', '#f08a2a', '#f6a6c6', '#9a7ad8', '#4a7ad8', '#3aa88a'],
+  eye: ['#3a2a22', '#6a4a2a', '#3a6ad8', '#3aa8c8', '#3a9a5a', '#c8902a', '#d84a6a', '#8a5ad8', '#a8a8b0'],
+  skin: ['#ffffff', '#fff0e6', '#ffe2cc', '#f0c8a6', '#d8a47c', '#a8724c', '#7a4e34'],
+  top: ['#ffffff', '#2a2a30', '#d8452f', '#f6a232', '#f4d24a', '#86c2b0', '#3a8a5a', '#5a9ad8', '#22306a', '#9a7ad8', '#f6aac8', '#8a5a3a'],
+  bot: ['#2a2a30', '#3a5a8a', '#22306a', '#d8c8a4', '#8a5a3a', '#ffffff', '#5a5a62', '#d8452f', '#f6aac8', '#3a8a5a'],
+  shoe: ['#1a1a1a', '#ffffff', '#8a5a34', '#d8452f', '#5a9ad8', '#f4d24a', '#f48ab0'],
+};
+export const PAL_NAMES = { hair: '髮色', eye: '眼睛', skin: '膚色', top: '上衣顏色', bot: '下身顏色', shoe: '鞋子顏色' };
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+export function randomAv(seed) {
+  const r = mulberry(typeof seed === 'number' ? seed : hashStr(seed == null ? Math.random() : seed)), pick = a => a[Math.floor(r() * a.length)];
+  const p = {}; const ids = AVLIB.map(x => x.id); p.body = ids[0]; for (const s of SLOTS) p[s] = pick(ids);
+  const c = {}; for (const k of Object.keys(PAL)) c[k] = pick(k === 'skin' ? PAL.skin.slice(0, 5) : PAL[k]);
+  return { v: 1, p, c };
+}
+/* 讀進來的存檔整理成合法格式（零件被移除時退回第一個；顏色格式不對就用隨機） */
+export function fixAv(av, seed) {
+  const d = randomAv(seed); if (!av || typeof av !== 'object') return d;
+  const ok = id => AVLIB.some(x => x.id === id), hex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+  const p = Object.assign({}, d.p), c = Object.assign({}, d.c);
+  for (const k of ['body', ...SLOTS]) if (av.p && ok(av.p[k])) p[k] = av.p[k];
+  for (const k of Object.keys(PAL)) if (av.c && hex(av.c[k])) c[k] = av.c[k];
+  return { v: 1, p, c };
+}
+
+/* ───────── 載入零件庫 ───────── */
+const LIB = {};   // id -> Promise<{ scene, bones:{human:rawName}, vrm0 }>
+const loader = new GLTFLoader(); loader.register(parser => new VRMLoaderPlugin(parser, { autoUpdateHumanBones: false }));
+function slotOf(mat) {
+  const n = String((Array.isArray(mat) ? mat[0] : mat).name || '');
+  if (/_HAIR/i.test(n)) return 'hair';
+  if (/^(Face|Eye|FaceMouth|FaceBrow|FaceEyeline)/i.test(n) || /_(FACE|EYE)\b/i.test(n)) return 'face';
+  if (/^Body_.*SKIN/i.test(n)) return 'body';
+  if (/^Bottoms/i.test(n)) return 'bot';
+  if (/^Shoes/i.test(n)) return 'shoe';
+  return 'top';   // 上衣、外套、配件都算上衣
+}
+/* 哪些材質要換色、換成什麼顏色 */
+function tintKey(mat, slot) {
+  const n = String((Array.isArray(mat) ? mat[0] : mat).name || '');
+  if (slot === 'hair') return 'hair';
+  if (/EyeIris/i.test(n)) return 'eye';
+  if (/SKIN/i.test(n)) return 'skin';
+  if (slot === 'top' || slot === 'bot' || slot === 'shoe') return slot;
+  return null;
+}
+/* 灰階貼圖：保留明暗，最亮的地方接近白色，乘上顏色後就是那個顏色 */
+const GRAY = new WeakMap();
+function grayTex(tex) {
+  if (!tex || !tex.image) return tex; if (GRAY.has(tex)) return GRAY.get(tex);
+  const im = tex.image, w = im.width, h = im.height; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+  x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h), a = d.data; const L = new Float32Array(w * h); const hist = new Uint32Array(256);
+  for (let i = 0, j = 0; i < a.length; i += 4, j++) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; L[j] = l; if (a[i + 3] > 20) hist[l | 0]++; }
+  let tot = 0; for (const v of hist) tot += v; let acc = 0, hi = 255; for (let k = 255; k >= 0; k--) { acc += hist[k]; if (acc > tot * .12) { hi = Math.max(k, 40); break; } }
+  for (let i = 0, j = 0; i < a.length; i += 4, j++) { const v = Math.min(255, Math.pow(L[j] / hi, .8) * 255); a[i] = a[i + 1] = a[i + 2] = v; }
+  x.putImageData(d, 0, 0); const t = new CanvasTexture(cv); t.flipY = tex.flipY; t.colorSpace = SRGBColorSpace; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.needsUpdate = true;
+  GRAY.set(tex, t); return t;
+}
+export function loadLib(id) {
+  if (LIB[id]) return LIB[id];
+  const def = AVLIB.find(x => x.id === id) || AVLIB[0];
+  return (LIB[id] = new Promise((ok, no) => loader.load(def.url, g => {
+    const vrm = g.userData.vrm; if (!vrm) { no(new Error('not vrm')); return; }
+    const vrm0 = vrm.meta && vrm.meta.metaVersion === '0';
+    const bones = {}; for (const k of ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot', 'leftShoulder', 'rightShoulder', 'leftHand', 'rightHand']) { const n = vrm.humanoid.getRawBoneNode(k); if (n) bones[k] = n.name; }
+    vrm.scene.traverse(o => {
+      if (!o.isMesh) return; o.userData.slot = slotOf(o.material); o.userData.tint = tintKey(o.material, o.userData.slot);
+      if (o.userData.tint && o.userData.tint !== 'skin') { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map) m.map = grayTex(m.map); if (m.shadeMultiplyTexture) m.shadeMultiplyTexture = grayTex(m.shadeMultiplyTexture); } }
+    });
+    /* 眨眼、笑的 morph 名稱（VRoid：Fcl_EYE_Close、Fcl_ALL_Joy） */
+    /* VRoid 新版會匯出「約束骨」（袖子、肩膀跟著手臂轉的輔助骨，VRMC_node_constraint），要自己算，不然手放下來袖子還是平舉 */
+    const J = g.parser.json, cons = [];
+    (J.nodes || []).forEach(n => { const c = n.extensions && n.extensions.VRMC_node_constraint && n.extensions.VRMC_node_constraint.constraint; if (!c) return; const t = c.aim ? 'aim' : c.roll ? 'roll' : c.rotation ? 'rot' : null; if (!t) return; const d = c[t === 'rot' ? 'rotation' : t]; const sn = J.nodes[d.source] && J.nodes[d.source].name; if (!sn) return; cons.push({ node: n.name, t, src: sn, axis: d.aimAxis || d.rollAxis || '', w: d.weight == null ? 1 : d.weight }); });
+    ok({ scene: vrm.scene, bones, vrm0, cons });
+  }, undefined, no)));
+}
+export function preloadAv() { return Promise.all(AVLIB.map(x => loadLib(x.id))); }
+
+/* ───────── 組一個角色 ───────── */
+const Q = new Quaternion(), Q2 = new Quaternion(), E = new Euler(), V = new Vector3();
+const CHIBI = { head: 2.1, leg: [.5, 1], arm: [.7, 1] };   // 頭放大；手腳 [長度, 粗細]
+export function makeAvatar(avIn, opt) {
+  opt = opt || {};
+  const av = fixAv(avIn, opt.seed);
+  const root = new Group(); const body = new Group(); root.add(body);
+  const mats = []; let opacity = 1, transparent = false;
+  /* 給 chibiStep 用的「材質」：改透明度會套到全部材質 */
+  const mat = {
+    get opacity() { return opacity; }, set opacity(v) { opacity = v; for (const m of mats) m.opacity = v; },
+    get transparent() { return transparent; }, set transparent(v) { transparent = v; for (const m of mats) { m.transparent = v || !!m.userData.wasT; m.depthWrite = v ? false : m.userData.dw !== false; } },
+    depthWrite: true, set needsUpdate(v) { for (const m of mats) m.needsUpdate = true; },
+  };
+  const A = { root, mat, av, ready: null, ok: false, rig: null, face: [], blink: 0, nextBlink: 1 + Math.random() * 3 };
+  A.ready = (async () => {
+    const ids = new Set([av.p.body, ...SLOTS.map(s => av.p[s])]);
+    const libs = {}; for (const id of ids) libs[id] = await loadLib(id);
+    const base = libs[av.p.body]; const sk = skClone(base.scene); body.add(sk);
+    if (base.vrm0) sk.rotation.y = Math.PI;
+    const byName = {}; sk.traverse(o => { if (o.isBone || o.type === 'Bone' || o.isObject3D) if (!byName[o.name]) byName[o.name] = o; });
+    /* 拿掉不是來自身體這個角色的零件 */
+    const drop = []; sk.traverse(o => { if (o.isMesh && o.userData.slot !== 'body' && av.p[o.userData.slot] !== av.p.body) drop.push(o); }); for (const o of drop) o.parent.remove(o);
+    /* 接上別的角色的零件：骨頭照名稱對應，身體沒有的骨頭（頭髮的擺動骨）複製過來接在同名的父骨頭下 */
+    for (const s of SLOTS) {
+      if (av.p[s] === av.p.body) continue; const src = skClone(libs[av.p[s]].scene); src.updateMatrixWorld(true);
+      const graft = b => { if (!b) return null; if (byName[b.name]) return byName[b.name]; const par = graft(b.parent && b.parent.isBone ? b.parent : null) || byName[base.bones.head] || sk; const nb = new Bone(); nb.name = b.name; nb.position.copy(b.position); nb.quaternion.copy(b.quaternion); nb.scale.copy(b.scale); par.add(nb); byName[b.name] = nb; return nb; };
+      const parts = []; src.traverse(o => { if (o.isSkinnedMesh && o.userData.slot === s) parts.push(o); });
+      for (const m of parts) { const bs = m.skeleton.bones.map(b => graft(b)); m.parent.remove(m); sk.add(m); m.bind(new Skeleton(bs, m.skeleton.boneInverses), m.bindMatrix); }
+    }
+    /* 材質一人一份、換顏色 */
+    const skin = new Color(av.c.skin);
+    sk.traverse(o => {
+      if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = false;
+      const ms = (Array.isArray(o.material) ? o.material : [o.material]).map(m => { const c = m.clone(); c.userData.wasT = m.transparent; c.userData.dw = m.depthWrite; mats.push(c); return c; });
+      o.material = Array.isArray(o.material) ? ms : ms[0];
+      const tk = o.userData.tint; if (!tk) return;
+      for (const m of ms) {
+        if (m.isMToonMaterial === undefined && !m.color) continue; const isOutline = m.isOutline;
+        if (tk === 'skin') { if (m.color && !isOutline) m.color.copy(skin); if (m.shadeColorFactor && !isOutline) m.shadeColorFactor.copy(skin).multiplyScalar(.92); continue; }
+        const col = new Color(av.c[tk]);
+        if (isOutline) { if (m.outlineColorFactor) m.outlineColorFactor.copy(col).multiplyScalar(.25); continue; }
+        if (m.color) m.color.copy(col);
+        if (m.shadeColorFactor) { const hsl = {}; col.getHSL(hsl); m.shadeColorFactor.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), hsl.l * .72); }
+      }
+      if (o.morphTargetDictionary) { const md = o.morphTargetDictionary; const f = k => { for (const n in md) if (n.endsWith(k)) return md[n]; return -1; }; A.face.push({ m: o, close: f('Fcl_EYE_Close'), joy: f('Fcl_ALL_Joy') }); }
+    });
+    /* 骨架：記住每根骨頭的靜止姿勢（本地、世界），之後用「世界方向」的旋轉擺姿勢（跟 three-vrm 的 normalized bones 一樣的算法） */
+    sk.updateMatrixWorld(true);
+    const rig = {}; for (const k in base.bones) { const b = byName[base.bones[k]]; if (!b) continue; const wq = new Quaternion(); b.getWorldQuaternion(wq); sk.getWorldQuaternion(Q); Q.invert(); wq.premultiply(Q); rig[k] = { b, lq: b.quaternion.clone(), wq: wq.clone(), iwq: wq.clone().invert(), lp: b.position.clone() }; }
+    A.rig = rig;
+    /* 約束骨：記住靜止姿勢（本地旋轉、目標骨的本地旋轉、瞄準軸在父空間的方向） */
+    const seen = new Set(); A.cons = [];
+    for (const id in libs) for (const c of libs[id].cons) { if (seen.has(c.node)) continue; const n = byName[c.node], sb = byName[c.src]; if (!n || !sb) continue; seen.add(c.node);
+      const ax = { PositiveX: [1, 0, 0], NegativeX: [-1, 0, 0], PositiveY: [0, 1, 0], NegativeY: [0, -1, 0], PositiveZ: [0, 0, 1], NegativeZ: [0, 0, -1], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }[c.axis] || [1, 0, 0];
+      A.cons.push({ t: c.t, n, sb, w: c.w, ax: new Vector3(...ax), lq: n.quaternion.clone(), slq: sb.quaternion.clone(), islq: sb.quaternion.clone().invert() }); }
+    /* Q 版比例 */
+    const sc = (k, s) => { if (rig[k]) rig[k].b.scale.setScalar(s); };
+    sc('head', CHIBI.head);
+    /* 手腳：沿著骨頭方向縮短、粗細幾乎不變（變短變胖才像 Q 版） */
+    const limb = (k, kc, [len, th]) => { const r = rig[k], rc = rig[kc]; if (!r) return; if (!rc) { r.b.scale.setScalar(len); return; } const d = rc.b.position, a = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)], i = a.indexOf(Math.max(...a)); const v = [th, th, th]; v[i] = len; r.b.scale.set(v[0], v[1], v[2]); };
+    limb('leftUpperLeg', 'leftLowerLeg', CHIBI.leg); limb('rightUpperLeg', 'rightLowerLeg', CHIBI.leg); limb('leftUpperArm', 'leftLowerArm', CHIBI.arm); limb('rightUpperArm', 'rightLowerArm', CHIBI.arm);
+    pose(A, 0, 0, 0);
+    /* 量身高，腳踩地、整體高度 = 1/0.9（chibiStep 會再乘 p.h*0.9） */
+    root.updateMatrixWorld(true); const inv = new Matrix4().copy(body.matrixWorld).invert(); const bb = new Box3(); sk.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); const b2 = o.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); bb.union(b2); } });
+    A.bb = [bb.min.toArray().map(v => +v.toFixed(2)), bb.max.toArray().map(v => +v.toFixed(2))];
+    const hgt = Math.max(.2, bb.max.y - bb.min.y), s = (1 / .9) / hgt; body.scale.setScalar(s); body.position.y = -bb.min.y * s;
+    A.hips0 = rig.hips ? rig.hips.b.position.y : 0; A.ok = true; mat.opacity = opacity;
+    return A;
+  })().catch(e => { console.warn('avatar', e); A.fail = true; throw e; });
+  A.update = (moving, ph, t, o2) => { if (!A.ok) return; pose(A, moving ? 1 : 0, ph * 2, t, o2); };
+  A.dispose = () => { for (const m of mats) m.dispose(); };
+  return A;
+}
+/* 約束骨（簡化版 VRMC_node_constraint）：aim＝某個軸一直指向目標骨；roll／rotation＝跟著目標骨轉（roll 只取繞某軸的部分） */
+const _a = new Vector3(), _b = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion(), _m = new Quaternion(), _I = new Quaternion();
+function solveCons(A) {
+  A.root.updateMatrixWorld(true);
+  for (const c of A.cons) {
+    if (c.t === 'aim') {
+      const par = c.n.parent; par.updateWorldMatrix(true, false); par.getWorldQuaternion(_q2); _q2.invert();
+      _a.copy(c.ax).applyQuaternion(c.lq);                                     // 靜止時瞄準軸（父空間）
+      c.n.getWorldPosition(_b); c.sb.getWorldPosition(V); V.sub(_b).applyQuaternion(_q2).normalize();   // 現在要指的方向（父空間）
+      if (V.lengthSq() < 1e-8) continue; _q.setFromUnitVectors(_a.normalize(), V);
+      _m.copy(_q).multiply(c.lq); c.n.quaternion.copy(c.lq).slerp(_m, c.w);
+    } else {
+      _q.copy(c.islq).multiply(c.sb.quaternion);                                // 目標骨相對靜止的轉動
+      if (c.t === 'roll') { _a.set(_q.x, _q.y, _q.z); const d = _a.dot(c.ax); _q.set(c.ax.x * d, c.ax.y * d, c.ax.z * d, _q.w).normalize(); }
+      _m.copy(_I).slerp(_q, c.w); c.n.quaternion.copy(c.lq).multiply(_m);
+    }
+    c.n.updateMatrixWorld(true);
+  }
+}
+/* 擺姿勢：w=走路程度、ph=步伐相位 */
+function setRot(r, x, y, z) { if (!r) return; E.set(x, y, z, 'XYZ'); Q.setFromEuler(E); /* local = rest * inv(restWorld) * Q * restWorld */ Q2.copy(r.iwq).multiply(Q).multiply(r.wq); r.b.quaternion.copy(r.lq).multiply(Q2); }
+function pose(A, w, ph, t, o2) {
+  const R = A.rig; if (!R) return; o2 = o2 || {};
+  const s = Math.sin(ph), c = Math.cos(ph), br = Math.sin(t * 2.2) * .02;
+  const sw = .55 * w, arm = 1.18;
+  setRot(R.leftUpperLeg, -s * sw, 0, 0); setRot(R.rightUpperLeg, s * sw, 0, 0);
+  setRot(R.leftLowerLeg, Math.max(0, -c) * sw * 1.1, 0, 0); setRot(R.rightLowerLeg, Math.max(0, c) * sw * 1.1, 0, 0);
+  /* VRM1：角色面向 +Z，左手在 +X。手臂從 T-pose 放下來，走路時前後擺 */
+  setRot(R.leftUpperArm, s * sw * .9, 0, -arm + br); setRot(R.rightUpperArm, -s * sw * .9, 0, arm - br);
+  setRot(R.leftLowerArm, 0, -.15 - w * .2, 0); setRot(R.rightLowerArm, 0, .15 + w * .2, 0);
+  setRot(R.spine, .04 * w + br * .5, s * .06 * w, 0);
+  setRot(R.head, o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w), 0);
+  if (R.hips) R.hips.b.position.y = R.hips.lp.y + Math.abs(c) * .015 * w;
+  if (A.cons && A.cons.length) solveCons(A);
+  /* 眨眼 */
+  if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; } }
+}
+
+/* ───────── 捏角色畫面 ───────── */
+const ECSS = `.avd{position:absolute;inset:0;z-index:60;display:flex;background:linear-gradient(160deg,#fff6e8,#ffe4ec 60%,#e8f0ff);font-family:inherit;color:#3a2418;touch-action:none}
+.avd canvas{flex:1 1 52%;min-width:0;height:100%;display:block;cursor:grab}
+.avd .avp{flex:0 0 46%;max-width:440px;display:flex;flex-direction:column;background:#fffaf2f2;border-left:3px solid #f0d2b4;box-shadow:-6px 0 18px #0001}
+.avd .avh{display:flex;align-items:center;gap:8px;padding:8px 10px 4px}.avd .avh b{flex:1;font-size:18px}
+.avd .avtabs{display:flex;gap:4px;padding:4px 8px;overflow-x:auto;flex:0 0 auto}.avd .avtab{flex:0 0 auto;font-size:13px!important}
+.avd .avtab{min-height:44px;padding:0 9px;border-radius:22px;border:2px solid #f0d2b4;background:#fff;font:inherit;font-weight:800;font-size:14px;color:#7a4a2a}
+.avd .avtab.on{background:#ff9a5a;border-color:#ff9a5a;color:#fff}
+.avd .avbody{flex:1;overflow-y:auto;padding:6px 10px 10px;touch-action:pan-y}
+.avd .avsec{font-size:13px;font-weight:800;color:#a0704a;margin:8px 2px 4px}
+.avd .avopts{display:flex;flex-wrap:wrap;gap:8px}
+.avd .avo{min-width:76px;min-height:48px;padding:4px 10px;border-radius:14px;border:3px solid #f0d2b4;background:#fff;font:inherit;font-weight:800;color:#5a3a22}
+.avd .avo.on{border-color:#ff7a3a;background:#fff0e4}
+.avd .avo.soon{opacity:.55;border-style:dashed;font-weight:600;font-size:12px}
+.avd .avc{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e8c8a8;padding:0}
+.avd .avc.on{box-shadow:0 0 0 4px #ff7a3a}
+.avd .avft{display:flex;gap:8px;padding:8px 10px 10px;border-top:2px dashed #f0d2b4}
+.avd .avft button{flex:1;min-height:48px;border-radius:16px;border:0;font:inherit;font-weight:900;font-size:16px}
+.avd .avsave{background:#ff8a3a;color:#fff}.avd .avcancel{background:#efe4d8;color:#6a4a2a}.avd .avrnd{flex:0 0 60px!important;background:#e8f0ff;color:#3a4a8a}
+.avd .avload{position:absolute;left:26%;top:50%;transform:translate(-50%,-50%);font-weight:800;color:#a0704a}
+.avd .avtip{position:absolute;left:10px;bottom:10px;font-size:12px;color:#a0806a;pointer-events:none}`;
+export function avatarEditor(o) {
+  /* o: { root, av, seed, first, onSave(av), onClose() } */
+  if (!document.getElementById('avcss')) { const s = document.createElement('style'); s.id = 'avcss'; s.textContent = ECSS; document.head.appendChild(s); }
+  let av = fixAv(o.av, o.seed); const orig = JSON.stringify(av);
+  const wrap = document.createElement('div'); wrap.className = 'avd'; o.root.appendChild(wrap);
+  const cv = document.createElement('canvas'); wrap.appendChild(cv);
+  const load = document.createElement('div'); load.className = 'avload'; load.textContent = '角色準備中…'; wrap.appendChild(load);
+  const tip = document.createElement('div'); tip.className = 'avtip'; tip.textContent = '拖曳可以轉動角色'; wrap.appendChild(tip);
+  const pan = document.createElement('div'); pan.className = 'avp'; wrap.appendChild(pan);
+  const renderer = new WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: !!o.test }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new Scene(); const cam = new PerspectiveCamera(30, 1, .05, 50);
+  scene.add(new HemisphereLight(0xffffff, 0xffe0d0, 1.6)); const dl = new DirectionalLight(0xffffff, 1.6); dl.position.set(1.5, 3, 4); scene.add(dl);
+  const gnd = new Mesh(new CircleGeometry(.62, 40), new MeshBasicMaterial({ color: 0xf4d2b8, transparent: true, opacity: .55 })); gnd.rotation.x = -Math.PI / 2; gnd.renderOrder = -1; gnd.material.depthWrite = false; scene.add(gnd);
+  let cur = null, yaw = .35, dead = false, gen = 0, tab = 'hair';
+  function rebuild() {
+    const my = ++gen; const A = makeAvatar(av); A.root.scale.setScalar(1.5); A.root.rotation.y = yaw;
+    A.ready.then(() => { if (dead || my !== gen) { A.dispose(); return; } if (cur) { scene.remove(cur.root); cur.dispose(); } cur = A; scene.add(A.root); load.style.display = 'none'; }).catch(() => { load.textContent = '角色載入失敗，請檢查網路'; });
+  }
+  const sw = (k, v) => `<button class="avc ${av.c[k] === v ? 'on' : ''}" type="button" data-av="c" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${PAL_NAMES[k]}"></button>`;
+  const part = (s) => AVLIB.map(x => `<button class="avo ${av.p[s] === x.id ? 'on' : ''}" type="button" data-av="p" data-k="${s}" data-v="${x.id}">${x.name}</button>`).join('') + (AVLIB.length < 3 ? `<button class="avo soon" type="button" disabled>更多樣式<br>製作中</button>` : '');
+  const TABS = [['hair', '髮型'], ['face', '臉・眼睛'], ['skin', '膚色'], ['top', '上衣'], ['bot', '下身'], ['shoe', '鞋子']];
+  function ui() {
+    let b = '';
+    if (tab === 'hair') b = `<div class="avsec">髮型</div><div class="avopts">${part('hair')}</div><div class="avsec">髮色</div><div class="avopts">${PAL.hair.map(v => sw('hair', v)).join('')}</div>`;
+    else if (tab === 'face') b = `<div class="avsec">臉型和眼型</div><div class="avopts">${part('face')}</div><div class="avsec">眼睛顏色</div><div class="avopts">${PAL.eye.map(v => sw('eye', v)).join('')}</div>`;
+    else if (tab === 'skin') b = `<div class="avsec">膚色</div><div class="avopts">${PAL.skin.map(v => sw('skin', v)).join('')}</div>`;
+    else b = `<div class="avsec">${SLOT_NAMES[tab]}樣式</div><div class="avopts">${part(tab)}</div><div class="avsec">${PAL_NAMES[tab]}</div><div class="avopts">${PAL[tab].map(v => sw(tab, v)).join('')}</div>`;
+    pan.innerHTML = `<div class="avh"><b>👤 ${o.first ? '捏一個自己的角色吧！' : '捏角色'}</b></div><div class="avtabs">${TABS.map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avrnd" type="button" data-av="rnd" aria-label="隨機">🎲</button><button class="avcancel" type="button" data-av="cancel">${o.first ? '先用這樣' : '取消'}</button><button class="avsave" type="button" data-av="save">✓ 儲存</button></div>`;
+  }
+  pan.addEventListener('click', e => {
+    const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
+    if (a === 'tab') { tab = b.dataset.k; ui(); return; }
+    if (a === 'c') { av.c[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
+    if (a === 'p') { av.p[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
+    if (a === 'rnd') { av = randomAv(); ui(); rebuild(); return; }
+    if (a === 'save') { close(); o.onSave && o.onSave(av); return; }
+    if (a === 'cancel') { close(); if (o.first) o.onSave && o.onSave(JSON.parse(orig)); else o.onClose && o.onClose(); }
+  });
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: yaw }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!drag) return; yaw = drag.y0 + (e.clientX - drag.x) * .012; });
+  cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
+  function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const fit = Math.max(1, 1.05 / cam.aspect); cam.position.set(0, 1.0, 3.9 * fit); cam.lookAt(0, .86, 0); }
+  const t0 = performance.now(); let last = t0;
+  function frame(now) { if (dead) return; requestAnimationFrame(frame); if (!document.contains(cv)) { close(); return; } size(); const t = (now - t0) / 1000; last = now; if (cur) { cur.root.rotation.y += (yaw - cur.root.rotation.y) * .25; cur.update(false, 0, t, { joy: false }); } renderer.render(scene, cam); }
+  function close() { if (dead) return; dead = true; if (cur) cur.dispose(); renderer.dispose(); wrap.remove(); }
+  ui(); rebuild(); requestAnimationFrame(frame);
+  return { close, get av() { return av; }, probe: () => ({ ok: !!(cur && cur.ok), tab, av: JSON.parse(JSON.stringify(av)) }) };
+}

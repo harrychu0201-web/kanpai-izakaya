@@ -13,6 +13,7 @@ import { NPCS, KIND } from '../town3d/npcs.js';
 import { FPPREF } from './island.js';
 import { ITEMS, IT, CATS, HCATS, FLOORS, WALLS, build, lam, bas, ctex, rrect, GLOW, FONT, kready } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
+import { AV_ON, makeAvatar } from './avatar.js';
 /* 家具模型解析完才算載入好（index.html 的 loadHome3D 會等它） */
 export const ready = kready;
 
@@ -480,26 +481,29 @@ export function start(o) {
     p.m.rotation.y = p.hd; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { sleep: p.state === 'sleep' });
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
+  function bill(p, src, tint) {
+    const geo = new PlaneGeometry(1, 1); geo.translate(0, .5, 0);
+    const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: tint || 0xf4eef0 });
+    const m = new Mesh(geo, mat); p.grp.add(m); p.m = m; p.mat = mat; p.ch = null; p.ar = .8; p.w = p.h * .8;
+    loadTex(src, t => { mat.map = t; mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
+  }
   function mkPerson(src, h, opt) {
     opt = opt || {};
     const grp = new Group(); scene.add(grp);
-    const ck = CHIBI_ON && specKey(src); let p;
-    if (ck) {   /* 3D Q 版角色（chibi.js） */
-      const ch = makeChibi(ck, { tint: opt.tint }); grp.add(ch.root);
-      p = { grp, m: ch.root, mat: ch.mat, ch, hd: 0, h0: h, h: h * PS, ar: .62, w: h * PS * .62, x: 0, z: 0, face: 1, ph: Math.random() * 7, alpha: 1, moving: false, path: null, state: 'idle', t: 0, isMe: !!opt.me };
-    } else {
-    const geo = new PlaneGeometry(1, 1); geo.translate(0, .5, 0);
-    const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: opt.tint || 0xf4eef0 });
-    const m = new Mesh(geo, mat); grp.add(m);
-    p = { grp, m, mat, h0: h, h: h * PS, ar: .8, w: h * PS * .8, x: 0, z: 0, face: 1, ph: Math.random() * 7, alpha: 1, moving: false, path: null, state: 'idle', t: 0, isMe: !!opt.me };
-    loadTex(src, t => { mat.map = t; mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
-    }
+    const ck = CHIBI_ON && specKey(src);
+    const p = { grp, m: null, mat: null, h0: h, h: h * PS, ar: .8, w: h * PS * .8, x: 0, z: 0, face: 1, ph: Math.random() * 7, alpha: 1, moving: false, path: null, state: 'idle', t: 0, isMe: !!opt.me, hd: 0 };
+    if (AV_ON && 'av' in opt) {   /* 捏的 3D 角色（avatar.js），載入失敗退回立牌 */
+      const A = makeAvatar(opt.av, { seed: opt.seed }); grp.add(A.root); Object.assign(p, { m: A.root, mat: A.mat, ch: A, ar: .5, w: h * PS * .5 });
+      A.ready.catch(() => { if (p.ch === A) { grp.remove(A.root); bill(p, src, opt.tint); } });
+    } else if (ck) {   /* 3D Q 版角色（chibi.js） */
+      const ch = makeChibi(ck, { tint: opt.tint }); grp.add(ch.root); Object.assign(p, { m: ch.root, mat: ch.mat, ch, ar: .62, w: h * PS * .62 });
+    } else bill(p, src, opt.tint);
     const sh = new Mesh(new CircleGeometry(.5, 16), new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: .8 })); sh.rotation.x = -Math.PI / 2; scene.add(sh); p.sh = sh;
     if (opt.name) { const nt = new Sprite(new SpriteMaterial({ map: nameTex(opt.name, opt.nk), transparent: true, depthTest: false })); nt.renderOrder = 30; nt.scale.set(2.0, .44, 1); scene.add(nt); p.tag = nt; p.name = opt.name; }
     if (opt.bubble) { const bs = new Sprite(new SpriteMaterial({ map: bubbleTex(opt.bubble), transparent: true, depthWrite: false })); bs.scale.set(.8, .7, 1); scene.add(bs); p.bub = bs; p.kind = opt.bubble; }
     people.push(p); return p;
   }
-  const me = mkPerson(o.me.src, 1.5, { me: 1, name: o.me.name || '我', nk: 'me' });
+  const me = mkPerson(o.me.src, 1.5, Object.assign({ me: 1, name: o.me.name || '我', nk: 'me' }, AV_ON ? { av: o.me.av || null, seed: 'me:' + (o.me.name || '') } : {}));
   me.x = DX; me.z = RD + 2.6;
   if ((own && o.startInside !== false) || o.island) { me.x = DX; me.z = RD - 1.6; }
 
@@ -538,8 +542,8 @@ export function start(o) {
   const pool = shuffle(NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot'));
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const NG = HOME ? 0 : clamp(2 + stars(), 2, 7);
-  pool.slice(0, NG).forEach((d, i) => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 'chat' }); p.d = d; p.sp = d.sp * .8; p.kind2 = 'npc'; p.state = 'out'; p.t = i * 2.2 + rnd(0, 1.5); p.x = EX0 + 1; p.z = RD + 4; p.hidden = true; npcs.push(p); });
-  function addVisitor(v) { const p = mkPerson(o.me.src, 1.5, { name: v.name, nk: 'vis', bubble: 'msg', tint: 0xffe8f0 }); p.d = { id: 'v' + v.id, name: v.name, role: '來過的客人' }; p.v = v; p.sp = 1.3; p.kind2 = 'vis'; p.state = 'out'; p.t = rnd(1, 6); p.x = EX1 - 1; p.z = RD + 4; p.hidden = true; npcs.push(p); }
+  pool.slice(0, NG).forEach((d, i) => { const p = mkPerson(o.walk[d.spr], d.h, AV_ON ? { bubble: 'chat', av: null, seed: 'npc:' + d.spr } : { bubble: 'chat' }); p.d = d; p.sp = d.sp * .8; p.kind2 = 'npc'; p.state = 'out'; p.t = i * 2.2 + rnd(0, 1.5); p.x = EX0 + 1; p.z = RD + 4; p.hidden = true; npcs.push(p); });
+  function addVisitor(v) { const p = mkPerson(o.me.src, 1.5, Object.assign({ name: v.name, nk: 'vis', bubble: 'msg', tint: 0xffe8f0 }, AV_ON ? { av: null, seed: 'vis:' + v.name } : {})); p.d = { id: 'v' + v.id, name: v.name, role: '來過的客人' }; p.v = v; p.sp = 1.3; p.kind2 = 'vis'; p.state = 'out'; p.t = rnd(1, 6); p.x = EX1 - 1; p.z = RD + 4; p.hidden = true; npcs.push(p); }
   let owner = null;
   /* 家裡的貓：在屋裡晃來晃去，點牠會喵 */
   let pet = null;
@@ -557,7 +561,7 @@ export function start(o) {
   if (!own) {
     const rg = placed.find(e => e.k === 'register'); let ox = DX, oz = 2;
     if (rg) { const c = [[rg.x, rg.z - 1], [rg.x + 1, rg.z], [rg.x - 1, rg.z], [rg.x, rg.z + 1]].find(([x, z]) => zoneIn(x, z) && !blockedCell(x, z)); if (c) { ox = c[0] + .5; oz = c[1] + .5; } }
-    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, { name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 });
+    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, Object.assign({ name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 }, AV_ON ? { av: (o.owner && o.owner.av) || null, seed: 'own:' + ((o.owner && o.owner.name) || '') } : {}));
     owner.x = ox; owner.z = oz; owner.kind2 = 'owner'; owner.state = 'sleep'; owner.d = { name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), role: o.host ? '鄰居' : D.name }; npcs.push(owner);
   }
   function npcTarget(p) {
@@ -647,7 +651,7 @@ export function start(o) {
     if (e.pointerType === 'touch' && !jd && S.mode === 'walk' && !pan.classList.contains('on')) { const r = rect(); if (e.clientX - r.left < r.width * .45) { jd = { id: e.pointerId, sx: l.x, sy: l.y }; S.tgt = null; joyEl.style.display = 'block'; joyEl.style.opacity = 1; joyEl.style.left = l.x + 'px'; joyEl.style.top = l.y + 'px'; joyEl.firstChild.style.transform = ''; return; } }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: S.distT, ang: Math.atan2(b.y - a.y, b.x - a.x), yaw: S.yawT }; if (pd) clearTimeout(pd.lpT); pd = null; endDrag(); return; }
-    pd = { id: e.pointerId, sx: l.x, sy: l.y, cx: e.clientX, cy: e.clientY, moved: 0, btn: e.button, yaw0: S.yawT, pit0: S.pitchT, fp0: S.fpP, mx: e.clientX, my: e.clientY };
+    pd = { id: e.pointerId, t0: e.timeStamp, sx: l.x, sy: l.y, cx: e.clientX, cy: e.clientY, moved: 0, btn: e.button, yaw0: S.yawT, pit0: S.pitchT, fp0: S.fpP, mx: e.clientX, my: e.clientY };
     /* 2026-11-26 使用者要求：家具要「長按」才拖得動（之前一碰就拖，轉鏡頭時常不小心移到）。短按＝選取，按住不動 0.35 秒＝拿起來拖 */
     /* 已經選取（綠框）的家具：按住它或綠框直接拖，不用再長按（2026/11/26 管理員回報「東西拖不動」） */
     if (S.mode === 'build' && e.button !== 2) { const it = itemHit(e.clientX, e.clientY), s = S.sel; if (s && !s.I.fixed2 && (it === s || (ringHit(e.clientX, e.clientY) && (!it || s.I.L === 'top')))) { pd.dragItem = s; return; } if (it && !it.I.fixed2) { const me2 = pd; pd.lpT = setTimeout(() => { if (pd !== me2 || me2.moved || S.dead || S.mode !== 'build') return; if (S.sel !== it) select(it); me2.dragItem = it; me2.lp = 1; S.bt = null; liftFx(it); }, 350); } }
@@ -660,6 +664,8 @@ export function start(o) {
     if (!pd || pd.id !== e.pointerId) return;
     const l = local(e.clientX, e.clientY), dx = l.x - pd.sx, dy = l.y - pd.sy, d = Math.hypot(dx, dy);
     pd.mx = e.clientX; pd.my = e.clientY;
+    /* 畫面很忙時（手機慢、3D 角色多），長按計時可能比手指移動的事件先跑：用事件本身的時間判斷，0.33 秒內就拖開的是快速拖，不算長按（2026/11/29） */
+    if (pd.lp && !pd.moved && d > 10 && e.timeStamp - pd.t0 < 330) { pd.lp = 0; pd.dragItem = null; }
     if (!pd.moved && d > (pd.lp ? 3 : 10)) { pd.moved = 1; clearTimeout(pd.lpT); }
     if (!pd.moved) return;
     /* 2026-11-27 使用者要求：布置模式拖空白處＝移動視角（原本只能繞著房間中心轉，角落的家具很難移）；轉方向直接用兩指轉（2026-11-27 使用者要求不要轉向按鈕） */
