@@ -78,7 +78,7 @@ export const ITEMS = [
   { k: 'step', n: '踏石', cat: 'rug', p: 1500, w: 1, d: 1, L: 'rug', c: 1 },
 ];
 /* 家（島上自己房子的室內）用的家具：hc＝家裡的分類 */
-export const HCATS = [['liv', '🛋 客廳'], ['bed', '🛏 臥室'], ['kit', '🍳 廚房'], ['dec', '🎎 擺飾'], ['pla', '🌿 植物'], ['wal', '🖼 牆面'], ['sml', '☕ 小物'], ['rug', '🟫 地墊']];
+export const HCATS = [['liv', '🛋 客廳'], ['bed', '🛏 臥室'], ['kit', '🍳 廚房'], ['dec', '🎎 擺飾'], ['pla', '🌿 植物'], ['wal', '🖼 牆面'], ['sml', '☕ 小物'], ['rug', '🟫 地墊'], ['sea', '🐚 海邊']];
 ITEMS.push(
   { k: 'sofa', n: '布沙發', cat: 'x', hc: 'liv', p: 12000, w: 2, d: 1, seat: 1, c: 5 },
   { k: 'armchair', n: '單人沙發', cat: 'x', hc: 'liv', p: 7000, w: 1, d: 1, seat: 1, c: 3 },
@@ -111,12 +111,41 @@ ITEMS.push(
 /* 店裡的東西也可以搬回家擺 */
 export const HOMECAT = { chair: 'kit', table: 'kit', chabu: 'liv', zabu: 'liv', andon: 'liv', jukebox: 'liv', tank: 'dec', tanuki: 'dec', byobu: 'bed', hibachi: 'dec', pine: 'pla', bamboo: 'pla', sakura: 'pla', ajisai: 'pla', scroll: 'wal', clock: 'wal', mado: 'wal', fuji: 'wal', maneki: 'sml', daruma: 'sml', vase: 'sml', beer: 'sml', ramen: 'sml', sushi: 'sml', edamame: 'sml', tatami: 'rug', rug: 'rug' };
 ITEMS.forEach(i => { if (!i.hc && HOMECAT[i.k]) i.hc = HOMECAT[i.k]; });
+/* 海邊收藏（釣到的魚、撿到的貝殼）和小販部限定家具：got＝只有拿到才會出現在目錄 */
+const SEA_FISH = [['aji', '竹筴魚', '#7aa8c8', 1], ['iwashi', '沙丁魚', '#a8b8c8', .8], ['saba', '鯖魚', '#3a6a9a', 1.1], ['fugu', '河豚', '#e8c860', 1], ['tako', '章魚', '#d8503a', 1], ['tai', '鯛魚', '#f07a6a', 1.2], ['maguro', '黑鮪魚', '#2a3a5a', 1.5], ['kintai', '黃金鯛', '#ffcf2a', 1.3]];
+const SEA_SHELLS = [['sakura', '櫻貝', '#ffa8c8'], ['hotate', '扇貝', '#ff9a6a'], ['makigai', '海螺', '#b8804a'], ['hoshisuna', '星砂', '#ffd23a'], ['hitode', '海星', '#e8553f'], ['shinju', '珍珠貝', '#f4f0ff']];
+{ const sea = (k, n, p, extra) => ITEMS.push(Object.assign({ k, n, cat: 'x', hc: 'sea', p, w: 1, d: 1, c: 3, got: 1 }, extra));
+  SEA_FISH.forEach(([k, n]) => sea('f_' + k, n + '水槽', 0, { c: k === 'kintai' ? 12 : 4 }));
+  SEA_SHELLS.forEach(([k, n]) => sea('s_' + k, n + '擺飾', 0, { L: 'top', c: k === 'shinju' ? 8 : 2 }));
+  sea('v_lamp', '貝殼燈', 8000, { c: 7, lit: 1 }); sea('v_flag', '大漁旗', 9000, { c: 8, L: 'wall', w: 2 }); sea('v_turtle', '海龜擺飾', 12000, { c: 8 });
+  sea('v_wheel', '船舵掛飾', 10000, { c: 7, L: 'wall' }); sea('v_castle', '沙堡', 7000, { c: 6 }); sea('v_gold', '金色招財魚', 30000, { c: 20 });
+}
 export const IT = {}; ITEMS.forEach(i => { i.L = i.L || 'main'; if (i.solid === undefined) i.solid = i.L === 'main' ? 1 : 0; IT[i.k] = i; });
 export const FLOORS = [['wood', '原木地板', 0], ['light', '淺色木地板', 8000], ['carpetf', '米色地毯', 10000], ['dark', '深色木地板', 12000], ['tatami', '榻榻米地', 20000], ['stone', '石板地', 16000], ['check', '市松格紋', 24000]];
 export const WALLS = [['tsuchi', '米色土牆', 0], ['cream', '奶油壁紙', 6000], ['stripe', '條紋壁紙', 9000], ['flower', '碎花壁紙', 12000], ['mint', '薄荷漆牆', 9000], ['plank', '木板牆', 10000], ['red', '朱紅漆牆', 18000], ['ai', '藍染布牆', 18000], ['sakura', '櫻花紙牆', 24000]];
 
 /* ───────── 模型 ───────── */
 const F = {};
+/* 海邊收藏與小販部限定的模型 */
+  SEA_FISH.forEach(([k, n, col, sz]) => {
+    F['f_' + k] = g => { B(g, .8, .5, .5, W2, 0, .25, 0); B(g, .84, .05, .54, W3, 0, .52, 0);
+      const gl = new Mesh(new BoxGeometry(.74, .46, .44), new MeshLambertMaterial({ color: '#bfeaff', transparent: true, opacity: .32, depthWrite: false })); gl.position.set(0, .78, 0); g.add(gl); B(g, .76, .04, .46, '#e8d8a8', 0, .57, 0);
+      if (k === 'tako') { S(g, .13, col, 0, .82, 0, 1, 1.1, 1); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; C(g, .025, .035, .2, col, Math.cos(a) * .12, .68, Math.sin(a) * .09, 6); } }
+      else { const r = .1 * sz; S(g, r, col, 0, .78, 0, k === 'fugu' ? 1.2 : 1.9, k === 'fugu' ? 1.1 : .85, .6); const t = new Mesh(new ConeGeometry(r * .7, r * 1.1, 4), lam(col)); t.rotation.z = -Math.PI / 2; t.position.set(-r * (k === 'fugu' ? 1.5 : 2.2), .78, 0); g.add(t); }
+      for (const sx of [-.05, .05]) S(g, .016, '#1a1a1a', (k === 'tako' ? sx : .11 * sz), k === 'tako' ? .85 : .8, k === 'tako' ? .125 : sx + .02); };
+  });
+  SEA_SHELLS.forEach(([k, n, col]) => {
+    F['s_' + k] = g => { B(g, .44, .06, .36, W2, 0, .03, 0); B(g, .38, .04, .3, CREAM, 0, .07, 0);
+      if (k === 'hitode' || k === 'hoshisuna') { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; const c = new Mesh(new ConeGeometry(.05, .16, 5), lam(col)); c.position.set(Math.cos(a) * .08, .12, Math.sin(a) * .08); c.rotation.set(Math.sin(a) * Math.PI / 2, 0, -Math.cos(a) * Math.PI / 2); g.add(c); } S(g, .05, col, 0, .12, 0); }
+      else if (k === 'makigai') { for (let i = 0; i < 4; i++) S(g, .1 - i * .022, col, i * .06 - .06, .16 + i * .012, 0); }
+      else { S(g, .15, col, 0, .1, 0, 1, .45, .9); if (k === 'shinju') S(g, .06, '#ffffff', 0, .18, .06); else for (let i = -2; i <= 2; i++) B(g, .012, .012, .22, '#fff4e8', i * .045, .165, 0, i * .2); } };
+  });
+  F.v_lamp = g => { C(g, .16, .2, .06, W2, 0, .03, 0); C(g, .03, .03, .7, W3, 0, .4, 0); S(g, .2, bas('#ffe8b8'), 0, .85, 0, 1, .8, .7); for (let i = -2; i <= 2; i++) B(g, .015, .3, .02, '#ff9a8a', i * .07, .85, .14); glow(g, 0, .85, .2, 1.1, .7); };
+  F.v_flag = g => { const t = ctex(256, 160, (x, w, h) => { x.fillStyle = '#1f5fb0'; x.fillRect(0, 0, w, h); x.fillStyle = '#e2452f'; x.beginPath(); x.arc(w / 2, h * 1.05, 120, 0, 7); x.fill(); x.strokeStyle = '#ffd23a'; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 74px ${FONT}`; x.fillText('大漁', w / 2, h / 2); }); P(g, 1.4, .88, t, 0, 0, 0, 0, true); };
+  F.v_turtle = g => { S(g, .3, '#4a8a4a', 0, .22, 0, 1.1, .55, 1); S(g, .11, '#9ac86a', 0, .22, .38); for (const sx of [-1, 1]) { S(g, .1, '#9ac86a', sx * .3, .1, .2, 1.4, .4, .8); S(g, .08, '#9ac86a', sx * .26, .1, -.24, 1.2, .4, .8); S(g, .018, '#1a1a1a', sx * .05, .27, .47); } };
+  F.v_wheel = g => { const r = new Mesh(new TorusGeometry(.3, .045, 8, 24), lam(W2)); g.add(r); for (let i = 0; i < 4; i++) { const b = B(g, .8, .04, .04, W1, 0, 0, 0); b.rotation.z = i * Math.PI / 4; } S(g, .08, '#e9b830', 0, 0, .02); };
+  F.v_castle = g => { const sd = '#e8cc8a'; B(g, .6, .22, .5, sd, 0, .11, 0); for (const [x, z] of [[-.3, -.25], [.3, -.25], [-.3, .25], [.3, .25]]) { C(g, .1, .11, .38, sd, x, .19, z, 10); const c = new Mesh(new ConeGeometry(.12, .16, 10), lam('#d8a860')); c.position.set(x, .46, z); g.add(c); } C(g, .14, .15, .5, sd, 0, .4, 0, 12); B(g, .02, .2, .02, W2, 0, .75, 0); B(g, .14, .08, .02, RED, .07, .81, 0); };
+  F.v_gold = g => { C(g, .3, .34, .14, '#8a2a1a', 0, .07, 0); const au = '#ffcf2a'; S(g, .22, au, 0, .5, 0, .8, 1.5, .7); const t = new Mesh(new ConeGeometry(.2, .28, 4), lam(au)); t.position.set(0, .9, 0); t.rotation.x = Math.PI; g.add(t); for (const sx of [-.09, .09]) S(g, .028, '#1a1a1a', sx, .36, .13); glow(g, 0, .55, .2, 1.4, .45, '#ffe27a'); };
 F.table = g => { B(g, 1.9, .08, .9, W1, 0, .74, 0); B(g, 1.84, .03, .84, W3, 0, .79, 0); for (const sx of [-.82, .82]) for (const sz of [-.36, .36]) B(g, .08, .72, .08, W2, sx, .36, sz); B(g, 1.6, .06, .04, W2, 0, .55, -.36); B(g, 1.6, .06, .04, W2, 0, .55, .36); };
 F.chabu = g => { C(g, .46, .46, .06, W1, 0, .34, 0, 28); C(g, .44, .44, .02, W3, 0, .375, 0, 28); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; B(g, .07, .32, .07, W2, Math.cos(a) * .3, .16, Math.sin(a) * .3); } };
 F.counter = g => { B(g, 1.96, 1.0, .8, W2, 0, .5, 0); B(g, 2.04, .08, .96, W3, 0, 1.03, .04); B(g, 1.9, .12, .04, W1, 0, .14, .41); for (let i = -2; i <= 2; i++) B(g, .04, .8, .02, '#5a3216', i * .38, .52, .405); };

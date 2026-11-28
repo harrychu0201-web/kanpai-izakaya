@@ -60,6 +60,13 @@ export function freshHomeInterior() {
       ['table', 4, 3, 0], ['chair', 4, 2, 0], ['chair', 5, 4, 2], ['cake', 4, 3, 0], ['monstera', 0, 7, 0], ['wwin', 4, 0, 0], ['photos', 0, 2, 1], ['clock', 9, 3, 3], ['catbed', 9, 6, 0]],
     inv: { armchair: 1, books: 1, cactus: 1, teddy: 1 } };
 }
+/* 鄰居家（進去坐坐用）：每戶的地板、牆面、擺設不一樣 */
+export function npcHome(id) {
+  const h = freshHomeInterior(), n = [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0);
+  h.fl = ['light', 'tatami', 'wood', 'carpetf'][n % 4]; h.wa = ['cream', 'tsuchi'][n % 2]; h.inv = {};
+  const extra = [['v_turtle', 8, 5, 0], ['f_tai', 8, 5, 0], ['v_castle', 8, 5, 0], ['f_fugu', 8, 5, 0]][n % 4]; h.it.push(extra);
+  return h;
+}
 /* 示範店（千代奶奶的店）：還沒有好友可以拜訪時，先看看別人的店長什麼樣子 */
 export function demoHome() {
   return { v: 1, name: '千代的甜品屋', fl: 'tatami', wa: 'sakura', it: [
@@ -159,6 +166,7 @@ const CSS = `
 
 export const H3CSS = CSS;
 export { island, EXO, defaultEx } from './island.js';
+export { NPCS as npcs } from '../town3d/npcs.js';
 export function start(o) {
   setDims(o.data && o.data.sz);
   const cv = o.cv, root = o.root, cb = o.cb || {};
@@ -549,8 +557,8 @@ export function start(o) {
   if (!own) {
     const rg = placed.find(e => e.k === 'register'); let ox = DX, oz = 2;
     if (rg) { const c = [[rg.x, rg.z - 1], [rg.x + 1, rg.z], [rg.x - 1, rg.z], [rg.x, rg.z + 1]].find(([x, z]) => zoneIn(x, z) && !blockedCell(x, z)); if (c) { ox = c[0] + .5; oz = c[1] + .5; } }
-    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, { name: '店長 ' + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: 'zzz', tint: 0xfff0e0 });
-    owner.x = ox; owner.z = oz; owner.kind2 = 'owner'; owner.state = 'sleep'; owner.d = { name: '店長 ' + ((o.owner && o.owner.name) || ''), role: D.name }; npcs.push(owner);
+    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, { name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 });
+    owner.x = ox; owner.z = oz; owner.kind2 = 'owner'; owner.state = 'sleep'; owner.d = { name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), role: o.host ? '鄰居' : D.name }; npcs.push(owner);
   }
   function npcTarget(p) {
     const inside = p.kind2 === 'vis' ? Math.random() < .6 : Math.random() < .82;
@@ -594,7 +602,7 @@ export function start(o) {
     hud.innerHTML = own && HOME ? `<button class="h3b" type="button" data-h3="exit"><i>🚪</i>出門</button><button class="h3b hot" type="button" data-h3="build"><i>🔨</i>布置</button><button class="h3b" type="button" data-h3="board"><i>📜</i>留言板</button>`
       : own
       ? (o.island ? `<button class="h3b" type="button" data-h3="exit"><i>🚪</i>出門</button>` : '') + `<button class="h3b hot" type="button" data-h3="build"><i>🔨</i>布置</button><button class="h3b" type="button" data-h3="rename"><i>🪧</i>店名</button><button class="h3b" type="button" data-h3="board"><i>📜</i>留言板</button>`
-      : (o.island ? `<button class="h3b" type="button" data-h3="exit"><i>🚪</i>出門</button>` : '') + `<button class="h3b hot" type="button" data-h3="board"><i>✉️</i>留言</button>`;
+      : (o.island ? `<button class="h3b" type="button" data-h3="exit"><i>🚪</i>出門</button>` : '') + (o.host ? '' : `<button class="h3b hot" type="button" data-h3="board"><i>✉️</i>留言</button>`);
   }
   function updInfo() {
     const c = cozyOf(serialize()), s = starsOf(c);
@@ -702,7 +710,8 @@ export function start(o) {
   function openCard(p) {
     closeCard(true); S.talk = p; if (p.kind2 === 'npc') { p.state = 'talk'; p.t = 0; }
     let head = esc(p.d.name), role = esc(p.d.role || ''), body = '', K = KIND.chat, btns = '';
-    if (p.kind2 === 'owner') { K = { tag: '💤 打盹中', c: '#c8d8ff' }; body = HOME ? `<p class="h3t mind">（${esc((o.owner && o.owner.name) || '')} 窩在家裡打盹……）</p>` : `<p class="h3t mind">（店長 ${esc((o.owner && o.owner.name) || '')} 趴在收銀台旁邊睡著了……）</p>`; body +=  `<p class="h3t">要不要在門口的留言板留言給他？</p>`; btns = `<button class="h3n" type="button" data-h3="board">✉️ 去留言</button>`; }
+    if (p.kind2 === 'owner' && o.host) { K = { tag: '☕ 在家', c: '#ffd27a' }; body = `<p class="h3t">「${o.host[Math.floor(Math.random() * o.host.length)]}」</p>`; }
+    else if (p.kind2 === 'owner') { K = { tag: '💤 打盹中', c: '#c8d8ff' }; body = HOME ? `<p class="h3t mind">（${esc((o.owner && o.owner.name) || '')} 窩在家裡打盹……）</p>` : `<p class="h3t mind">（店長 ${esc((o.owner && o.owner.name) || '')} 趴在收銀台旁邊睡著了……）</p>`; body +=  `<p class="h3t">要不要在門口的留言板留言給他？</p>`; btns = `<button class="h3n" type="button" data-h3="board">✉️ 去留言</button>`; }
     else if (p.kind2 === 'vis') { K = { tag: '✉️ 留言', c: '#ffc8d8' }; body = `<p class="h3t">「${esc(p.v.msg || '……')}」</p>${p.v.gift && IT[p.v.gift] ? `<p class="h3t" style="font-size:14px">🎁 還帶了一份「${esc(IT[p.v.gift].n)}」</p>` : ''}`; }
     else {
       const it = nextLine(p); K = KIND[it.kind] || KIND.chat; body = `<p class="h3t${it.kind === 'mind' ? ' mind' : ''}">${it.kind === 'mind' ? '（' + esc(it.text) + '）' : '「' + esc(it.text) + '」'}</p>`;
@@ -795,7 +804,7 @@ export function start(o) {
         + FLOORS.map(([k, n, p]) => { const ow = D.fo[k], cur = D.fl === k; return `<button class="h3it ${cur ? 'cur' : ''}" type="button" data-h3="floor" data-k="${k}"><span class="ph" style="background:url(${swatch('f', k)}) center/cover"></span>${esc(n)}${cur ? '<span class="pr">使用中</span>' : ow ? '<span class="pr">已擁有</span>' : `<span class="pr">${yen(p)}</span>`}</button>`; }).join('')
         + WALLS.map(([k, n, p]) => { const ow = D.wo[k], cur = D.wa === k; return `<button class="h3it ${cur ? 'cur' : ''}" type="button" data-h3="wall" data-k="${k}"><span class="ph" style="background:url(${swatch('w', k)}) center/cover"></span>${esc(n)}${cur ? '<span class="pr">使用中</span>' : ow ? '<span class="pr">已擁有</span>' : `<span class="pr">${yen(p)}</span>`}</button>`; }).join('');
     } else {
-      row = ITEMS.filter(I => (HOME ? I.hc === curCat : I.cat === curCat) && !I.fixed).map(I => { const n = D.inv[I.k] || 0, src = thumbOf(I.k); return `<button class="h3it ${!n && coins < I.p ? 'no' : ''}" type="button" data-h3="item" data-k="${I.k}">${n ? `<span class="ow">×${n}</span>` : ''}${src ? `<img src="${src}" alt="">` : '<span class="ph"></span>'}${esc(I.n)}<span class="pr">${n ? '拿出來擺' : yen(I.p)}</span></button>`; }).join('');
+      row = ITEMS.filter(I => (HOME ? I.hc === curCat : I.cat === curCat) && !I.fixed && (!I.got || D.inv[I.k])).map(I => { const n = D.inv[I.k] || 0, src = thumbOf(I.k); return `<button class="h3it ${!n && coins < I.p ? 'no' : ''}" type="button" data-h3="item" data-k="${I.k}">${n ? `<span class="ow">×${n}</span>` : ''}${src ? `<img src="${src}" alt="">` : '<span class="ph"></span>'}${esc(I.n)}<span class="pr">${n ? '拿出來擺' : yen(I.p)}</span></button>`; }).join('');
     }
     const sc = bp.querySelector('.h3row'), sl = sc ? sc.scrollLeft : 0, same = bp.dataset.cat === curCat;
     bp.innerHTML = `<div class="h3tabs">${tabs}</div><div class="h3row">${row}</div>`; bp.dataset.cat = curCat;

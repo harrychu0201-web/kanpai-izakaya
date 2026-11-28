@@ -15,6 +15,7 @@
             故意做錯 → 重做、再做曼哈頓（抖苦精、馬丁尼杯、手邊滿三瓶要換）和瑪格麗特（配料 B 頁的鹽口）；第三天暫停回主頁
   tut       新手教學（小夜對話框）：居酒屋真實點擊進入並點完、上一步、海風壽司教學點完、製作教學跳過；立繪載入、對話框不超出、按鈕 44px
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
+  homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
   oko       御好燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
   wagashi   和果子屋（作者限定）：一般玩家看不到入口；一天 6 位客人跑三檔難度、完美／普通品／超時、打烊隔夜食材、型拔成功與碎掉、裝飾、圖鑑、返回、存檔
   tepfix    炎舞鐵板燒：下架／上架、對話框上的提示看得到、燒焦時間
@@ -2125,6 +2126,98 @@ def h3_tap(c, x, y):
     c.page.mouse.move(x, y); c.page.mouse.down(); c.page.mouse.up(); c.page.wait_for_timeout(400)
 
 
+def sc_homelife(b, base):
+    """我的島生活玩法（真實點擊）：小販部限定／福袋扣錢、撿貝殼、走到碼頭甩竿按住收線、背包帶回家、收購進錢包、按鄰居門鈴與進屋坐坐、示範島不做生意、圖鑑雲端合併不掉資料。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals(); pg = c.page; ev = pg.evaluate; W = pg.wait_for_timeout
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        ev("if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'A',photo:''};ST=load()||ST||fresh();ST.coins=100000;save();coopPanel()")
+        W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        tp = lambda x, z: (ev("HOME3.teleport(%s,%s);HOME3.setYaw(0)" % (x, z)), W(1200))
+        door = lambda: (pg.click('.home3 .i3door', force=True), W(700))   # 門的按鈕會上下浮動
+        life = lambda: ev("JSON.parse(localStorage.getItem('izakaya-home-v1')).life||{}")
+        coins = lambda: ev("load().coins")
+        tp(15, -3.5); door()
+        c.click('.lf [data-lf=tab][data-k=lim]')
+        n = coins(); c.click('.lf [data-lf=buy]:not([disabled]) >> nth=0')
+        if coins() >= n:
+            raise AssertionError('小販部買限定品沒有扣錢')
+        c.click('.lf [data-lf=tab][data-k=bag]'); n = coins(); c.click('.lf [data-lf=luck]')
+        if coins() == n:
+            raise AssertionError('開福袋錢包沒有變化')
+        pg.screenshot(path='/tmp/check-island-stall.png'); c.click('.lf [data-lf=close]')
+        sh = [s for s in ev("HOME3.life.shellList()") if s['k'] != 'bottle'][0]
+        tp(sh['x'], sh['z'] - .9); c.click('.lfact')
+        if not life().get('bag', {}).get(sh['k']):
+            raise AssertionError('撿貝殼沒有進背包：%s' % life())
+        # 用走的走到碼頭盡頭
+        tp(10, 40); pg.keyboard.down('s'); W(7000); pg.keyboard.up('s'); W(600)
+        if not pg.is_visible('.lfact'):
+            raise AssertionError('走到碼頭沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
+        c.click('.lfact')
+        fish = lambda: ev("HOME3.probe().lf.fish")
+        got = False
+        for _ in range(5):
+            t0 = time.time()
+            while fish()['st'] != 'bite' and time.time() - t0 < 20:
+                W(100)
+            bb = pg.locator('.lffish .reel').bounding_box(); pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); held = True
+            t0 = time.time()
+            while time.time() - t0 < 60:
+                f = fish()
+                if f['st'] != 'reel':
+                    break
+                want = f['ten'] < 30 or (not f['surge'] and f['ten'] < 60)
+                if want != held:
+                    (pg.mouse.down if want else pg.mouse.up)(); held = want
+                W(40)
+            if held:
+                pg.mouse.up()
+            if fish()['msg'].startswith('釣到'):
+                got = True; break
+            c.click('.lffish .reel')
+        if not got:
+            raise AssertionError('照著放放收收釣了 5 次都沒釣到：%s' % fish())
+        c.click('.lffish .quit')
+        c.click('.home3 [data-i3=bag]'); c.click('.lf [data-lf=deco] >> nth=0'); c.click('.lf [data-lf=close]')
+        inv = ev("JSON.parse(localStorage.getItem('izakaya-home-v1')).home.inv")
+        if not any(k.startswith(('f_', 's_')) for k in inv):
+            raise AssertionError('「帶回家布置」沒有放進家裡的背包：%s' % inv)
+        tp(15, -3.5); door(); n = coins(); c.click('.lf [data-lf=sell][data-n="999"] >> nth=0')
+        if coins() <= n or not life().get('sold', {}).get('v'):
+            raise AssertionError('收購沒有收到錢或沒記今天額度')
+        c.click('.lf [data-lf=close]')
+        ok = ev("(()=>{const a={at:2,life:{bag:{},dex:{aji:1}}},b={at:1,life:{bag:{aji:1},dex:{aji:3,tai:1}}};homeLifeMerge(a,b);const n={at:2};homeLifeMerge(n,b);return a.life.dex.aji===3&&a.life.dex.tai===1&&n.life===b.life})()")
+        if not ok:
+            raise AssertionError('島上收藏的雲端合併掉資料')
+        # 鄰居：在家會開門、可以聊；不在家要說去哪裡
+        pos = {'chiyo': (-26, -3.3), 'hinata': (48, -3.3), 'taizo': (26, -3.3), 'misaki': (-15, 3.3), 'kazuo': (-26, 3.3), 'riko': (15, 3.3), 'ren': (26, 3.3)}
+        st = {i: ev("HOME3.nbState('%s')" % i) for i in pos}
+        away = [i for i in pos if not st[i]['home']]
+        if away:
+            tp(*pos[away[0]]); door()
+            if st[away[0]]['spot'][0] not in pg.inner_text('.home3 .h3card'):
+                raise AssertionError('鄰居不在家沒有說去哪裡')
+            c.click('.home3 .h3card [data-i3=close]')
+        inv_ = [i for i in pos if st[i]['home'] and st[i]['invite']]
+        if inv_:
+            tp(*pos[inv_[0]]); door(); c.click('.home3 [data-i3=nchat]'); c.click('.home3 [data-i3=nin]', wait=300)
+            p = h3_wait(c, '進鄰居家')
+            if not any(q['kind'] == 'owner' for q in p['npcs']) or c.has('.home3 [data-h3=board]'):
+                raise AssertionError('鄰居家要有主人、不能有留言按鈕')
+            c.click('.home3 [data-h3=exit]', wait=300); i3_wait(c, '從鄰居家出來')
+        c.click('.home3 [data-act=h3back]', wait=600); ev("coopPanel()"); W(400)
+        c.click('.modal [data-act=h3demo]', wait=300); i3_wait(c, '逛示範島')
+        tp(15, -3.5); door()
+        if c.has('.lf.on') or c.has('.home3 [data-i3=bag]'):
+            raise AssertionError('別人的島上不應該能開背包或做生意')
+        if errs:
+            raise AssertionError('島上生活玩法有 JS 錯誤：%s' % errs[:3])
+    finally:
+        c.close()
+
+
 def sc_home3d(b, base):
     """我的店（3D）：一般玩家看不到入口；作者從多人模式真實點擊進去 → 布置（買行燈、拖曳、放好）→ 錢包扣錢、本機存檔有記到；
     點收銀台收錢；關掉再打開布置還在；逛示範店：點店長、去留言板。按鈕實際大小至少 44px。"""
@@ -3026,7 +3119,7 @@ def sc_corner(b, base):
 SCENARIOS = [('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('homekeep', sc_homekeep), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
 def main():
@@ -3055,7 +3148,7 @@ def main():
         b.close()
     srv.shutdown()
     if fails:
-        print('\n❌ 檢查失敗：%s。修好之後整套重跑，不要只重跑失敗的那一項。' % ', '.join(fails))
+        print('\n❌ 檢查失敗：%s。修好之後重跑失敗的那一項。' % ', '.join(fails))
         sys.exit(1)
     print('\n✅ 遊戲檢查全部通過')
 

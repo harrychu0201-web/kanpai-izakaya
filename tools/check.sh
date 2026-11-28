@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 上線前整套檢查。任何一步失敗就整個失敗（結束碼非 0）。改完遊戲、push 之前一定要跑，而且要整套跑完、全綠才能 push。
-# 用法：tools/check.sh          整套（含約 3 分鐘的 headless Chrome 真實點擊）
-#       tools/check.sh --fast   快速：只跑語法 + sw.js 版本號（幾秒）。使用者說「快一點」、只改局部時用。
+# 上線前檢查。平常用 --fast（語法 + 版本號），遊戲情境只跑改到的部分（check_game.py --only …），見 CLAUDE.md。
+# 用法：tools/check.sh          整套（含全部 headless Chrome 真實點擊；平常不用）
+#       tools/check.sh --fast   只跑語法 + sw.js 版本號（幾秒）
 set -uo pipefail
 cd "$(dirname "$0")/.."
 fail=0
@@ -36,5 +36,5 @@ else
   python3 -u -I tools/check_game.py || fail=1
 fi
 
-if [ "$fail" -ne 0 ]; then echo; echo "❌ check.sh 失敗：修好後整套重跑，全綠才能 push。"; exit 1; fi
+if [ "$fail" -ne 0 ]; then echo; echo "❌ check.sh 失敗：修好後再跑一次。"; exit 1; fi
 echo; if [ "$FAST" -eq 1 ]; then echo "✅ check.sh --fast 通過（未跑遊戲檢查）"; else echo "✅ check.sh 全部通過"; fi

@@ -21,20 +21,19 @@
 4. 程式畫的圖只當佔位；需要質感的畫面一開始就講清楚，先準備好要生的圖和 prompt。
 
 ## 改版流程（固定順序，不跳步）
+**檢查範圍（2026/11/27 使用者指定，取代舊的整套檢查規定）：不跑整套遊戲檢查，只檢查這次新增或調整的部分**（整套重跑很浪費 token）。
 ```
 1. 改程式
-2. tools/check.sh          # 語法 + 版本號 + 遊戲檢查，整套全綠才能往下（快的機器約 3 分鐘，慢的可到 25 分鐘；沒有逾時，等它跑完。工具單次呼叫上限 10 分鐘，所以要放背景跑：`tools/check.sh > /tmp/check.log 2>&1 &`，再定時看 log）
-3. tools/bump_sw.sh        # sw.js CACHE = 遠端 main 版本 + 1（以遠端為準，避免跟另一個對話撞號）
-4. git commit、push 到 main
-5. tools/verify_live.sh    # 線上 sw.js 版本與 index.html 都和本機一致才算上線
+2. python3 -u -I tools/check_game.py --only 改到的情境（例如 home3d,homekeep,homelife）  # 只跑改到的部分；畫面要看截圖
+3. tools/ship.sh --fast "commit 說明"   # 同步遠端 → bump sw.js → 語法與版本號 → commit → push → verify_live.sh
 ```
-或一條龍：`tools/ship.sh "commit 說明"`（同步遠端 → bump → check → commit → push → 驗證線上）。
+分開做：`tools/bump_sw.sh`（sw.js CACHE = 遠端 main 版本 + 1）→ `tools/check.sh --fast` → commit、push → `tools/verify_live.sh`（線上 sw.js 版本與 index.html 都和本機一致才算上線）。
 
-**快速模式（使用者說「快一點」、或只是小調整時用）**：`tools/ship.sh --fast "commit 說明"`。只跑語法 + sw.js 版本號（約 1 秒），略過約 3 分鐘的 `check_game.py`；push 後驗線上最多等 3 分鐘，還沒部署好就以結束碼 2 離開並印「已 push、部署中」——此時回報「已 push、部署中」，不說已上線，稍後再跑 `tools/verify_live.sh`。只修使用者指定的地方，不順手改別處，目標 5～10 分鐘內完成。新功能、新畫面、整個版面重做仍走完整流程。
+**使用者說「快一點」**：只修他指定的地方，不順手改別處，目標 5～10 分鐘內完成。`ship.sh --fast` 驗線上最多等 3 分鐘，還沒部署好就以結束碼 2 離開並印「已 push、部署中」——此時回報「已 push、部署中」，不說已上線，稍後再跑 `tools/verify_live.sh`。
 
 - **沒跑 `tools/verify_live.sh` 並看到 ✅，不准說「完成／已上線」。** push 之後如果又 rebase 或另一個對話也 push 過，要再驗一次（並行 push 會蓋掉版本號）。
 - 只改文件或 `tools/`、`CLAUDE.md` 時不要 bump sw.js（bump 會讓所有玩家被動更新）。
-- `check.sh` 失敗：修好後**整套重跑**，不要只重跑失敗那項；失敗時會印出畫面狀態並存截圖到 `/tmp/check-fail.png`。
+- 檢查失敗：修好後重跑失敗的那一項就好；失敗時會印出畫面狀態並存截圖到 `/tmp/check-fail.png`。
 - 新增功能時，**同時把它加進 `tools/check_game.py`**（新商店、新按鈕、新存檔欄位都要有真實點擊的測試）。若新增了會「直接開店／進教學」的按鈕，檢查會報錯並指出是哪一顆，把它的 `data-act` 加進 `SHOP_SKIP`。
 
 ## 檢查工具涵蓋什麼 / 沒涵蓋什麼
@@ -85,3 +84,4 @@
   4. 使用者叫我「回覆玩家」但 repo 沒有對應改動時，先講「這幾點還沒改」，並問要不要先改，不要直接丟一段安撫的回覆。
 - 玩家可見文字原文是繁體中文，並要在 `I18N` 補 zh-Hans／en／ja／ko／id 五種翻譯；co-op UI 與作者工具維持只有中文。
 - 回報給使用者：具體說明做了什麼、哪些測過、線上版本號；做不到或沒涵蓋的明講。不確定就說不知道，不要猜。
+- **我的島生活玩法（2026/11/29）**：`dev/home3d/life.js`（釣魚、撿貝殼、背包／圖鑑、小販部、鄰居在不在家），資料在島存檔的 `life` 欄位（`index.html` 的 `homeLifeMerge` 合併，圖鑑只增不減）。收購每天上限 ¥20,000（`SELL_CAP`）、福袋機率寫在 `BAG_ODDS` 且畫面照實顯示。之後有新東西**直接把本島擴大**（`island.js` 的 `IXE` 往東加大），不做別的小島。划船出海、玩家交換使用者還沒決定，不要先做。檢查用 `--only home3d,homekeep,homelife`。
