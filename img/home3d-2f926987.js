@@ -4227,8 +4227,8 @@ void main() {
 .home3 .twtop{background:none}
 .i3tb{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;color:#fff3d6;font-size:28px;line-height:1;padding:0 4px;border-radius:50%;text-shadow:0 2px 4px #000a;cursor:pointer}
 .i3tb.on{background:#fff3d633}
-/* \u53F3\u5074\u6309\u9215\uFF1A\u548C\u9802\u90E8 \u{1F550}\u{1F441} \u4E00\u6A23\u7121\u5916\u6846\u3001\u53EA\u6709\u5716\u793A\uFF08\u300C\u5B8C\u6210\u300D\u7DAD\u6301\u539F\u672C\u6A23\u5F0F\uFF09 */
-.home3 .i3hud .h3b:not([data-i3=done]){min-width:56px;min-height:56px;border:0;border-radius:50%;background:transparent;box-shadow:none;padding:0;font-size:0;text-shadow:0 2px 4px #000a}
+/* \u53F3\u5074\u6309\u9215\uFF1A\u548C\u9802\u90E8 \u{1F550}\u{1F441} \u4E00\u6A23\u7121\u5916\u6846\u7121\u5E95\u8272\uFF0C\u5716\u793A\uFF0B\u6587\u5B57\uFF08\u300C\u5B8C\u6210\u300D\u7DAD\u6301\u539F\u672C\u6A23\u5F0F\uFF09 */
+.home3 .i3hud .h3b:not([data-i3=done]){min-width:56px;min-height:56px;border:0;border-radius:14px;background:transparent;box-shadow:none;padding:0;color:#fff;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000c}
 .home3 .i3hud .h3b:not([data-i3=done]) i{font-size:32px}
 .i3info{position:absolute;left:max(12px,env(safe-area-inset-left));top:92px;background:#ffffffe6;color:#3a2a1a;border:3px solid #3a2a1a;border-radius:16px;padding:6px 14px;font-size:15px;line-height:1.35;z-index:3;pointer-events:none;box-shadow:0 4px 0 #0003}
 .i3info b{font-size:19px;display:block}

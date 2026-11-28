@@ -54,8 +54,8 @@ const CSS = `
 .home3 .twtop{background:none}
 .i3tb{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;color:#fff3d6;font-size:28px;line-height:1;padding:0 4px;border-radius:50%;text-shadow:0 2px 4px #000a;cursor:pointer}
 .i3tb.on{background:#fff3d633}
-/* 右側按鈕：和頂部 🕐👁 一樣無外框、只有圖示（「完成」維持原本樣式） */
-.home3 .i3hud .h3b:not([data-i3=done]){min-width:56px;min-height:56px;border:0;border-radius:50%;background:transparent;box-shadow:none;padding:0;font-size:0;text-shadow:0 2px 4px #000a}
+/* 右側按鈕：和頂部 🕐👁 一樣無外框無底色，圖示＋文字（「完成」維持原本樣式） */
+.home3 .i3hud .h3b:not([data-i3=done]){min-width:56px;min-height:56px;border:0;border-radius:14px;background:transparent;box-shadow:none;padding:0;color:#fff;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000c}
 .home3 .i3hud .h3b:not([data-i3=done]) i{font-size:32px}
 .i3info{position:absolute;left:max(12px,env(safe-area-inset-left));top:92px;background:#ffffffe6;color:#3a2a1a;border:3px solid #3a2a1a;border-radius:16px;padding:6px 14px;font-size:15px;line-height:1.35;z-index:3;pointer-events:none;box-shadow:0 4px 0 #0003}
 .i3info b{font-size:19px;display:block}
