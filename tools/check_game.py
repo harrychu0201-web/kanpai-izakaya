@@ -2148,6 +2148,9 @@ def sc_home3d(b, base):
             bb = bt.bounding_box()
             if not bb or bb['height'] < 44 or bb['width'] < 44:
                 raise AssertionError('島上的按鈕太小（實際 px）：%s' % bb)
+        if c.page.evaluate("[...document.querySelectorAll('.home3 .i3hud button')].some(b=>{const s=getComputedStyle(b);return parseFloat(s.borderTopWidth)>0||s.backgroundColor!=='rgba(0, 0, 0, 0)'})"):
+            raise AssertionError('島上右側按鈕應該是無外框的透明圖示')
+        c.page.screenshot(path='/tmp/check-island-hud.png')
         # 拖曳畫面要轉鏡頭（不是走路）
         y0 = ip['yaw']; cvb = c.page.locator('.home3 canvas.twcv').bounding_box()
         c.page.mouse.move(cvb['x'] + cvb['width'] * .5, cvb['y'] + cvb['height'] * .6); c.page.mouse.down()
