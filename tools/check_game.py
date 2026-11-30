@@ -3208,7 +3208,35 @@ def sc_corner(b, base):
         ctx.close()
 
 
-SCENARIOS = [('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+def sc_catfix(b, base):
+    """招財貓（2026/11/30 玩家回報）：買了招財貓後，拉麵台、壽司、炎舞鐵板燒的畫面都要畫出貓；沒買時不畫（真實切換店面）"""
+    c = Ctx(b, base).open()
+    try:
+        c.page.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('izakaya-cook-v1'));s.up=s.up||{};s.up.cat=true;s.rm=s.rm||{};s.sushi=s.sushi||{};s.tep={up:{}};localStorage.setItem('izakaya-cook-v1',JSON.stringify(s))})()")
+        c.page.reload(); c.page.wait_for_timeout(3500); c.dismiss_modals(8)
+        if c.has('[data-act=cont]'):
+            c.click('[data-act=cont]', wait=1000)
+        if c.has('[data-act=start]'):
+            c.click('[data-act=start]', wait=2000)
+        for w in ['rm', 'sushi', 'tep']:
+            c.page.evaluate("(w)=>{setCur(w);drawBg()}", w)
+            c.page.wait_for_timeout(600)
+            if c.page.evaluate("CUR") != w:
+                raise AssertionError('切不到 %s 店（CUR=%s）' % (w, c.page.evaluate("CUR")))
+            if not c.page.evaluate("document.querySelector('#bg').innerHTML.includes('id=\\\"dk-cg\\\"')"):
+                raise AssertionError('買了招財貓，%s 店的畫面卻沒有貓' % w)
+            c.page.screenshot(path='/tmp/check-catfix-%s.png' % w)
+        # 沒買貓：拉麵台不能畫貓
+        c.page.evaluate("(()=>{ST.up.cat=false;setCur('rm');drawBg()})()")
+        c.page.wait_for_timeout(400)
+        if c.page.evaluate("document.querySelector('#bg').innerHTML.includes('id=\\\"dk-cg\\\"')"):
+            raise AssertionError('沒買招財貓，拉麵台卻畫出了貓')
+        c.expect_clean('招財貓在各店的畫面')
+    finally:
+        c.close()
+
+
+SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]

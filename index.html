@@ -1504,6 +1504,7 @@ function drawSushiBg(){
   s+=`<rect x="${nx}" y="${ny}" width="${nw}" height="56" rx="8" fill="#a3261c" stroke="${O}" stroke-width="3"/><text x="${W/2}" y="${ny+40}" text-anchor="middle" font-family="Noto Sans TC,Zen Maru Gothic,sans-serif" font-weight="900" font-size="28" fill="#fbf3e0">${CJK()?T('海風壽司'):'海風寿司'}</text>`;
   if(sdec('stable'))s+=`<rect x="${W*.5-50}" y="${KY-112}" width="100" height="12" rx="3" fill="#b67d47" stroke="${O}" stroke-width="3"/><path d="M${W*.5-38} ${KY-100}v48M${W*.5+38} ${KY-100}v48" stroke="${O}" stroke-width="5" stroke-linecap="round"/><circle cx="${W*.5+20}" cy="${KY-118}" r="5" fill="#fdfbf4" stroke="${O}" stroke-width="2"/>`;
   if(sdec('schairs'))for(const cx of [W*.24,W*.76])s+=`<rect x="${cx-24}" y="${KY-122}" width="48" height="10" rx="3" fill="#9e6a38" stroke="${O}" stroke-width="2.5"/><path d="M${cx-17} ${KY-112}l-5 60M${cx+17} ${KY-112}l5 60" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`;
+  s+=catShop(W-100,ct-58);
   $('bg').innerHTML=s;
   $('counter').innerHTML=slice(ct,H-ct,SPL,IH-SPL);
 }
@@ -1741,6 +1742,8 @@ function dkArtDeco(){
     o+=[[1640,214],[1760,358],[1852,226],[1676,368]].map(([x,y])=>`<path d="M${x} ${y-9}l2.2 6.8 6.8 2.2-6.8 2.2L${x} ${y+9}l-2.2-6.8-6.8-2.2 6.8-2.2z" fill="#fff6c8" opacity=".9"/>`).join('')}
   return o?defs+o:''}
 
+/* 招財貓：買了就要在每家店都看得到（2026/11/30 玩家回報：在拉麵台、壽司、鐵板燒買了卻看不到貓）。沒買回傳空字串。 */
+function catShop(x,y){return ST&&ST.up&&ST.up.cat?`<g transform="translate(${x} ${y})">${dkCat(hasIn('goldcat'))}</g>`:''}
 function drawBg(){
   if(!$('barx')){const g=$('game');if(g&&g.classList.contains('barmode'))g.classList.remove('barmode')}
   if(CUR==='rm'&&ST&&ST.rm){drawYatai();return}
@@ -2917,7 +2920,7 @@ function drawTepBg(){
   const ct=KY-52,sy=ct/SPL,sx=Math.min(sy*1.12,Math.max(sy*.88,W/IW)),vw=W/sx,cx0=(IW-vw)/2;
   const slice=(y,h,vy,vh)=>`<svg x="0" y="${y}" width="${W}" height="${h}" viewBox="${cx0} ${vy} ${vw} ${vh}" preserveAspectRatio="none"><rect x="${cx0}" y="${vy}" width="${vw}" height="${vh}" fill="#2b170f"/><image href="${IMG}" x="0" y="0" width="${IW}" height="${IH}" preserveAspectRatio="none"/></svg>`;
   ['bg','counter'].forEach(id=>{const e=$(id);e.setAttribute('viewBox',`0 0 ${W} ${H}`);e.setAttribute('width',W);e.setAttribute('height',H)});
-  $('bg').innerHTML=slice(0,ct+1,0,SPL+2);
+  $('bg').innerHTML=slice(0,ct+1,0,SPL+2)+catShop(W-100,ct-58);
   $('counter').innerHTML=slice(ct,H-ct,SPL,IH-SPL);
 }
 /* ---- 版面 ---- */
@@ -3117,7 +3120,7 @@ function drawOkoBg(){
     s+=`<rect x="${bx-28}" y="${KY-212}" width="14" height="42" rx="4" fill="#5a2a14" stroke="${O}" stroke-width="2.5"/><rect x="${bx-25}" y="${KY-222}" width="8" height="10" rx="2" fill="#f3e6c8" stroke="${O}" stroke-width="2"/><rect x="${bx-26}" y="${KY-196}" width="10" height="12" rx="2" fill="#f3e6c8" opacity=".85"/>`;
     s+=`<rect x="${bx-8}" y="${KY-206}" width="16" height="36" rx="6" fill="#fffaf0" stroke="${O}" stroke-width="2.5"/><rect x="${bx-4}" y="${KY-218}" width="8" height="14" rx="2" fill="#f2c64a" stroke="${O}" stroke-width="2"/>`;
     s+=`<rect x="${bx+14}" y="${KY-200}" width="16" height="30" rx="4" fill="#4c9a3c" stroke="${O}" stroke-width="2.5"/><rect x="${bx+12}" y="${KY-206}" width="20" height="8" rx="2" fill="#d8c9a0" stroke="${O}" stroke-width="2"/>`}
-  s+=`<rect x="0" y="${KY-200}" width="${W}" height="200" fill="url(#okglow)"/><rect x="0" y="${KY-70}" width="${W}" height="6" fill="#7a4a24"/>`;
+  s+=`<rect x="0" y="${KY-200}" width="${W}" height="200" fill="url(#okglow)"/><rect x="0" y="${KY-70}" width="${W}" height="6" fill="#7a4a24"/>`+catShop(W-100,KY-110);
   $('bg').innerHTML=s;['bg','counter'].forEach(id=>{const e=$(id);e.setAttribute('viewBox',`0 0 ${W} ${H}`);e.setAttribute('width',W);e.setAttribute('height',H)});
   $('counter').innerHTML=`<g transform="translate(0 ${KY-400})"><defs><linearGradient id="okct" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8935a"/><stop offset="1" stop-color="#8f5e32"/></linearGradient><linearGradient id="okkit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2e1a"/><stop offset="1" stop-color="#2a1a0e"/></linearGradient></defs>
   <rect x="-4" y="348" width="${W+8}" height="26" fill="url(#okct)" stroke="${O}" stroke-width="3"/><path d="M0 353h${W}" stroke="#fff" stroke-width="3" opacity=".3"/>
@@ -4308,7 +4311,7 @@ function drawYatai(){
   for(let x=-20,i=0;x<W;x+=86,i++){const bh=140+((i*61)%110),y=KY-110-bh;s+=`<rect x="${x}" y="${y}" width="80" height="${bh}" fill="${i%2?'#1a1430':'#221a3a'}"/>`;
     for(let r=0;r<Math.floor(bh/34);r++)for(let c=0;c<3;c++)if((i*3+r*5+c)%4)s+=`<rect x="${x+10+c*22}" y="${y+12+r*34}" width="12" height="14" fill="${(i+r+c)%3?'#ffd27a':'#9ad0ff'}" opacity="${(i+r)%3?.55:.25}"/>`}
   if(rmDec('neon'))s+=`<g transform="translate(${W*.64} ${KY-232})"><rect x="0" y="0" width="150" height="54" rx="10" fill="#140c22" stroke="#ff4fa3" stroke-width="4" style="filter:drop-shadow(0 0 8px #ff4fa3)"/><text x="75" y="38" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="28" fill="#ffd1ec" style="filter:drop-shadow(0 0 6px #ff4fa3)">ラーメン</text></g>`;
-  s+=`<rect y="${KY-110}" width="${W}" height="58" fill="#2a2430"/><path d="M0 ${KY-110}h${W}" stroke="#4a4058" stroke-width="3"/>`;
+  s+=`<rect y="${KY-110}" width="${W}" height="58" fill="#2a2430"/><path d="M0 ${KY-110}h${W}" stroke="#4a4058" stroke-width="3"/>`+catShop(W-240,KY-168);
   for(let x=60;x<W;x+=190)s+=`<ellipse cx="${x}" cy="${KY-72}" rx="46" ry="5" fill="#ffd27a" opacity=".13"/>`;
   s+=`<rect width="${W}" height="${KY}" fill="url(#yglow)"/>`;
   if(rmStaffLv())s+=`<image href="img/rm-staff-girl.webp" x="0" y="${KY-230}" width="162" height="323" preserveAspectRatio="xMidYMax meet"/>`;
