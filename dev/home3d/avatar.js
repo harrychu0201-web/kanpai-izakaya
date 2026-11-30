@@ -89,7 +89,7 @@ function grayTex(tex) {
    - 眼睛（眼白、虹膜、亮點、眼線）以各自眼睛中心放大，往下移一點 → 大圓眼
    - 臉的下半部往兩側鼓、下巴縮短 → 圓臉
    表情 morph 的位移也跟著同比例縮放，眨眼才對得上。 */
-export const FACE = { eye: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, smile: .45, inner: .3 };   // inner：眼頭（靠鼻子那側）收圓的程度   // smile：平常帶一點笑（Fcl_ALL_Fun）
+export const FACE = { eye: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, smile: .45, inner: .3, white: 1, iris: [1.12, 1.2] };   // inner：眼頭（靠鼻子那側）收圓的程度   // smile：平常帶一點笑（Fcl_ALL_Fun）
 export function setFace(o) { Object.assign(FACE, o); }
 function cuteFace(scene) {
   const parts = {}; scene.traverse(o => { if (o.isMesh) { const n = String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''); parts[n.replace(/\s.*$/, '')] = o; } });
@@ -103,11 +103,11 @@ function cuteFace(scene) {
   for (const m of find(/^(EyeWhite|EyeIris|EyeHighlight|FaceEyeline|FaceEyelash)/)) {
     const g = m.geometry, p = g.attributes.position, mp = (g.morphAttributes.position || []);
     const nm0 = String((m.material[0] || m.material).name || ''), zf = /^EyeWhite/.test(nm0) ? 1 : /^Eye(Iris|Highlight)/.test(nm0) ? 3 : 1.15;   /* 瞳孔推最前，不會被臉皮蓋到 */   // 眼白在最底，其他疊在上面
-    const nm = String((m.material[0] || m.material).name || ''), isIris = /^Eye(Iris|Highlight)/.test(nm), isW = zf === 1, sx = isW ? 1 + (ex - 1) * .6 : ex, sy = isW ? 1 + (ey - 1) * .8 : ey;   // 眼白放大少一點，不會從眼線外面露出來
+    const nm = String((m.material[0] || m.material).name || ''), isIris = /^Eye(Iris|Highlight)/.test(nm), isW = zf === 1, sx = isIris ? FACE.iris[0] : isW ? 1 + (ex - 1) * FACE.white : ex, sy = isIris ? FACE.iris[1] : isW ? 1 + (ey - 1) * FACE.white : ey;   /* 瞳孔比眼白放大得少 → 看得到一圈眼白 */   /* 眼白放大多少（FACE.white，1＝跟瞳孔一樣） */
     for (let i = 0; i < p.count; i++) { const c = cen[p.getX(i) > 0 ? 'L' : 'R'], dx = p.getX(i) - c[0], dy = p.getY(i) - c[1];
       /* 眼頭收圓：靠鼻子那側、越接近眼睛中線（尖角）的點往中心收，尖角變圓弧 */
-      const k = p.getX(i) > 0 ? 'L' : 'R', inward = dx * c[0] < 0, amt = isIris ? 0 : inward ? FACE.inner : (isW ? FACE.inner * 1.3 : 0), ti = 1 - amt * Math.pow(Math.max(0, 1 - Math.abs(dy) / hh[k]), 1.5);   /* 瞳孔不收，眼白外側也收一點（不露白尖角） */
-      p.setX(i, c[0] + dx * sx * ti); p.setY(i, c[1] - FACE.eyeDown + dy * sy * (isW && dy < 0 && !inward ? .8 : 1));   /* 眼白外下角收一點，不從眼尾下面露出白色尖角 */
+      const k = p.getX(i) > 0 ? 'L' : 'R', inward = dx * c[0] < 0, amt = isIris ? 0 : inward ? FACE.inner : (isW ? FACE.inner * 1.6 : 0), ti = 1 - amt * Math.pow(Math.max(0, 1 - Math.abs(dy) / hh[k]), 1.5);   /* 瞳孔不收，眼白外側也收一點（不露白尖角） */
+      p.setX(i, c[0] + dx * sx * ti); p.setY(i, c[1] - FACE.eyeDown + dy * sy * (isW && dy < 0 ? (inward ? .8 : .5) : 1));   /* 眼白外下角收一點，不從眼尾下面露出白色尖角 */
       /* 放大後邊緣會陷進彎曲的臉皮裡：往前推，離中心越遠推越多 */
       p.setZ(i, p.getZ(i) + (.0015 + 1.6 * (dx * dx * (sx * sx - 1) + dy * dy * (sy * sy - 1))) * zf + (isIris ? Math.max(0, -dy) * .35 : 0)); }   /* 瞳孔下半部再往前：臉頰在那裡往前鼓，會蓋掉瞳孔下緣 */
     for (const a of mp) for (let i = 0; i < a.count; i++) { a.setX(i, a.getX(i) * sx); a.setY(i, a.getY(i) * sy); }
