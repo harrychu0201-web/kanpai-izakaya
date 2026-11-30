@@ -897,6 +897,75 @@ def sc_coopay(b, base):
         c.close()
 
 
+def sc_cotap(b, base):
+    """2026-11-30 玩家回報：多人模式滑下面的選單（點餐／快速回話）會被當成點到，多點一道餐。
+    用真的觸控事件（CDP）：在點餐鈕、喊話鈕上滑不能觸發；原地點一下要觸發一次。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.set_viewport_size({'width': 740, 'height': 360})
+        c.page.evaluate("CL.user={email:'x@y.z',uid:'tap-check',name:'cpu',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);if(!CL.api)CL.api={};coBotStart('f','iz')")
+        c.page.wait_for_timeout(5500)
+        cdp = c.page.context.new_cdp_session(c.page)
+        cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 5})
+        # 記下所有 coTap 指令
+        c.page.evaluate("window.__taps=[];const f=coTap;coTap=function(x){__taps.push(x);return f.apply(this,arguments)};0")
+
+        def touch(sel, dx=0, dy=0):
+            bb = c.page.locator(sel).first.bounding_box()
+            x, y = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
+            c.page.evaluate("__taps.length=0")
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            if dx or dy:
+                for i in range(1, 9):
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * i / 8, 'y': y + dy * i / 8}]})
+                    c.page.wait_for_timeout(16)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            c.page.wait_for_timeout(700)
+            return c.page.evaluate("__taps.slice()")
+
+        add, say = '#cosh .co-add', '#cosh [data-co^="sh:"]'
+        sw = c.page.evaluate("(()=>{const e=document.getElementById('cosh');return [e.scrollWidth,e.clientWidth]})()")
+        if sw[0] <= sw[1]:
+            raise AssertionError('前提不成立：下面選單在這個尺寸不能左右滑 %s' % sw)
+        for sel in (add, say):
+            c.page.evaluate("document.getElementById('cosh').scrollLeft=0")
+            c.page.wait_for_timeout(300)
+            if sel == say:
+                c.page.evaluate("const e=document.getElementById('cosh'),b=e.querySelector('[data-co^=\"sh:\"]');e.scrollLeft=b.offsetLeft-e.offsetLeft-40")
+                c.page.wait_for_timeout(300)
+            for dx, dy in ((-160, 0), (90, 0), (0, -40)):
+                got = touch(sel, dx, dy)
+                if got:
+                    raise AssertionError('在 %s 上滑動 (%s,%s) 還是被當成點擊：%s' % (sel, dx, dy, got))
+            # 滑完選單位置變了（還可能有慣性），先捲回原位、等停下來再點
+            c.page.wait_for_timeout(800)
+            c.page.evaluate("s=>{const e=document.getElementById('cosh'),b=document.querySelector(s);e.scrollLeft=b.offsetLeft-e.offsetLeft-40}", sel)
+            c.page.wait_for_timeout(400)
+            got = touch(sel)
+            if len(got) != 1:
+                raise AssertionError('在 %s 上點一下應該觸發一次，實際 %s' % (sel, got))
+        c.page.evaluate("document.getElementById('cosh').scrollLeft=0;CO.S.ol={}")
+        c.page.wait_for_timeout(300)
+        touch(add)
+        n = c.page.evaluate("Object.values(CO.S.ol||{}).reduce((a,b)=>a+b,0)")
+        if n != 1:
+            raise AssertionError('點一下點餐鈕，點單應該是 1 份，實際 %s' % n)
+        got = touch('#cool [data-co^="o-:"]')
+        if len(got) != 1:
+            raise AssertionError('點單欄的 − 點一下沒有作用：%s' % got)
+        got = touch('#comain [data-co="pr:beer"]')
+        if got != ['pr:beer']:
+            raise AssertionError('遊戲區的啤酒按鈕沒有作用：%s' % got)
+        c.page.evaluate("coClose(false)")
+        c.page.wait_for_timeout(700)
+        c.page.evaluate("closeModal()")
+        c.errors.clear()
+        c.expect_clean('多人模式滑選單')
+    finally:
+        c.close()
+
+
 def sc_homedog(b, base):
     """首頁的狗：遇過 3 位神祕訪客只有貓；全部遇過才出現狗狗；兩隻不能重疊；點狗狗真的有叫聲（真實點擊）。"""
     c = Ctx(b, base).open()
@@ -3271,7 +3340,7 @@ def sc_catfix(b, base):
         c.close()
 
 
-SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
