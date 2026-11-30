@@ -10,7 +10,7 @@
    沒有存過的人（NPC、還沒捏的玩家）用 randomAv(種子) 產生。 */
 import {
   Group, Color, Vector3, Quaternion, Euler, Box3, CanvasTexture, SRGBColorSpace, WebGLRenderer, Scene, PerspectiveCamera,
-  HemisphereLight, DirectionalLight, Mesh, CircleGeometry, MeshBasicMaterial, Skeleton, Bone, Matrix4,
+  HemisphereLight, DirectionalLight, Mesh, CircleGeometry, MeshBasicMaterial, Skeleton, Bone, Matrix4, BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -89,7 +89,8 @@ function grayTex(tex) {
    - 眼睛（眼白、虹膜、亮點、眼線）以各自眼睛中心放大，往下移一點 → 大圓眼
    - 臉的下半部往兩側鼓、下巴縮短 → 圓臉
    表情 morph 的位移也跟著同比例縮放，眨眼才對得上。 */
-export const FACE = { eye: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, smile: .45, inner: .3, white: 1, iris: [1.12, 1.2] };   // inner：眼頭（靠鼻子那側）收圓的程度   // smile：平常帶一點笑（Fcl_ALL_Fun）
+/* eye：眼白、眼線放大 [寬, 高]；iris：瞳孔放大（比眼白小 → 四周看得到眼白）；inner：眼線眼頭收圓；smile：平常帶一點笑（Fcl_ALL_Fun） */
+export const FACE = { eye: [1.4, 1.5], iris: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, smile: .45, inner: .3, whiteW: 1.6, whiteIn: .06, whiteDx: 0 }   // whiteDx：眼白中心往鼻子方向挪（VRoid 的瞳孔網格偏外側）;
 export function setFace(o) { Object.assign(FACE, o); }
 function cuteFace(scene) {
   const parts = {}; scene.traverse(o => { if (o.isMesh) { const n = String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''); parts[n.replace(/\s.*$/, '')] = o; } });
@@ -98,19 +99,73 @@ function cuteFace(scene) {
   const wp = white.geometry.attributes.position, cen = { L: [0, 0, 0, 0], R: [0, 0, 0, 0] };
   for (let i = 0; i < wp.count; i++) { const c = cen[wp.getX(i) > 0 ? 'L' : 'R']; c[0] += wp.getX(i); c[1] += wp.getY(i); c[2] += wp.getZ(i); c[3]++; }
   for (const k in cen) { const c = cen[k]; c[0] /= c[3]; c[1] /= c[3]; c[2] /= c[3]; }
-  const hh = { L: 1e-4, R: 1e-4 }; for (let i = 0; i < wp.count; i++) { const k = wp.getX(i) > 0 ? 'L' : 'R'; hh[k] = Math.max(hh[k], Math.abs(wp.getY(i) - cen[k][1])); }
+  /* 每隻眼睛眼白的半寬、半高 */
+  const hw = { L: 1e-4, R: 1e-4 }, hh = { L: 1e-4, R: 1e-4 };
+  for (let i = 0; i < wp.count; i++) { const k = wp.getX(i) > 0 ? 'L' : 'R'; hw[k] = Math.max(hw[k], Math.abs(wp.getX(i) - cen[k][0])); hh[k] = Math.max(hh[k], Math.abs(wp.getY(i) - cen[k][1])); }
   const [ex, ey] = FACE.eye;
   for (const m of find(/^(EyeWhite|EyeIris|EyeHighlight|FaceEyeline|FaceEyelash)/)) {
     const g = m.geometry, p = g.attributes.position, mp = (g.morphAttributes.position || []);
-    const nm0 = String((m.material[0] || m.material).name || ''), zf = /^EyeWhite/.test(nm0) ? 1 : /^Eye(Iris|Highlight)/.test(nm0) ? 3 : 1.15;   /* 瞳孔推最前，不會被臉皮蓋到 */   // 眼白在最底，其他疊在上面
-    const nm = String((m.material[0] || m.material).name || ''), isIris = /^Eye(Iris|Highlight)/.test(nm), isW = zf === 1, sx = isIris ? FACE.iris[0] : isW ? 1 + (ex - 1) * FACE.white : ex, sy = isIris ? FACE.iris[1] : isW ? 1 + (ey - 1) * FACE.white : ey;   /* 瞳孔比眼白放大得少 → 看得到一圈眼白 */   /* 眼白放大多少（FACE.white，1＝跟瞳孔一樣） */
-    for (let i = 0; i < p.count; i++) { const c = cen[p.getX(i) > 0 ? 'L' : 'R'], dx = p.getX(i) - c[0], dy = p.getY(i) - c[1];
-      /* 眼頭收圓：靠鼻子那側、越接近眼睛中線（尖角）的點往中心收，尖角變圓弧 */
-      const k = p.getX(i) > 0 ? 'L' : 'R', inward = dx * c[0] < 0, amt = isIris ? 0 : inward ? FACE.inner : (isW ? FACE.inner * 1.6 : 0), ti = 1 - amt * Math.pow(Math.max(0, 1 - Math.abs(dy) / hh[k]), 1.5);   /* 瞳孔不收，眼白外側也收一點（不露白尖角） */
-      p.setX(i, c[0] + dx * sx * ti); p.setY(i, c[1] - FACE.eyeDown + dy * sy * (isW && dy < 0 ? (inward ? .8 : .5) : 1));   /* 眼白外下角收一點，不從眼尾下面露出白色尖角 */
-      /* 放大後邊緣會陷進彎曲的臉皮裡：往前推，離中心越遠推越多 */
-      p.setZ(i, p.getZ(i) + (.0015 + 1.6 * (dx * dx * (sx * sx - 1) + dy * dy * (sy * sy - 1))) * zf + (isIris ? Math.max(0, -dy) * .35 : 0)); }   /* 瞳孔下半部再往前：臉頰在那裡往前鼓，會蓋掉瞳孔下緣 */
+    const nm = String((Array.isArray(m.material) ? m.material[0] : m.material).name || '');
+    const isW = /^EyeWhite/.test(nm), isIris = /^Eye(Iris|Highlight)/.test(nm);
+    const sx = isIris ? FACE.iris[0] : ex, sy = isIris ? FACE.iris[1] : ey, zf = isW ? 1 : isIris ? 3 : 1.15;
+    for (let i = 0; i < p.count; i++) {
+      const k = p.getX(i) > 0 ? 'L' : 'R', c = cen[k], dx = p.getX(i) - c[0], dy = p.getY(i) - c[1];
+      let nx = dx * sx, ny = dy * sy;
+      if (isW) {
+        /* 眼白整塊改成乾淨的橢圓：方形→圓形的對應，把眼頭、眼尾的尖角收進來 */
+        const u = Math.max(-1, Math.min(1, dx / hw[k])), v = Math.max(-1, Math.min(1, dy / hh[k]));
+        nx = u * Math.sqrt(Math.max(0, 1 - v * v / 2)) * hw[k] * sx * .92; ny = v * Math.sqrt(Math.max(0, 1 - u * u / 2)) * hh[k] * sy;
+        /* 眼尾下半部再收：VRoid 的眼白在眼尾往下拖一條，留著會像眼淚 */
+        if (v < 0) { const out = dx * c[0] > 0 ? Math.abs(u) : Math.abs(u) * .4; nx *= 1 - .55 * (-v) * out; ny *= 1 - .8 * out; }
+      } else if (!isIris && dx * c[0] < 0) {
+        nx *= 1 - FACE.inner * Math.pow(Math.max(0, 1 - Math.abs(dy) / hh[k]), 1.5);   /* 眼線的眼頭也收圓 */
+      }
+      p.setX(i, c[0] + nx); p.setY(i, c[1] - FACE.eyeDown + ny);
+      /* 放大後邊緣會陷進彎曲的臉皮裡：往前推；瞳孔下半部再往前（臉頰在那裡往前鼓） */
+      p.setZ(i, p.getZ(i) + (.0015 + 1.6 * Math.max(0, nx * nx - dx * dx + ny * ny - dy * dy)) * zf + (isIris ? Math.max(0, -dy) * .35 : 0));
+    }
     for (const a of mp) for (let i = 0; i < a.count; i++) { a.setX(i, a.getX(i) * sx); a.setY(i, a.getY(i) * sy); }
+    p.needsUpdate = true; g.computeBoundingSphere();
+    /* 眼白換成純白、不要灰色漸層邊（看起來像在哭） */
+    if (isW) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) { if (mt.isOutline) continue; mt.map = null; if (mt.shadeMultiplyTexture !== undefined) mt.shadeMultiplyTexture = null; if (mt.color) mt.color.setRGB(1, 1, 1); if (mt.shadeColorFactor) mt.shadeColorFactor.setRGB(.96, .97, 1); mt.needsUpdate = true; }
+  }
+  /* 眼白修成乾淨的橢圓：比瞳孔寬（兩側看得到白）、上下跟瞳孔一樣高，眼尾不會有往下的白色尖角（看起來像在哭） */
+  const iris = find(/^EyeIris/)[0];
+  if (iris) {
+    const ip = iris.geometry.attributes.position, bx = { L: [1e9, -1e9, 1e9, -1e9], R: [1e9, -1e9, 1e9, -1e9] }, iz = { L: [0, 0], R: [0, 0] };
+    const im = { L: [0, 0, 0, 1e9], R: [0, 0, 0, 1e9] };   /* 瞳孔頂點的平均位置（當眼白中心）與最後面的 z */
+    for (let i = 0; i < ip.count; i++) { const k = ip.getX(i) > 0 ? 'L' : 'R', z = iz[k], q = im[k]; z[0] += ip.getZ(i); z[1]++; q[0] += ip.getX(i); q[1] += ip.getY(i); q[2]++; q[3] = Math.min(q[3], ip.getZ(i)); }
+    for (let i = 0; i < ip.count; i++) { const b = bx[ip.getX(i) > 0 ? 'L' : 'R'], x = ip.getX(i), y = ip.getY(i); b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], y); b[3] = Math.max(b[3], y); }
+    /* 眼白換成一片新的橢圓（以瞳孔為中心、比瞳孔寬）：兩側都露白、沒有尖角。
+       骨架權重沿用原本眼白的；眨眼的 morph 自己做（往上收成一條線），表情名稱照原本的排 */
+    const og = white.geometry, osi = og.attributes.skinIndex, osw = og.attributes.skinWeight, op = og.attributes.position;
+    const pick = { L: 0, R: 0 }; for (let i = 0; i < op.count; i++) pick[op.getX(i) > 0 ? 'L' : 'R'] = i;
+    const N = 40, pos = [], idx = [], si = [], sw = [], nor = [], uv = [], info = [];
+    for (const k of ['L', 'R']) {
+      const b = bx[k], q = im[k], cx = q[0] / q[2] + FACE.whiteDx * Math.sign(q[0]) * (b[1] - b[0]) / 2 * FACE.whiteW, cy = q[1] / q[2], a = (b[1] - b[0]) / 2 * FACE.whiteW, h = (b[3] - b[2]) / 2 * .97, z = q[3] - .001;
+      const base = pos.length / 3, j0 = pick[k];
+      const push = (x, y) => { let bz = z, bd = 1e9; for (let i = 0; i < ip.count; i++) { if ((ip.getX(i) > 0 ? 'L' : 'R') !== k) continue; const d = (ip.getX(i) - x) ** 2 + (ip.getY(i) - y) ** 2; if (d < bd) { bd = d; bz = ip.getZ(i); } }
+        const inn = Math.max(0, (x - cx) * -Math.sign(cx)) / a; pos.push(x, y, bz - .0015 + FACE.whiteIn * inn * Math.max(0, (Math.sqrt(bd) - a * .06) / a));   /* 貼著瞳孔表面、在它後面一點；超出瞳孔、靠鼻子那側再往前，不被臉皮蓋掉 */   /* 靠鼻子那側的臉皮比較前面，眼白跟著往前，不會被蓋掉 */ nor.push(0, 0, 1); uv.push(0, 0); for (let c = 0; c < 4; c++) { si.push(osi.getComponent(j0, c)); sw.push(osw.getComponent(j0, c)); } info.push(k, cy + h * .15); };
+      const RG = 10;   /* 很多圈：眼白的深度才能貼著瞳孔的弧度，不會從中間穿出來 */
+      push(cx, cy);
+      for (let r = 1; r <= RG; r++) for (let t = 0; t < N; t++) { const an = t / N * Math.PI * 2, f = r / RG; push(cx + Math.cos(an) * a * f, cy + Math.sin(an) * h * f); }
+      for (let t = 0; t < N; t++) idx.push(base, base + 1 + t, base + 1 + (t + 1) % N);
+      for (let r = 1; r < RG; r++) for (let t = 0; t < N; t++) { const i0 = base + 1 + (r - 1) * N + t, i1 = base + 1 + (r - 1) * N + (t + 1) % N, j0 = i0 + N, j1 = i1 + N; idx.push(i0, j0, i1, i1, j0, j1); }
+    }
+    const ng = new BufferGeometry();
+    ng.setAttribute('position', new Float32BufferAttribute(pos, 3)); ng.setAttribute('normal', new Float32BufferAttribute(nor, 3)); ng.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+    ng.setAttribute('skinIndex', new Uint16BufferAttribute(si, 4)); ng.setAttribute('skinWeight', new Float32BufferAttribute(sw, 4)); ng.setIndex(idx);
+    const names = Object.keys(white.morphTargetDictionary || {}).sort((x, y) => white.morphTargetDictionary[x] - white.morphTargetDictionary[y]);
+    ng.morphAttributes.position = names.map(nm => { const d = new Float32Array(pos.length);
+      const side = /Close_L$/.test(nm) ? 'L' : /Close_R$/.test(nm) ? 'R' : null, closes = /EYE_Close|ALL_Joy/.test(nm);
+      if (closes) for (let i = 0; i < pos.length / 3; i++) { const [k, lid] = [info[i * 2], info[i * 2 + 1]]; if (side && side !== k) continue; d[i * 3 + 1] = lid - pos[i * 3 + 1]; }
+      return new Float32BufferAttribute(d, 3); });
+    ng.morphTargetsRelative = true;
+    const cnt = idx.length; for (const gr of og.groups) ng.addGroup(0, cnt, gr.materialIndex);
+    white.geometry = ng; white.updateMorphTargets && white.updateMorphTargets(); og.dispose();
+    /* 瞳孔、亮點再往前偏一點點（polygonOffset），跟眼白之間不會互相穿插 */
+    for (const m of find(/^(EyeIris|EyeHighlight)/)) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) { mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -2; }
+    const g = ng, p = ng.attributes.position;
     p.needsUpdate = true; g.computeBoundingSphere();
   }
   /* 臉型：眼睛以下往兩側鼓（臉頰），下巴往上縮 */
@@ -183,6 +238,8 @@ export function makeAvatar(avIn, opt) {
       if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = false;
       const ms = (Array.isArray(o.material) ? o.material : [o.material]).map(m => { const c = m.clone(); c.userData.wasT = m.transparent; c.userData.dw = m.depthWrite; mats.push(c); return c; });
       o.material = Array.isArray(o.material) ? ms : ms[0];
+      if (/^Eye(White|Iris|Highlight)/.test(String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''))) (A.eyes = A.eyes || []).push(o);   /* 眨眼時藏起來：放大的眼睛眼皮蓋不住 */
+      if (o.morphTargetDictionary) { const md = o.morphTargetDictionary; const f = k => { for (const n in md) if (n.endsWith(k)) return md[n]; return -1; }; A.face.push({ m: o, close: f('Fcl_EYE_Close'), joy: f('Fcl_ALL_Joy'), fun: f('Fcl_ALL_Fun') }); }
       const tk = o.userData.tint; if (!tk) return;
       for (const m of ms) {
         if (m.isMToonMaterial === undefined && !m.color) continue; const isOutline = m.isOutline;
@@ -192,7 +249,6 @@ export function makeAvatar(avIn, opt) {
         if (m.color) m.color.copy(col);
         if (m.shadeColorFactor) { const hsl = {}; col.getHSL(hsl); m.shadeColorFactor.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), hsl.l * .72); }
       }
-      if (o.morphTargetDictionary) { const md = o.morphTargetDictionary; const f = k => { for (const n in md) if (n.endsWith(k)) return md[n]; return -1; }; A.face.push({ m: o, close: f('Fcl_EYE_Close'), joy: f('Fcl_ALL_Joy'), fun: f('Fcl_ALL_Fun') }); }
     });
     /* 骨架：記住每根骨頭的靜止姿勢（本地、世界），之後用「世界方向」的旋轉擺姿勢（跟 three-vrm 的 normalized bones 一樣的算法） */
     sk.updateMatrixWorld(true);
@@ -256,7 +312,7 @@ function pose(A, w, ph, t, o2) {
   if (R.hips) R.hips.b.position.y = R.hips.lp.y + Math.abs(c) * .015 * w;
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */
-  if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; if (f.fun >= 0) f.m.morphTargetInfluences[f.fun] = o2.joy ? 0 : FACE.smile; } }
+  if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; const shut = o2.sleep || o2.joy || v > .45; if (A.eyes) for (const e of A.eyes) e.visible = !shut; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; if (f.fun >= 0) f.m.morphTargetInfluences[f.fun] = o2.joy ? 0 : FACE.smile; } }
 }
 
 /* ───────── 捏角色畫面 ───────── */
