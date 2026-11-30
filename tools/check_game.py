@@ -862,6 +862,41 @@ def sc_coopcpu(b, base):
         c.close()
 
 
+def sc_coopay(b, base):
+    """2026-11-30 玩家回報：多人模式結算寫「已存進錢包」，錢包卻沒加。多人模式從首頁開（ST 是 null），
+    舊版 coPayout 直接 return。從首頁真實點擊進電腦搭檔，結算後主存檔的錢要加上平分的錢，而且不能重複加。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("const o=load()||fresh();o.coins=5000;localStorage.setItem(KEY,JSON.stringify(o));")
+        c.page.evaluate("CL.user={email:'x@y.z',uid:'pay-check',name:'cpu',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();if(!CL.api)CL.api={};coopPanel()")
+        c.page.wait_for_timeout(500)
+        if c.page.evaluate("ST!==null"):
+            raise AssertionError('前提不成立：首頁時 ST 應該是 null')
+        c.click('.modal [data-act=coopbotv][data-id=iz]')
+        c.click('.modal [data-act=coopbot][data-id=f]', wait=1500)
+        if not c.page.evaluate("!!(CO.bot&&CO.S)"):
+            raise AssertionError('沒有開出電腦搭檔房間\n' + c.diag())
+        c.page.evaluate("CO.S.w.k=10000;CO.S.w.f=6000;CO.S.over=1;CO.S.why='close';CO.S.endAt=Date.now();coPaint()")
+        c.page.wait_for_timeout(600)
+        coins = c.page.evaluate("JSON.parse(localStorage.getItem(KEY)).coins")
+        if coins != 13000:
+            raise AssertionError('結算後錢包應該是 5000+8000=13000，實際 %s' % coins)
+        txt = c.page.evaluate("document.getElementById('cogame').innerText")
+        if '已經存進你的錢包' not in txt:
+            raise AssertionError('結算畫面沒有寫存進錢包')
+        c.page.evaluate("CO.resRid=0;coPaint();coPaint()")
+        c.page.wait_for_timeout(300)
+        coins2 = c.page.evaluate("JSON.parse(localStorage.getItem(KEY)).coins")
+        if coins2 != 13000:
+            raise AssertionError('同一局重複入帳：%s' % coins2)
+        c.page.evaluate("coClose(false)"); c.page.wait_for_timeout(700); c.page.evaluate("closeModal()")
+        c.errors.clear()
+        c.expect_clean('多人模式入帳')
+    finally:
+        c.close()
+
+
 def sc_homedog(b, base):
     """首頁的狗：遇過 3 位神祕訪客只有貓；全部遇過才出現狗狗；兩隻不能重疊；點狗狗真的有叫聲（真實點擊）。"""
     c = Ctx(b, base).open()
@@ -3236,7 +3271,7 @@ def sc_catfix(b, base):
         c.close()
 
 
-SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]

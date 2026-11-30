@@ -9815,7 +9815,8 @@ function coFloor(S,now,lay){const L=CF_LAY[lay||'L'],r=(a)=>`left:${a[0]}px;top:
    ${hand}
    <button class="cxs cfbox cf-tr" data-co="tr" style="${r(L.trash)}"><span>🗑️</span><em>丟掉</em></button>
    ${L.hint?`<p class="cfhint" style="left:${L.hint[0]}px;top:${L.hint[1]}px;width:${L.hint[2]}px">點客人送上手上的餐點　·　你看不到烤台，用「＋菜名」點單，送出會自動劃單！</p>`:''}</div>`}
-function coPayout(S){try{if(!S||!ST||DEMO||chOn())return;const half=Math.round((S.w.k+S.w.f)/2);ST.coPaid=ST.coPaid||[];if(ST.coPaid.includes(S.rid))return;ST.coPaid.push(S.rid);if(ST.coPaid.length>30)ST.coPaid.splice(0,ST.coPaid.length-30);if(half>0)ST.coins=(ST.coins||0)+half;save()}catch(e){}}
+/* 2026-11-30 玩家回報多人模式的錢每次都沒入帳：多人模式從首頁開，首頁時 ST 是 null，舊版直接 return。ST 不在就讀存檔、加錢、寫回 */
+function coPayout(S){try{if(!S||DEMO||chOn())return;const half=Math.round((S.w.k+S.w.f)/2),live=!!ST,o=live?ST:(load()||fresh());o.coPaid=o.coPaid||[];if(o.coPaid.includes(S.rid))return;o.coPaid.push(S.rid);if(o.coPaid.length>30)o.coPaid.splice(0,o.coPaid.length-30);if(half>0)o.coins=(o.coins||0)+half;if(live)save();else{localStorage.setItem(KEY,JSON.stringify(o));touchLocal()}}catch(e){}}
 function coResult(S){const me=coRole(),other=me==='k'?'f':'k',rd=S.rd||{h:0,g:0},a=coHost()?'h':'g',b=coHost()?'g':'h',gone=coHost()?!!S.gb:!!S.hb;
   const el=Math.max(0,(S.endAt||Date.now())-S.t0),em=Math.floor(el/60000),es=String(Math.floor(el%60000/1000)).padStart(2,'0');
   const title=S.sv>=30?'完美默契！':S.sv>=15?'配合得不錯':S.sv>=5?'還要再練練':'下次會更好';
