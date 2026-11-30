@@ -85,6 +85,45 @@ function grayTex(tex) {
   x.putImageData(d, 0, 0); const t = new CanvasTexture(cv); t.flipY = tex.flipY; t.colorSpace = SRGBColorSpace; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.needsUpdate = true;
   GRAY.set(tex, t); return t;
 }
+/* 臉改可愛（2026/11/30）：VRoid 的臉偏成熟，這裡直接改臉的網格
+   - 眼睛（眼白、虹膜、亮點、眼線）以各自眼睛中心放大，往下移一點 → 大圓眼
+   - 臉的下半部往兩側鼓、下巴縮短 → 圓臉
+   表情 morph 的位移也跟著同比例縮放，眨眼才對得上。 */
+export const FACE = { eye: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, smile: .45, inner: .3 };   // inner：眼頭（靠鼻子那側）收圓的程度   // smile：平常帶一點笑（Fcl_ALL_Fun）
+export function setFace(o) { Object.assign(FACE, o); }
+function cuteFace(scene) {
+  const parts = {}; scene.traverse(o => { if (o.isMesh) { const n = String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''); parts[n.replace(/\s.*$/, '')] = o; } });
+  const find = re => Object.keys(parts).filter(k => re.test(k)).map(k => parts[k]);
+  const white = find(/^EyeWhite/)[0]; if (!white) return;
+  const wp = white.geometry.attributes.position, cen = { L: [0, 0, 0, 0], R: [0, 0, 0, 0] };
+  for (let i = 0; i < wp.count; i++) { const c = cen[wp.getX(i) > 0 ? 'L' : 'R']; c[0] += wp.getX(i); c[1] += wp.getY(i); c[2] += wp.getZ(i); c[3]++; }
+  for (const k in cen) { const c = cen[k]; c[0] /= c[3]; c[1] /= c[3]; c[2] /= c[3]; }
+  const hh = { L: 1e-4, R: 1e-4 }; for (let i = 0; i < wp.count; i++) { const k = wp.getX(i) > 0 ? 'L' : 'R'; hh[k] = Math.max(hh[k], Math.abs(wp.getY(i) - cen[k][1])); }
+  const [ex, ey] = FACE.eye;
+  for (const m of find(/^(EyeWhite|EyeIris|EyeHighlight|FaceEyeline|FaceEyelash)/)) {
+    const g = m.geometry, p = g.attributes.position, mp = (g.morphAttributes.position || []);
+    const nm0 = String((m.material[0] || m.material).name || ''), zf = /^EyeWhite/.test(nm0) ? 1 : /^Eye(Iris|Highlight)/.test(nm0) ? 3 : 1.15;   /* 瞳孔推最前，不會被臉皮蓋到 */   // 眼白在最底，其他疊在上面
+    const nm = String((m.material[0] || m.material).name || ''), isIris = /^Eye(Iris|Highlight)/.test(nm), isW = zf === 1, sx = isW ? 1 + (ex - 1) * .6 : ex, sy = isW ? 1 + (ey - 1) * .8 : ey;   // 眼白放大少一點，不會從眼線外面露出來
+    for (let i = 0; i < p.count; i++) { const c = cen[p.getX(i) > 0 ? 'L' : 'R'], dx = p.getX(i) - c[0], dy = p.getY(i) - c[1];
+      /* 眼頭收圓：靠鼻子那側、越接近眼睛中線（尖角）的點往中心收，尖角變圓弧 */
+      const k = p.getX(i) > 0 ? 'L' : 'R', inward = dx * c[0] < 0, amt = isIris ? 0 : inward ? FACE.inner : (isW ? FACE.inner * 1.3 : 0), ti = 1 - amt * Math.pow(Math.max(0, 1 - Math.abs(dy) / hh[k]), 1.5);   /* 瞳孔不收，眼白外側也收一點（不露白尖角） */
+      p.setX(i, c[0] + dx * sx * ti); p.setY(i, c[1] - FACE.eyeDown + dy * sy * (isW && dy < 0 && !inward ? .8 : 1));   /* 眼白外下角收一點，不從眼尾下面露出白色尖角 */
+      /* 放大後邊緣會陷進彎曲的臉皮裡：往前推，離中心越遠推越多 */
+      p.setZ(i, p.getZ(i) + (.0015 + 1.6 * (dx * dx * (sx * sx - 1) + dy * dy * (sy * sy - 1))) * zf + (isIris ? Math.max(0, -dy) * .35 : 0)); }   /* 瞳孔下半部再往前：臉頰在那裡往前鼓，會蓋掉瞳孔下緣 */
+    for (const a of mp) for (let i = 0; i < a.count; i++) { a.setX(i, a.getX(i) * sx); a.setY(i, a.getY(i) * sy); }
+    p.needsUpdate = true; g.computeBoundingSphere();
+  }
+  /* 臉型：眼睛以下往兩側鼓（臉頰），下巴往上縮 */
+  const eyeY = (cen.L[1] + cen.R[1]) / 2;
+  for (const m of find(/^(Face_00|FaceMouth|Face_)/)) {
+    const g = m.geometry, p = g.attributes.position;
+    let minY = Infinity; for (let i = 0; i < p.count; i++) minY = Math.min(minY, p.getY(i));
+    const span = Math.max(1e-4, eyeY - minY);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= eyeY) continue; const t = (eyeY - y) / span; // 0 眼睛高度 → 1 下巴
+      p.setX(i, p.getX(i) * (1 + FACE.cheek * Math.sin(Math.PI / 2 * Math.min(1, t * 1.25))));   /* 越往下越寬，下巴變 U 形 */ p.setY(i, eyeY - (eyeY - y) * (1 - FACE.chin * t)); }
+    p.needsUpdate = true; g.computeBoundingSphere();   // 法線不重算：保留 VRoid 原本的動漫光影
+  }
+}
 export function loadLib(id) {
   if (LIB[id]) return LIB[id];
   const def = AVLIB.find(x => x.id === id) || AVLIB[0];
@@ -92,6 +131,7 @@ export function loadLib(id) {
     const vrm = g.userData.vrm; if (!vrm) { no(new Error('not vrm')); return; }
     const vrm0 = vrm.meta && vrm.meta.metaVersion === '0';
     const bones = {}; for (const k of ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot', 'leftShoulder', 'rightShoulder', 'leftHand', 'rightHand']) { const n = vrm.humanoid.getRawBoneNode(k); if (n) bones[k] = n.name; }
+    cuteFace(vrm.scene);
     vrm.scene.traverse(o => {
       if (!o.isMesh) return; o.userData.slot = slotOf(o.material); o.userData.tint = tintKey(o.material, o.userData.slot);
       if (o.userData.tint && o.userData.tint !== 'skin') { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map) m.map = grayTex(m.map); if (m.shadeMultiplyTexture) m.shadeMultiplyTexture = grayTex(m.shadeMultiplyTexture); } }
@@ -107,7 +147,9 @@ export function preloadAv() { return Promise.all(AVLIB.map(x => loadLib(x.id)));
 
 /* ───────── 組一個角色 ───────── */
 const Q = new Quaternion(), Q2 = new Quaternion(), E = new Euler(), V = new Vector3();
-const CHIBI = { head: 2.1, leg: [.5, 1], arm: [.7, 1] };   // 頭放大；手腳 [長度, 粗細]
+/* Q 版比例。spine：上半身（連手、頭）一起縮，頭再另外補回到 head；leg、arm：[長度, 粗細] */
+const CHIBI = { spine: 1, head: 2.1, leg: [.5, 1], arm: [.7, 1] };
+export function setChibi(o) { Object.assign(CHIBI, o); }
 export function makeAvatar(avIn, opt) {
   opt = opt || {};
   const av = fixAv(avIn, opt.seed);
@@ -150,7 +192,7 @@ export function makeAvatar(avIn, opt) {
         if (m.color) m.color.copy(col);
         if (m.shadeColorFactor) { const hsl = {}; col.getHSL(hsl); m.shadeColorFactor.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), hsl.l * .72); }
       }
-      if (o.morphTargetDictionary) { const md = o.morphTargetDictionary; const f = k => { for (const n in md) if (n.endsWith(k)) return md[n]; return -1; }; A.face.push({ m: o, close: f('Fcl_EYE_Close'), joy: f('Fcl_ALL_Joy') }); }
+      if (o.morphTargetDictionary) { const md = o.morphTargetDictionary; const f = k => { for (const n in md) if (n.endsWith(k)) return md[n]; return -1; }; A.face.push({ m: o, close: f('Fcl_EYE_Close'), joy: f('Fcl_ALL_Joy'), fun: f('Fcl_ALL_Fun') }); }
     });
     /* 骨架：記住每根骨頭的靜止姿勢（本地、世界），之後用「世界方向」的旋轉擺姿勢（跟 three-vrm 的 normalized bones 一樣的算法） */
     sk.updateMatrixWorld(true);
@@ -163,7 +205,7 @@ export function makeAvatar(avIn, opt) {
       A.cons.push({ t: c.t, n, sb, w: c.w, ax: new Vector3(...ax), lq: n.quaternion.clone(), slq: sb.quaternion.clone(), islq: sb.quaternion.clone().invert() }); }
     /* Q 版比例 */
     const sc = (k, s) => { if (rig[k]) rig[k].b.scale.setScalar(s); };
-    sc('head', CHIBI.head);
+    sc('spine', CHIBI.spine); sc('head', CHIBI.head / CHIBI.spine);
     /* 手腳：沿著骨頭方向縮短、粗細幾乎不變（變短變胖才像 Q 版） */
     const limb = (k, kc, [len, th]) => { const r = rig[k], rc = rig[kc]; if (!r) return; if (!rc) { r.b.scale.setScalar(len); return; } const d = rc.b.position, a = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)], i = a.indexOf(Math.max(...a)); const v = [th, th, th]; v[i] = len; r.b.scale.set(v[0], v[1], v[2]); };
     limb('leftUpperLeg', 'leftLowerLeg', CHIBI.leg); limb('rightUpperLeg', 'rightLowerLeg', CHIBI.leg); limb('leftUpperArm', 'leftLowerArm', CHIBI.arm); limb('rightUpperArm', 'rightLowerArm', CHIBI.arm);
@@ -214,7 +256,7 @@ function pose(A, w, ph, t, o2) {
   if (R.hips) R.hips.b.position.y = R.hips.lp.y + Math.abs(c) * .015 * w;
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */
-  if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; } }
+  if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; if (f.fun >= 0) f.m.morphTargetInfluences[f.fun] = o2.joy ? 0 : FACE.smile; } }
 }
 
 /* ───────── 捏角色畫面 ───────── */
