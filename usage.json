@@ -1,0 +1,115 @@
+{
+  "updatedAt": "2026-12-01T15:43:27.428Z",
+  "source": "dlstat-est",
+  "monitoringError": "403 Permission denied (or the resource may not exist).",
+  "note": "日期是太平洋時間（跟 Firebase 主控台一樣）；每天 360MB 免費，超過每 GB US$1，NT$ 用匯率 32 換算",
+  "limitTwdPerDay": 10,
+  "yesterday": {
+    "day": "20261130",
+    "estimated": true,
+    "gb": 16.473,
+    "billedGb": 16.121,
+    "usd": 16.12,
+    "twd": 516
+  },
+  "todaySoFar": {
+    "day": "20261201",
+    "estimated": true,
+    "gb": 15.069,
+    "billedGb": 14.718,
+    "usd": 14.72,
+    "twd": 471
+  },
+  "monthToDate": {
+    "month": "202612",
+    "usd": 14.72,
+    "twd": 471,
+    "gb": 15.07
+  },
+  "previousMonth": {
+    "month": "202611",
+    "usd": 16.12,
+    "twd": 516,
+    "gb": 16.47
+  },
+  "last14": [
+    {
+      "day": "20261130",
+      "estimated": true,
+      "gb": 16.473,
+      "billedGb": 16.121,
+      "usd": 16.12,
+      "twd": 516
+    },
+    {
+      "day": "20261201",
+      "estimated": true,
+      "gb": 15.069,
+      "billedGb": 14.718,
+      "usd": 14.72,
+      "twd": 471
+    }
+  ],
+  "dlstatTaipei": {
+    "20261130": {
+      "players": 611,
+      "top": [
+        [
+          "artov",
+          2375.9
+        ],
+        [
+          "saves",
+          12.3
+        ],
+        [
+          "notice",
+          9.8
+        ],
+        [
+          "lb",
+          6.8
+        ],
+        [
+          "chat",
+          2.1
+        ],
+        [
+          "fb",
+          1.3
+        ]
+      ],
+      "mb": 2409.7
+    },
+    "20261201": {
+      "players": 636,
+      "top": [
+        [
+          "artov",
+          2165.2
+        ],
+        [
+          "saves",
+          14.8
+        ],
+        [
+          "notice",
+          10.8
+        ],
+        [
+          "lb",
+          7.6
+        ],
+        [
+          "fb",
+          2.1
+        ],
+        [
+          "chat",
+          1.8
+        ]
+      ],
+      "mb": 2204.4
+    }
+  }
+}
