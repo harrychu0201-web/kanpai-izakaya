@@ -1,0 +1,66 @@
+name: Export art overrides
+
+# 美術工坊發布的圖搬成 GitHub Pages 靜態檔（img/ov/<id>-<版本>.<副檔名>），玩家不再從 Realtime Database 下載圖片（2026/12 帳單 98% 是它）。
+# 作者在遊戲裡發布新圖後要跑一次這個 workflow，玩家才看得到。只下載還沒匯出過的圖。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: artov-export
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Export
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/artov"
+          mkdir -p "$WORK" img/ov && cd "$WORK"
+          npm init -y >/dev/null
+          npm install --silent firebase-admin@12
+          printf '%s' "$FIREBASE_SA" > sa.json
+          cat > exp.mjs <<'JS'
+          import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+          import { initializeApp, cert } from 'firebase-admin/app';
+          import { getDatabase } from 'firebase-admin/database';
+          const sa = JSON.parse(readFileSync('sa.json', 'utf8'));
+          initializeApp({ credential: cert(sa), databaseURL: 'https://kanpai-izakaya-default-rtdb.firebaseio.com' });
+          const db = getDatabase(), out = process.env.GITHUB_WORKSPACE + '/img/ov/';
+          const idx = (await db.ref('artov/i').once('value')).val() || {};
+          let n = 0;
+          for (const [id, m] of Object.entries(idx)) {
+            if (!/^[A-Za-z0-9_-]+$/.test(id) || !Number.isInteger(m.v)) continue;
+            const file = out + id + '-' + m.v + '.bin';
+            if (existsSync(file)) continue;
+            const d = (await db.ref('artov/d/' + id).once('value')).val();
+            const x = /^data:image\/[a-z+.-]+;base64,(.*)$/.exec(d || '');
+            if (!x) { console.log('skip ' + id); continue; }
+            writeFileSync(file, Buffer.from(x[1], 'base64')); n++;
+          }
+          console.log('index ' + Object.keys(idx).length + ', exported ' + n);
+          process.exit(0);
+          JS
+          node exp.mjs
+          rm -f sa.json
+      - name: Commit and rebuild Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add img/ov
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name=artov-bot -c user.email=artov-bot@users.noreply.github.com commit -qm "美術工坊圖片匯出成靜態檔"
+          git pull -q --rebase && git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
