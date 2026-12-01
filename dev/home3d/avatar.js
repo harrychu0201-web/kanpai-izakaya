@@ -1,4 +1,4 @@
-/* 捏角色（2026/11/29）：我的島的人物改用 VRoid 做的 3D Q 版角色，玩家可以自己捏。
+/* 捏角色（2026/11/29）：我的島的人物改用 VRoid 格式的 3D Q 版角色，玩家可以自己捏。
    零件庫 AVLIB：每一個 .vrm 是作者在 VRoid 捏好的一個角色，拆成「髮型、臉、上衣、下身、鞋子」五種零件；
    玩家從不同角色挑零件組合，再用調色盤改髮色、眼睛、膚色、衣服顏色。
    - 骨架一律用「身體」那一個角色（av.p.body），其他角色的零件依骨頭名稱接上去（VRoid 的骨頭名稱都一樣）。
@@ -6,7 +6,7 @@
    - Q 版比例：載入後放大頭、縮短手腳（骨頭縮放），不用作者在 VRoid 裡捏到很 Q。
    - 改顏色的零件：貼圖先轉成淡灰階，再乘上玩家選的顏色（原本的明暗細節留著）。
    - 每個人的材質各自一份（顏色不同），幾何和貼圖共用。
-   存檔格式 av = { v:1, p:{ body, hair, face, top, bot, shoe }（零件來自第幾號角色的 id）, c:{ hair, eye, skin, top, bot, shoe } }
+   存檔格式 av = { v:1, p:{ body, hair, face, top, bot, shoe }（零件來自第幾號角色的 id）, c:{ hair, eye, skin, top, bot, shoe }, hl:頭髮長度 s/m/l }
    沒有存過的人（NPC、還沒捏的玩家）用 randomAv(種子) 產生。 */
 import {
   Group, Color, Vector3, Quaternion, Euler, Box3, CanvasTexture, SRGBColorSpace, WebGLRenderer, Scene, PerspectiveCamera,
@@ -40,7 +40,7 @@ export function randomAv(seed) {
   const r = mulberry(typeof seed === 'number' ? seed : hashStr(seed == null ? Math.random() : seed)), pick = a => a[Math.floor(r() * a.length)];
   const p = {}; const ids = AVLIB.map(x => x.id); p.body = ids[0]; for (const s of SLOTS) p[s] = pick(ids);
   const c = {}; for (const k of Object.keys(PAL)) c[k] = pick(k === 'skin' ? PAL.skin.slice(0, 5) : PAL[k]);
-  return { v: 1, p, c };
+  return { v: 1, p, c, hl: pick(HL_IDS) };
 }
 /* 讀進來的存檔整理成合法格式（零件被移除時退回第一個；顏色格式不對就用隨機） */
 export function fixAv(av, seed) {
@@ -49,7 +49,8 @@ export function fixAv(av, seed) {
   const p = Object.assign({}, d.p), c = Object.assign({}, d.c);
   for (const k of ['body', ...SLOTS]) if (av.p && ok(av.p[k])) p[k] = av.p[k];
   for (const k of Object.keys(PAL)) if (av.c && hex(av.c[k])) c[k] = av.c[k];
-  return { v: 1, p, c };
+  /* 頭髮長度（2026/12/01）：s 短（到下巴）／m 中（到肩膀）／l 長（原本的長髮）。舊存檔沒有這欄 → 短（那時候的樣子） */
+  return { v: 1, p, c, hl: HL_IDS.includes(av.hl) ? av.hl : 's' };
 }
 
 /* ───────── 載入零件庫 ───────── */
@@ -210,17 +211,38 @@ function cuteFace(scene) {
       q.needsUpdate = true; m.geometry.computeBoundingSphere(); }
   }
 }
-/* 頭髮剪短（2026/12/01 作者：頭髮短一點）：頭骨以下的頭髮往上收（頭會放大 2.1 倍，所以以頭骨為基準剪），長髮變成大約到下巴、肩膀的長度。
-   只改頭髮網格的形狀（綁定姿勢的座標），骨架不動。keep＝頭骨以下保留多少比例（1＝不剪） */
-export const HAIR = { keep: .12, tuck: .25, at: 'head' };
-function shortHair(vrm, keep) {
-  if (keep >= 1) return; const neck = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!neck) return;
-  vrm.scene.updateMatrixWorld(true); const hc = neck.getWorldPosition(new Vector3()), cut = hc.y + (HAIR.up || 0);
+/* 頭髮長度（2026/12/01 作者：頭髮短一點；可以選長短）：
+   以頭骨為基準（頭會放大 2.1 倍，所以不能用脖子），頭骨以下的頭髮：
+   1. 先把最下面那段（VRoid 的髮尾會往外勾）整段剪掉（trim＝保留頭骨以下原本長度的多少），
+   2. 剩下的往上收（keep），髮尾再往內收一點（tuck），不會像裙子一樣往外翹。
+   只改頭髮網格（綁定姿勢的座標），骨架不動；每種長度做一份幾何，所有人共用。 */
+export const HL_IDS = ['s', 'm', 'l'];
+export const HL_NAMES = { s: '短髮', m: '中長髮', l: '長髮' };
+export const HAIRLEN = { s: { keep: .13, trim: .4, tuck: .22 }, m: { keep: .3, trim: .55, tuck: .14 }, l: null };
+export const HAIR = { at: 'head' };
+function hairPrep(vrm) {   /* 載入時記下原本的頭髮形狀和剪的位置 */
+  const nb = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!nb) return;
+  vrm.scene.updateMatrixWorld(true); const hc = nb.getWorldPosition(new Vector3());
   vrm.scene.traverse(o => { if (!o.isMesh || !/_HAIR/i.test(String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''))) return;
-    const p = o.geometry.attributes.position; let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= cut) continue; const t = (cut - y) / Math.max(1e-4, cut - lo), k = 1 - HAIR.tuck * t;   /* 髮尾往內收，不要像裙子一樣往外翹 */
-      p.setY(i, cut + (y - cut) * keep); p.setX(i, hc.x + (p.getX(i) - hc.x) * k); p.setZ(i, hc.z + (p.getZ(i) - hc.z) * k); }
-    p.needsUpdate = true; o.geometry.computeBoundingSphere(); });
+    const g = o.geometry; g.userData.hcut = [hc.x, hc.y, hc.z]; g.userData.hvar = {}; });
+}
+function hairGeo(g, hl) {
+  const L = HAIRLEN[hl]; if (!L || !g.userData.hcut) return g;
+  if (g.userData.hvar[hl]) return g.userData.hvar[hl];
+  const [cx, cut, cz] = g.userData.hcut, n = g.clone(), p = n.attributes.position = n.attributes.position.clone();
+  let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
+  const span = Math.max(1e-4, cut - lo), tri = cut - span * L.trim;   /* tri 以下的頭髮剪掉 */
+  const gone = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) gone[i] = p.getY(i) < tri ? 1 : 0;
+  /* 三角形三個點都在剪線以下才拿掉；跨在剪線上的那排把低的點拉到剪線上（切口平整） */
+  if (n.index) { const ix = n.index.array, keep = [], groups = n.groups.length ? n.groups : [{ start: 0, count: ix.length, materialIndex: 0 }]; n.clearGroups();
+    for (const gr of groups) { const st = keep.length; for (let t = gr.start; t < gr.start + gr.count; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (gone[a] && gone[b] && gone[c]) continue; keep.push(a, b, c); } n.addGroup(st, keep.length - st, gr.materialIndex); }
+    n.setIndex(keep); }
+  for (let i = 0; i < p.count; i++) { let y = p.getY(i); if (y >= cut) continue; if (y < tri) y = tri;
+    const t = (cut - y) / Math.max(1e-4, cut - tri), k = 1 - L.tuck * t;
+    p.setY(i, cut + (y - cut) * L.keep / L.trim); p.setX(i, cx + (p.getX(i) - cx) * k); p.setZ(i, cz + (p.getZ(i) - cz) * k); }
+  p.needsUpdate = true; n.computeBoundingSphere();
+  /* 表情 morph 不影響頭髮；照原本的 morph 共用 */
+  return (g.userData.hvar[hl] = n);
 }
 export function loadLib(id) {
   if (LIB[id]) return LIB[id];
@@ -230,7 +252,7 @@ export function loadLib(id) {
     const vrm0 = vrm.meta && vrm.meta.metaVersion === '0';
     const bones = {}; for (const k of ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot', 'leftShoulder', 'rightShoulder', 'leftHand', 'rightHand']) { const n = vrm.humanoid.getRawBoneNode(k); if (n) bones[k] = n.name; }
     cuteFace(vrm.scene);
-    shortHair(vrm, HAIR.keep);
+    hairPrep(vrm);
     vrm.scene.traverse(o => {
       if (!o.isMesh) return; o.userData.slot = slotOf(o.material); o.userData.tint = tintKey(o.material, o.userData.slot);
       if (o.userData.tint && o.userData.tint !== 'skin') { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map) m.map = grayTex(m.map); if (m.shadeMultiplyTexture) m.shadeMultiplyTexture = grayTex(m.shadeMultiplyTexture); } }
@@ -276,6 +298,8 @@ export function makeAvatar(avIn, opt) {
       const parts = []; src.traverse(o => { if (o.isSkinnedMesh && o.userData.slot === s) parts.push(o); });
       for (const m of parts) { const bs = m.skeleton.bones.map(b => graft(b)); m.parent.remove(m); sk.add(m); m.bind(new Skeleton(bs, m.skeleton.boneInverses), m.bindMatrix); }
     }
+    /* 頭髮長度 */
+    sk.traverse(o => { if (o.isMesh && o.userData.slot === 'hair') o.geometry = hairGeo(o.geometry, av.hl); });
     /* 材質一人一份、換顏色 */
     const skin = new Color(av.c.skin);
     sk.traverse(o => {
@@ -403,7 +427,7 @@ export function avatarEditor(o) {
   const TABS = [['hair', '髮型'], ['face', '臉・眼睛'], ['skin', '膚色'], ['top', '上衣'], ['bot', '下身'], ['shoe', '鞋子']];
   function ui() {
     let b = '';
-    if (tab === 'hair') b = `<div class="avsec">髮型</div><div class="avopts">${part('hair')}</div><div class="avsec">髮色</div><div class="avopts">${PAL.hair.map(v => sw('hair', v)).join('')}</div>`;
+    if (tab === 'hair') b = `<div class="avsec">髮型</div><div class="avopts">${part('hair')}</div><div class="avsec">長度</div><div class="avopts">${HL_IDS.map(v => `<button class="avo ${av.hl === v ? 'on' : ''}" type="button" data-av="hl" data-v="${v}">${HL_NAMES[v]}</button>`).join('')}</div><div class="avsec">髮色</div><div class="avopts">${PAL.hair.map(v => sw('hair', v)).join('')}</div>`;
     else if (tab === 'face') b = `<div class="avsec">臉型和眼型</div><div class="avopts">${part('face')}</div><div class="avsec">眼睛顏色</div><div class="avopts">${PAL.eye.map(v => sw('eye', v)).join('')}</div>`;
     else if (tab === 'skin') b = `<div class="avsec">膚色</div><div class="avopts">${PAL.skin.map(v => sw('skin', v)).join('')}</div>`;
     else b = `<div class="avsec">${SLOT_NAMES[tab]}樣式</div><div class="avopts">${part(tab)}</div><div class="avsec">${PAL_NAMES[tab]}</div><div class="avopts">${PAL[tab].map(v => sw(tab, v)).join('')}</div>`;
@@ -414,6 +438,7 @@ export function avatarEditor(o) {
     if (a === 'tab') { tab = b.dataset.k; ui(); return; }
     if (a === 'c') { av.c[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
     if (a === 'p') { av.p[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
+    if (a === 'hl') { av.hl = b.dataset.v; ui(); rebuild(); return; }
     if (a === 'rnd') { av = randomAv(); ui(); rebuild(); return; }
     if (a === 'save') { close(); o.onSave && o.onSave(av); return; }
     if (a === 'cancel') { close(); if (o.first) o.onSave && o.onSave(JSON.parse(orig)); else o.onClose && o.onClose(); }

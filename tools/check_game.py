@@ -2800,6 +2800,7 @@ def sc_avatar(b, base):
                 raise AssertionError('捏角色的按鈕太小（實際 px）：%s %s' % (bt.inner_text(), bb))
         av0 = c.page.evaluate("HOME3.probe().avEd.av")
         c.page.click('.avd [data-av=c][data-k=hair][data-v="#f6a6c6"]'); c.page.wait_for_timeout(300)
+        c.page.click('.avd [data-av=hl][data-v=m]'); c.page.wait_for_timeout(300)   # 頭髮長度（2026/12/01）
         c.page.click('.avd [data-av=tab][data-k=top]'); c.page.wait_for_timeout(200)
         c.page.click('.avd [data-av=c][data-k=top][data-v="#5a9ad8"]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=tab][data-k=skin]'); c.page.wait_for_timeout(200)
@@ -2812,7 +2813,7 @@ def sc_avatar(b, base):
         if c.has('.avd'):
             raise AssertionError('按儲存後捏角色畫面沒有關掉')
         saved = c.page.evaluate("(JSON.parse(localStorage.getItem(HOME_KEY)||'{}').av)||null")
-        if not saved or saved['c']['hair'] != '#f6a6c6':
+        if not saved or saved['c']['hair'] != '#f6a6c6' or saved.get('hl') != 'm':
             raise AssertionError('捏好的角色沒有存進本機存檔：%s' % saved)
         t0 = time.time()
         while time.time() - t0 < 30:
