@@ -91,7 +91,7 @@ function grayTex(tex) {
    表情 morph 的位移也跟著同比例縮放，眨眼才對得上。 */
 /* eye：眼白、眼線放大 [寬, 高]；iris：瞳孔放大（比眼白小 → 四周看得到眼白）；inner：眼線眼頭收圓；smile：平常帶一點笑（Fcl_ALL_Fun） */
 /* 2026/12/01 作者選定的臉（截圖確認）：瞳孔大、眼白只在外側露一彎、沒有尖角 */
-export const FACE = { eye: [1.4, 1.5], iris: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, smile: .45, inner: .3, whiteW: 1.6, whiteIn: .06, whiteDx: 0 }   // whiteDx：眼白中心往鼻子方向挪（VRoid 的瞳孔網格偏外側）;
+export const FACE = { eye: [1.4, 1.5], iris: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, roundW: .2, roundUp: .1, roundFrom: .45, smile: .45, inner: .3, whiteW: 1.6, whiteIn: .06, whiteDx: 0 }   // whiteDx：眼白中心往鼻子方向挪（VRoid 的瞳孔網格偏外側）;
 export function setFace(o) { Object.assign(FACE, o); }
 function cuteFace(scene) {
   const parts = {}; scene.traverse(o => { if (o.isMesh) { const n = String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''); parts[n.replace(/\s.*$/, '')] = o; } });
@@ -170,8 +170,17 @@ function cuteFace(scene) {
   const eyeY = (cen.L[1] + cen.R[1]) / 2;
   for (const m of find(/^(Face_00|FaceMouth|Face_)/)) {
     const g = m.geometry, p = g.attributes.position;
-    let minY = Infinity; for (let i = 0; i < p.count; i++) minY = Math.min(minY, p.getY(i));
+    let minY = Infinity, xw = 1e-4; for (let i = 0; i < p.count; i++) { minY = Math.min(minY, p.getY(i)); if (Math.abs(p.getY(i) - eyeY) < .01) xw = Math.max(xw, Math.abs(p.getX(i))); }
     const span = Math.max(1e-4, eyeY - minY);
+    /* 下巴修圓（2026/12/01 作者：下巴太尖，要圓一點比較可愛）：只動下巴那一段（臉頰不鼓），
+       兩側往外撐一點、正中間的尖端往上收，V 形變 U 形。roundW＝撐寬，roundUp＝尖端往上收多少（佔眼睛到下巴的比例） */
+    const R = (x, y) => { if (y >= eyeY) return [x, y]; const t = (eyeY - y) / span, s = Math.max(0, Math.min(1, (t - FACE.roundFrom) / (1 - FACE.roundFrom))), ss = s * s * (3 - 2 * s);
+      return [x * (1 + FACE.roundW * ss), y + FACE.roundUp * span * ss * ss * Math.max(0, 1 - Math.abs(x) / (xw * .55))]; };
+    if (FACE.roundW || FACE.roundUp) {
+      /* 表情（笑、張嘴）的位移也要用同一個變形換算，不然張嘴時下唇會掉到下巴外面 */
+      for (const a of (g.morphAttributes.position || [])) for (let i = 0; i < a.count; i++) { const x = p.getX(i), y = p.getY(i), q0 = R(x, y), q1 = R(x + a.getX(i), y + a.getY(i)); a.setX(i, q1[0] - q0[0]); a.setY(i, q1[1] - q0[1]); }
+      for (let i = 0; i < p.count; i++) { const q = R(p.getX(i), p.getY(i)); p.setX(i, q[0]); p.setY(i, q[1]); }
+    }
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= eyeY) continue; const t = (eyeY - y) / span; // 0 眼睛高度 → 1 下巴
       p.setX(i, p.getX(i) * (1 + FACE.cheek * Math.sin(Math.PI / 2 * Math.min(1, t * 1.25))));   /* 越往下越寬，下巴變 U 形 */ p.setY(i, eyeY - (eyeY - y) * (1 - FACE.chin * t)); }
     p.needsUpdate = true; g.computeBoundingSphere();   // 法線不重算：保留 VRoid 原本的動漫光影
@@ -182,7 +191,7 @@ function cuteFace(scene) {
 export const HAIR = { keep: .12, tuck: .25, at: 'head' };
 function shortHair(vrm, keep) {
   if (keep >= 1) return; const neck = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!neck) return;
-  vrm.scene.updateMatrixWorld(true); const hc = neck.getWorldPosition(new Vector3()), cut = hc.y;
+  vrm.scene.updateMatrixWorld(true); const hc = neck.getWorldPosition(new Vector3()), cut = hc.y + (HAIR.up || 0);
   vrm.scene.traverse(o => { if (!o.isMesh || !/_HAIR/i.test(String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''))) return;
     const p = o.geometry.attributes.position; let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= cut) continue; const t = (cut - y) / Math.max(1e-4, cut - lo), k = 1 - HAIR.tuck * t;   /* 髮尾往內收，不要像裙子一樣往外翹 */
