@@ -5238,12 +5238,18 @@ function achStat(r){let done=0,got=0,due=0;for(const a of ACHS){const ok=a.c(r),
 let ACHQ=[],ACHNOW=0,ACHT=0,ACHTAB='time';
 function achBar(){let b=document.getElementById('achBar');if(!b){b=document.createElement('div');b.id='achBar';b.innerHTML='<div class="ab-in"><span class="ab-ic"></span><span class="ab-tx"><small></small><b></b><em></em></span></div>';document.body.appendChild(b)}return b}
 function achNotify(a,more){ACHQ.push({a,more});if(!ACHNOW)achNext()}
-function achNext(){const it=ACHQ.shift();if(!it){ACHNOW=0;return}ACHNOW=1;const b=achBar(),q=s=>b.querySelector(s);
+/* 營業中不跳通知（上方通知列會遮到客人點餐）：先排隊，打烊或回首頁再一次跳出來 */
+function achBusy(){return !!((!HOME&&R&&!R.over&&!R.settled)||(CO.S&&!CO.S.over))}
+function achNext(){if(!ACHQ.length){ACHNOW=0;return}ACHNOW=1;if(achBusy()){setTimeout(achNext,500);return}
+  if(ACHQ.length>3){const n=ACHQ.reduce((s,x)=>s+(x.more||1),0);ACHQ=[{a:null,more:n}]}
+  const it=ACHQ.shift(),b=achBar(),q=s=>b.querySelector(s);
   if(it.more){q('.ab-ic').textContent='🏆';q('small').textContent=T('成就達成');q('b').textContent=T('一口氣達成 {0} 個成就！',it.more);q('em').textContent=T('到「成就」裡領取獎勵')}
   else{q('.ab-ic').textContent=it.a.hid?'🥚':'🏆';q('small').textContent=T(it.a.hid?'發現彩蛋！':'成就達成');q('b').textContent=T(it.a.n);q('em').textContent=T('獎勵：{0}',rwText(it.a.rw))}
   try{sfx('star')}catch(e){}
   requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('on')));
-  setTimeout(()=>{b.classList.remove('on');setTimeout(achNext,450)},3200)}
+  let left=3200;const tick=()=>{if(achBusy()){b.classList.remove('on');ACHQ.unshift(it);setTimeout(achNext,500);return}
+    left-=200;if(left>0){setTimeout(tick,200);return}b.classList.remove('on');setTimeout(achNext,450)};
+  setTimeout(tick,200)}
 function achSoon(){clearTimeout(ACHT);ACHT=setTimeout(achCheck,250)}
 /* 檢查有沒有新解鎖的成就；第一次執行（舊存檔升級）時，把已經達成的成就靜靜標成已解鎖，不一次跳出一大串通知 */
 /* 補記錄：新成就推出前就已經達成的，能從存檔裡推回來的就直接補上（只會往上補，不會把已有的數字變小）。

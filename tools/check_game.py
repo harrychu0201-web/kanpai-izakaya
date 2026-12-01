@@ -3380,9 +3380,32 @@ def sc_catfix(b, base):
         c.close()
 
 
+def sc_achquiet(b, base):
+    """營業中成就通知不能跳出來遮到點餐：營業中排隊不顯示，回首頁後才顯示。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        ev = c.page.evaluate
+        on = "!!document.querySelector('#achBar.on')"
+        c.page.wait_for_timeout(5000)
+        to_day(c, 2000)
+        ev("achNotify(ACHS[0])")
+        c.page.wait_for_timeout(1500)
+        if not ev("achBusy()"):
+            raise AssertionError('營業中卻沒有判定為營業中')
+        if ev(on):
+            raise AssertionError('營業中成就通知跳出來了')
+        ev("showHome()")
+        c.page.wait_for_timeout(1200)
+        if not ev(on):
+            raise AssertionError('回首頁後沒有補跳成就通知')
+        c.expect_clean('成就通知延後')
+    finally:
+        c.close()
+
+
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
