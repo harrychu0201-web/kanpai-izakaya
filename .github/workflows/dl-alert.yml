@@ -1,0 +1,54 @@
+name: Daily download check
+
+# 每天早上檢查前一天（台北日期）的資料庫下載量。超過門檻這個 workflow 會失敗，GitHub 會寄失敗通知 email。
+# 門檻：遊戲回報的下載量 60 MB／天。2026/11 帳單換算實際計費約是回報值的 7 倍，60 MB ≈ 420 MB，
+# 剛超過每天 360 MB 免費額度，約 NT$2／天；NT$10／天約等於回報值 95 MB。只讀前一天那一格，不讀整個 dlstat。
+on:
+  schedule:
+    - cron: '13 1 * * *'   # 台北 09:13
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check yesterday
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          LIMIT_MB: '60'
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/dlalert"
+          mkdir -p "$WORK" && cd "$WORK"
+          npm init -y >/dev/null
+          npm install --silent firebase-admin@12
+          printf '%s' "$FIREBASE_SA" > sa.json
+          cat > chk.mjs <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { initializeApp, cert } from 'firebase-admin/app';
+          import { getDatabase } from 'firebase-admin/database';
+          const sa = JSON.parse(readFileSync('sa.json', 'utf8'));
+          initializeApp({ credential: cert(sa), databaseURL: 'https://kanpai-izakaya-default-rtdb.firebaseio.com' });
+          const d = new Date(Date.now() + 8 * 3600e3 - 86400e3);
+          const day = d.toISOString().slice(0, 10).replace(/-/g, '');
+          const users = (await getDatabase().ref('dlstat/' + day).once('value')).val() || {};
+          const tot = {};
+          for (const u of Object.values(users)) for (const dev of Object.values(u || {})) for (const [k, v] of Object.entries((dev || {}).b || {})) tot[k] = (tot[k] || 0) + v;
+          const mb = n => (n / 1048576).toFixed(1);
+          const sum = Object.values(tot).reduce((a, b) => a + b, 0) / 1048576;
+          console.log(`${day}: ${Object.keys(users).length} players, ${sum.toFixed(1)} MB reported (~${(sum * 7 / 1024).toFixed(2)} GB billed est.)`);
+          for (const k of Object.keys(tot).sort((a, b) => tot[b] - tot[a]).slice(0, 8)) console.log(`  ${k.padEnd(12)} ${mb(tot[k])} MB`);
+          const lim = +process.env.LIMIT_MB;
+          if (sum > lim) { console.log(`::error::下載量 ${sum.toFixed(1)} MB 超過門檻 ${lim} MB，可能開始收費，請檢查`); process.exit(1); }
+          console.log('OK，在門檻內');
+          process.exit(0);
+          JS
+          node chk.mjs
+          rm -f sa.json
