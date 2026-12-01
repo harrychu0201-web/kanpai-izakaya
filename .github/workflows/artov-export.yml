@@ -1,8 +1,10 @@
 name: Export art overrides
 
 # 美術工坊發布的圖搬成 GitHub Pages 靜態檔（img/ov/<id>-<版本>.<副檔名>），玩家不再從 Realtime Database 下載圖片（2026/12 帳單 98% 是它）。
-# 作者在遊戲裡發布新圖後要跑一次這個 workflow，玩家才看得到。只下載還沒匯出過的圖。
+# 每 30 分鐘自動檢查一次：只讀小小的索引 artov/i，有新發布的圖才各下載一次，搬完 push、重建網站。也可以手動跑。
 on:
+  schedule:
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:

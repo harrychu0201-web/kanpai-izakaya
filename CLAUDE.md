@@ -86,4 +86,4 @@
 - 玩家可見文字原文是繁體中文，並要在 `I18N` 補 zh-Hans／en／ja／ko／id 五種翻譯；co-op UI 與作者工具維持只有中文。
 - 回報給使用者：具體說明做了什麼、哪些測過、線上版本號；做不到或沒涵蓋的明講。不確定就說不知道，不要猜。
 - **我的島生活玩法（2026/11/29）**：`dev/home3d/life.js`（釣魚、撿貝殼、背包／圖鑑、小販部、鄰居在不在家），資料在島存檔的 `life` 欄位（`index.html` 的 `homeLifeMerge` 合併，圖鑑只增不減）。收購每天上限 ¥20,000（`SELL_CAP`）、福袋機率寫在 `BAG_ODDS` 且畫面照實顯示。之後有新東西**直接把本島擴大**（`island.js` 的 `IXE` 往東加大），不做別的小島。划船出海、玩家交換使用者還沒決定，不要先做。檢查用 `--only home3d,homekeep,homelife`。
-- **資料庫下載費（2026/12/01：11 月帳單 NT$4,700+，98.6% 是美術工坊圖片）**：圖片、大檔一律不放給玩家從 Realtime Database 下載，改放 repo 靜態檔。美術工坊發布新圖後要跑 `.github/workflows/artov-export.yml`（Export art overrides）玩家才看得到；`artov/d` 的 `.read` 保持 `false`。查下載量跑 `dl-report.yml`（`gh api -X POST repos/<repo>/actions/workflows/dl-report.yml/dispatches -f ref=main`）。
+- **資料庫下載費（2026/12/01：11 月帳單 NT$4,700+，98.6% 是美術工坊圖片）**：圖片、大檔一律不放給玩家從 Realtime Database 下載，改放 repo 靜態檔。美術工坊發布的新圖由 `.github/workflows/artov-export.yml`（Export art overrides）每 30 分鐘自動搬成 `img/ov/` 靜態檔，玩家才看得到；`artov/d` 的 `.read` 保持 `false`。查下載量跑 `dl-report.yml`（`gh api -X POST repos/<repo>/actions/workflows/dl-report.yml/dispatches -f ref=main`）。

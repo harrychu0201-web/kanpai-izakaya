@@ -11583,7 +11583,7 @@ async function astPub(){const E=AST.ed;if(E.adj)astAdjEnd(true);if(!(await astRe
   const d=await astB64(b),m=astMeta(Date.now());toast('發布中…');
   try{await CL.api.rtx((rd,r)=>rd.update(rd.ref(r,'artov'),{['d/'+m.id]:d,['i/'+m.id]:{v:m.v,k:m.k,p:m.p,key:m.key,n:m.n,sz:d.length}}));
     const L=astJ(AST_LS),D=astJ(AST_DR);delete D[m.id];await astStore(m,b);L[m.id]=m;astJS(AST_LS,L);astJS(AST_DR,D);E.dirty=false;
-    astEdRender();astMsg('🚀 已發布','你自己重新整理就看得到。玩家要等這張圖匯出到網站後才會看到：到 GitHub 的 Actions 跑「Export art overrides」，或叫 Claude 跑（為了省資料庫費用）。'+(m.k==='img'?'<br><br><button data-ast="reload">現在重新整理</button>':''))}
+    astEdRender();astMsg('🚀 已發布','你自己重新整理就看得到。玩家大約 30～60 分鐘後開遊戲會看到（系統每 30 分鐘自動把新圖搬到網站，不收資料庫下載費）。'+(m.k==='img'?'<br><br><button data-ast="reload">現在重新整理</button>':''))}
   catch(e){astErr(e)}}
 async function astRevert(){const s=AST.ed.s;if(!confirm(`把「${s.name}」還原成原本的圖？所有玩家下次開遊戲會換回原圖。`))return;if(!(await astReady()))return;
   try{await CL.api.rtx((rd,r)=>rd.update(rd.ref(r,'artov'),{['d/'+s.id]:null,['i/'+s.id]:null}));const L=astJ(AST_LS);if(L[s.id])await astUnstore(L[s.id]);delete L[s.id];astJS(AST_LS,L);
