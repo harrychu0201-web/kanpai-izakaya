@@ -7,11 +7,16 @@ export const FISH = [
   ['aji', '竹筴魚', '🐟', 300, 30, 1], ['iwashi', '沙丁魚', '🐟', 220, 30, 1], ['saba', '鯖魚', '🐟', 450, 20, 2], ['fugu', '河豚', '🐡', 900, 10, 2],
   ['tako', '章魚', '🐙', 1300, 8, 3], ['tai', '鯛魚', '🐠', 1800, 6, 3], ['maguro', '黑鮪魚', '🐟', 6000, 2, 5], ['kintai', '黃金鯛', '✨', 12000, 0.6, 5],
 ];
+/* 睡蓮池的淡水魚（2026/12/02）：同樣的收線玩法，魚種和海邊不同 */
+export const POND = [
+  ['kingyo', '金魚', '🐠', 250, 32, 1], ['funa', '鯽魚', '🐟', 350, 28, 1], ['koi', '鯉魚', '🐟', 800, 18, 2], ['unagi', '鰻魚', '🐍', 1600, 10, 3],
+  ['nishiki', '錦鯉', '🎏', 3000, 5, 3], ['kinkoi', '黃金錦鯉', '🌟', 10000, 0.8, 4],
+];
 export const SHELLS = [
   ['sakura', '櫻貝', '🌸', 150, 30], ['hotate', '扇貝', '🐚', 250, 28], ['makigai', '海螺', '🐚', 400, 18],
   ['hoshisuna', '星砂', '⭐', 650, 12], ['hitode', '海星', '⭐', 550, 10], ['shinju', '珍珠貝', '🦪', 3000, 3],
 ];
-const ALL = {}; FISH.forEach(f => ALL[f[0]] = { n: f[1], i: f[2], v: f[3], fish: 1 }); SHELLS.forEach(s => ALL[s[0]] = { n: s[1], i: s[2], v: s[3] });
+const ALL = {}; FISH.concat(POND).forEach(f => ALL[f[0]] = { n: f[1], i: f[2], v: f[3], fish: 1 }); SHELLS.forEach(s => ALL[s[0]] = { n: s[1], i: s[2], v: s[3] });
 export const SELL_CAP = 20000;
 export const BAG_PRICE = 3000;
 /* 小販部限定家具 [代號, 名字, 圖, 價錢] */
@@ -170,12 +175,13 @@ export function lifeUI(ctx) {
   fishEl.innerHTML = `<div class="top"><div class="msg"></div><div class="bars"><small>收線進度</small><div class="bar p"><i></i></div><small>釣線拉力（滿了會斷）</small><div class="bar t"><i></i></div></div></div><button type="button" class="reel"></button><button type="button" class="quit">收竿離開</button>`;
   const msg = fishEl.querySelector('.msg'), bars = fishEl.querySelector('.bars'), pI = fishEl.querySelector('.bar.p i'), tBar = fishEl.querySelector('.bar.t'), tI = tBar.firstChild, reel = fishEl.querySelector('.reel');
   function setF(st, text, btn) { F.st = st; F.t = 0; msg.textContent = text; reel.textContent = btn; bars.style.display = st === 'reel' ? '' : 'none'; }
-  function cast() { F = { hold: false }; setF('wait', '浮標飄著……等它沉下去', '等待中'); F.wait = 2 + Math.random() * 4; }
-  function startFish() { close(); fishEl.classList.add('on'); root.classList.add('lf-fishing'); cast(); }
+  function cast() { F = { hold: false, list: F && F.list || spot }; setF('wait', '浮標飄著……等它沉下去', '等待中'); F.wait = 2 + Math.random() * 4; }
+  let spot = FISH;
+  function startFish(pond) { spot = pond ? POND : FISH; F = null; close(); fishEl.classList.add('on'); root.classList.add('lf-fishing'); cast(); }
   function stopFish() { F = null; root.classList.remove('lf-fishing'); fishEl.classList.remove('on'); reel.classList.remove('hold'); }
   function press() {
     if (!F) return;
-    if (F.st === 'bite') { const f = pickW(FISH, Math.random()); F.f = f; F.p = 30; F.ten = 25; F.surge = 0; F.next = 1.2 + Math.random() * 1.5; F.hold = true; setF('reel', '上鉤了！按住收線', '按住收線'); reel.classList.add('hold'); }
+    if (F.st === 'bite') { const f = pickW(F.list, Math.random()); F.f = f; F.p = 30; F.ten = 25; F.surge = 0; F.next = 1.2 + Math.random() * 1.5; F.hold = true; setF('reel', '上鉤了！按住收線', '按住收線'); reel.classList.add('hold'); }
     else if (F.st === 'reel') { F.hold = true; reel.classList.add('hold'); }
     else if (F.st === 'wait') { setF('end', '太早拉了，魚被嚇跑了', '再甩一竿'); }
     else if (F.st === 'end') cast();

@@ -17,7 +17,7 @@
   sit     我的島／家裡：長椅、躺椅、椅子、沙發、床可以坐下／躺下、起來
   islandnight 我的島晚上：draw call 不爆量、站在路燈旁光暈要淡掉、NPC 不比玩家小一截
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
-  homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
+  homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、睡蓮池釣淡水魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
   oko       御好燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
   wagashi   和果子屋（作者限定）：一般玩家看不到入口；一天 6 位客人跑三檔難度、完美／普通品／超時、打烊隔夜食材、型拔成功與碎掉、裝飾、圖鑑、返回、存檔
   tepfix    炎舞鐵板燒：下架／上架、對話框上的提示看得到、燒焦時間
@@ -2340,28 +2340,44 @@ def sc_homelife(b, base):
             raise AssertionError('走到碼頭沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
         c.click('.lfact')
         fish = lambda: ev("HOME3.probe().lf.fish")
-        got = False
-        for _ in range(5):
-            t0 = time.time()
-            while fish()['st'] != 'bite' and time.time() - t0 < 20:
-                W(100)
-            bb = pg.locator('.lffish .reel').bounding_box(); pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); held = True
-            t0 = time.time()
-            while time.time() - t0 < 60:
-                f = fish()
-                if f['st'] != 'reel':
-                    break
-                want = f['ten'] < 30 or (not f['surge'] and f['ten'] < 60)
-                if want != held:
-                    (pg.mouse.down if want else pg.mouse.up)(); held = want
-                W(40)
-            if held:
-                pg.mouse.up()
-            if fish()['msg'].startswith('釣到'):
-                got = True; break
-            c.click('.lffish .reel')
+        def reel_one():
+            got = False
+            for _ in range(5):
+                t0 = time.time()
+                while fish()['st'] != 'bite' and time.time() - t0 < 20:
+                    W(100)
+                bb = pg.locator('.lffish .reel').bounding_box(); pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); held = True
+                t0 = time.time()
+                while time.time() - t0 < 60:
+                    f = fish()
+                    if f['st'] != 'reel':
+                        break
+                    want = f['ten'] < 30 or (not f['surge'] and f['ten'] < 60)
+                    if want != held:
+                        (pg.mouse.down if want else pg.mouse.up)(); held = want
+                    W(40)
+                if held:
+                    pg.mouse.up()
+                if fish()['msg'].startswith('釣到'):
+                    got = True; break
+                c.click('.lffish .reel')
+            return got
+        got = reel_one()
         if not got:
             raise AssertionError('照著放放收收釣了 5 次都沒釣到：%s' % fish())
+        c.click('.lffish .quit')
+        # 睡蓮池：走到池邊甩竿，釣到的一定是淡水魚
+        tp(49, 1); pg.keyboard.down('s'); W(1500); pg.keyboard.up('s'); W(900)
+        if not pg.is_visible('.lfact') or '池邊' not in pg.inner_text('.lfact'):
+            raise AssertionError('走到睡蓮池邊沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
+        c.click('.lfact')
+        before = set(life().get('dex', {}))
+        if not reel_one():
+            raise AssertionError('睡蓮池釣了 5 次都沒釣到：%s' % fish())
+        pg.screenshot(path='/tmp/check-island-pond.png')
+        new = set(life().get('dex', {})) - before
+        if not new or not new <= {'kingyo', 'funa', 'koi', 'unagi', 'nishiki', 'kinkoi'}:
+            raise AssertionError('睡蓮池應該只釣到淡水魚：%s' % new)
         c.click('.lffish .quit')
         c.click('.home3 [data-i3=bag]'); c.click('.lf [data-lf=deco] >> nth=0'); c.click('.lf [data-lf=close]')
         inv = ev("JSON.parse(localStorage.getItem('izakaya-home-v1')).home.inv")

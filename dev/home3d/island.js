@@ -288,11 +288,12 @@ export function island(o) {
     return g;
   }
   SHOPS.forEach(shopBuild);
-  /* 東邊新區：睡蓮池、小鳥居、石燈籠、花圃、長椅 */
+  /* 東邊新區：睡蓮池、看海鳥居、石燈籠、花圃、長椅 */
   { const g = new Group(); g.position.set(49, 0, 8); scene.add(g);
     cyl(4.4, 4.6, .3, '#b8b0a2', 0, .15, 0, g, 24); cyl(3.9, 3.9, .06, '#3f9fd0', 0, .32, 0, g, 24);
     for (const [x, z, r] of [[-1.8, -1, .55], [1.4, .9, .65], [.2, -2.2, .4], [-.6, 1.9, .45], [2.3, -.9, .35]]) { cyl(r, r, .05, '#4f9a44', x, .37, z, g, 10); sph(r * .35, '#ff9ac0', x + r * .2, .47, z, g); }
-    for (const x of [-1.5, 1.5]) cyl(.18, .2, 3.4, '#d8452f', x, 1.7, -5.6, g, 10); box(4.4, .3, .45, '#d8452f', 0, 3.5, -5.6, g); box(3.5, .2, .3, '#d8452f', 0, 2.8, -5.6, g); box(4.8, .14, .55, '#2a2a30', 0, 3.72, -5.6, g);
+    const tr = new Group(); tr.position.set(16.5, 0, -6); tr.rotation.y = Math.PI / 2; g.add(tr);   // 鳥居在島最東邊看海（放池邊會擋住釣魚視線）
+    for (const x of [-1.5, 1.5]) cyl(.18, .2, 3.4, '#d8452f', x, 1.7, 0, tr, 10); box(4.4, .3, .45, '#d8452f', 0, 3.5, 0, tr); box(3.5, .2, .3, '#d8452f', 0, 2.8, 0, tr); box(4.8, .14, .55, '#2a2a30', 0, 3.72, 0, tr);
     for (const x of [-5.4, 5.4]) { box(.7, .2, .7, '#9a9590', x, .1, -3, g); cyl(.14, .18, .8, '#9a9590', x, .6, -3, g, 8); box(.6, .5, .6, bas('#ffe6a8'), x, 1.25, -3, g); box(.85, .18, .85, '#7a7570', x, 1.6, -3, g); glowS(x, 1.25, -3, 2.4, g); }
     g.userData.shopG = 1; const ms = []; collectStatic(g, new Set(), ms); mergeStatic(g, ms, matKey); }
 
@@ -317,7 +318,7 @@ export function island(o) {
   SHOPS.forEach(s => solids.push([s.x - 3.5, s.z - 3, s.x + 3.5, s.z + 2.4]));
   solids.push([STALL.x - 2.5, STALL.z - 1.7, STALL.x + 2.5, STALL.z + 1.1]);
   solidC.push([0, 0, 3.6]);
-  solidC.push([49, 8, 4.6]); solids.push([47.3, 2.2, 47.7, 2.6], [50.3, 2.2, 50.7, 2.6]);
+  solidC.push([49, 8, 4.6]); solids.push([65.3, .3, 65.7, .7], [65.3, 3.3, 65.7, 3.7]);
   bench(41.8, 8, Math.PI / 2); bench(55.8, 8, -Math.PI / 2); bench(52, -2.6, 0);
   [[43, 3.4, 0], [55, 12.8, 1], [43.5, 12.6, 2], [55, 3.4, 3], [41, -2.8, 4], [55.5, -6, 5]].forEach(([x, z, a]) => flowerBed(x, z, a));
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .26; solidC.push([Math.cos(a) * 6.6, Math.sin(a) * 6.6, .7]); }
@@ -339,7 +340,7 @@ export function island(o) {
   const r1 = mulberry(77);
   for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2 + r1() * .1; const x = CX + Math.cos(a) * (HX - 1.5 + r1() * 2), z = Math.sin(a) * (IZ - 1.5 + r1() * 2); if (z > 18) { if (r1() < .5) tree(clamp(CX + (x - CX) * 1.05, -IX - 3, IXE + 3), clamp(z, 22, IZ + 4), .9, 'palm'); continue; } tree(clamp(x, -IX + 2, IXE - 2), clamp(z, -IZ + 2, IZ - 2), .9 + r1() * .3, 'palm'); }
   [[-30, -11.5], [-20, -12.5], [-9, -12.5], [9, -12.5], [20, -12.5], [30, -11.5], [-30, 11.5], [-20, 12.5], [20, 12.5], [30, 11.5]].forEach(([x, z], i) => tree(x, z, .8 + (i % 3) * .1, i % 4 === 0 ? 'pink' : 'round'));
-  [[43, -12.5], [54, -12], [43, 8], [54, 11], [66, -4], [66, 8]].forEach(([x, z], i) => tree(x, z, .85 + (i % 3) * .1, i % 3 === 0 ? 'pink' : 'round'));
+  [[43, -12.5], [54, -12], [39.6, 13], [58, 13], [66, -4], [66, 8]].forEach(([x, z], i) => tree(x, z, .85 + (i % 3) * .1, i % 3 === 0 ? 'pink' : 'round'));
   [[8, 12.2], [-8, 12.2]].forEach(([x, z]) => tree(x, z, .8, 'pink'));
   function lampPost(x, z) { const g = new Group(); g.position.set(x, 0, z); scene.add(g); cyl(.09, .12, 3.6, '#3a3a44', 0, 1.8, 0, g, 8); const hd = sph(.28, bas('#fff4d0'), 0, 3.7, 0, g); cyl(.3, .2, .12, '#3a3a44', 0, 3.98, 0, g, 10); glowS(0, 3.7, 0, 3.6, g); const pool = new Mesh(new CircleGeometry(3, 20), new MeshBasicMaterial({ map: GLOW, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); pool.rotation.x = -Math.PI / 2; pool.position.y = .08; pool.renderOrder = 3; pool.frustumCulled = false; pool.userData.pool = 1; g.add(pool); lamps.push(pool); pool.userData.k = .35; solids.push([x - .2, z - .2, x + .2, z + .2]); }
   for (const [x, z] of [[-6.2, 6.2], [6.2, 6.2], [-6.2, -6.2], [6.2, -6.2], [-20, 2.6], [20, 2.6], [-20, -2.6], [20, -2.6], [-31, 2.6], [31, -2.6], [-12, -15.4], [12, -15.4], [-12, 18.6], [12, 18.6], [2.6, -12], [-2.6, 11], [44, 2.6], [55, -2.6], [48, -15.4], [48, 18.6]]) lampPost(x, z);
@@ -519,12 +520,16 @@ export function island(o) {
   const bobber = new Group(); bobber.visible = false; scene.add(bobber); sph(.16, bas('#e8342a'), 0, 0, 0, bobber); sph(.1, bas('#ffffff'), 0, .14, 0, bobber);
   const FISH_Z = IZ + 15;   // 走到碼頭這麼外面就能甩竿
   let actNow = null;
-  function actFind() { if (!life || life.busy || S.mode !== 'walk' || S.ent) return null;
+  const POND = { x: 49, z: 8, r: 4.6 };   // 睡蓮池（東邊新區）：站在池邊就能甩竿
+  function actFind() { if (!life || life.busy || S.mode !== 'walk' || S.ent || S.seat) return null;
     if (me.x >= PIER[0] && me.x <= PIER[2] && me.z > FISH_Z) return { a: 'fish', label: '🎣 甩竿釣魚' };
+    if (Math.hypot(me.x - POND.x, me.z - POND.z) < POND.r + 1.6) return { a: 'pond', label: '🎣 在池邊釣魚' };
     for (const q of life.shellList()) if (Math.hypot(me.x - q.x, me.z - q.z) < 1.7) return { a: 'shell', i: q.i, label: q.k === 'bottle' ? '🍾 撿漂流瓶' : '🐚 撿起來' };
     return null; }
   function doAct() { const a = actNow; if (!a || !life) return; S.tgt = null; closeCard();
-    if (a.a === 'fish') { bobber.position.set(me.x + 2.6, -.2, me.z + 3); S.yawT = Math.PI + .45; S.pitchT = .45; life.startFish(); }
+    if (a.a === 'fish') { bobber.position.set(me.x + 2.6, -.2, me.z + 3); bobber.userData.up = 0; S.yawT = Math.PI + .45; S.pitchT = .45; life.startFish(); }
+    else if (a.a === 'pond') { const dx = me.x - POND.x, dz = me.z - POND.z, n = Math.hypot(dx, dz) || 1; bobber.position.set(POND.x + dx / n * 2.6, .43, POND.z + dz / n * 2.6); bobber.userData.up = .68;   // 池面比海面高
+      let y = Math.atan2(dx, dz) + .45; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = .95; life.startFish(true); }
     else if (life.pick(a.i)) syncShells(); }
   if (life) life.act.addEventListener('click', doAct);
 
@@ -722,7 +727,7 @@ export function island(o) {
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
     if (life) { life.tick(dt); actNow = actFind(); life.act.classList.toggle('on', !!actNow); if (actNow) life.act.textContent = actNow.label;
-      const fs = life.probe().fish; bobber.visible = !!fs; if (fs) bobber.position.y = fs.st === 'bite' ? -.55 + Math.sin(t * 20) * .06 : fs.st === 'reel' ? -.4 + Math.sin(t * 14) * .12 : -.25 + Math.sin(t * 2) * .04; }
+      const fs = life.probe().fish; bobber.visible = !!fs; if (fs) bobber.position.y = (bobber.userData.up || 0) + (fs.st === 'bite' ? -.55 + Math.sin(t * 20) * .06 : fs.st === 'reel' ? -.4 + Math.sin(t * 14) * .12 : -.25 + Math.sin(t * 2) * .04); }
     S.nbT = (S.nbT || 0) - dt; if (S.nbT <= 0) { S.nbT = 20; syncNeighbors(); syncShells(); }
     /* 門：靠近就浮出提示；往門裡走就自動開門進去 */
     nearDoor = null;

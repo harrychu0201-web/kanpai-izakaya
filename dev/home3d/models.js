@@ -112,10 +112,10 @@ ITEMS.push(
 export const HOMECAT = { chair: 'kit', table: 'kit', chabu: 'liv', zabu: 'liv', andon: 'liv', jukebox: 'liv', tank: 'dec', tanuki: 'dec', byobu: 'bed', hibachi: 'dec', pine: 'pla', bamboo: 'pla', sakura: 'pla', ajisai: 'pla', scroll: 'wal', clock: 'wal', mado: 'wal', fuji: 'wal', maneki: 'sml', daruma: 'sml', vase: 'sml', beer: 'sml', ramen: 'sml', sushi: 'sml', edamame: 'sml', tatami: 'rug', rug: 'rug' };
 ITEMS.forEach(i => { if (!i.hc && HOMECAT[i.k]) i.hc = HOMECAT[i.k]; });
 /* 海邊收藏（釣到的魚、撿到的貝殼）和小販部限定家具：got＝只有拿到才會出現在目錄 */
-const SEA_FISH = [['aji', '竹筴魚', '#7aa8c8', 1], ['iwashi', '沙丁魚', '#a8b8c8', .8], ['saba', '鯖魚', '#3a6a9a', 1.1], ['fugu', '河豚', '#e8c860', 1], ['tako', '章魚', '#d8503a', 1], ['tai', '鯛魚', '#f07a6a', 1.2], ['maguro', '黑鮪魚', '#2a3a5a', 1.5], ['kintai', '黃金鯛', '#ffcf2a', 1.3]];
+const SEA_FISH = [['aji', '竹筴魚', '#7aa8c8', 1], ['iwashi', '沙丁魚', '#a8b8c8', .8], ['saba', '鯖魚', '#3a6a9a', 1.1], ['fugu', '河豚', '#e8c860', 1], ['tako', '章魚', '#d8503a', 1], ['tai', '鯛魚', '#f07a6a', 1.2], ['maguro', '黑鮪魚', '#2a3a5a', 1.5], ['kintai', '黃金鯛', '#ffcf2a', 1.3], ['kingyo', '金魚', '#ff6a2a', .8], ['funa', '鯽魚', '#8a8a5a', 1], ['koi', '鯉魚', '#b86a3a', 1.2], ['unagi', '鰻魚', '#4a4a2a', 1], ['nishiki', '錦鯉', '#fff4ea', 1.2], ['kinkoi', '黃金錦鯉', '#ffd23a', 1.3]];
 const SEA_SHELLS = [['sakura', '櫻貝', '#ffa8c8'], ['hotate', '扇貝', '#ff9a6a'], ['makigai', '海螺', '#b8804a'], ['hoshisuna', '星砂', '#ffd23a'], ['hitode', '海星', '#e8553f'], ['shinju', '珍珠貝', '#f4f0ff']];
 { const sea = (k, n, p, extra) => ITEMS.push(Object.assign({ k, n, cat: 'x', hc: 'sea', p, w: 1, d: 1, c: 3, got: 1 }, extra));
-  SEA_FISH.forEach(([k, n]) => sea('f_' + k, n + '水槽', 0, { c: k === 'kintai' ? 12 : 4 }));
+  SEA_FISH.forEach(([k, n]) => sea('f_' + k, n + '水槽', 0, { c: k === 'kintai' || k === 'kinkoi' ? 12 : 4 }));
   SEA_SHELLS.forEach(([k, n]) => sea('s_' + k, n + '擺飾', 0, { L: 'top', c: k === 'shinju' ? 8 : 2 }));
   sea('v_lamp', '貝殼燈', 8000, { c: 7, lit: 1 }); sea('v_flag', '大漁旗', 9000, { c: 8, L: 'wall', w: 2 }); sea('v_turtle', '海龜擺飾', 12000, { c: 8 });
   sea('v_wheel', '船舵掛飾', 10000, { c: 7, L: 'wall' }); sea('v_castle', '沙堡', 7000, { c: 6 }); sea('v_gold', '金色招財魚', 30000, { c: 20 });
@@ -131,7 +131,8 @@ const F = {};
     F['f_' + k] = g => { B(g, .8, .5, .5, W2, 0, .25, 0); B(g, .84, .05, .54, W3, 0, .52, 0);
       const gl = new Mesh(new BoxGeometry(.74, .46, .44), new MeshLambertMaterial({ color: '#bfeaff', transparent: true, opacity: .32, depthWrite: false })); gl.position.set(0, .78, 0); g.add(gl); B(g, .76, .04, .46, '#e8d8a8', 0, .57, 0);
       if (k === 'tako') { S(g, .13, col, 0, .82, 0, 1, 1.1, 1); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; C(g, .025, .035, .2, col, Math.cos(a) * .12, .68, Math.sin(a) * .09, 6); } }
-      else { const r = .1 * sz; S(g, r, col, 0, .78, 0, k === 'fugu' ? 1.2 : 1.9, k === 'fugu' ? 1.1 : .85, .6); const t = new Mesh(new ConeGeometry(r * .7, r * 1.1, 4), lam(col)); t.rotation.z = -Math.PI / 2; t.position.set(-r * (k === 'fugu' ? 1.5 : 2.2), .78, 0); g.add(t); }
+      else if (k === 'unagi') { for (let i = 0; i < 8; i++) S(g, .05 - i * .003, col, .22 - i * .065, .76 + Math.sin(i * 1.1) * .04, 0, 1.5, 1, 1); for (const sx of [-.04, .04]) S(g, .012, '#fff4c8', .27, .79, sx); return; }
+      else { const r = .1 * sz; S(g, r, col, 0, .78, 0, k === 'fugu' ? 1.2 : 1.9, k === 'fugu' ? 1.1 : .85, .6); const t = new Mesh(new ConeGeometry(r * .7, r * 1.1, 4), lam(col)); t.rotation.z = -Math.PI / 2; t.position.set(-r * (k === 'fugu' ? 1.5 : 2.2), .78, 0); g.add(t); if (k === 'nishiki') { for (const [x, y] of [[.4, .7], [-.7, .6]]) S(g, r * .45, '#e2452f', r * x, .78 + r * y * .6, 0, 1.3, .8, 1.25); } }
       for (const sx of [-.05, .05]) S(g, .016, '#1a1a1a', (k === 'tako' ? sx : .11 * sz), k === 'tako' ? .85 : .8, k === 'tako' ? .125 : sx + .02); };
   });
   SEA_SHELLS.forEach(([k, n, col]) => {
