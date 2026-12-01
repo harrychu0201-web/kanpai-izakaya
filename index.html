@@ -11377,6 +11377,8 @@ const _astIcon=icon;
 icon=function(key){const b=String(key).split(':')[0],u=DISHOV[key]||DISHOV[b];
   if(u)return sv(`<image href="${u}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet"/>`);return _astIcon(key)};
 /* 玩家端同步：每次開遊戲一次 */
+async function astFetch(id,v){const res=await fetch('img/ov/'+id+'-'+v+'.bin');if(!res.ok)return null;const buf=await res.arrayBuffer(),h=new Uint8Array(buf,0,4);
+  const type=h[0]===0x89?'image/png':h[0]===0xff?'image/jpeg':'image/webp';return new Blob([buf],{type})}
 let astSynced=false;
 function artSyncSoon(){if(astSynced||!CL.api||!CL.api.rtx)return;astSynced=true;artSync().catch(e=>console.warn('artov sync',e))}
 async function artSync(){const api=CL.api;if(!api||!api.rtx)return;
@@ -11390,7 +11392,8 @@ async function artSync(){const api=CL.api;if(!api||!api.rtx)return;
   for(const id in idx){const m=idx[id];if(!m||!m.v)continue;if(L[id]&&L[id].v===m.v)continue;
     /* a newer published version replaces this device's own 試看 of the same slot (the old rule skipped it, so the author never saw the publish) */
     if(D[id]){delete D[id];astJS(AST_DR,D)}
-    try{const d=await api.rtx((rd,r)=>rd.get(rd.ref(r,'artov/d/'+id)).then(s=>s.val()));const b=d&&astDataBlob(d);if(!b)continue;
+    /* 2026-12：圖片只從 GitHub Pages 拿（img/ov/，Export art overrides 匯出），絕不從資料庫下載——那是帳單的 98%。還沒匯出的圖先跳過，下次開遊戲再試 */
+    try{const b=await astFetch(id,m.v);if(!b)continue;
       const meta={id,k:m.k,p:m.p,key:m.key,v:m.v,n:m.n};if(await astStore(meta,b)){L[id]=meta;astJS(AST_LS,L)}}catch(e){console.warn('artov get',id,e)}}
   for(const id in L){if(idx[id]||D[id])continue;try{await astUnstore(L[id])}catch(e){}delete L[id];astJS(AST_LS,L)}}
 
@@ -11580,7 +11583,7 @@ async function astPub(){const E=AST.ed;if(E.adj)astAdjEnd(true);if(!(await astRe
   const d=await astB64(b),m=astMeta(Date.now());toast('發布中…');
   try{await CL.api.rtx((rd,r)=>rd.update(rd.ref(r,'artov'),{['d/'+m.id]:d,['i/'+m.id]:{v:m.v,k:m.k,p:m.p,key:m.key,n:m.n,sz:d.length}}));
     const L=astJ(AST_LS),D=astJ(AST_DR);delete D[m.id];await astStore(m,b);L[m.id]=m;astJS(AST_LS,L);astJS(AST_DR,D);E.dirty=false;
-    astEdRender();astMsg('🚀 已發布','玩家下次開遊戲就會自動下載這張新圖（每張只下載一次）。你自己重新整理就看得到。'+(m.k==='img'?'<br><br><button data-ast="reload">現在重新整理</button>':''))}
+    astEdRender();astMsg('🚀 已發布','你自己重新整理就看得到。玩家要等這張圖匯出到網站後才會看到：到 GitHub 的 Actions 跑「Export art overrides」，或叫 Claude 跑（為了省資料庫費用）。'+(m.k==='img'?'<br><br><button data-ast="reload">現在重新整理</button>':''))}
   catch(e){astErr(e)}}
 async function astRevert(){const s=AST.ed.s;if(!confirm(`把「${s.name}」還原成原本的圖？所有玩家下次開遊戲會換回原圖。`))return;if(!(await astReady()))return;
   try{await CL.api.rtx((rd,r)=>rd.update(rd.ref(r,'artov'),{['d/'+s.id]:null,['i/'+s.id]:null}));const L=astJ(AST_LS);if(L[s.id])await astUnstore(L[s.id]);delete L[s.id];astJS(AST_LS,L);

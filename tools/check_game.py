@@ -966,6 +966,31 @@ def sc_cotap(b, base):
         c.close()
 
 
+def sc_artstatic(b, base):
+    """美術工坊發布的圖只能從網站靜態檔（img/ov/）拿，絕不能讀資料庫 artov/d（2026/12 帳單 98% 是它）。"""
+    c = Ctx(b, base).open()
+    try:
+        files = sorted(os.listdir(os.path.join(ROOT, 'img/ov')))[:3]
+        idx = {}
+        for f in files:
+            i, v = f[:-4].rsplit('-', 1)
+            idx[i] = {'v': int(v), 'k': 'img', 'p': 'img/zz-test-%s.webp' % len(idx)}
+        idx['i_not_exported'] = {'v': 1, 'k': 'img', 'p': 'img/zz-none.webp'}
+        r = c.page.evaluate("""async idx=>{const reads=[];localStorage.removeItem('izakaya-artov');
+            CL.api={rtx:f=>Promise.resolve(f({ref:(d,p)=>p,get:async p=>{reads.push(p);return {val:()=>p==='artov/i'?idx:null}}},null))};
+            await artSync();const L=JSON.parse(localStorage.getItem('izakaya-artov')||'{}'),c=await caches.open('izakaya-img'),sizes=[];
+            for(const id in L){const m=await c.match(new Request(new URL(L[id].p,location.href).href));const bl=await m.blob();const im=await createImageBitmap(bl);sizes.push(im.width)}
+            return {reads,done:Object.keys(L),sizes}}""", idx)
+        if any(p.startswith('artov/d') for p in r['reads']):
+            raise AssertionError('還在從資料庫下載圖片：%s' % r['reads'])
+        if len(r['done']) != 3 or not all(w > 0 for w in r['sizes']):
+            raise AssertionError('靜態圖沒有套用：%s' % r)
+        if 'i_not_exported' in r['done']:
+            raise AssertionError('沒匯出的圖不該標記成已下載')
+    finally:
+        c.ctx.close()
+
+
 def sc_homedog(b, base):
     """首頁的狗：遇過 3 位神祕訪客只有貓；全部遇過才出現狗狗；兩隻不能重疊；點狗狗真的有叫聲（真實點擊）。"""
     c = Ctx(b, base).open()
@@ -3357,7 +3382,7 @@ def sc_catfix(b, base):
 
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
