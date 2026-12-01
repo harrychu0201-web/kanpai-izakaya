@@ -2828,10 +2828,14 @@ def sc_avatar(b, base):
         t0 = time.time()
         while time.time() - t0 < 30:
             p = c.page.evaluate("HOME3.probe()")
-            if p['meAv'] and p['avOk'] >= 3: break
+            if p['meAv']: break
             c.page.wait_for_timeout(400)
         else:
-            raise AssertionError('島上的人沒有變成 3D 角色：%s' % {k: p.get(k) for k in ('meAv', 'avOk')})
+            raise AssertionError('自己沒有變成 3D 角色：%s' % {k: p.get(k) for k in ('meAv', 'avOk')})
+        # 2026/12/01 作者：NPC（有男生、老人）維持 2D 立牌，只有自己是 3D（NPC 全變 3D 會長得跟主角一樣、而且很卡）
+        c.page.wait_for_timeout(1500); p = c.page.evaluate("HOME3.probe()")
+        if p['avOk'] != 1:
+            raise AssertionError('NPC 也變成 3D 角色了（應該只有自己）：avOk=%s' % p['avOk'])
         c.page.wait_for_timeout(800)
         c.page.screenshot(path='/tmp/check-avatar-island.png')
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)

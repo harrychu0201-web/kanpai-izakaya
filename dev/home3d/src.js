@@ -542,8 +542,8 @@ export function start(o) {
   const pool = shuffle(NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot'));
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const NG = HOME ? 0 : clamp(2 + stars(), 2, 7);
-  pool.slice(0, NG).forEach((d, i) => { const p = mkPerson(o.walk[d.spr], d.h, AV_ON ? { bubble: 'chat', av: null, seed: 'npc:' + d.spr } : { bubble: 'chat' }); p.d = d; p.sp = d.sp * .8; p.kind2 = 'npc'; p.state = 'out'; p.t = i * 2.2 + rnd(0, 1.5); p.x = EX0 + 1; p.z = RD + 4; p.hidden = true; npcs.push(p); });
-  function addVisitor(v) { const p = mkPerson(o.me.src, 1.5, Object.assign({ name: v.name, nk: 'vis', bubble: 'msg', tint: 0xffe8f0 }, AV_ON ? { av: null, seed: 'vis:' + v.name } : {})); p.d = { id: 'v' + v.id, name: v.name, role: '來過的客人' }; p.v = v; p.sp = 1.3; p.kind2 = 'vis'; p.state = 'out'; p.t = rnd(1, 6); p.x = EX1 - 1; p.z = RD + 4; p.hidden = true; npcs.push(p); }
+  pool.slice(0, NG).forEach((d, i) => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 'chat' })   /* NPC 維持 2D 立牌（2026/12/01 作者） */; p.d = d; p.sp = d.sp * .8; p.kind2 = 'npc'; p.state = 'out'; p.t = i * 2.2 + rnd(0, 1.5); p.x = EX0 + 1; p.z = RD + 4; p.hidden = true; npcs.push(p); });
+  function addVisitor(v) { const p = mkPerson(o.me.src, 1.5, { name: v.name, nk: 'vis', bubble: 'msg', tint: 0xffe8f0 }); p.d = { id: 'v' + v.id, name: v.name, role: '來過的客人' }; p.v = v; p.sp = 1.3; p.kind2 = 'vis'; p.state = 'out'; p.t = rnd(1, 6); p.x = EX1 - 1; p.z = RD + 4; p.hidden = true; npcs.push(p); }
   let owner = null;
   /* 家裡的貓：在屋裡晃來晃去，點牠會喵 */
   let pet = null;
@@ -561,7 +561,7 @@ export function start(o) {
   if (!own) {
     const rg = placed.find(e => e.k === 'register'); let ox = DX, oz = 2;
     if (rg) { const c = [[rg.x, rg.z - 1], [rg.x + 1, rg.z], [rg.x - 1, rg.z], [rg.x, rg.z + 1]].find(([x, z]) => zoneIn(x, z) && !blockedCell(x, z)); if (c) { ox = c[0] + .5; oz = c[1] + .5; } }
-    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, Object.assign({ name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 }, AV_ON ? { av: (o.owner && o.owner.av) || null, seed: 'own:' + ((o.owner && o.owner.name) || '') } : {}));
+    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, Object.assign({ name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 }, AV_ON && o.owner && o.owner.av ? { av: o.owner.av, seed: 'own:' + (o.owner.name || '') } : {}   /* 店長有捏過角色才用 3D，沒捏過維持立牌 */));
     owner.x = ox; owner.z = oz; owner.kind2 = 'owner'; owner.state = 'sleep'; owner.d = { name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), role: o.host ? '鄰居' : D.name }; npcs.push(owner);
   }
   function npcTarget(p) {

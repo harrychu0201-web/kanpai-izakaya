@@ -457,7 +457,7 @@ export function island(o) {
   const npcs = [];
   const RESIDENTS = HOUSES.filter(h => !h.own).map(h => h.npc);
   const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, mobile ? 4 : 7);
-  pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, AV_ON ? { bubble: 1, av: null, seed: 'npc:' + d.spr } : { bubble: 1 }); p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
+  pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 1 })   /* 2026/12/01 作者：NPC（有男生、老人）先維持原本的 2D 立牌，不用捏的 3D 角色 */; p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
   /* 住戶：不在家的人真的站在他說的地方 */
   const today = () => String(cb.today ? cb.today() : Math.floor(Date.now() / 864e5));
   const nbState = id => neighborState(id, today(), new Date().getHours());
@@ -465,7 +465,7 @@ export function island(o) {
   function syncNeighbors() {
     const key = today() + ':' + (new Date().getHours() >> 1); if (key === nbSlot) return; nbSlot = key;
     RESIDENTS.forEach((id, i) => { const d = NPCS.find(n => n.spr === id); if (!d || !o.walk || !o.walk[id]) return; const st = nbState(id); let p = outP[id];
-      if (!st.home) { if (!p) { p = outP[id] = mkPerson(o.walk[id], d.h, AV_ON ? { bubble: 1, av: null, seed: 'npc:' + id } : { bubble: 1 }); p.d = d; p.sp = 0; p.state = 'stay'; p.stay = 1; npcs.push(p); } p.x = st.spot[1] + (i % 3 - 1) * 1.1; p.z = st.spot[2] + (i % 2) * .8; p.gone = false; }
+      if (!st.home) { if (!p) { p = outP[id] = mkPerson(o.walk[id], d.h, { bubble: 1 }); p.d = d; p.sp = 0; p.state = 'stay'; p.stay = 1; npcs.push(p); } p.x = st.spot[1] + (i % 3 - 1) * 1.1; p.z = st.spot[2] + (i % 2) * .8; p.gone = false; }
       else if (p) { p.gone = true; p.x = -999; p.z = -999; } });
   }
   syncNeighbors();

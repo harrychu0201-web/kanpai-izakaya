@@ -269,7 +269,7 @@ function cuteFace(scene, F = FACE) {
    1. 先把最下面那段（VRoid 的髮尾會往外勾）整段剪掉（trim＝保留頭骨以下原本長度的多少），
    2. 剩下的往上收（keep），髮尾再往內收一點（tuck），不會像裙子一樣往外翹。
    只改頭髮網格（綁定姿勢的座標），骨架不動；每種長度做一份幾何，所有人共用。 */
-export const HL_IDS = ['b', 's', 'm', 'l'];
+export const HL_IDS = ['s', 'm', 'l'];   /* 2026/12/01 作者：沒有要西瓜頭這個選項，拿掉（舊存檔的 b 會變回短髮） */
 export const HL_NAMES = { b: '西瓜頭', s: '短髮', m: '中長髮', l: '長髮' };
 /* l 長髮：最長到胸口（2026/12/01 作者：不要長到屁股）。b 西瓜頭：剪線往上移到耳朵（up），整圈剪短 */
 export const HAIRLEN = { b: { keep: .05, trim: .2, tuck: .3, up: .03, u: .1, lock: .03 }, s: { keep: .13, trim: .4, tuck: .24, u: .18, lock: .05 }, m: { keep: .24, trim: .5, tuck: .2, u: .16, lock: .05 }, l: { keep: .35, trim: .6, tuck: .18, u: .14, lock: .05 } };   /* u＝後面比兩側長多少，lock＝每撮圓髮尾之間的分線深度 */
