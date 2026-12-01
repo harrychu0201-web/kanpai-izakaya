@@ -6,7 +6,7 @@
    - Q 版比例：載入後放大頭、縮短手腳（骨頭縮放），不用作者在 VRoid 裡捏到很 Q。
    - 改顏色的零件：貼圖先轉成淡灰階，再乘上玩家選的顏色（原本的明暗細節留著）。
    - 每個人的材質各自一份（顏色不同），幾何和貼圖共用。
-   存檔格式 av = { v:1, p:{ body, hair, face, top, bot, shoe }（零件來自第幾號角色的 id）, c:{ hair, eye, skin, top, bot, shoe }, hl:頭髮長度 s/m/l }
+   存檔格式 av = { v:1, p:{ body, hair, face, top, bot, shoe }（零件來自第幾號角色的 id）, c:{ hair, eye, skin, top, bot, shoe }, hl:頭髮長度 b/s/m/l }
    沒有存過的人（NPC、還沒捏的玩家）用 randomAv(種子) 產生。 */
 import {
   Group, Color, Vector3, Quaternion, Euler, Box3, CanvasTexture, SRGBColorSpace, WebGLRenderer, Scene, PerspectiveCamera,
@@ -49,7 +49,7 @@ export function fixAv(av, seed) {
   const p = Object.assign({}, d.p), c = Object.assign({}, d.c);
   for (const k of ['body', ...SLOTS]) if (av.p && ok(av.p[k])) p[k] = av.p[k];
   for (const k of Object.keys(PAL)) if (av.c && hex(av.c[k])) c[k] = av.c[k];
-  /* 頭髮長度（2026/12/01）：s 短（到下巴）／m 中（到肩膀）／l 長（原本的長髮）。舊存檔沒有這欄 → 短（那時候的樣子） */
+  /* 頭髮長度（2026/12/01）：b 西瓜頭／s 短（到下巴）／m 中（到肩膀）／l 長（到胸口）。舊存檔沒有這欄 → 短（那時候的樣子） */
   return { v: 1, p, c, hl: HL_IDS.includes(av.hl) ? av.hl : 's' };
 }
 
@@ -216,9 +216,10 @@ function cuteFace(scene) {
    1. 先把最下面那段（VRoid 的髮尾會往外勾）整段剪掉（trim＝保留頭骨以下原本長度的多少），
    2. 剩下的往上收（keep），髮尾再往內收一點（tuck），不會像裙子一樣往外翹。
    只改頭髮網格（綁定姿勢的座標），骨架不動；每種長度做一份幾何，所有人共用。 */
-export const HL_IDS = ['s', 'm', 'l'];
-export const HL_NAMES = { s: '短髮', m: '中長髮', l: '長髮' };
-export const HAIRLEN = { s: { keep: .13, trim: .4, tuck: .22 }, m: { keep: .3, trim: .55, tuck: .14 }, l: null };
+export const HL_IDS = ['b', 's', 'm', 'l'];
+export const HL_NAMES = { b: '西瓜頭', s: '短髮', m: '中長髮', l: '長髮' };
+/* l 長髮：最長到胸口（2026/12/01 作者：不要長到屁股）。b 西瓜頭：剪線往上移到耳朵（up），整圈剪短 */
+export const HAIRLEN = { b: { keep: .05, trim: .2, tuck: .3, up: .03 }, s: { keep: .13, trim: .4, tuck: .22 }, m: { keep: .24, trim: .5, tuck: .15 }, l: { keep: .35, trim: .6, tuck: .12 } };
 export const HAIR = { at: 'head' };
 function hairPrep(vrm) {   /* 載入時記下原本的頭髮形狀和剪的位置 */
   const nb = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!nb) return;
@@ -229,7 +230,7 @@ function hairPrep(vrm) {   /* 載入時記下原本的頭髮形狀和剪的位�
 function hairGeo(g, hl) {
   const L = HAIRLEN[hl]; if (!L || !g.userData.hcut) return g;
   if (g.userData.hvar[hl]) return g.userData.hvar[hl];
-  const [cx, cut, cz] = g.userData.hcut, n = g.clone(), p = n.attributes.position = n.attributes.position.clone();
+  const [cx, cut0, cz] = g.userData.hcut, cut = cut0 + (L.up || 0), n = g.clone(), p = n.attributes.position = n.attributes.position.clone();
   let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
   const span = Math.max(1e-4, cut - lo), tri = cut - span * L.trim;   /* tri 以下的頭髮剪掉 */
   const gone = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) gone[i] = p.getY(i) < tri ? 1 : 0;
