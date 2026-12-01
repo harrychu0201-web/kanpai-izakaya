@@ -7971,7 +7971,9 @@ async function cloudInit1(){
         try{const d=await fs.getDoc(fs.doc(db,'saves',uid));b=d.exists()?d.data():null}catch(e){}return {rt:a,fs:b,err}},
       put:(uid,d)=>rt((rd,r)=>{const o={at:+d.at||Date.now(),game:d.game||null,rec:d.rec||null};return rd.update(rd.ref(r,'saves/'+uid),o)}),
       /* 點食成金 cloud save lives in saves/$uid/fc; the transaction refuses to replace a copy that has more lifetime earnings (e) than ours */
-      fcPut:(uid,str,e)=>rt((rd,r)=>rd.runTransaction(rd.ref(r,'saves/'+uid+'/fc'),cur=>{let ce=0;try{ce=+JSON.parse(cur).e||0}catch(x){}return ce>e?undefined:str}).then(x=>!!x.committed)),
+      /* 2026-12-02: keep(cur) decides (same rule as the device merge: newer last action wins) whether the cloud copy must stay; returns {ok, cur} so a refused upload can adopt the cloud copy */
+      fcPut:(uid,str,keep)=>rt((rd,r)=>rd.runTransaction(rd.ref(r,'saves/'+uid+'/fc'),cur=>keep(cur)?undefined:str).then(x=>({ok:!!x.committed,cur:x.snapshot?x.snapshot.val():null}))),
+      fcGet:uid=>rt((rd,r)=>rd.get(rd.ref(r,'saves/'+uid+'/fc')).then(s=>s.val())),
       top:async(f,dir,n)=>{const asc=dir==='asc';
         const rows=await rt((rd,r)=>rd.get(rd.query(rd.ref(r,'lb'),rd.orderByChild(f),...(asc?[rd.startAt(1),rd.limitToFirst(n)]:[rd.limitToLast(n)]))).then(s=>{const a=[];s.forEach(c=>{a.push(Object.assign({uid:c.key},c.val()))});return a}));
         const all=rows.filter(x=>typeof x[f]==='number'&&(!asc||x[f]>0));
@@ -10634,11 +10636,30 @@ function load(){
   return def();
 }
 function save(){const s=FC.s;if(!s)return;s.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}pushSoon()}
+/* 2026-12-02 玩家回報：手機買了時空居酒屋，隔天電腦沒有。原因：①手機的上傳最多延後 60 秒，關螢幕就沒傳上去；②電腦開啟時先加離線收益，累計賺取（e）比手機大，就把手機的進度蓋掉。
+   新規則：存檔記 la（最後一次親手操作的時間；離線／掛機收益不算），兩份都有 la 時較新的那份勝出（除非它的 e 不到另一份的一半，避免很久沒開的舊裝置蓋掉進度）；沒有 la 的舊存檔照舊比 e。
+   購買後 2.5 秒內上傳、切到背景／關頁面立刻上傳、打開點食成金或切回來時先抓雲端 */
 /* cloud sync (2026-11-11): the whole save rides on the Google account in saves/$uid/fc. Merge rule: whichever copy has more lifetime earnings (e, then taps) wins as a whole;
    the copy that loses is kept on this device in izakaya-fc-bak, never deleted. Nothing is pushed before the first merge of the session, so a fresh device can't overwrite a bigger cloud copy */
 const FCP={uid:null,t:null,at:0,busy:false,st:'',err:'',n:0,rt:null};
 const pg=o=>o&&typeof o==='object'?{e:+o.e>0?+o.e:0,tp:+o.tp>0?+o.tp:0}:{e:0,tp:0};
 const gt=(a,b)=>a.e>b.e||(a.e===b.e&&a.tp>b.tp);
+const laOf=o=>o&&typeof o==='object'&&+o.la>0?+o.la:0;
+/* should copy a replace copy b? (parsed objects) */
+function fcWins(a,b){
+  const A=pg(a),B=pg(b);if(!a||(!A.e&&!A.tp))return false;if(!b)return true;
+  const la=laOf(a),lb=laOf(b);
+  if(la&&lb&&la!==lb){const n=la>lb?A:B,o=la>lb?B:A;if(n.e>=o.e*0.5)return la>lb}
+  return gt(A,B);
+}
+window.fcWins=fcWins;
+const pj=x=>{try{return typeof x==='string'?JSON.parse(x):null}catch(e){return null}};
+function pushQuick(){if(!FCP.uid)return;clearTimeout(FCP.t);FCP.t=setTimeout(()=>{FCP.t=null;flush()},2500)}
+async function pull(force){
+  if(typeof CL==='undefined'||!CL.user||!CL.api||!CL.api.fcGet||(!force&&Date.now()-(FCP.pullAt||0)<30000))return;
+  FCP.pullAt=Date.now();
+  try{const cs=await CL.api.fcGet(CL.user.uid);if(CL.user)window.fcCloud.sync(cs||null,CL.user.uid)}catch(e){console.warn('fc pull',e)}
+}
 function pushSoon(){if(!FCP.uid||FCP.t)return;FCP.t=setTimeout(()=>{FCP.t=null;flush()},Math.max(2000,60000-(Date.now()-FCP.at)))}
 function cloudBadge(){
   const el=document.getElementById('fcCl');if(!el)return;
@@ -10651,7 +10672,9 @@ async function flush(force){
   let raw=null,o=null;try{raw=localStorage.getItem(KEY);o=JSON.parse(raw)}catch(e){}
   const p=pg(o);if(!raw||(!p.e&&!p.tp)){FCP.st='ok';cloudBadge();return}
   FCP.busy=true;FCP.at=Date.now();FCP.st='sync';cloudBadge();
-  try{await CL.api.fcPut(FCP.uid,raw,p.e);FCP.st='ok';FCP.err='';FCP.n=0;try{if(typeof lbPush==='function')lbPush(CL.user).catch(()=>{})}catch(e2){}}
+  try{const x=await CL.api.fcPut(FCP.uid,raw,cur=>fcWins(pj(cur),o));FCP.st='ok';FCP.err='';FCP.n=0;
+    if(x&&x.ok===false&&x.cur){FCP.busy=false;window.fcCloud.sync(x.cur,FCP.uid)} /* the cloud copy is newer: take it instead of reporting 已同步 over a stale copy */
+    else try{if(typeof lbPush==='function')lbPush(CL.user).catch(()=>{})}catch(e2){}}
   catch(e){console.warn('fc cloud save failed',e);FCP.st='err';FCP.err=String((e&&(e.code||e.message))||e).slice(0,80);FCP.at=Date.now();
     if(FCP.n<5){FCP.n++;clearTimeout(FCP.rt);FCP.rt=setTimeout(()=>flush(),20000*FCP.n)}}
   FCP.busy=false;cloudBadge();
@@ -10672,12 +10695,12 @@ window.fcCloud={
     try{lo=JSON.parse(localStorage.getItem(KEY))}catch(e){}
     try{co=cs?JSON.parse(cs):null}catch(e){}
     const L=pg(lo),C=pg(co);FCP.uid=uid;
-    if(co&&gt(C,L)){
+    if(co&&fcWins(co,lo)){
       if(L.e>0||L.tp>0){try{const b=pg(JSON.parse(localStorage.getItem('izakaya-fc-bak')));if(!gt(b,L))localStorage.setItem('izakaya-fc-bak',localStorage.getItem(KEY))}catch(e){try{localStorage.setItem('izakaya-fc-bak',localStorage.getItem(KEY))}catch(x){}}}
       co.ts=Date.now();
       try{localStorage.setItem(KEY,JSON.stringify(co))}catch(e){return}
       if(FC.s&&document.getElementById('fcRoot')){FC.s=load();calc();FC.lv=level(FC.s.e);checkAchSilent();renderList();tabLabels();upd(false);FC.last=Date.now();say(T('已從雲端同步你的進度'))}
-    }else if((L.e>0||L.tp>0)&&gt(L,C)){flush()}
+    }else if(fcWins(lo,co)){flush()}
   }
 };
 function fmt(n){
@@ -10712,7 +10735,7 @@ function dishName(L){
   const nm=T(FOODS[TIERS[ti]][1]);
   return (LANG==='zh-Hant'||LANG==='zh-Hans'||LANG==='ja')?nm+'・'+g+'重':nm+' · '+T('第 {0} 段',g);
 }
-function touch(){FC.act=Date.now();if(FC.sleep){FC.sleep=false;say(T('幫手回來工作了！'))}}
+function touch(){FC.act=Date.now();if(FC.s)FC.s.la=FC.act;if(FC.sleep){FC.sleep=false;say(T('幫手回來工作了！'))}}
 function say(t){
   const e=document.getElementById('fcMsg');if(!e)return;
   e.textContent=t;e.style.opacity=1;clearTimeout(FC.msgT);FC.msgT=setTimeout(()=>{const x=document.getElementById('fcMsg');if(x)x.style.opacity=0},2600);
@@ -10934,6 +10957,7 @@ function open(){
   if(offTxt)say(offTxt);
   FC.last=Date.now();FC.saveAt=FC.last;FC.act=FC.last;FC.sleep=false;
   clearInterval(FC.timer);FC.timer=setInterval(step,100);
+  pull(true);
 }
 // 開啟時補登舊存檔已達成但新版才有的成就（不提示）
 function checkAchSilent(){
@@ -10944,17 +10968,17 @@ function checkAchSilent(){
 window.fcAct=function(act,a){
   if(act!=='fc')touch();
   if(act==='fc')open();
-  else if(act==='fcbuy')buy(a.dataset.k,+a.dataset.i);
-  else if(act==='fcup')buyUp(a.dataset.id);
-  else if(act==='fcclaim')claim(a.dataset.id);
-  else if(act==='fcclaimall')claimAll();
+  else if(act==='fcbuy'){buy(a.dataset.k,+a.dataset.i);save();pushQuick()}
+  else if(act==='fcup'){buyUp(a.dataset.id);save();pushQuick()}
+  else if(act==='fcclaim'){claim(a.dataset.id);save();pushQuick()}
+  else if(act==='fcclaimall'){claimAll();save();pushQuick()}
   else if(act==='fccloud')manual();
   else if(act==='fclb'){save();LB.tab='fc';LB.ch=0;LB.fcb=1;showLB()}
   else if(act==='fctab'){FC.tab=a.dataset.t;renderList(true)}
   else if(act==='fcqty'){FC.qty=a.dataset.q==='max'?'max':+a.dataset.q;renderList()}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&FC.s&&document.getElementById('fcRoot'))save()});
-window.addEventListener('pagehide',()=>{if(FC.s&&document.getElementById('fcRoot'))save()});
+document.addEventListener('visibilitychange',()=>{const on=FC.s&&document.getElementById('fcRoot');if(document.hidden){if(on)save();if(FCP.t){clearTimeout(FCP.t);FCP.t=null;flush()}}else if(on)pull()});
+window.addEventListener('pagehide',()=>{if(FC.s&&document.getElementById('fcRoot'))save();if(FCP.t){clearTimeout(FCP.t);FCP.t=null;flush()}});
 const CSS=`.fc{display:flex;flex-direction:column;gap:8px;color:var(--soot)}
 .fc-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.fc-top h2{font-size:30px}
 .fc-x{font-size:15px;padding:6px 16px}.fc-cl{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:2px solid #b49a70;color:#7a4a2a;background:#fff8e6;cursor:pointer;margin-left:auto;margin-right:8px;white-space:nowrap}.fc-cl.ok{border-color:#4a9a5a;color:#2f7a3f}.fc-cl.err{border-color:#c0452e;color:#c0452e}.fc-cl.off{opacity:.75}

@@ -24,6 +24,7 @@
   shopgun   每家店的商店都有武器分頁、買得到、營業時槍架拿得起來
   morph     工作台局部更新（setHTML）和整塊重建結果一致；營業中啤酒機不會每 0.1 秒整塊重建
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
+  fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
   saves     玩完整條路徑後，玩家原本的存檔欄位一個都不能少、不認得的欄位原封不動
 """
 import math
@@ -670,6 +671,54 @@ def sc_lyed(b, base):
         pg.evaluate("localStorage.removeItem(LYKEY);lyApply()")
         if pg.evaluate("LY.styled.size") and pg.evaluate("[...LY.styled.keys()].some(e=>e.closest('#stations'))"):
             raise AssertionError('清掉草稿後營業畫面還有元素留著位移')
+    finally:
+        c.close()
+
+
+def sc_fcsync(b, base):
+    """點食成金雲端同步（2026-12-02 手機買的東西電腦沒有）：較新的親手操作勝過電腦的離線收益；買東西 2.5 秒內上傳；切到背景立刻上傳；舊存檔（沒有 la）照舊比累計賺取；很久沒開的舊裝置不能蓋掉進度。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        now = c.page.evaluate('Date.now()')
+        h = [0] * 200
+        hp = list(h); hp[0] = 7
+        pc = {'e': 1e6, 'c': 5e5, 'tp': 300, 'h': h, 't': [0] * 200, 'col': {}, 'ach': {}, 'u': {}, 'g': {}, 'cl': {}, 'ts': now - 9 * 3600e3, 'la': now - 10 * 3600e3}
+        phone = dict(pc, e=9e5, c=4e5, h=hp, ts=now - 3600e3, la=now - 3600e3)
+        c.page.evaluate("""([pc,phone])=>{localStorage.setItem('izakaya-fc-v1',JSON.stringify(pc));
+          window.__cloud=JSON.stringify(phone);window.__puts=0;
+          CL.user={uid:'u_test'};
+          CL.api=new Proxy({fcGet:async()=>window.__cloud,get:async()=>({fc:window.__cloud}),
+            fcPut:async(uid,str,keep)=>{if(keep(window.__cloud))return{ok:false,cur:window.__cloud};window.__cloud=str;window.__puts++;return{ok:true,cur:str}}},
+            {get:(o,k)=>k in o?o[k]:(async()=>null)})}""", [pc, phone])
+        c.page.evaluate('showArcade()')
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=fc]', wait=1500)
+        got = c.page.evaluate('FC.s.h[0]')
+        if got != 7:
+            raise AssertionError('打開點食成金時，雲端較新的手機進度（第一個幫手 7 個）沒有蓋過電腦的舊進度＋離線收益：h[0]=%s' % got)
+        c.page.evaluate('FC.s.c=1e12;FC.s.e=Math.max(FC.s.e,1e12)')
+        c.page.wait_for_timeout(300)
+        c.click('#fcbh0', wait=300)
+        if c.page.evaluate('window.__puts') != 0:
+            pass
+        c.page.wait_for_timeout(3200)
+        cl = json.loads(c.page.evaluate('window.__cloud'))
+        if (cl.get('h') or [0])[0] < 8 or not cl.get('la') or cl['la'] < now:
+            raise AssertionError('買了幫手 3 秒後雲端還沒更新：h[0]=%s la=%s' % ((cl.get('h') or [0])[0], cl.get('la')))
+        c.click('#fcbh0', wait=200)
+        c.page.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))")
+        c.page.wait_for_timeout(500)
+        cl = json.loads(c.page.evaluate('window.__cloud'))
+        if (cl.get('h') or [0])[0] < 9:
+            raise AssertionError('切到背景時沒有立刻上傳（雲端 h[0]=%s）' % (cl.get('h') or [0])[0])
+        c.page.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>false})")
+        r = c.page.evaluate("""(()=>{const W=window.fcWins;return[
+          W({e:100,tp:1},{e:50,tp:1}), W({e:50,tp:1},{e:100,tp:1}),
+          W({e:90,tp:1,la:200},{e:100,tp:1,la:100}), W({e:10,tp:1,la:200},{e:100,tp:1,la:100}),
+          W({e:0,tp:0,la:999},{e:5,tp:1,la:1}), W({e:5,tp:1},null)]})()""")
+        if r != [True, False, True, False, False, True]:
+            raise AssertionError('合併規則不對：%s' % r)
+        c.expect_clean('點食成金雲端同步')
     finally:
         c.close()
 
@@ -3440,7 +3489,7 @@ def sc_achquiet(b, base):
 
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
