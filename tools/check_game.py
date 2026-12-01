@@ -14,6 +14,7 @@
   bar       月影酒吧（含倒酒的 3D 水柱：出現、蓋掉 CSS 直線、不支援 WebGL 時退回）：右邊卡片的步驟清單（不蓋到手邊酒瓶、做酒時標出目前這步）、教學三杯用真實按住／畫圈／來回滑做完（含轉身到酒櫃拿酒）、打烊結算；第二天在商店買酒和配料、
             故意做錯 → 重做、再做曼哈頓（抖苦精、馬丁尼杯、手邊滿三瓶要換）和瑪格麗特（配料 B 頁的鹽口）；第三天暫停回主頁
   tut       新手教學（小夜對話框）：居酒屋真實點擊進入並點完、上一步、海風壽司教學點完、製作教學跳過；立繪載入、對話框不超出、按鈕 44px
+  islandnight 我的島晚上：draw call 不爆量、站在路燈旁光暈要淡掉、NPC 不比玩家小一截
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
   homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
   oko       御好燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
@@ -2350,6 +2351,40 @@ def sc_homelife(b, base):
         c.close()
 
 
+def sc_islandnight(b, base):
+    """我的島晚上（2026/12/01 手機卡卡、路燈一動鏡頭就閃、別人太小）：晚上一幀 draw call 不能爆量（星星不能一顆一次）；
+    鏡頭站在路燈旁邊時光暈要淡掉（不會一大片忽然出現）；NPC 立牌比玩家高一點點，不會小一截。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', wait=300)
+        i3_wait(c, '晚上的島')
+        c.page.evaluate("HOME3.setHour(21.5)"); c.page.wait_for_timeout(800)
+        p = c.page.evaluate("HOME3.probe()")
+        if p['night'] < .9:
+            raise AssertionError('切不到晚上：night=%s' % p['night'])
+        calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
+        print('      晚上 draw call：%s' % calls)
+        if calls > 330:
+            raise AssertionError('晚上一幀畫了 %s 次（draw call），手機會卡' % calls)
+        # 第一人稱站在路燈 (6.2,6.2) 旁邊：近的光暈要淡掉
+        c.click('.home3 [data-i3=fp]', wait=900)
+        c.page.evaluate("HOME3.teleport(6.2,7.4);HOME3.setYaw(0)"); c.page.wait_for_timeout(900)
+        g = c.page.evaluate("HOME3.probe().glowNear")
+        if g is None or g > .05:
+            raise AssertionError('站在路燈旁邊，光暈還是整片亮著（opacity %s），鏡頭一動就會閃' % g)
+        c.page.screenshot(path='/tmp/check-island-night-fp.png')
+        h = c.page.evaluate("HOME3.probe().npcH")
+        if not h or h['npc'] < h['me'] * 1.0:
+            raise AssertionError('NPC 比玩家矮一截：%s' % h)
+        c.click('.home3 [data-i3=fp]', wait=900)
+        c.page.screenshot(path='/tmp/check-island-night.png')
+    finally:
+        c.close()
+
+
 def sc_home3d(b, base):
     """我的店（3D）：一般玩家看不到入口；作者從多人模式真實點擊進去 → 布置（買行燈、拖曳、放好）→ 錢包扣錢、本機存檔有記到；
     點收銀台收錢；關掉再打開布置還在；逛示範店：點店長、去留言板。按鈕實際大小至少 44px。"""
@@ -3406,7 +3441,7 @@ def sc_achquiet(b, base):
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
 def main():
