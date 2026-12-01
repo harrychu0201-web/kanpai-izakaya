@@ -219,7 +219,7 @@ function cuteFace(scene) {
 export const HL_IDS = ['b', 's', 'm', 'l'];
 export const HL_NAMES = { b: '西瓜頭', s: '短髮', m: '中長髮', l: '長髮' };
 /* l 長髮：最長到胸口（2026/12/01 作者：不要長到屁股）。b 西瓜頭：剪線往上移到耳朵（up），整圈剪短 */
-export const HAIRLEN = { b: { keep: .05, trim: .2, tuck: .3, up: .03 }, s: { keep: .13, trim: .4, tuck: .22 }, m: { keep: .24, trim: .5, tuck: .15 }, l: { keep: .35, trim: .6, tuck: .12 } };
+export const HAIRLEN = { b: { keep: .05, trim: .2, tuck: .3, up: .03, jag: .15 }, s: { keep: .13, trim: .4, tuck: .2, jag: .3 }, m: { keep: .24, trim: .5, tuck: .14, jag: .28 }, l: { keep: .35, trim: .6, tuck: .1, jag: .25 } };
 export const HAIR = { at: 'head' };
 function hairPrep(vrm) {   /* 載入時記下原本的頭髮形狀和剪的位置 */
   const nb = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!nb) return;
@@ -232,15 +232,24 @@ function hairGeo(g, hl) {
   if (g.userData.hvar[hl]) return g.userData.hvar[hl];
   const [cx, cut0, cz] = g.userData.hcut, cut = cut0 + (L.up || 0), n = g.clone(), p = n.attributes.position = n.attributes.position.clone();
   let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
-  const span = Math.max(1e-4, cut - lo), tri = cut - span * L.trim;   /* tri 以下的頭髮剪掉 */
-  const gone = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) gone[i] = p.getY(i) < tri ? 1 : 0;
-  /* 三角形三個點都在剪線以下才拿掉；跨在剪線上的那排把低的點拉到剪線上（切口平整） */
+  const span = Math.max(1e-4, cut - lo);
+  /* 髮尾參差（2026/12/01 作者：要有髮絲感、不要黏成一片）：剪的高度隨繞頭一圈的角度上下錯開（細鋸齒＋大波浪），
+     一撮一撮長短不一、髮尾尖尖的，不是一刀剪平。jag＝錯開多少（佔剪掉長度的比例） */
+  const tri = new Float32Array(p.count);
+  const rnd = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };   /* 每一撮一個固定的亂數 */
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i) - cx, p.getZ(i) - cz), u = a / (Math.PI * 2) * 17 + .3, sg = Math.floor(u), fr = u - sg;
+    const pk = .35 + .3 * rnd(sg), lenv = rnd(sg + 50) * 2 - 1;   /* 這一撮的尖端位置、長短 */
+    const w = fr < pk ? fr / pk : (1 - fr) / (1 - pk);   /* 0（撮與撮之間）→ 1（尖端） */
+    tri[i] = cut - span * L.trim * (1 + (L.jag || 0) * ((w * 1.6 - .8) * (.6 + .4 * rnd(sg + 99)) + .45 * lenv)); }
+  const gone = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) gone[i] = p.getY(i) < tri[i] ? 1 : 0;
+  /* 三角形三個點都在剪線以下才拿掉；跨在剪線上的那排把低的點拉到剪線上 */
   if (n.index) { const ix = n.index.array, keep = [], groups = n.groups.length ? n.groups : [{ start: 0, count: ix.length, materialIndex: 0 }]; n.clearGroups();
     for (const gr of groups) { const st = keep.length; for (let t = gr.start; t < gr.start + gr.count; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (gone[a] && gone[b] && gone[c]) continue; keep.push(a, b, c); } n.addGroup(st, keep.length - st, gr.materialIndex); }
     n.setIndex(keep); }
-  for (let i = 0; i < p.count; i++) { let y = p.getY(i); if (y >= cut) continue; if (y < tri) y = tri;
-    const t = (cut - y) / Math.max(1e-4, cut - tri), k = 1 - L.tuck * t;
-    p.setY(i, cut + (y - cut) * L.keep / L.trim); p.setX(i, cx + (p.getX(i) - cx) * k); p.setZ(i, cz + (p.getZ(i) - cz) * k); }
+  const sc = L.keep / L.trim;
+  for (let i = 0; i < p.count; i++) { let y = p.getY(i); if (y >= cut) continue; if (y < tri[i]) y = tri[i];
+    const t = Math.min(1, (cut - y) / (span * L.trim)), k = 1 - L.tuck * t * t;   /* 髮尾往內收（平方：只收尾端，中段不擠在一起） */
+    p.setY(i, cut + (y - cut) * sc); p.setX(i, cx + (p.getX(i) - cx) * k); p.setZ(i, cz + (p.getZ(i) - cz) * k); }
   p.needsUpdate = true; n.computeBoundingSphere();
   /* 表情 morph 不影響頭髮；照原本的 morph 共用 */
   return (g.userData.hvar[hl] = n);
