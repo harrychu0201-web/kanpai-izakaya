@@ -1,15 +1,21 @@
 name: Daily download check
 
-# 每天早上檢查前一天（台北日期）的資料庫下載量。超過門檻這個 workflow 會失敗，GitHub 會寄失敗通知 email。
-# 門檻：遊戲回報的下載量 60 MB／天。2026/11 帳單換算實際計費約是回報值的 7 倍，60 MB ≈ 420 MB，
-# 剛超過每天 360 MB 免費額度，約 NT$2／天；NT$10／天約等於回報值 95 MB。只讀前一天那一格，不讀整個 dlstat。
+# 每天檢查資料庫下載量與花費，結果寫進 usage-data 分支的 usage.json（只有加總數字，沒有玩家資料），
+# 每天的 Claude 排程任務會讀這份檔案推播通知。
+# 實際下載量優先從 Google Cloud Monitoring 拿（跟 Firebase 主控台「下載」同一個數字，按太平洋時間切日）；
+# 拿不到時退回遊戲回報的 dlstat 估算（回報值 × 7）。
+# 計費：每天前 360 MB 免費，超過每 GB US$1；匯率抓 32。前一天花費超過 NT$10 時這個 workflow 會失敗，GitHub 會寄 email。
 on:
   schedule:
-    - cron: '13 1 * * *'   # 台北 09:13
+    - cron: '23 8 * * *'   # 台北 16:23（太平洋時間午夜過後，前一天已完整）
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: dl-alert
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -19,10 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Check yesterday
+      - name: Measure usage
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-          LIMIT_MB: '60'
+          LIMIT_TWD: '10'
         run: |
           set -euo pipefail
           WORK="$RUNNER_TEMP/dlalert"
@@ -31,24 +37,90 @@ jobs:
           npm install --silent firebase-admin@12
           printf '%s' "$FIREBASE_SA" > sa.json
           cat > chk.mjs <<'JS'
-          import { readFileSync } from 'node:fs';
+          import { readFileSync, writeFileSync } from 'node:fs';
           import { initializeApp, cert } from 'firebase-admin/app';
           import { getDatabase } from 'firebase-admin/database';
           const sa = JSON.parse(readFileSync('sa.json', 'utf8'));
-          initializeApp({ credential: cert(sa), databaseURL: 'https://kanpai-izakaya-default-rtdb.firebaseio.com' });
-          const d = new Date(Date.now() + 8 * 3600e3 - 86400e3);
-          const day = d.toISOString().slice(0, 10).replace(/-/g, '');
-          const users = (await getDatabase().ref('dlstat/' + day).once('value')).val() || {};
-          const tot = {};
-          for (const u of Object.values(users)) for (const dev of Object.values(u || {})) for (const [k, v] of Object.entries((dev || {}).b || {})) tot[k] = (tot[k] || 0) + v;
-          const mb = n => (n / 1048576).toFixed(1);
-          const sum = Object.values(tot).reduce((a, b) => a + b, 0) / 1048576;
-          console.log(`${day}: ${Object.keys(users).length} players, ${sum.toFixed(1)} MB reported (~${(sum * 7 / 1024).toFixed(2)} GB billed est.)`);
-          for (const k of Object.keys(tot).sort((a, b) => tot[b] - tot[a]).slice(0, 8)) console.log(`  ${k.padEnd(12)} ${mb(tot[k])} MB`);
-          const lim = +process.env.LIMIT_MB;
-          if (sum > lim) { console.log(`::error::下載量 ${sum.toFixed(1)} MB 超過門檻 ${lim} MB，可能開始收費，請檢查`); process.exit(1); }
-          console.log('OK，在門檻內');
+          const cred = cert(sa);
+          initializeApp({ credential: cred, databaseURL: 'https://kanpai-izakaya-default-rtdb.firebaseio.com' });
+          const GB = 1073741824, FREE = 360 * 1048576, RATE = 32;
+          const pday = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(t)).replace(/-/g, '');
+          const cost = bytes => { const billed = Math.max(0, bytes - FREE) / GB; return { gb: +(bytes / GB).toFixed(3), billedGb: +billed.toFixed(3), usd: +billed.toFixed(2), twd: Math.round(billed * RATE) }; };
+
+          // 1) real numbers from Cloud Monitoring
+          let days = null, source = 'monitoring', monErr = '';
+          try {
+            const { access_token } = await cred.getAccessToken();
+            const end = new Date(), start = new Date(Date.now() - 40 * 86400e3);
+            const byDay = {};
+            let pageToken = '';
+            do {
+              const q = new URLSearchParams({
+                filter: 'metric.type="firebasedatabase.googleapis.com/network/sent_bytes_count"',
+                'interval.startTime': start.toISOString(), 'interval.endTime': end.toISOString(),
+                'aggregation.alignmentPeriod': '3600s', 'aggregation.perSeriesAligner': 'ALIGN_SUM',
+                'aggregation.crossSeriesReducer': 'REDUCE_SUM', pageSize: '100000',
+              });
+              if (pageToken) q.set('pageToken', pageToken);
+              const r = await fetch(`https://monitoring.googleapis.com/v3/projects/${sa.project_id}/timeSeries?${q}`, { headers: { Authorization: 'Bearer ' + access_token } });
+              const j = await r.json();
+              if (!r.ok) throw new Error(r.status + ' ' + ((j.error && j.error.message) || ''));
+              for (const ts of j.timeSeries || []) for (const p of ts.points || []) {
+                const v = +(p.value.int64Value ?? p.value.doubleValue ?? 0);
+                const d = pday(new Date(p.interval.startTime).getTime() + 60e3);
+                byDay[d] = (byDay[d] || 0) + v;
+              }
+              pageToken = j.nextPageToken || '';
+            } while (pageToken);
+            days = Object.keys(byDay).sort().map(d => ({ day: d, ...cost(byDay[d]) }));
+            if (!days.length) throw new Error('no data points');
+          } catch (e) { monErr = String(e.message || e).slice(0, 200); source = 'dlstat-est'; days = null; }
+
+          // 2) per-path breakdown from game-reported dlstat (Taipei day), also the fallback estimate
+          const tday = off => new Date(Date.now() + 8 * 3600e3 - off * 86400e3).toISOString().slice(0, 10).replace(/-/g, '');
+          const db = getDatabase();
+          const dl = {};
+          for (const off of [1, 0]) {
+            const users = (await db.ref('dlstat/' + tday(off)).once('value')).val() || {};
+            const tot = {};
+            for (const u of Object.values(users)) for (const dev of Object.values(u || {})) for (const [k, v] of Object.entries((dev || {}).b || {})) tot[k] = (tot[k] || 0) + v;
+            dl[tday(off)] = { players: Object.keys(users).length, top: Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => [k, +(v / 1048576).toFixed(1)]), mb: +(Object.values(tot).reduce((a, b) => a + b, 0) / 1048576).toFixed(1) };
+          }
+          if (!days) days = Object.keys(dl).sort().map(d => ({ day: d, estimated: true, ...cost(dl[d].mb * 1048576 * 7) }));
+
+          // yesterday = last complete Pacific day; today = still running
+          const todayP = pday(Date.now());
+          const done = days.filter(d => d.day < todayP);
+          const yesterday = done[done.length - 1] || null;
+          const today = days.find(d => d.day === todayP) || null;
+          const month = todayP.slice(0, 6);
+          const mtd = days.filter(d => d.day.startsWith(month));
+          const prevMonth = (() => { const y = +month.slice(0, 4), m = +month.slice(4); return m === 1 ? `${y - 1}12` : `${y}${String(m - 1).padStart(2, '0')}`; })();
+          const pm = days.filter(d => d.day.startsWith(prevMonth));
+          const sum = a => ({ usd: +a.reduce((s, d) => s + d.usd, 0).toFixed(2), twd: a.reduce((s, d) => s + d.twd, 0), gb: +a.reduce((s, d) => s + d.gb, 0).toFixed(2) });
+          const out = {
+            updatedAt: new Date().toISOString(), source, monitoringError: monErr || undefined,
+            note: '日期是太平洋時間（跟 Firebase 主控台一樣）；每天 360MB 免費，超過每 GB US$1，NT$ 用匯率 32 換算',
+            limitTwdPerDay: +process.env.LIMIT_TWD,
+            yesterday, todaySoFar: today, monthToDate: { month, ...sum(mtd) }, previousMonth: { month: prevMonth, ...sum(pm) },
+            last14: days.slice(-14), dlstatTaipei: dl,
+          };
+          writeFileSync('usage.json', JSON.stringify(out, null, 2) + '\n');
+          console.log(JSON.stringify({ source, monErr, yesterday, today, mtd: out.monthToDate }, null, 1));
+          writeFileSync('over', yesterday && yesterday.twd > +process.env.LIMIT_TWD ? '1' : '0');
           process.exit(0);
           JS
           node chk.mjs
           rm -f sa.json
+
+          # save report to the usage-data branch (aggregated numbers only)
+          git clone -q --depth 1 --branch usage-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rep 2>/dev/null || { git init -q rep && git -C rep remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" && git -C rep checkout -q --orphan usage-data; }
+          cp usage.json rep/usage.json
+          cd rep
+          git config user.name "usage-report"
+          git config user.email "usage-report@users.noreply.github.com"
+          git add usage.json
+          git diff --cached --quiet || { git commit -q -m "usage $(date -u +%Y-%m-%dT%H:%MZ)" && git push -q origin HEAD:usage-data; }
+          cd ..
+          if [ "$(cat over)" = "1" ]; then echo "::error::昨天資料庫花費超過 NT\$${LIMIT_TWD}，請檢查"; exit 1; fi
+          echo "OK"
