@@ -91,7 +91,7 @@ function grayTex(tex) {
    表情 morph 的位移也跟著同比例縮放，眨眼才對得上。 */
 /* eye：眼白、眼線放大 [寬, 高]；iris：瞳孔放大（比眼白小 → 四周看得到眼白）；inner：眼線眼頭收圓；smile：平常帶一點笑（Fcl_ALL_Fun） */
 /* 2026/12/01 作者選定的臉（截圖確認）：瞳孔大、眼白只在外側露一彎、沒有尖角 */
-export const FACE = { eye: [1.4, 1.5], iris: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, roundW: .2, roundUp: .1, roundFrom: .45, smile: .45, inner: .3, whiteW: 1.6, whiteIn: .06, whiteDx: 0 }   // whiteDx：眼白中心往鼻子方向挪（VRoid 的瞳孔網格偏外側）;
+export const FACE = { eye: [1.4, 1.5], iris: [1.35, 1.45], eyeDown: .003, cheek: 0, chin: .08, roundW: .2, roundUp: .1, roundFrom: .45, flat: 1, smile: .45, inner: .3, whiteW: 1.6, whiteIn: .06, whiteDx: 0 }   // whiteDx：眼白中心往鼻子方向挪（VRoid 的瞳孔網格偏外側）;
 export function setFace(o) { Object.assign(FACE, o); }
 function cuteFace(scene) {
   const parts = {}; scene.traverse(o => { if (o.isMesh) { const n = String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''); parts[n.replace(/\s.*$/, '')] = o; } });
@@ -184,6 +184,30 @@ function cuteFace(scene) {
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= eyeY) continue; const t = (eyeY - y) / span; // 0 眼睛高度 → 1 下巴
       p.setX(i, p.getX(i) * (1 + FACE.cheek * Math.sin(Math.PI / 2 * Math.min(1, t * 1.25))));   /* 越往下越寬，下巴變 U 形 */ p.setY(i, eyeY - (eyeY - y) * (1 - FACE.chin * t)); }
     p.needsUpdate = true; g.computeBoundingSphere();   // 法線不重算：保留 VRoid 原本的動漫光影
+  }
+  /* 眼睛貼平在臉上（2026/12/01 作者：眼睛有外凸的感覺）：放大後的眼睛原本整片往前推，側面看會凸出臉外。
+     改成每個點都貼著臉皮表面、只浮一點點（眼白＜瞳孔＜高光＜眼線，一層疊一層），側面看就跟臉同一個弧度 */
+  const skin = find(/^Face_00/)[0];
+  if (skin && FACE.flat) {
+    const sp = skin.geometry.attributes.position, C = .002, G = new Map(), key = (i, j) => i * 4096 + j;
+    let x0 = Infinity, y0 = Infinity; for (let i = 0; i < sp.count; i++) { x0 = Math.min(x0, sp.getX(i)); y0 = Math.min(y0, sp.getY(i)); }
+    for (let i = 0; i < sp.count; i++) { if (sp.getZ(i) < 0) continue; const k = key(Math.floor((sp.getX(i) - x0) / C), Math.floor((sp.getY(i) - y0) / C)); const z = sp.getZ(i); if (!G.has(k) || G.get(k) < z) G.set(k, z); }
+    const zAt = (x, y) => { const ci = (x - x0) / C, cj = (y - y0) / C;
+      for (let r = 1; r <= 12; r++) { let sw = 0, sz = 0;   /* 附近格子的平均（眼洞裡沒有臉皮，就往外擴大找眼眶邊） */
+        for (let i = Math.floor(ci) - r; i <= Math.floor(ci) + r; i++) for (let j = Math.floor(cj) - r; j <= Math.floor(cj) + r; j++) { const v = G.get(key(i, j)); if (v === undefined) continue; const d = Math.hypot(i + .5 - ci, j + .5 - cj), w = 1 / (.3 + d * d); sw += w; sz += v * w; }
+        if (sw > 0) return [sz / sw, r]; }
+      return null; };
+    const LAYER = [[/^EyeIris/, .0035], [/^EyeHighlight/, .0045], [/^EyeWhite/, .0022], [/^(FaceEyeline|FaceEyelash)/, .005]];   /* 層與層要隔 1mm 以上：瞳孔網格比較粗，貼著弧面會往內凹，隔太近眼白會從中間穿出來 */
+    const ibx = [[1e9, -1e9, 1e9, -1e9], [1e9, -1e9, 1e9, -1e9]]; let irisD = null;   /* 瞳孔每個點往後退多少；高光跟著瞳孔一起退（維持原本跟瞳孔的前後關係，不會多冒出亮點） */
+    for (const [re, off] of LAYER) for (const m of find(re)) {
+      const q = m.geometry.attributes.position;
+      if (/Highlight/.test(String(re)) && irisD) { for (let i = 0; i < q.count; i++) { let best = 1e9, dz = 0; for (const [x, y, d] of irisD) { const e = (x - q.getX(i)) ** 2 + (y - q.getY(i)) ** 2; if (e < best) { best = e; dz = d; } } q.setZ(i, q.getZ(i) + dz); } q.needsUpdate = true; m.geometry.computeBoundingSphere(); continue; }
+      const rec = /Iris/.test(String(re)) ? (irisD = []) : null;
+      if (/White/.test(String(re)) && irisD) for (const [x, y] of irisD) { const bb = ibx[x > 0 ? 1 : 0]; bb[0] = Math.min(bb[0], x); bb[1] = Math.max(bb[1], x); bb[2] = Math.min(bb[2], y); bb[3] = Math.max(bb[3], y); }
+      for (let i = 0; i < q.count; i++) { const z0 = q.getZ(i); const h = zAt(q.getX(i), q.getY(i)); if (h && (h[1] > 1 || q.getZ(i) > h[0])) q.setZ(i, h[0] + off * FACE.flat); if (rec) rec.push([q.getX(i), q.getY(i), q.getZ(i) - z0, q.getZ(i)]);
+        else if (/White/.test(String(re)) && irisD) { const k = q.getX(i) > 0 ? 1 : 0, b = ibx[k], u = (q.getX(i) - (b[0] + b[1]) / 2) / ((b[1] - b[0]) / 2), v = (q.getY(i) - (b[2] + b[3]) / 2) / ((b[3] - b[2]) / 2);
+          if (u * u + v * v < 1.05) { let iz = 1e9; for (const [x, y, , z] of irisD) if ((x - q.getX(i)) ** 2 + (y - q.getY(i)) ** 2 < 2.5e-5) iz = Math.min(iz, z); if (iz < 1e9) q.setZ(i, Math.min(q.getZ(i), iz - .0008)); } }   /* 眼白不能從瞳孔中間穿出來 */ }   /* 原本被臉皮蓋住的部分維持蓋住（正面看起來跟原本一樣）；眼洞裡（附近沒有臉皮）一律貼上來 */
+      q.needsUpdate = true; m.geometry.computeBoundingSphere(); }
   }
 }
 /* 頭髮剪短（2026/12/01 作者：頭髮短一點）：頭骨以下的頭髮往上收（頭會放大 2.1 倍，所以以頭骨為基準剪），長髮變成大約到下巴、肩膀的長度。
