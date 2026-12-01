@@ -177,6 +177,18 @@ function cuteFace(scene) {
     p.needsUpdate = true; g.computeBoundingSphere();   // 法線不重算：保留 VRoid 原本的動漫光影
   }
 }
+/* 頭髮剪短（2026/12/01 作者：頭髮短一點）：頭骨以下的頭髮往上收（頭會放大 2.1 倍，所以以頭骨為基準剪），長髮變成大約到下巴、肩膀的長度。
+   只改頭髮網格的形狀（綁定姿勢的座標），骨架不動。keep＝頭骨以下保留多少比例（1＝不剪） */
+export const HAIR = { keep: .12, tuck: .25, at: 'head' };
+function shortHair(vrm, keep) {
+  if (keep >= 1) return; const neck = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!neck) return;
+  vrm.scene.updateMatrixWorld(true); const hc = neck.getWorldPosition(new Vector3()), cut = hc.y;
+  vrm.scene.traverse(o => { if (!o.isMesh || !/_HAIR/i.test(String((Array.isArray(o.material) ? o.material[0] : o.material).name || ''))) return;
+    const p = o.geometry.attributes.position; let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= cut) continue; const t = (cut - y) / Math.max(1e-4, cut - lo), k = 1 - HAIR.tuck * t;   /* 髮尾往內收，不要像裙子一樣往外翹 */
+      p.setY(i, cut + (y - cut) * keep); p.setX(i, hc.x + (p.getX(i) - hc.x) * k); p.setZ(i, hc.z + (p.getZ(i) - hc.z) * k); }
+    p.needsUpdate = true; o.geometry.computeBoundingSphere(); });
+}
 export function loadLib(id) {
   if (LIB[id]) return LIB[id];
   const def = AVLIB.find(x => x.id === id) || AVLIB[0];
@@ -185,6 +197,7 @@ export function loadLib(id) {
     const vrm0 = vrm.meta && vrm.meta.metaVersion === '0';
     const bones = {}; for (const k of ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot', 'leftShoulder', 'rightShoulder', 'leftHand', 'rightHand']) { const n = vrm.humanoid.getRawBoneNode(k); if (n) bones[k] = n.name; }
     cuteFace(vrm.scene);
+    shortHair(vrm, HAIR.keep);
     vrm.scene.traverse(o => {
       if (!o.isMesh) return; o.userData.slot = slotOf(o.material); o.userData.tint = tintKey(o.material, o.userData.slot);
       if (o.userData.tint && o.userData.tint !== 'skin') { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map) m.map = grayTex(m.map); if (m.shadeMultiplyTexture) m.shadeMultiplyTexture = grayTex(m.shadeMultiplyTexture); } }
@@ -201,7 +214,7 @@ export function preloadAv() { return Promise.all(AVLIB.map(x => loadLib(x.id)));
 /* ───────── 組一個角色 ───────── */
 const Q = new Quaternion(), Q2 = new Quaternion(), E = new Euler(), V = new Vector3();
 /* Q 版比例。spine：上半身（連手、頭）一起縮，頭再另外補回到 head；leg、arm：[長度, 粗細] */
-const CHIBI = { spine: 1, head: 2.1, leg: [.5, 1], arm: [.7, 1] };
+const CHIBI = { spine: .85, head: 2.1, leg: [.72, 1], arm: [.8, 1] };   /* 2026/12/01 作者：腳長一點、上半身短一點 */
 export function setChibi(o) { Object.assign(CHIBI, o); }
 export function makeAvatar(avIn, opt) {
   opt = opt || {};
