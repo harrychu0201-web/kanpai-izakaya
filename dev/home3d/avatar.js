@@ -219,7 +219,7 @@ function cuteFace(scene) {
 export const HL_IDS = ['b', 's', 'm', 'l'];
 export const HL_NAMES = { b: '西瓜頭', s: '短髮', m: '中長髮', l: '長髮' };
 /* l 長髮：最長到胸口（2026/12/01 作者：不要長到屁股）。b 西瓜頭：剪線往上移到耳朵（up），整圈剪短 */
-export const HAIRLEN = { b: { keep: .05, trim: .2, tuck: .3, up: .03, jag: .15 }, s: { keep: .13, trim: .4, tuck: .2, jag: .3 }, m: { keep: .24, trim: .5, tuck: .14, jag: .28 }, l: { keep: .35, trim: .6, tuck: .1, jag: .25 } };
+export const HAIRLEN = { b: { keep: .05, trim: .2, tuck: .3, up: .03, u: .1, lock: .03 }, s: { keep: .13, trim: .4, tuck: .24, u: .18, lock: .05 }, m: { keep: .24, trim: .5, tuck: .2, u: .16, lock: .05 }, l: { keep: .35, trim: .6, tuck: .18, u: .14, lock: .05 } };   /* u＝後面比兩側長多少，lock＝每撮圓髮尾之間的分線深度 */
 export const HAIR = { at: 'head' };
 function hairPrep(vrm) {   /* 載入時記下原本的頭髮形狀和剪的位置 */
   const nb = vrm.humanoid.getRawBoneNode(HAIR.at) || vrm.humanoid.getRawBoneNode('neck'); if (!nb) return;
@@ -233,14 +233,13 @@ function hairGeo(g, hl) {
   const [cx, cut0, cz] = g.userData.hcut, cut = cut0 + (L.up || 0), n = g.clone(), p = n.attributes.position = n.attributes.position.clone();
   let lo = cut; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i));
   const span = Math.max(1e-4, cut - lo);
-  /* 髮尾參差（2026/12/01 作者：要有髮絲感、不要黏成一片）：剪的高度隨繞頭一圈的角度上下錯開（細鋸齒＋大波浪），
-     一撮一撮長短不一、髮尾尖尖的，不是一刀剪平。jag＝錯開多少（佔剪掉長度的比例） */
+  /* 剪線高度：每個點依它繞頭一圈的角度決定 */
   const tri = new Float32Array(p.count);
-  const rnd = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };   /* 每一撮一個固定的亂數 */
-  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i) - cx, p.getZ(i) - cz), u = a / (Math.PI * 2) * 17 + .3, sg = Math.floor(u), fr = u - sg;
-    const pk = .35 + .3 * rnd(sg), lenv = rnd(sg + 50) * 2 - 1;   /* 這一撮的尖端位置、長短 */
-    const w = fr < pk ? fr / pk : (1 - fr) / (1 - pk);   /* 0（撮與撮之間）→ 1（尖端） */
-    tri[i] = cut - span * L.trim * (1 + (L.jag || 0) * ((w * 1.6 - .8) * (.6 + .4 * rnd(sg + 99)) + .45 * lenv)); }
+  /* 2026/12/01 作者：不要尖尖的（像被狗啃），要一絲一絲的滑順感 →
+     整體是後面長、兩側短一點的平順 U 形；每一撮的髮尾是圓的，撮與撮之間只留很淺的分線（|sin| 的形狀：尾端圓、縫是細線） */
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i) - cx, p.getZ(i) - cz), u = a / Math.PI * 9;
+    const back = .5 - .5 * Math.cos(a), lock = Math.abs(Math.sin(Math.PI * u));
+    tri[i] = cut - span * L.trim * (1 + (L.u || 0) * (back - .5) - (L.lock || 0) * (1 - lock)); }
   const gone = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) gone[i] = p.getY(i) < tri[i] ? 1 : 0;
   /* 三角形三個點都在剪線以下才拿掉；跨在剪線上的那排把低的點拉到剪線上 */
   if (n.index) { const ix = n.index.array, keep = [], groups = n.groups.length ? n.groups : [{ start: 0, count: ix.length, materialIndex: 0 }]; n.clearGroups();
