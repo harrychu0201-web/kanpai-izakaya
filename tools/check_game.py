@@ -2801,6 +2801,16 @@ def sc_avatar(b, base):
         av0 = c.page.evaluate("HOME3.probe().avEd.av")
         c.page.click('.avd [data-av=c][data-k=hair][data-v="#f6a6c6"]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=hl][data-v=m]'); c.page.wait_for_timeout(300)   # 頭髮長度（2026/12/01）
+        # 捏臉、身材（2026/12/01）：五官分頁點眼睛大小 +2、眼角 -1，身材分頁點胖瘦 +2、身高 -2；按鈕實際大小至少 44px
+        c.page.click('.avd [data-av=tab][data-k=fine]'); c.page.wait_for_timeout(200)
+        c.page.click('.avd [data-av=f][data-k=es][data-v="2"]'); c.page.wait_for_timeout(200)
+        c.page.click('.avd [data-av=f][data-k=ea][data-v="-1"]'); c.page.wait_for_timeout(900)
+        small = c.page.evaluate("[...document.querySelectorAll('.avd .avs')].map(b=>b.getBoundingClientRect()).filter(r=>r.height<44||r.width<30).length")
+        if small: raise AssertionError(f'捏臉按鈕太小（{small} 顆實際小於 44px 高／30px 寬）')
+        c.page.screenshot(path='/tmp/check-avatar-fine.png')
+        c.page.click('.avd [data-av=tab][data-k=body]'); c.page.wait_for_timeout(200)
+        c.page.click('.avd [data-av=f][data-k=bw][data-v="2"]'); c.page.wait_for_timeout(200)
+        c.page.click('.avd [data-av=f][data-k=ht][data-v="-2"]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=tab][data-k=top]'); c.page.wait_for_timeout(200)
         c.page.click('.avd [data-av=c][data-k=top][data-v="#5a9ad8"]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=tab][data-k=skin]'); c.page.wait_for_timeout(200)
@@ -2813,7 +2823,7 @@ def sc_avatar(b, base):
         if c.has('.avd'):
             raise AssertionError('按儲存後捏角色畫面沒有關掉')
         saved = c.page.evaluate("(JSON.parse(localStorage.getItem(HOME_KEY)||'{}').av)||null")
-        if not saved or saved['c']['hair'] != '#f6a6c6' or saved.get('hl') != 'm':
+        if not saved or saved['c']['hair'] != '#f6a6c6' or saved.get('hl') != 'm' or (saved.get('f') or {}).get('es') != 2 or saved['f'].get('ea') != -1 or saved['f'].get('bw') != 2 or saved['f'].get('ht') != -2:
             raise AssertionError('捏好的角色沒有存進本機存檔：%s' % saved)
         t0 = time.time()
         while time.time() - t0 < 30:
