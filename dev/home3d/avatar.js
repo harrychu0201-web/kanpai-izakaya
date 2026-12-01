@@ -441,7 +441,10 @@ export function makeAvatar(avIn, opt) {
     root.updateMatrixWorld(true); const inv = new Matrix4().copy(body.matrixWorld).invert(); const bb = new Box3(); sk.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); const b2 = o.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); bb.union(b2); } });
     A.bb = [bb.min.toArray().map(v => +v.toFixed(2)), bb.max.toArray().map(v => +v.toFixed(2))];
     const hgt = Math.max(.2, bb.max.y - bb.min.y), s = (1 / .9) / hgt * (1 + .035 * (av.f.ht || 0));   /* 身高 ±7% */ body.scale.setScalar(s); body.position.y = -bb.min.y * s;
-    A.hips0 = rig.hips ? rig.hips.b.position.y : 0; A.ok = true; mat.opacity = opacity;
+    A.hips0 = rig.hips ? rig.hips.b.position.y : 0;
+    /* 坐下用（2026/12/02）：髖關節離腳底多高（以 root 為單位；實際高度再乘 p.h*0.9） */
+    if (rig.hips) { root.updateMatrixWorld(true); const hp = new Vector3(); rig.hips.b.getWorldPosition(hp); root.worldToLocal(hp); A.hipH = hp.y; } else A.hipH = .5;
+    A.ok = true; mat.opacity = opacity;
     return A;
   })().catch(e => { console.warn('avatar', e); A.fail = true; throw e; });
   A.update = (moving, ph, t, o2) => { if (!A.ok) return; pose(A, moving ? 1 : 0, ph * 2, t, o2); };
@@ -473,13 +476,22 @@ function pose(A, w, ph, t, o2) {
   const R = A.rig; if (!R) return; o2 = o2 || {};
   const s = Math.sin(ph), c = Math.cos(ph), br = Math.sin(t * 2.2) * .02;
   const sw = .55 * w, arm = 1.18;
+  /* 坐下（2026/12/02）：大腿往前抬平、小腿垂下，手放在腿上；躺下：腿伸直、手貼身（整個人躺平由外面轉 root） */
+  const sit = !!o2.sit, lie = !!o2.lie;
+  if (sit) { setRot(R.leftUpperLeg, -1.5, 0, .06); setRot(R.rightUpperLeg, -1.5, 0, -.06); setRot(R.leftLowerLeg, 1.45, 0, 0); setRot(R.rightLowerLeg, 1.45, 0, 0); }
+  else if (lie) { setRot(R.leftUpperLeg, 0, 0, .04); setRot(R.rightUpperLeg, 0, 0, -.04); setRot(R.leftLowerLeg, 0, 0, 0); setRot(R.rightLowerLeg, 0, 0, 0); }
+  else {
   setRot(R.leftUpperLeg, -s * sw, 0, 0); setRot(R.rightUpperLeg, s * sw, 0, 0);
   setRot(R.leftLowerLeg, Math.max(0, -c) * sw * 1.1, 0, 0); setRot(R.rightLowerLeg, Math.max(0, c) * sw * 1.1, 0, 0);
+  }
   /* VRM1：角色面向 +Z，左手在 +X。手臂從 T-pose 放下來，走路時前後擺 */
+  if (sit) { setRot(R.leftUpperArm, -.55, 0, -arm + .12); setRot(R.rightUpperArm, -.55, 0, arm - .12); setRot(R.leftLowerArm, 0, -1.1, 0); setRot(R.rightLowerArm, 0, 1.1, 0); }
+  else {
   setRot(R.leftUpperArm, s * sw * .9, 0, -arm + br); setRot(R.rightUpperArm, -s * sw * .9, 0, arm - br);
   setRot(R.leftLowerArm, 0, -.15 - w * .2, 0); setRot(R.rightLowerArm, 0, .15 + w * .2, 0);
+  }
   setRot(R.spine, .04 * w + br * .5, s * .06 * w, 0);
-  setRot(R.head, o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w), 0);
+  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w), 0);
   if (R.hips) R.hips.b.position.y = R.hips.lp.y + Math.abs(c) * .015 * w;
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */

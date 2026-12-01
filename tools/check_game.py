@@ -14,6 +14,7 @@
   bar       月影酒吧（含倒酒的 3D 水柱：出現、蓋掉 CSS 直線、不支援 WebGL 時退回）：右邊卡片的步驟清單（不蓋到手邊酒瓶、做酒時標出目前這步）、教學三杯用真實按住／畫圈／來回滑做完（含轉身到酒櫃拿酒）、打烊結算；第二天在商店買酒和配料、
             故意做錯 → 重做、再做曼哈頓（抖苦精、馬丁尼杯、手邊滿三瓶要換）和瑪格麗特（配料 B 頁的鹽口）；第三天暫停回主頁
   tut       新手教學（小夜對話框）：居酒屋真實點擊進入並點完、上一步、海風壽司教學點完、製作教學跳過；立繪載入、對話框不超出、按鈕 44px
+  sit     我的島／家裡：長椅、躺椅、椅子、沙發、床可以坐下／躺下、起來
   islandnight 我的島晚上：draw call 不爆量、站在路燈旁光暈要淡掉、NPC 不比玩家小一截
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
   homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
@@ -2400,6 +2401,69 @@ def sc_homelife(b, base):
         c.close()
 
 
+def sc_sit(b, base):
+    """坐下／躺下（2026/12/02 使用者：椅子都不能坐、床不能躺）：島上長椅走過去浮出「🪑 坐下」→ 真實點擊坐下、角色降到座面；
+    按 W 起來；海邊躺椅「🛏 躺下」；進家裡真實點擊椅子 → 走過去坐下；點床 → 躺下。截圖要自己看姿勢。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', wait=300)
+        i3_wait(c, '坐下測試')
+        def seat_try(kind, word, shot):
+            i = c.page.evaluate("HOME3.seatIdx('%s')" % kind); si = c.page.evaluate("HOME3.seatInfo(%d)" % i)
+            c.page.evaluate("HOME3.teleport(%f,%f);HOME3.setYaw(%f)" % (si['ax'], si['az'], 0.8)); c.page.wait_for_timeout(2500)   # 鏡頭跟到位、按鈕不再移動才點得到
+            p = c.page.evaluate("HOME3.probe()")
+            if word not in p['seatBtn']:
+                raise AssertionError('走到%s旁邊沒有浮出「%s」：%s' % (kind, word, p['seatBtn']))
+            c.page.locator('.home3 [data-i3=seat]').click(force=True); c.page.wait_for_timeout(900)   # 按鈕有上下浮動動畫，等不到「靜止」
+            p = c.page.evaluate("HOME3.probe()")
+            if not p['seat'] or p['seat']['k'] != kind:
+                raise AssertionError('按了「%s」沒有%s：%s' % (word, word, p['seat']))
+            c.page.screenshot(path=shot)
+            return p
+        p = seat_try('sit', '坐下', '/tmp/check-sit-bench.png')
+        if p['seat']['y'] > .3:
+            raise AssertionError('坐在長椅上角色沒有降下來（me.y=%s），會像站在椅子上' % p['seat']['y'])
+        if '起來' not in p['seatBtn']:
+            raise AssertionError('坐下後頭上沒有「起來」：%s' % p['seatBtn'])
+        c.page.keyboard.down('w'); c.page.wait_for_timeout(400); c.page.keyboard.up('w'); c.page.wait_for_timeout(300)
+        if c.page.evaluate("HOME3.probe().seat"):
+            raise AssertionError('坐著按 W 沒有站起來')
+        seat_try('lie', '躺下', '/tmp/check-lie-lounger.png')
+        c.page.locator('.home3 [data-i3=seat]').click(force=True); c.page.wait_for_timeout(500)
+        if c.page.evaluate("HOME3.probe().seat"):
+            raise AssertionError('按「起來」沒有站起來')
+        # 進家裡
+        c.page.evaluate("HOME3.goHomeDoor()"); c.page.wait_for_timeout(700)
+        c.page.locator('.home3 [data-i3=door]').click(force=True); c.page.wait_for_timeout(300)
+        t0 = time.time()
+        while time.time() - t0 < 20 and not c.page.evaluate("!!(HOME3&&HOME3.kind==='home')"):
+            c.page.wait_for_timeout(300)
+        if not c.page.evaluate("!!(HOME3&&HOME3.kind==='home')"):
+            raise AssertionError('進不了家裡\n%s' % c.diag())
+        c.page.wait_for_timeout(1500)
+        for k, kind in (('chair', 'sit'), ('bed', 'lie'), ('sofa', 'sit')):
+            its = [i for i in c.page.evaluate("HOME3.seatItems()") if i['k'] == k]
+            if not its:
+                raise AssertionError('家裡找不到 %s' % k)
+            c.page.mouse.click(its[0]['x'], its[0]['y'] - 6)
+            t0 = time.time()
+            while time.time() - t0 < 8 and not c.page.evaluate("HOME3.probe().seat"):
+                c.page.wait_for_timeout(250)
+            p = c.page.evaluate("HOME3.probe()")
+            if not p['seat'] or p['seat']['k'] != kind:
+                c.page.screenshot(path='/tmp/check-fail.png')
+                raise AssertionError('家裡點 %s 沒有%s：%s' % (k, '坐下' if kind == 'sit' else '躺下', p['seat']))
+            c.page.wait_for_timeout(600); c.page.screenshot(path='/tmp/check-home-%s.png' % k)
+            c.page.locator('.home3 [data-h3=seat]').click(force=True); c.page.wait_for_timeout(500)
+            if c.page.evaluate("HOME3.probe().seat"):
+                raise AssertionError('家裡按「起來」沒有站起來')
+    finally:
+        c.close()
+
+
 def sc_islandnight(b, base):
     """我的島晚上（2026/12/01 手機卡卡、路燈一動鏡頭就閃、別人太小）：晚上一幀 draw call 不能爆量（星星不能一顆一次）；
     鏡頭站在路燈旁邊時光暈要淡掉（不會一大片忽然出現）；NPC 立牌比玩家高一點點，不會小一截。"""
@@ -3490,7 +3554,7 @@ def sc_achquiet(b, base):
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
 
 
 def main():
