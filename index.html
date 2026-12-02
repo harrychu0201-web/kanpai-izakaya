@@ -5855,7 +5855,7 @@ function shopCards(o,cur,act,withTown){
     return `<button type="button" class="shopc${on?' cur':''}${own?'':' lock'}" data-act="${own?act:lk}" ${own?`data-id="${id}" `:''}data-town="${id}"><span class="sc-ban"><i class="sc-em">${em}</i><span class="sc-kan">${lo.kan||''}</span></span><span class="sc-bar" style="background:${lo.noren||'#7a3f24'}"></span><span class="sc-name">${T(nm)}</span><span class="sc-st">${on?'📍 '+T('目前'):own?'':'🔒 '+T('花錢解鎖')}</span></button>`}).join('');
   const go=withTown&&townDev()?`<button type="button" class="shopc towngo" data-act="town"><span class="sc-ban"><i class="sc-em">🚶</i><span class="sc-kan">暖簾街</span></span><span class="sc-bar" style="background:#2a2350"></span><span class="sc-name">${T('暖簾街')}</span><span class="sc-st">${T('逛逛暖簾街')}</span></button>`:'';
   /* 和果子屋（2026-11-26）：作者／管理員限定測試店，獨立錢包與存檔，點卡片直接進店（不經 where/pickbranch，所以不影響居酒屋的開店地點） */
-  const wgc=typeof wgDev==='function'&&wgDev()?`<button type="button" class="shopc" data-act="wg"><span class="sc-ban"><i class="sc-em">🍡</i><span class="sc-kan">和菓子</span></span><span class="sc-bar" style="background:#e8a0a0"></span><span class="sc-name">和果子屋</span><span class="sc-st">🔧 管理員測試</span></button>`:'';
+  const wgc=typeof wgDev==='function'&&wgDev()?`<button type="button" class="shopc${cur==='wg'?' cur':''}" data-act="wg"><span class="sc-ban"><i class="sc-em">🍡</i><span class="sc-kan">和菓子</span></span><span class="sc-bar" style="background:#e8a0a0"></span><span class="sc-name">和果子屋</span><span class="sc-st">${cur==='wg'?'📍 '+T('目前'):'🔧 管理員測試'}</span></button>`:'';
   return `<div class="shopcar${act==='pickbranch'?' brpick':''}" role="list">${go}${cards}${wgc}</div>`}
 function centerShopCar(){const car=document.querySelector('.modal .shopcar'),on=car&&car.querySelector('.cur');if(car&&on)car.scrollLeft=Math.max(0,on.offsetLeft-(car.clientWidth-on.offsetWidth)/2)}
 function brRow(o,cur){const btn=(id,name,sub,ok)=>`<button class="btn ${cur===id?'':'alt'}" data-act="pickbranch" data-id="${id}" data-town="${id}" ${ok?'':'disabled'}>${T(name)}${cur===id?` · ${T('目前')}`:''}<small>${T(sub)}</small></button>`;
@@ -10070,20 +10070,38 @@ function wgDev(){try{return !pview()&&canView()}catch(e){return false}}
 window.wgDev=wgDev;
 let back='intro';
 function wgClose(){const o=document.getElementById('wg3');if(!o)return;o.remove();
+  try{wgIntro();return}catch(e){}
   try{if(back==='branch'&&typeof branchList==='function'){branchList();return}
     if(typeof ST!=='undefined'&&ST&&!HOME&&typeof showDayIntro==='function'){showDayIntro();return}}catch(e){}
   try{closeModal()}catch(e){}}
 window.wgClose=wgClose;
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3x')wgClose()});
-window.wgAct=function(act,a){
-  if(act!=='wg')return;
-  if(!wgDev()){try{toast('和果子屋目前只開放管理員測試')}catch(e){}return}
-  back=a&&a.closest&&a.closest('.brpick')?'branch':'intro';
+/* 選了和果子屋卡片 → 先出跟其他店一樣的「開店前」畫面（選店卡片、營業說明、開店營業／商店／做法／主頁），按「開店營業」才進 3D 店 */
+function wgSave(){try{return JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))||{}}catch(e){return {}}}
+function wgIntro(){
+  const sv=wgSave(),day=sv.day||1,o=(typeof ST!=='undefined'&&ST)||(typeof load==='function'&&load())||{};
+  modal(`<h2>🍡 ${T('和果子屋')} <span style="font-size:16px;color:#7a4a2a">${T('第 {0} 天',day)}</span></h2>
+  ${shopCards(o,'wg',back==='branch'?'pickbranch':'where',false)}
+  <p class="hint">🔒 ${T('測試中：目前只有作者和管理員看得到這家店。')}</p>
+  <p>💰 ${T('錢包')} ¥${(sv.wallet||0).toLocaleString('en-US')}（${T('和果子屋自己的錢包，和居酒屋分開')}）</p>
+  <details class="infowrap"${day===1?' open':''}><summary>📖 ${T('這家店的營業說明')}</summary><div><p style="font-size:14px;line-height:1.6">${T('營業時間 16:00 到 00:30。客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包草莓大福、刷抹茶，做好放進展示櫃，點展示櫃裡的和菓子交給客人。作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包，做出來的怪東西可以給點「隨便做！」的客人。')}</p></div></details>
+  <div class="btns"><button class="btn" data-act="wgopen">${T('開店營業')}</button><button class="btn alt" data-act="wgshop">${T('商店')}</button><button class="btn alt" data-act="wgbook">📖 ${T('做法')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`);
+  centerShopCar();
+}
+function wgOpen(mode){
   if(document.getElementById('wg3'))return;
   const o=document.createElement('div');o.id='wg3';
   o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#f3e3c8';
-  o.innerHTML='<iframe src="dev/wagashi3d/wagashi.html?ingame&lang='+encodeURIComponent(typeof LANG==='string'?LANG:'')+'" title="和果子屋" style="border:0;width:100%;height:100%;display:block"></iframe>';
+  o.innerHTML='<iframe src="dev/wagashi3d/wagashi.html?ingame&'+mode+'=1&lang='+encodeURIComponent(typeof LANG==='string'?LANG:'')+'" title="和果子屋" style="border:0;width:100%;height:100%;display:block"></iframe>';
   document.body.appendChild(o);
+}
+window.wgAct=function(act,a){
+  if(!/^wg[a-z0-9]*$/.test(act))return;
+  if(!wgDev()){try{toast('和果子屋目前只開放管理員測試')}catch(e){}return}
+  if(act==='wg'){back=a&&a.closest&&a.closest('.brpick')?'branch':'intro';wgIntro();return}
+  if(act==='wgopen')wgOpen('go');
+  else if(act==='wgshop')wgOpen('shop');
+  else if(act==='wgbook')wgOpen('book');
 };
 })();
 </script>

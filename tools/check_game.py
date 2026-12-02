@@ -3159,6 +3159,12 @@ def sc_wagashi(b, base):
         c.dismiss_modals()
         c.click('[data-act=cont]', wait=900)
         c.click('.modal [data-act=wg]', wait=600)
+        if c.has('#wg3'):
+            raise AssertionError('和果子屋：點選店卡片就直接進店了（要先出「開店營業」畫面，跟其他店一樣）')
+        for sel in ('[data-act=wgopen]', '[data-act=wgshop]', '[data-act=wgbook]', '[data-act=home]'):
+            if not c.has('.modal ' + sel):
+                raise AssertionError('和果子屋：開店前畫面缺少按鈕 %s\n%s' % (sel, c.diag()))
+        c.click('.modal [data-act=wgopen]', wait=600)
         if not c.has('#wg3 iframe'):
             raise AssertionError('和果子屋：點卡片後沒有出現 3D 店（#wg3 iframe）\n%s' % c.diag())
         fr = c.page.frame_locator('#wg3 iframe')
@@ -3169,7 +3175,11 @@ def sc_wagashi(b, base):
                 raise AssertionError('和果子屋：3D 店 30 秒內沒有載入')
             c.page.wait_for_timeout(300)
             f = next((x for x in c.page.frames if 'wagashi.html' in x.url), None)
-        fr.locator('[data-x=go]').click(); c.page.wait_for_timeout(300)
+        c.page.wait_for_timeout(600)
+        if not f.evaluate("__wg3.started"):
+            raise AssertionError('和果子屋：按「開店營業」後 3D 店沒有直接開始營業')
+        if f.evaluate("getComputedStyle(document.querySelector('.cback')).display") != 'none':
+            raise AssertionError('和果子屋：營業畫面上方不該有「回遊戲」按鈕（要放在暫停選單）')
         box = c.page.locator('#wg3 iframe').bounding_box()
         def tap(k):
             x, y = f.evaluate("k=>__wg3pos(k)", k); c.page.mouse.click(box['x'] + x, box['y'] + y); c.page.wait_for_timeout(260)
@@ -3178,10 +3188,13 @@ def sc_wagashi(b, base):
         tap('board'); c.page.wait_for_timeout(500)
         if f.evaluate("__wg3._case()") != ['sanshoku']:
             raise AssertionError('和果子屋：在遊戲裡的 3D 店做不出三色糰子（%s）' % f.evaluate("__wg3._case()"))
-        fr.locator('.cback').click(); c.page.wait_for_timeout(700)
+        fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(300)
+        if not f.evaluate("__wg3.paused"):
+            raise AssertionError('和果子屋：按暫停沒有暫停')
+        fr.locator('a.sub[href="../../index.html"]:visible').click(); c.page.wait_for_timeout(700)
         if c.has('#wg3'):
-            raise AssertionError('和果子屋：按「回遊戲」沒有關掉 3D 店')
-        if not c.has('.modal [data-act=wg]'):
+            raise AssertionError('和果子屋：暫停選單的「回遊戲」沒有關掉 3D 店')
+        if not c.has('.modal [data-act=wgopen]'):
             raise AssertionError('和果子屋：回遊戲後沒有回到選店畫面\n%s' % c.diag())
         main = c.page.evaluate("JSON.parse(localStorage.getItem('%s'))" % SAVE_KEY)
         if main.get('zz_future_field') != SEED_SAVE['zz_future_field'] or main.get('coins') != SEED_SAVE['coins']:
@@ -3365,11 +3378,32 @@ def sc_wagashi3d(b, base):
         if errs:
             raise AssertionError('和果子屋 3D 試作開啟時有 JS 錯誤：%s' % errs[:3])
         pg.click('[data-x=go]'); pg.wait_for_timeout(300)
-        for sel in ('.wg-ctl button', '.cback'):
+        for sel in ('.wg-ctl button',):
             for bt in pg.locator(sel).all():
                 bb = bt.bounding_box()
                 if not bb or bb['height'] < 44 or bb['width'] < 44:
                     raise AssertionError('和果子屋 3D 試作的按鈕太小：%s %s' % (sel, bb))
+        if pg.evaluate("getComputedStyle(document.querySelector('.cback')).display") != 'none':
+            raise AssertionError('和果子屋 3D：營業畫面上方不該有「回遊戲」按鈕')
+        # 桌面上的標籤（炭火、作業板…）不能沉進桌面被切掉一半
+        if pg.evaluate("__wg3._lblN()") < 5 or pg.evaluate("__wg3._lblMinY()") < 0.999:
+            raise AssertionError('和果子屋 3D：桌面標籤沉進桌面（最低 y=%s）' % pg.evaluate("__wg3._lblMinY()"))
+        # 時鐘跟其他店一樣是營業時間 16:00 往 00:30 走，不是倒數
+        t0 = pg.evaluate("document.getElementById('wgT').textContent")
+        pg.evaluate("__wg3.t=75"); pg.wait_for_timeout(300)
+        t1 = pg.evaluate("document.getElementById('wgT').textContent")
+        import re as _re
+        m0, m1 = _re.search(r'(\d\d):(\d\d)', t0), _re.search(r'(\d\d):(\d\d)', t1)
+        if not m0 or not m1 or m0.group(1) != '16' or not (int(m1.group(1)) * 60 + int(m1.group(2)) > 19 * 60):
+            raise AssertionError('和果子屋 3D：時鐘不是 16:00 往後走的營業時間（%s → %s）' % (t0, t1))
+        pg.evaluate("__wg3.t=0")
+        # 客人走進來只能是側面走路圖，不能正面側面一直換
+        pg.wait_for_function("__wg3.cust.some(c=>c&&c.st==='walk')", timeout=15000)
+        faces = set()
+        for _ in range(8):
+            faces.update(pg.evaluate("__wg3.cust.filter(c=>c&&c.st==='walk').map(c=>c.face)")); pg.wait_for_timeout(120)
+        if faces - {'walk'}:
+            raise AssertionError('和果子屋 3D：客人走路時一直換正面／側面（%s）' % faces)
         # 自由創作：順序不對的串＝創作串；隨便疊＝創作塔；餅皮包別的＝神秘大福；丟掉會清空作業板
         tap('skewer'); tap('green'); tap('white'); tap('pink'); tap('berry'); tap('board', w=600)
         tap('anko'); tap('berry'); tap('white'); tap('board', w=600)
@@ -3393,7 +3427,10 @@ def sc_wagashi3d(b, base):
         tap('grillitem', 0, w=1100)
         if 'mitarashi' not in cased():
             raise AssertionError('和果子屋 3D：烤好的醬油糰子點了沒有沾醬進展示櫃（%s）' % cased())
-        tap('tea'); tap('tin'); tap('kettle', w=300)
+        tap('tea'); tap('tin', w=300)
+        if not pg.evaluate("(()=>{const s=__wg3.tea.o.userData.surf;return s.visible&&s.scale.x*0.33<0.27})()"):
+            raise AssertionError('和果子屋 3D：抹茶粉比碗還大，跑到碗外面')
+        tap('kettle', w=300)
         x, y = pg.evaluate("__wg3pos('teabowl')")
         pg.mouse.move(x - 40, y); pg.mouse.down()
         for k in range(16):
