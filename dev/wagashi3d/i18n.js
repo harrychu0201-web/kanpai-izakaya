@@ -1273,5 +1273,2028 @@ export const DICT = {
 "ja": "ホームに戻る",
 "ko": "홈으로",
 "id": "Ke Beranda"
+},
+"把展示櫃裡的和菓子交給點它的客人": {
+"zh-Hans": "把展示柜里的和菓子交给点它的客人",
+"en": "Hands wagashi from the case to the customers who ordered them",
+"ja": "ショーケースの和菓子を注文したお客さんに渡す",
+"ko": "진열장의 화과자를 주문한 손님에게 건네요",
+"id": "Menyerahkan wagashi dari etalase ke pelanggan yang memesannya"
+},
+"和 菓 子": {
+"zh-Hans": "和 菓 子",
+"en": "WAGASHI",
+"ja": "和 菓 子",
+"ko": "화 과 자",
+"id": "WAGASHI"
+},
+"粉": {
+"zh-Hans": "粉",
+"en": "Pink",
+"ja": "ピンク",
+"ko": "분홍",
+"id": "Merah muda"
+},
+"白": {
+"zh-Hans": "白",
+"en": "White",
+"ja": "白",
+"ko": "흰색",
+"id": "Putih"
+},
+"綠": {
+"zh-Hans": "绿",
+"en": "Green",
+"ja": "緑",
+"ko": "초록",
+"id": "Hijau"
+},
+"白玉": {
+"zh-Hans": "白玉",
+"en": "Mochi",
+"ja": "白玉",
+"ko": "경단",
+"id": "Mochi"
+},
+"售價 ¥{0}": {
+"zh-Hans": "售价 ¥{0}",
+"en": "Price ¥{0}",
+"ja": "売値 ¥{0}",
+"ko": "판매가 ¥{0}",
+"id": "Harga ¥{0}"
+},
+"主廚房": {
+"zh-Hans": "主厨房",
+"en": "Main Kitchen",
+"ja": "メインキッチン",
+"ko": "메인 주방",
+"id": "Dapur Utama"
+},
+"買好了！下次開店就能做": {
+"zh-Hans": "买好了！下次开店就能做",
+"en": "Purchased! You can make it from the next opening",
+"ja": "購入しました！次の開店から作れます",
+"ko": "구매 완료! 다음 영업부터 만들 수 있어요",
+"id": "Sudah dibeli! Bisa dibuat mulai buka toko berikutnya"
+},
+"買好了！下次開店會多一間「{0}」": {
+"zh-Hans": "买好了！下次开店会多一间「{0}」",
+"en": "Purchased! A new \"{0}\" opens next time",
+"ja": "購入しました！次の開店で「{0}」が増えます",
+"ko": "구매 완료! 다음 영업부터 「{0}」이(가) 생겨요",
+"id": "Sudah dibeli! \"{0}\" baru terbuka di buka toko berikutnya"
+},
+"至少要留一道菜在菜單上": {
+"zh-Hans": "至少要留一道菜在菜单上",
+"en": "Keep at least one dish on the menu",
+"ja": "メニューに最低1品は残してください",
+"ko": "메뉴에 최소 한 가지는 남겨 두세요",
+"id": "Sisakan minimal satu menu"
+},
+"（放太久）+¥{0}": {
+"zh-Hans": "（放太久）+¥{0}",
+"en": "(Left too long) +¥{0}",
+"ja": "（置きすぎ）+¥{0}",
+"ko": "(너무 오래 둠) +¥{0}",
+"id": "(Terlalu lama) +¥{0}"
+},
+"✨ 極品 +¥{0}": {
+"zh-Hans": "✨ 极品 +¥{0}",
+"en": "✨ Masterpiece +¥{0}",
+"ja": "✨ 極上 +¥{0}",
+"ko": "✨ 극상 +¥{0}",
+"id": "✨ Sempurna +¥{0}"
+},
+"先點「竹籤」放到作業板上": {
+"zh-Hans": "先点「竹签」放到作业板上",
+"en": "First tap the \"Skewer\" to put it on the work board",
+"ja": "まず「竹串」をタップして作業台に置こう",
+"ko": "먼저 「꼬치」를 눌러 작업판에 올려요",
+"id": "Ketuk \"Tusuk Sate\" dulu untuk menaruhnya di papan kerja"
+},
+"這不是串，點「丟掉」重來": {
+"zh-Hans": "这不是串，点「丢掉」重来",
+"en": "That's not a skewer. Tap \"Trash\" and start over",
+"ja": "串ではありません。「捨てる」でやり直そう",
+"ko": "꼬치가 아니에요. 「버리기」를 눌러 다시 해요",
+"id": "Ini bukan tusukan. Ketuk \"Buang\" lalu ulangi"
+},
+"順序不對囉，點「丟掉」重來（要照 粉→白→綠）": {
+"zh-Hans": "顺序不对啰，点「丢掉」重来（要照 粉→白→绿）",
+"en": "Wrong order! Tap \"Trash\" and redo (Pink → White → Green)",
+"ja": "順番が違います。「捨てる」でやり直そう（ピンク→白→緑）",
+"ko": "순서가 달라요. 「버리기」를 누르고 다시 해요 (분홍→흰색→초록)",
+"id": "Urutannya salah! Ketuk \"Buang\" lalu ulangi (Merah muda → Putih → Hijau)"
+},
+"依序點「粉白玉」": {
+"zh-Hans": "依序点「粉白玉」",
+"en": "Tap \"Pink Mochi\" first",
+"ja": "まず「ピンク白玉」をタップ",
+"ko": "먼저 「분홍 경단」을 눌러요",
+"id": "Ketuk \"Mochi Pink\" dulu"
+},
+"接著點「白白玉」": {
+"zh-Hans": "接着点「白白玉」",
+"en": "Next, tap \"White Mochi\"",
+"ja": "次に「白い白玉」をタップ",
+"ko": "다음은 「흰 경단」을 눌러요",
+"id": "Lalu ketuk \"Mochi Putih\""
+},
+"最後點「綠白玉」": {
+"zh-Hans": "最后点「绿白玉」",
+"en": "Finally, tap \"Green Mochi\"",
+"ja": "最後に「緑の白玉」をタップ",
+"ko": "마지막으로 「초록 경단」을 눌러요",
+"id": "Terakhir ketuk \"Mochi Hijau\""
+},
+"三顆都串好了，點「作業板」完成": {
+"zh-Hans": "三颗都串好了，点「作业板」完成",
+"en": "All three are skewered. Tap the \"Work Board\" to finish",
+"ja": "3つ刺せました。「作業台」をタップして完成",
+"ko": "세 개 모두 꿰었어요. 「작업판」을 눌러 완성해요",
+"id": "Ketiganya sudah ditusuk. Ketuk \"Papan Kerja\" untuk selesai"
+},
+"歡迎來到和果子屋！我是小夜，來教你怎麼做和菓子～": {
+"zh-Hans": "欢迎来到和果子屋！我是小夜，来教你怎么做和菓子～",
+"en": "Welcome to the wagashi shop! I'm Sayo, and I'll show you how to make wagashi~",
+"ja": "和菓子屋へようこそ！私は小夜、和菓子の作り方を教えるね～",
+"ko": "화과자 가게에 어서 와요! 저는 사요, 화과자 만드는 법을 알려 줄게요~",
+"id": "Selamat datang di toko wagashi! Aku Sayo, aku akan mengajarimu membuat wagashi~"
+},
+"客人會站在展示櫃後面。頭上的泡泡是他想吃的和菓子，下面的長條是耐心，歸零他就氣走囉": {
+"zh-Hans": "客人会站在展示柜后面。头上的泡泡是他想吃的和菓子，下面的长条是耐心，归零他就气走啰",
+"en": "Customers stand behind the case. The bubble shows the wagashi they want, and the bar below is their patience. When it runs out, they storm off!",
+"ja": "お客さんはショーケースの後ろに立ちます。頭の上の吹き出しが食べたい和菓子、下の棒は我慢ゲージ。ゼロになると怒って帰っちゃうよ",
+"ko": "손님은 진열장 뒤에 서요. 머리 위 말풍선은 먹고 싶은 화과자, 아래 막대는 인내심이에요. 0이 되면 화가 나서 가 버려요",
+"id": "Pelanggan berdiri di belakang etalase. Gelembung di atas kepala adalah wagashi yang diinginkan, dan batang di bawahnya adalah kesabaran. Kalau habis, mereka pergi marah-marah"
+},
+"做好的和菓子會進展示櫃。點展示櫃裡的糰子，交給點它的客人": {
+"zh-Hans": "做好的和菓子会进展示柜。点展示柜里的团子，交给点它的客人",
+"en": "Finished wagashi go into the case. Tap the dango in the case to give it to the customer who ordered it",
+"ja": "できた和菓子はショーケースに入ります。ケースの団子をタップして、注文したお客さんに渡そう",
+"ko": "완성된 화과자는 진열장에 들어가요. 진열장의 당고를 눌러 주문한 손님에게 건네요",
+"id": "Wagashi yang selesai masuk ke etalase. Ketuk dango di etalase untuk memberikannya ke pelanggan yang memesan"
+},
+"賺到錢了！作業板其實是自由的：什麼都能疊、什麼都能串、什麼都能包，做出來的怪東西可以給點「隨便做！」的客人～": {
+"zh-Hans": "赚到钱了！作业板其实是自由的：什么都能叠、什么都能串、什么都能包，做出来的怪东西可以给点「随便做！」的客人～",
+"en": "You earned money! The work board is actually free-form: stack, skewer or wrap anything. Weird creations can go to customers who order \"Surprise me!\"~",
+"ja": "お金をゲット！作業台は実は自由なの。何でも重ねて、刺して、包めるよ。変わった創作は「おまかせ！」のお客さんに出そう～",
+"ko": "돈을 벌었어요! 작업판은 사실 자유예요. 뭐든 쌓고, 꿰고, 싸 볼 수 있어요. 별난 작품은 「아무거나!」를 주문한 손님에게 줘요~",
+"id": "Dapat uang! Papan kerja sebenarnya bebas: apa pun bisa ditumpuk, ditusuk, atau dibungkus. Kreasi aneh bisa diberikan ke pelanggan yang memesan \"Terserah!\"~"
+},
+"「商店」可以買升級、店員，還能買新的和菓子。買了新商品會多一間新廚房，用左邊的按鈕切換；每道菜也能暫時下架": {
+"zh-Hans": "「商店」可以买升级、店员，还能买新的和菓子。买了新商品会多一间新厨房，用左边的按钮切换；每道菜也能暂时下架",
+"en": "In the \"Shop\" you can buy upgrades, staff and new wagashi. Each new product opens a new kitchen, switched with the buttons at the top left; you can also take any dish off the menu",
+"ja": "「ショップ」ではアップグレード、店員、新しい和菓子が買えます。新商品を買うと新しいキッチンが増え、左上のボタンで切り替えます。どの品も一時的に販売停止にできます",
+"ko": "「상점」에서 업그레이드, 직원, 새 화과자를 살 수 있어요. 새 상품을 사면 새 주방이 생기고 왼쪽 위 버튼으로 바꿔요. 어떤 메뉴든 잠시 내릴 수도 있어요",
+"id": "Di \"Toko\" kamu bisa membeli peningkatan, staf, dan wagashi baru. Setiap produk baru membuka dapur baru, ganti dengan tombol di kiri atas; setiap menu juga bisa diturunkan sementara"
+},
+"準備好了嗎？接下來就是真正的營業囉，加油！": {
+"zh-Hans": "准备好了吗？接下来就是真正的营业啰，加油！",
+"en": "Ready? Real business starts now. Good luck!",
+"ja": "準備はいい？ここからが本番の営業だよ、がんばって！",
+"ko": "준비됐나요? 이제 진짜 영업이 시작돼요. 힘내요!",
+"id": "Siap? Sekarang saatnya buka toko sungguhan. Semangat!"
+},
+"開始營業": {
+"zh-Hans": "开始营业",
+"en": "Start",
+"ja": "営業開始",
+"ko": "영업 시작",
+"id": "Mulai"
+},
+"下一步": {
+"zh-Hans": "下一步",
+"en": "Next",
+"ja": "次へ",
+"ko": "다음",
+"id": "Berikutnya"
+},
+"新廚房做出 {0} 道": {
+"zh-Hans": "新厨房做出 {0} 道",
+"en": "{0} made in new kitchens",
+"ja": "新キッチンで {0} 品",
+"ko": "새 주방에서 {0}개 완성",
+"id": "{0} dibuat di dapur baru"
+},
+"蒸籠廚房": {
+"zh-Hans": "蒸笼厨房",
+"en": "Steamer Kitchen",
+"ja": "蒸籠キッチン",
+"ko": "찜통 주방",
+"id": "Dapur Kukusan"
+},
+"蒸籠": {
+"zh-Hans": "蒸笼",
+"en": "Steamer",
+"ja": "蒸籠",
+"ko": "찜통",
+"id": "Kukusan"
+},
+"燒烤廚房": {
+"zh-Hans": "烧烤厨房",
+"en": "Griddle Kitchen",
+"ja": "焼きキッチン",
+"ko": "굽기 주방",
+"id": "Dapur Panggang"
+},
+"燒烤": {
+"zh-Hans": "烧烤",
+"en": "Griddle",
+"ja": "焼き",
+"ko": "굽기",
+"id": "Panggang"
+},
+"烤箱廚房": {
+"zh-Hans": "烤箱厨房",
+"en": "Oven Kitchen",
+"ja": "オーブンキッチン",
+"ko": "오븐 주방",
+"id": "Dapur Oven"
+},
+"烤箱": {
+"zh-Hans": "烤箱",
+"en": "Oven",
+"ja": "オーブン",
+"ko": "오븐",
+"id": "Oven"
+},
+"冷菓廚房": {
+"zh-Hans": "冷菓厨房",
+"en": "Chilled Kitchen",
+"ja": "冷菓キッチン",
+"ko": "냉과 주방",
+"id": "Dapur Dingin"
+},
+"冷菓": {
+"zh-Hans": "冷菓",
+"en": "Chilled",
+"ja": "冷菓",
+"ko": "냉과",
+"id": "Dingin"
+},
+"糖飴廚房": {
+"zh-Hans": "糖饴厨房",
+"en": "Candy Kitchen",
+"ja": "飴キッチン",
+"ko": "사탕 주방",
+"id": "Dapur Permen"
+},
+"糖飴": {
+"zh-Hans": "糖饴",
+"en": "Candy",
+"ja": "飴",
+"ko": "사탕",
+"id": "Permen"
+},
+"柏餅": {
+"zh-Hans": "柏饼",
+"en": "Kashiwa Mochi",
+"ja": "柏餅",
+"ko": "가시와모치",
+"id": "Kashiwa Mochi"
+},
+"米粉糰包紅豆、折起來、包上柏葉，放進蒸籠蒸到剛好（端午的味道）": {
+"zh-Hans": "米粉团包红豆、折起来、包上柏叶，放进蒸笼蒸到刚好（端午的味道）",
+"en": "Wrap red bean in rice dough, fold, wrap in an oak leaf and steam until just right (the taste of Children's Day)",
+"ja": "米粉の生地であんこを包み、折って柏の葉で巻き、蒸籠でちょうどよく蒸す（端午の味）",
+"ko": "쌀가루 반죽에 팥소를 넣고 접어 떡갈나무 잎으로 싼 뒤 찜통에 알맞게 쪄요 (단오의 맛)",
+"id": "Bungkus pasta kacang merah dengan adonan tepung beras, lipat, bungkus daun ek, lalu kukus sampai pas (rasa Hari Anak)"
+},
+"蒸太久變硬了": {
+"zh-Hans": "蒸太久变硬了",
+"en": "Steamed too long and got hard",
+"ja": "蒸しすぎて固くなった",
+"ko": "너무 오래 쪄서 딱딱해졌어요",
+"id": "Terlalu lama dikukus jadi keras"
+},
+"饅頭": {
+"zh-Hans": "馒头",
+"en": "Manju",
+"ja": "饅頭",
+"ko": "만주",
+"id": "Manju"
+},
+"栗子饅頭／茶饅頭": {
+"zh-Hans": "栗子馒头／茶馒头",
+"en": "Chestnut Manju / Tea Manju",
+"ja": "栗饅頭／茶饅頭",
+"ko": "밤만주／차만주",
+"id": "Manju Kastanye / Manju Teh"
+},
+"揉麵、包紅豆，控制蒸籠的火候；加栗子是栗子饅頭，揉麵前加抹茶粉是茶饅頭": {
+"zh-Hans": "揉面、包红豆，控制蒸笼的火候；加栗子是栗子馒头，揉面前加抹茶粉是茶馒头",
+"en": "Knead dough, wrap red bean and control the steamer heat; add a chestnut for chestnut manju, or add matcha before kneading for tea manju",
+"ja": "生地をこねてあんこを包み、蒸籠の火加減を調整。栗を入れると栗饅頭、こねる前に抹茶を混ぜると茶饅頭",
+"ko": "반죽을 치대 팥소를 싸고 찜통 불 조절을 해요. 밤을 넣으면 밤만주, 반죽 전에 말차 가루를 넣으면 차만주",
+"id": "Uleni adonan, bungkus pasta kacang merah, atur api kukusan; tambah kastanye jadi manju kastanye, tambah matcha sebelum diuleni jadi manju teh"
+},
+"變乾了": {
+"zh-Hans": "变干了",
+"en": "Dried out",
+"ja": "乾燥してしまった",
+"ko": "말라 버렸어요",
+"id": "Jadi kering"
+},
+"最中": {
+"zh-Hans": "最中",
+"en": "Monaka",
+"ja": "最中",
+"ko": "모나카",
+"id": "Monaka"
+},
+"烤出酥脆的最中皮，填上紅豆餡夾起來": {
+"zh-Hans": "烤出酥脆的最中皮，填上红豆馅夹起来",
+"en": "Toast crisp monaka wafers, fill with red bean and sandwich them",
+"ja": "サクサクの最中の皮を焼き、あんこを詰めて挟む",
+"ko": "바삭한 모나카 껍질을 굽고 팥소를 채워 끼워요",
+"id": "Panggang kulit monaka yang renyah, isi pasta kacang merah, lalu tangkupkan"
+},
+"皮受潮了": {
+"zh-Hans": "皮受潮了",
+"en": "The wafer went soggy",
+"ja": "皮がしけった",
+"ko": "껍질이 눅눅해졌어요",
+"id": "Kulitnya jadi lembap"
+},
+"銅鑼燒": {
+"zh-Hans": "铜锣烧",
+"en": "Dorayaki",
+"ja": "どら焼き",
+"ko": "도라야키",
+"id": "Dorayaki"
+},
+"銅板上烤兩片鬆餅，冒泡時翻面，夾上紅豆餡": {
+"zh-Hans": "铜板上烤两片松饼，冒泡时翻面，夹上红豆馅",
+"en": "Grill two pancakes on the griddle, flip when bubbles appear, and sandwich red bean between them",
+"ja": "鉄板でパンケーキを2枚焼き、泡が出たら返して、あんこを挟む",
+"ko": "철판에 팬케이크 두 장을 굽고, 거품이 나면 뒤집어 팥소를 끼워요",
+"id": "Panggang dua pancake di plat, balik saat muncul gelembung, lalu apit dengan pasta kacang merah"
+},
+"鯛魚燒": {
+"zh-Hans": "鲷鱼烧",
+"en": "Taiyaki",
+"ja": "たい焼き",
+"ko": "붕어빵",
+"id": "Taiyaki"
+},
+"鯛魚燒／今川燒": {
+"zh-Hans": "鲷鱼烧／今川烧",
+"en": "Taiyaki / Imagawayaki",
+"ja": "たい焼き／今川焼",
+"ko": "붕어빵／이마가와야키",
+"id": "Taiyaki / Imagawayaki"
+},
+"麵糊、紅豆餡、麵糊，抓時機翻面；用圓模就是今川燒": {
+"zh-Hans": "面糊、红豆馅、面糊，抓时机翻面；用圆模就是今川烧",
+"en": "Batter, red bean, batter; flip at the right moment. Use the round mold for imagawayaki",
+"ja": "生地、あんこ、生地の順に入れて、タイミングよく返す。丸い型なら今川焼",
+"ko": "반죽, 팥소, 반죽 순서로 넣고 타이밍 맞춰 뒤집어요. 둥근 틀을 쓰면 이마가와야키",
+"id": "Adonan, pasta kacang merah, adonan; balik pada waktu yang tepat. Pakai cetakan bulat untuk imagawayaki"
+},
+"皮變軟了": {
+"zh-Hans": "皮变软了",
+"en": "The shell went soft",
+"ja": "皮が柔らかくなった",
+"ko": "껍질이 눅눅해졌어요",
+"id": "Kulitnya jadi lembek"
+},
+"卡斯特拉": {
+"zh-Hans": "卡斯特拉",
+"en": "Castella",
+"ja": "カステラ",
+"ko": "카스텔라",
+"id": "Castella"
+},
+"烤箱控溫烤出蓬鬆蛋糕，再用刀切成漂亮的等分": {
+"zh-Hans": "烤箱控温烤出蓬松蛋糕，再用刀切成漂亮的等分",
+"en": "Control the oven heat for a fluffy cake, then cut it into neat equal slices",
+"ja": "オーブンの温度を保ってふわふわに焼き、ナイフできれいに等分する",
+"ko": "오븐 온도를 조절해 폭신하게 굽고, 칼로 고르게 잘라요",
+"id": "Atur suhu oven untuk kue yang empuk, lalu potong rata dengan pisau"
+},
+"硬布丁": {
+"zh-Hans": "硬布丁",
+"en": "Hard Pudding",
+"ja": "固めプリン",
+"ko": "딱딱 푸딩",
+"id": "Puding Padat"
+},
+"復古硬布丁": {
+"zh-Hans": "复古硬布丁",
+"en": "Retro Hard Pudding",
+"ja": "昔ながらの固めプリン",
+"ko": "복고풍 딱딱 푸딩",
+"id": "Puding Padat Retro"
+},
+"隔水控溫烤布丁，淋上焦糖用噴槍炙燒": {
+"zh-Hans": "隔水控温烤布丁，淋上焦糖用喷枪炙烧",
+"en": "Bake the pudding in a water bath at steady heat, pour caramel and torch it",
+"ja": "湯せんで温度を保って焼き、カラメルをかけてバーナーで炙る",
+"ko": "중탕으로 온도를 맞춰 굽고, 캐러멜을 붓고 토치로 그을려요",
+"id": "Panggang puding au bain-marie dengan suhu stabil, tuang karamel lalu bakar dengan torch"
+},
+"焦糖化掉了": {
+"zh-Hans": "焦糖化掉了",
+"en": "The caramel melted away",
+"ja": "カラメルが溶けた",
+"ko": "캐러멜이 녹았어요",
+"id": "Karamelnya meleleh"
+},
+"水羊羹": {
+"zh-Hans": "水羊羹",
+"en": "Mizu Yokan",
+"ja": "水ようかん",
+"ko": "미즈요칸",
+"id": "Mizu Yokan"
+},
+"水羊羹／抹茶羊羹": {
+"zh-Hans": "水羊羹／抹茶羊羹",
+"en": "Mizu Yokan / Matcha Yokan",
+"ja": "水ようかん／抹茶ようかん",
+"ko": "미즈요칸／말차 요칸",
+"id": "Mizu Yokan / Yokan Matcha"
+},
+"倒進模具等它凝固（別太早也別太晚），再精準切塊；加抹茶粉是抹茶羊羹": {
+"zh-Hans": "倒进模具等它凝固（别太早也别太晚），再精准切块；加抹茶粉是抹茶羊羹",
+"en": "Pour into the mold and let it set (not too early, not too late), then cut precisely; add matcha for matcha yokan",
+"ja": "型に流して固まるのを待ち（早すぎても遅すぎてもダメ）、正確に切り分ける。抹茶を加えると抹茶ようかん",
+"ko": "틀에 붓고 굳기를 기다린 뒤(너무 빠르거나 늦으면 안 돼요) 정확히 잘라요. 말차 가루를 넣으면 말차 요칸",
+"id": "Tuang ke cetakan dan tunggu mengeras (jangan terlalu cepat atau lambat), lalu potong dengan tepat; tambah matcha untuk yokan matcha"
+},
+"出水了": {
+"zh-Hans": "出水了",
+"en": "It started weeping water",
+"ja": "水が出てしまった",
+"ko": "물이 생겼어요",
+"id": "Jadi berair"
+},
+"蕨餅": {
+"zh-Hans": "蕨饼",
+"en": "Warabimochi",
+"ja": "わらび餅",
+"ko": "와라비모치",
+"id": "Warabimochi"
+},
+"邊煮邊攪拌顧火候，切塊後沾滿黃豆粉": {
+"zh-Hans": "边煮边搅拌顾火候，切块后沾满黄豆粉",
+"en": "Stir while cooking and watch the heat, cut it up, then coat in kinako",
+"ja": "煮ながら混ぜて火加減を見て、切ったらきな粉をまぶす",
+"ko": "끓이면서 저어 불을 조절하고, 자른 뒤 콩가루를 묻혀요",
+"id": "Aduk sambil memasak dan jaga api, potong, lalu lumuri tepung kedelai"
+},
+"餡蜜": {
+"zh-Hans": "馅蜜",
+"en": "Anmitsu",
+"ja": "あんみつ",
+"ko": "안미쓰",
+"id": "Anmitsu"
+},
+"餡蜜／蜜豆": {
+"zh-Hans": "馅蜜／蜜豆",
+"en": "Anmitsu / Mamemitsu",
+"ja": "あんみつ／豆かん",
+"ko": "안미쓰／미쓰마메",
+"id": "Anmitsu / Mamemitsu"
+},
+"玻璃盅裡自由擺盤：寒天、蜜豆、水果、紅豆餡、冰淇淋、黑蜜，種類越豐富越高分": {
+"zh-Hans": "玻璃盅里自由摆盘：寒天、蜜豆、水果、红豆馅、冰淇淋、黑蜜，种类越丰富越高分",
+"en": "Arrange freely in the glass bowl: agar, beans, fruit, red bean, ice cream and kuromitsu. The more variety, the higher the score",
+"ja": "ガラスの器に自由に盛りつけ：寒天、豆、フルーツ、あんこ、アイス、黒蜜。種類が多いほど高得点",
+"ko": "유리 그릇에 자유롭게 담아요: 우무, 콩, 과일, 팥소, 아이스크림, 흑당 시럽. 종류가 많을수록 점수가 높아요",
+"id": "Tata bebas di mangkuk kaca: agar, kacang, buah, pasta kacang merah, es krim, dan sirup hitam. Makin beragam, makin tinggi nilainya"
+},
+"冰淇淋融了": {
+"zh-Hans": "冰淇淋融了",
+"en": "The ice cream melted",
+"ja": "アイスが溶けた",
+"ko": "아이스크림이 녹았어요",
+"id": "Es krimnya meleleh"
+},
+"冰淇淋最中": {
+"zh-Hans": "冰淇淋最中",
+"en": "Ice Cream Monaka",
+"ja": "アイス最中",
+"ko": "아이스크림 모나카",
+"id": "Monaka Es Krim"
+},
+"最中皮夾冰淇淋，馬上交給客人，不然會融化": {
+"zh-Hans": "最中皮夹冰淇淋，马上交给客人，不然会融化",
+"en": "Sandwich ice cream in a monaka wafer and serve right away or it will melt",
+"ja": "最中の皮でアイスを挟み、すぐお客さんに渡さないと溶けちゃう",
+"ko": "모나카 껍질에 아이스크림을 끼워 바로 손님에게 줘요. 안 그러면 녹아요",
+"id": "Apit es krim dengan kulit monaka dan segera sajikan, kalau tidak akan meleleh"
+},
+"融化了": {
+"zh-Hans": "融化了",
+"en": "Melted",
+"ja": "溶けた",
+"ko": "녹았어요",
+"id": "Meleleh"
+},
+"糖衣水果": {
+"zh-Hans": "糖衣水果",
+"en": "Candied Fruit",
+"ja": "フルーツ飴",
+"ko": "탕후루",
+"id": "Buah Berlapis Gula"
+},
+"巧克力香蕉／蘋果糖": {
+"zh-Hans": "巧克力香蕉／苹果糖",
+"en": "Chocolate Banana / Candy Apple",
+"ja": "チョコバナナ／りんご飴",
+"ko": "초코바나나／사과 사탕",
+"id": "Pisang Cokelat / Apel Karamel"
+},
+"水果串竹籤，裹上巧克力或糖漿，放上冷卻架判斷凝固時機": {
+"zh-Hans": "水果串竹签，裹上巧克力或糖浆，放上冷却架判断凝固时机",
+"en": "Skewer fruit, coat in chocolate or syrup, then judge when it has set on the cooling rack",
+"ja": "フルーツを串に刺し、チョコか飴をかけて、冷却ラックで固まるタイミングを見極める",
+"ko": "과일을 꼬치에 꿰어 초콜릿이나 시럽을 입히고, 식힘대에서 굳는 타이밍을 봐요",
+"id": "Tusuk buah, lapisi cokelat atau sirup, lalu tentukan saat mengeras di rak pendingin"
+},
+"糖衣出汗了": {
+"zh-Hans": "糖衣出汗了",
+"en": "The coating started sweating",
+"ja": "飴に汗をかいた",
+"ko": "코팅이 땀을 흘렸어요",
+"id": "Lapisannya berkeringat"
+},
+"✨ 完美！": {
+"zh-Hans": "✨ 完美！",
+"en": "✨ Perfect!",
+"ja": "✨ パーフェクト！",
+"ko": "✨ 완벽!",
+"id": "✨ Sempurna!"
+},
+"👍 不錯！": {
+"zh-Hans": "👍 不错！",
+"en": "👍 Nice!",
+"ja": "👍 いいね！",
+"ko": "👍 좋아요!",
+"id": "👍 Bagus!"
+},
+"😅 有點失敗…": {
+"zh-Hans": "😅 有点失败…",
+"en": "😅 A bit off…",
+"ja": "😅 ちょっと失敗…",
+"ko": "😅 조금 실패…",
+"id": "😅 Agak gagal…"
+},
+"鍋底都要焦了！快攪拌": {
+"zh-Hans": "锅底都要焦了！快搅拌",
+"en": "The bottom's about to burn! Stir!",
+"ja": "底が焦げそう！早く混ぜて",
+"ko": "바닥이 타겠어요! 어서 저어요",
+"id": "Dasar panci hampir gosong! Cepat aduk"
+},
+"太燙了！快放開": {
+"zh-Hans": "太烫了！快放开",
+"en": "Too hot! Let go!",
+"ja": "熱すぎる！離して",
+"ko": "너무 뜨거워요! 어서 놓아요",
+"id": "Terlalu panas! Lepaskan"
+},
+"燒焦了，丟掉～": {
+"zh-Hans": "烧焦了，丢掉～",
+"en": "Burnt. Throw it away~",
+"ja": "焦げた、捨てよう～",
+"ko": "탔어요. 버려요~",
+"id": "Gosong. Buang saja~"
+},
+"翻面！": {
+"zh-Hans": "翻面！",
+"en": "Flip!",
+"ja": "裏返し！",
+"ko": "뒤집어요!",
+"id": "Balik!"
+},
+"還沒好，再等一下": {
+"zh-Hans": "还没好，再等一下",
+"en": "Not ready yet, wait a bit",
+"ja": "まだだよ、もう少し待って",
+"ko": "아직이에요. 조금만 기다려요",
+"id": "Belum matang, tunggu sebentar"
+},
+"盛盤上已經有別的東西了，先處理它": {
+"zh-Hans": "盛盘上已经有别的东西了，先处理它",
+"en": "There's already something on the plate. Deal with that first",
+"ja": "お皿にもう別のものがあります。先に片付けよう",
+"ko": "접시에 다른 게 있어요. 먼저 처리해요",
+"id": "Sudah ada yang lain di piring. Urus itu dulu"
+},
+"好了！": {
+"zh-Hans": "好了！",
+"en": "Done!",
+"ja": "できた！",
+"ko": "다 됐어요!",
+"id": "Selesai!"
+},
+"燒焦了！點它丟掉": {
+"zh-Hans": "烧焦了！点它丢掉",
+"en": "Burnt! Tap it to throw it away",
+"ja": "焦げた！タップして捨てよう",
+"ko": "탔어요! 눌러서 버려요",
+"id": "Gosong! Ketuk untuk membuangnya"
+},
+"米粉糰": {
+"zh-Hans": "米粉团",
+"en": "Rice Dough",
+"ja": "米粉の生地",
+"ko": "쌀가루 반죽",
+"id": "Adonan Tepung Beras"
+},
+"小麥麵團": {
+"zh-Hans": "小麦面团",
+"en": "Wheat Dough",
+"ja": "小麦粉の生地",
+"ko": "밀가루 반죽",
+"id": "Adonan Terigu"
+},
+"柏葉": {
+"zh-Hans": "柏叶",
+"en": "Oak Leaf",
+"ja": "柏の葉",
+"ko": "떡갈나무 잎",
+"id": "Daun Ek"
+},
+"栗子": {
+"zh-Hans": "栗子",
+"en": "Chestnut",
+"ja": "栗",
+"ko": "밤",
+"id": "Kastanye"
+},
+"作業台": {
+"zh-Hans": "作业台",
+"en": "Prep Table",
+"ja": "作業台",
+"ko": "작업대",
+"id": "Meja Kerja"
+},
+"作業台上已經有東西了，先做完或丟掉": {
+"zh-Hans": "作业台上已经有东西了，先做完或丢掉",
+"en": "The table already has something. Finish it or throw it away",
+"ja": "作業台にもう何かあります。先に仕上げるか捨てよう",
+"ko": "작업대에 이미 뭔가 있어요. 먼저 끝내거나 버려요",
+"id": "Meja sudah terisi. Selesaikan atau buang dulu"
+},
+"抹茶粉要在揉麵之前，加進小麥麵團": {
+"zh-Hans": "抹茶粉要在揉面之前，加进小麦面团",
+"en": "Add the matcha powder to the wheat dough before kneading",
+"ja": "抹茶はこねる前に小麦粉の生地へ入れよう",
+"ko": "말차 가루는 반죽을 치대기 전에 밀가루 반죽에 넣어요",
+"id": "Tambahkan bubuk matcha ke adonan terigu sebelum diuleni"
+},
+"抹茶粉拌進麵團": {
+"zh-Hans": "抹茶粉拌进面团",
+"en": "Matcha mixed into the dough",
+"ja": "抹茶を生地に混ぜた",
+"ko": "말차 가루를 반죽에 섞었어요",
+"id": "Matcha dicampur ke adonan"
+},
+"麵團先揉好（點作業台 3 下）": {
+"zh-Hans": "面团先揉好（点作业台 3 下）",
+"en": "Knead the dough first (tap the prep table 3 times)",
+"ja": "先に生地をこねよう（作業台を3回タップ）",
+"ko": "먼저 반죽을 치대요 (작업대를 3번 눌러요)",
+"id": "Uleni adonan dulu (ketuk meja kerja 3 kali)"
+},
+"紅豆餡已經放了": {
+"zh-Hans": "红豆馅已经放了",
+"en": "Red bean is already in",
+"ja": "あんこはもう入れました",
+"ko": "팥소는 이미 넣었어요",
+"id": "Pasta kacang merah sudah dimasukkan"
+},
+"先放米粉糰或小麥麵團": {
+"zh-Hans": "先放米粉团或小麦面团",
+"en": "Start with rice dough or wheat dough",
+"ja": "まず米粉か小麦粉の生地を置こう",
+"ko": "먼저 쌀가루나 밀가루 반죽을 놓아요",
+"id": "Mulai dengan adonan tepung beras atau terigu"
+},
+"折起來！": {
+"zh-Hans": "折起来！",
+"en": "Fold!",
+"ja": "折って！",
+"ko": "접어요!",
+"id": "Lipat!"
+},
+"揉！": {
+"zh-Hans": "揉！",
+"en": "Knead!",
+"ja": "こねる！",
+"ko": "치대요!",
+"id": "Uleni!"
+},
+"再揉！": {
+"zh-Hans": "再揉！",
+"en": "Knead more!",
+"ja": "もっとこねる！",
+"ko": "더 치대요!",
+"id": "Uleni lagi!"
+},
+"揉好了！": {
+"zh-Hans": "揉好了！",
+"en": "Kneaded!",
+"ja": "こね終わり！",
+"ko": "다 치댔어요!",
+"id": "Selesai diuleni!"
+},
+"先放紅豆餡": {
+"zh-Hans": "先放红豆馅",
+"en": "Add red bean first",
+"ja": "先にあんこを入れよう",
+"ko": "먼저 팥소를 넣어요",
+"id": "Tambahkan pasta kacang merah dulu"
+},
+"接著點柏葉包起來": {
+"zh-Hans": "接着点柏叶包起来",
+"en": "Next tap the oak leaf to wrap it",
+"ja": "次に柏の葉をタップして包もう",
+"ko": "다음은 떡갈나무 잎을 눌러 싸요",
+"id": "Lalu ketuk daun ek untuk membungkus"
+},
+"麵團揉好了，放紅豆餡（還可以加栗子）": {
+"zh-Hans": "面团揉好了，放红豆馅（还可以加栗子）",
+"en": "Dough is ready. Add red bean (and a chestnut if you like)",
+"ja": "生地ができたよ、あんこを入れよう（栗も入れられるよ）",
+"ko": "반죽이 다 됐어요. 팥소를 넣어요 (밤도 넣을 수 있어요)",
+"id": "Adonan siap. Tambahkan pasta kacang merah (boleh tambah kastanye)"
+},
+"包上柏葉": {
+"zh-Hans": "包上柏叶",
+"en": "Wrapped in oak leaf",
+"ja": "柏の葉で包んだ",
+"ko": "떡갈나무 잎으로 쌌어요",
+"id": "Dibungkus daun ek"
+},
+"先放紅豆餡、點作業台折起來": {
+"zh-Hans": "先放红豆馅、点作业台折起来",
+"en": "Add red bean, then tap the prep table to fold",
+"ja": "あんこを入れて、作業台をタップして折ろう",
+"ko": "팥소를 넣고 작업대를 눌러 접어요",
+"id": "Tambah pasta kacang merah, lalu ketuk meja kerja untuk melipat"
+},
+"柏葉是包柏餅用的": {
+"zh-Hans": "柏叶是包柏饼用的",
+"en": "The oak leaf is for kashiwa mochi",
+"ja": "柏の葉は柏餅用です",
+"ko": "떡갈나무 잎은 가시와모치용이에요",
+"id": "Daun ek untuk kashiwa mochi"
+},
+"茶饅頭不加栗子": {
+"zh-Hans": "茶馒头不加栗子",
+"en": "Tea manju takes no chestnut",
+"ja": "茶饅頭には栗を入れません",
+"ko": "차만주에는 밤을 넣지 않아요",
+"id": "Manju teh tidak pakai kastanye"
+},
+"先把麵團揉好、包紅豆餡": {
+"zh-Hans": "先把面团揉好、包红豆馅",
+"en": "Knead the dough and wrap the red bean first",
+"ja": "先に生地をこねてあんこを包もう",
+"ko": "먼저 반죽을 치대고 팥소를 싸요",
+"id": "Uleni adonan dan bungkus pasta kacang merah dulu"
+},
+"蒸籠滿了": {
+"zh-Hans": "蒸笼满了",
+"en": "The steamers are full",
+"ja": "蒸籠がいっぱいです",
+"ko": "찜통이 가득 찼어요",
+"id": "Kukusan penuh"
+},
+"還在蒸，等它變得透亮": {
+"zh-Hans": "还在蒸，等它变得透亮",
+"en": "Still steaming. Wait until it turns translucent",
+"ja": "まだ蒸している途中、透き通るまで待とう",
+"ko": "아직 찌는 중이에요. 투명해질 때까지 기다려요",
+"id": "Masih dikukus. Tunggu sampai tembus pandang"
+},
+"蒸過頭了！點它丟掉": {
+"zh-Hans": "蒸过头了！点它丢掉",
+"en": "Over-steamed! Tap it to throw it away",
+"ja": "蒸しすぎ！タップして捨てよう",
+"ko": "너무 쪘어요! 눌러서 버려요",
+"id": "Terlalu lama! Ketuk untuk membuangnya"
+},
+"蒸好了！": {
+"zh-Hans": "蒸好了！",
+"en": "Steamed!",
+"ja": "蒸し上がり！",
+"ko": "다 쪘어요!",
+"id": "Sudah matang!"
+},
+"🌡️ 控制蒸籠的火候，把溫度維持在綠色範圍": {
+"zh-Hans": "🌡️ 控制蒸笼的火候，把温度维持在绿色范围",
+"en": "🌡️ Control the steamer heat and keep the temperature in the green zone",
+"ja": "🌡️ 蒸籠の火加減を調整して、温度を緑の範囲に保とう",
+"ko": "🌡️ 찜통 불을 조절해 온도를 초록 범위로 유지해요",
+"id": "🌡️ Atur api kukusan dan jaga suhu di zona hijau"
+},
+"茶饅頭": {
+"zh-Hans": "茶馒头",
+"en": "Tea Manju",
+"ja": "茶饅頭",
+"ko": "차만주",
+"id": "Manju Teh"
+},
+"栗子饅頭": {
+"zh-Hans": "栗子馒头",
+"en": "Chestnut Manju",
+"ja": "栗饅頭",
+"ko": "밤만주",
+"id": "Manju Kastanye"
+},
+"先把東西準備好再放蒸籠": {
+"zh-Hans": "先把东西准备好再放蒸笼",
+"en": "Prepare it first, then put it in the steamer",
+"ja": "先に準備してから蒸籠に入れよう",
+"ko": "먼저 준비한 뒤 찜통에 넣어요",
+"id": "Siapkan dulu, baru masukkan ke kukusan"
+},
+"丟掉了": {
+"zh-Hans": "丢掉了",
+"en": "Thrown away",
+"ja": "捨てた",
+"ko": "버렸어요",
+"id": "Dibuang"
+},
+"銅鑼燒麵糊": {
+"zh-Hans": "铜锣烧面糊",
+"en": "Dorayaki Batter",
+"ja": "どら焼きの生地",
+"ko": "도라야키 반죽",
+"id": "Adonan Dorayaki"
+},
+"最中皮": {
+"zh-Hans": "最中皮",
+"en": "Monaka Wafer",
+"ja": "最中の皮",
+"ko": "모나카 껍질",
+"id": "Kulit Monaka"
+},
+"鯛魚燒麵糊": {
+"zh-Hans": "鲷鱼烧面糊",
+"en": "Taiyaki Batter",
+"ja": "たい焼きの生地",
+"ko": "붕어빵 반죽",
+"id": "Adonan Taiyaki"
+},
+"鯛魚燒餡": {
+"zh-Hans": "鲷鱼烧馅",
+"en": "Taiyaki Filling",
+"ja": "たい焼きの餡",
+"ko": "붕어빵 소",
+"id": "Isian Taiyaki"
+},
+"盛盤": {
+"zh-Hans": "盛盘",
+"en": "Plate",
+"ja": "盛り皿",
+"ko": "담는 접시",
+"id": "Piring Saji"
+},
+"銅板": {
+"zh-Hans": "铜板",
+"en": "Griddle",
+"ja": "銅板",
+"ko": "구리 철판",
+"id": "Plat Tembaga"
+},
+"烤皮台": {
+"zh-Hans": "烤皮台",
+"en": "Wafer Toaster",
+"ja": "皮焼き台",
+"ko": "껍질 굽는 대",
+"id": "Pemanggang Kulit"
+},
+"鯛魚模": {
+"zh-Hans": "鲷鱼模",
+"en": "Fish Mold",
+"ja": "たい焼き型",
+"ko": "붕어빵 틀",
+"id": "Cetakan Ikan"
+},
+"今川模": {
+"zh-Hans": "今川模",
+"en": "Round Mold",
+"ja": "今川型",
+"ko": "이마가와 틀",
+"id": "Cetakan Bulat"
+},
+"銅板上滿了，先把烤好的拿起來": {
+"zh-Hans": "铜板上满了，先把烤好的拿起来",
+"en": "The griddle is full. Take off what's done first",
+"ja": "銅板がいっぱいです。焼けたものを先に取ろう",
+"ko": "철판이 가득 찼어요. 다 구워진 것부터 꺼내요",
+"id": "Plat penuh. Angkat yang sudah matang dulu"
+},
+"還在烤，看到冒泡就翻面": {
+"zh-Hans": "还在烤，看到冒泡就翻面",
+"en": "Still cooking. Flip when you see bubbles",
+"ja": "まだ焼いている途中、泡が出たら返そう",
+"ko": "아직 굽는 중이에요. 거품이 보이면 뒤집어요",
+"id": "Masih dipanggang. Balik saat terlihat gelembung"
+},
+"鬆餅烤焦了！點它丟掉": {
+"zh-Hans": "松饼烤焦了！点它丢掉",
+"en": "The pancake burnt! Tap it to throw it away",
+"ja": "パンケーキが焦げた！タップして捨てよう",
+"ko": "팬케이크가 탔어요! 눌러서 버려요",
+"id": "Pancake gosong! Ketuk untuk membuangnya"
+},
+"烤好了！": {
+"zh-Hans": "烤好了！",
+"en": "Ready!",
+"ja": "焼けた！",
+"ko": "다 구워졌어요!",
+"id": "Matang!"
+},
+"盛盤上有別的東西，鬆餅先放一旁": {
+"zh-Hans": "盛盘上有别的东西，松饼先放一旁",
+"en": "The plate has something else. Set the pancake aside",
+"ja": "お皿に別のものがあるので、パンケーキは脇へ",
+"ko": "접시에 다른 게 있어서 팬케이크는 옆에 둬요",
+"id": "Piring terisi yang lain, pancake disisihkan dulu"
+},
+"放上盛盤": {
+"zh-Hans": "放上盛盘",
+"en": "Placed on the plate",
+"ja": "お皿にのせた",
+"ko": "접시에 올렸어요",
+"id": "Ditaruh di piring"
+},
+"烤皮台滿了": {
+"zh-Hans": "烤皮台满了",
+"en": "The wafer toaster is full",
+"ja": "皮焼き台がいっぱいです",
+"ko": "껍질 굽는 대가 가득 찼어요",
+"id": "Pemanggang kulit penuh"
+},
+"皮還沒烤脆": {
+"zh-Hans": "皮还没烤脆",
+"en": "The wafer isn't crisp yet",
+"ja": "皮がまだサクサクじゃないよ",
+"ko": "껍질이 아직 바삭하지 않아요",
+"id": "Kulitnya belum renyah"
+},
+"烤焦了！點它丟掉": {
+"zh-Hans": "烤焦了！点它丢掉",
+"en": "Burnt! Tap it to throw it away",
+"ja": "焦げた！タップして捨てよう",
+"ko": "탔어요! 눌러서 버려요",
+"id": "Gosong! Ketuk untuk membuangnya"
+},
+"盛盤上有別的東西，先放一旁": {
+"zh-Hans": "盛盘上有别的东西，先放一旁",
+"en": "The plate has something else. Set it aside",
+"ja": "お皿に別のものがあるので、脇へ置こう",
+"ko": "접시에 다른 게 있어서 옆에 둬요",
+"id": "Piring terisi yang lain, sisihkan dulu"
+},
+"餡已經放了": {
+"zh-Hans": "馅已经放了",
+"en": "The filling is already in",
+"ja": "餡はもう入れました",
+"ko": "소는 이미 넣었어요",
+"id": "Isian sudah dimasukkan"
+},
+"先烤好鬆餅或最中皮放上盛盤": {
+"zh-Hans": "先烤好松饼或最中皮放上盛盘",
+"en": "Bake a pancake or wafer and put it on the plate first",
+"ja": "先にパンケーキか最中の皮を焼いてお皿にのせよう",
+"ko": "먼저 팬케이크나 모나카 껍질을 구워 접시에 올려요",
+"id": "Panggang pancake atau kulit monaka dan taruh di piring dulu"
+},
+"填上紅豆餡": {
+"zh-Hans": "填上红豆馅",
+"en": "Filled with red bean",
+"ja": "あんこを詰めた",
+"ko": "팥소를 채웠어요",
+"id": "Diisi pasta kacang merah"
+},
+"盛盤是空的：先烤鬆餅或最中皮": {
+"zh-Hans": "盛盘是空的：先烤松饼或最中皮",
+"en": "The plate is empty. Bake a pancake or wafer first",
+"ja": "お皿が空です。先にパンケーキか最中の皮を焼こう",
+"ko": "접시가 비었어요. 먼저 팬케이크나 모나카 껍질을 구워요",
+"id": "Piring kosong. Panggang pancake atau kulit monaka dulu"
+},
+"還沒填餡，點紅豆餡": {
+"zh-Hans": "还没填馅，点红豆馅",
+"en": "No filling yet. Tap the red bean",
+"ja": "まだ餡が入っていません。あんこをタップ",
+"ko": "아직 소가 없어요. 팥소를 눌러요",
+"id": "Belum ada isian. Ketuk pasta kacang merah"
+},
+"銅鑼燒要兩片鬆餅，再烤一片": {
+"zh-Hans": "铜锣烧要两片松饼，再烤一片",
+"en": "Dorayaki needs two pancakes. Bake one more",
+"ja": "どら焼きにはパンケーキが2枚必要です。もう1枚焼こう",
+"ko": "도라야키는 팬케이크가 두 장 필요해요. 한 장 더 구워요",
+"id": "Dorayaki butuh dua pancake. Panggang satu lagi"
+},
+"烤模都滿了，或先填餡": {
+"zh-Hans": "烤模都满了，或先填馅",
+"en": "The molds are full, or fill one first",
+"ja": "型がいっぱいです。先に餡を入れよう",
+"ko": "틀이 가득 찼거나 소를 먼저 넣어야 해요",
+"id": "Cetakan penuh, atau isi dulu"
+},
+"先在烤模裡倒一層麵糊": {
+"zh-Hans": "先在烤模里倒一层面糊",
+"en": "Pour a layer of batter into a mold first",
+"ja": "先に型へ生地を一層流そう",
+"ko": "먼저 틀에 반죽을 한 겹 부어요",
+"id": "Tuang selapis adonan ke cetakan dulu"
+},
+"還沒烤熟，等翻面的時機": {
+"zh-Hans": "还没烤熟，等翻面的时机",
+"en": "Not cooked yet. Wait for the flip timing",
+"ja": "まだ焼けていません。返すタイミングを待とう",
+"ko": "아직 덜 익었어요. 뒤집을 타이밍을 기다려요",
+"id": "Belum matang. Tunggu waktu membalik"
+},
+"今川燒": {
+"zh-Hans": "今川烧",
+"en": "Imagawayaki",
+"ja": "今川焼",
+"ko": "이마가와야키",
+"id": "Imagawayaki"
+},
+"選了今川模，接著點麵糊": {
+"zh-Hans": "选了今川模，接着点面糊",
+"en": "Round mold selected. Now tap the batter",
+"ja": "今川型を選びました。次に生地をタップ",
+"ko": "이마가와 틀을 골랐어요. 이어서 반죽을 눌러요",
+"id": "Cetakan bulat dipilih. Lanjut ketuk adonan"
+},
+"選了鯛魚模，接著點麵糊": {
+"zh-Hans": "选了鲷鱼模，接着点面糊",
+"en": "Fish mold selected. Now tap the batter",
+"ja": "たい焼き型を選びました。次に生地をタップ",
+"ko": "붕어빵 틀을 골랐어요. 이어서 반죽을 눌러요",
+"id": "Cetakan ikan dipilih. Lanjut ketuk adonan"
+},
+"倒掉了": {
+"zh-Hans": "倒掉了",
+"en": "Tipped out",
+"ja": "捨てました",
+"ko": "쏟아 버렸어요",
+"id": "Dibuang"
+},
+"蛋糕麵糊": {
+"zh-Hans": "蛋糕面糊",
+"en": "Cake Batter",
+"ja": "カステラの生地",
+"ko": "케이크 반죽",
+"id": "Adonan Kue"
+},
+"布丁液": {
+"zh-Hans": "布丁液",
+"en": "Pudding Mix",
+"ja": "プリン液",
+"ko": "푸딩 액",
+"id": "Cairan Puding"
+},
+"焦糖": {
+"zh-Hans": "焦糖",
+"en": "Caramel",
+"ja": "カラメル",
+"ko": "캐러멜",
+"id": "Karamel"
+},
+"櫻桃": {
+"zh-Hans": "樱桃",
+"en": "Cherry",
+"ja": "さくらんぼ",
+"ko": "체리",
+"id": "Ceri"
+},
+"刀子": {
+"zh-Hans": "刀子",
+"en": "Knife",
+"ja": "ナイフ",
+"ko": "칼",
+"id": "Pisau"
+},
+"噴槍": {
+"zh-Hans": "喷枪",
+"en": "Torch",
+"ja": "バーナー",
+"ko": "토치",
+"id": "Torch"
+},
+"作業台上已經有東西了": {
+"zh-Hans": "作业台上已经有东西了",
+"en": "The table already has something",
+"ja": "作業台にもう何かあります",
+"ko": "작업대에 이미 뭔가 있어요",
+"id": "Meja sudah terisi"
+},
+"倒進木框": {
+"zh-Hans": "倒进木框",
+"en": "Poured into the wooden frame",
+"ja": "木枠に流した",
+"ko": "나무틀에 부었어요",
+"id": "Dituang ke bingkai kayu"
+},
+"倒進布丁杯": {
+"zh-Hans": "倒进布丁杯",
+"en": "Poured into the pudding cup",
+"ja": "プリンカップに入れた",
+"ko": "푸딩 컵에 부었어요",
+"id": "Dituang ke cangkir puding"
+},
+"先倒麵糊或布丁液": {
+"zh-Hans": "先倒面糊或布丁液",
+"en": "Pour batter or pudding mix first",
+"ja": "先に生地かプリン液を入れよう",
+"ko": "먼저 반죽이나 푸딩 액을 부어요",
+"id": "Tuang adonan atau cairan puding dulu"
+},
+"已經烤過了": {
+"zh-Hans": "已经烤过了",
+"en": "Already baked",
+"ja": "もう焼きました",
+"ko": "이미 구웠어요",
+"id": "Sudah dipanggang"
+},
+"🌡️ 烤箱控溫：維持在綠色範圍，烤出蓬鬆蛋糕": {
+"zh-Hans": "🌡️ 烤箱控温：维持在绿色范围，烤出蓬松蛋糕",
+"en": "🌡️ Oven control: stay in the green zone for a fluffy cake",
+"ja": "🌡️ オーブンの温度管理：緑の範囲を保ってふわふわに",
+"ko": "🌡️ 오븐 온도 조절: 초록 범위를 유지해 폭신하게 구워요",
+"id": "🌡️ Kontrol oven: tetap di zona hijau agar kue empuk"
+},
+"🌡️ 隔水加熱：溫度要穩，布丁才不會有蜂窩": {
+"zh-Hans": "🌡️ 隔水加热：温度要稳，布丁才不会有蜂窝",
+"en": "🌡️ Water bath: keep the heat steady so the pudding has no bubbles",
+"ja": "🌡️ 湯せん：温度を安定させて、プリンにすが入らないように",
+"ko": "🌡️ 중탕: 온도를 안정적으로 유지해야 푸딩에 구멍이 안 생겨요",
+"id": "🌡️ Au bain-marie: jaga suhu stabil agar puding tidak berongga"
+},
+"烤好了！接著用刀子切": {
+"zh-Hans": "烤好了！接着用刀子切",
+"en": "Baked! Now cut it with the knife",
+"ja": "焼けた！次はナイフで切ろう",
+"ko": "다 구워졌어요! 이어서 칼로 잘라요",
+"id": "Matang! Sekarang potong dengan pisau"
+},
+"烤好了！淋焦糖再炙燒": {
+"zh-Hans": "烤好了！淋焦糖再炙烧",
+"en": "Baked! Pour caramel, then torch it",
+"ja": "焼けた！カラメルをかけて炙ろう",
+"ko": "다 구워졌어요! 캐러멜을 붓고 그을려요",
+"id": "Matang! Tuang karamel lalu bakar"
+},
+"還沒烤，先進烤箱": {
+"zh-Hans": "还没烤，先进烤箱",
+"en": "Not baked yet. Into the oven first",
+"ja": "まだ焼いていません。先にオーブンへ",
+"ko": "아직 안 구웠어요. 먼저 오븐에 넣어요",
+"id": "Belum dipanggang. Masukkan ke oven dulu"
+},
+"刀子是切卡斯特拉的": {
+"zh-Hans": "刀子是切卡斯特拉的",
+"en": "The knife is for cutting castella",
+"ja": "ナイフはカステラを切る用です",
+"ko": "칼은 카스텔라를 자를 때 써요",
+"id": "Pisau untuk memotong castella"
+},
+"🔪 刀子掃到等分線時按「切！」（切 3 刀，分成 4 片）": {
+"zh-Hans": "🔪 刀子扫到等分线时按「切！」（切 3 刀，分成 4 片）",
+"en": "🔪 Press \"Cut!\" when the knife crosses a division line (3 cuts, 4 slices)",
+"ja": "🔪 ナイフが等分線に来たら「切る！」を押そう（3回切って4等分）",
+"ko": "🔪 칼이 등분선에 오면 「자르기!」를 눌러요 (3번 잘라 4조각)",
+"id": "🔪 Tekan \"Potong!\" saat pisau melewati garis pembagi (3 potongan, 4 irisan)"
+},
+"焦糖已經淋了": {
+"zh-Hans": "焦糖已经淋了",
+"en": "Caramel already poured",
+"ja": "カラメルはもうかけました",
+"ko": "캐러멜은 이미 부었어요",
+"id": "Karamel sudah dituang"
+},
+"布丁先烤好": {
+"zh-Hans": "布丁先烤好",
+"en": "Bake the pudding first",
+"ja": "先にプリンを焼こう",
+"ko": "먼저 푸딩을 구워요",
+"id": "Panggang puding dulu"
+},
+"焦糖是淋布丁用的": {
+"zh-Hans": "焦糖是淋布丁用的",
+"en": "Caramel is for the pudding",
+"ja": "カラメルはプリン用です",
+"ko": "캐러멜은 푸딩에 부어요",
+"id": "Karamel untuk puding"
+},
+"淋上焦糖": {
+"zh-Hans": "淋上焦糖",
+"en": "Caramel poured",
+"ja": "カラメルをかけた",
+"ko": "캐러멜을 부었어요",
+"id": "Karamel dituang"
+},
+"櫻桃放了": {
+"zh-Hans": "樱桃放了",
+"en": "Cherry added",
+"ja": "さくらんぼをのせた",
+"ko": "체리를 올렸어요",
+"id": "Ceri ditambahkan"
+},
+"櫻桃是裝飾布丁用的": {
+"zh-Hans": "樱桃是装饰布丁用的",
+"en": "The cherry is a pudding topping",
+"ja": "さくらんぼはプリンの飾り用です",
+"ko": "체리는 푸딩 장식용이에요",
+"id": "Ceri untuk hiasan puding"
+},
+"先淋焦糖": {
+"zh-Hans": "先淋焦糖",
+"en": "Pour caramel first",
+"ja": "先にカラメルをかけよう",
+"ko": "먼저 캐러멜을 부어요",
+"id": "Tuang karamel dulu"
+},
+"噴槍是炙燒布丁焦糖用的": {
+"zh-Hans": "喷枪是炙烧布丁焦糖用的",
+"en": "The torch is for browning the pudding caramel",
+"ja": "バーナーはプリンのカラメルを炙る用です",
+"ko": "토치는 푸딩 캐러멜을 그을릴 때 써요",
+"id": "Torch untuk membakar karamel puding"
+},
+"🔥 按住噴槍炙燒焦糖，在綠色範圍放開（燒過頭會苦）": {
+"zh-Hans": "🔥 按住喷枪炙烧焦糖，在绿色范围放开（烧过头会苦）",
+"en": "🔥 Hold to torch the caramel and release in the green zone (burn it and it turns bitter)",
+"ja": "🔥 バーナーを押し続けてカラメルを炙り、緑の範囲で離そう（焦がすと苦くなるよ）",
+"ko": "🔥 토치를 누르고 있다가 초록 범위에서 놓아요 (너무 태우면 써요)",
+"id": "🔥 Tahan torch untuk membakar karamel dan lepas di zona hijau (terlalu gosong jadi pahit)"
+},
+"🔥 按住炙燒": {
+"zh-Hans": "🔥 按住炙烧",
+"en": "🔥 Hold to torch",
+"ja": "🔥 押して炙る",
+"ko": "🔥 눌러서 그을리기",
+"id": "🔥 Tahan untuk membakar"
+},
+"寒天": {
+"zh-Hans": "寒天",
+"en": "Agar",
+"ja": "寒天",
+"ko": "우무",
+"id": "Agar"
+},
+"蕨粉": {
+"zh-Hans": "蕨粉",
+"en": "Warabi Starch",
+"ja": "わらび粉",
+"ko": "고사리 전분",
+"id": "Tepung Warabi"
+},
+"黃豆粉": {
+"zh-Hans": "黄豆粉",
+"en": "Kinako",
+"ja": "きな粉",
+"ko": "콩가루",
+"id": "Tepung Kedelai"
+},
+"蜜豆": {
+"zh-Hans": "蜜豆",
+"en": "Sweet Beans",
+"ja": "蜜豆",
+"ko": "미쓰마메 콩",
+"id": "Kacang Manis"
+},
+"水果": {
+"zh-Hans": "水果",
+"en": "Fruit",
+"ja": "フルーツ",
+"ko": "과일",
+"id": "Buah"
+},
+"冰淇淋": {
+"zh-Hans": "冰淇淋",
+"en": "Ice Cream",
+"ja": "アイス",
+"ko": "아이스크림",
+"id": "Es Krim"
+},
+"黑蜜": {
+"zh-Hans": "黑蜜",
+"en": "Kuromitsu",
+"ja": "黒蜜",
+"ko": "흑당 시럽",
+"id": "Sirup Hitam"
+},
+"羊羹模": {
+"zh-Hans": "羊羹模",
+"en": "Yokan Mold",
+"ja": "ようかん型",
+"ko": "요칸 틀",
+"id": "Cetakan Yokan"
+},
+"蕨餅鍋": {
+"zh-Hans": "蕨饼锅",
+"en": "Warabi Pot",
+"ja": "わらび餅鍋",
+"ko": "와라비모치 냄비",
+"id": "Panci Warabimochi"
+},
+"玻璃盅": {
+"zh-Hans": "玻璃盅",
+"en": "Glass Bowl",
+"ja": "ガラスの器",
+"ko": "유리 그릇",
+"id": "Mangkuk Kaca"
+},
+"完成": {
+"zh-Hans": "完成",
+"en": "Finish",
+"ja": "完成",
+"ko": "완성",
+"id": "Selesai"
+},
+"寒天已經放了": {
+"zh-Hans": "寒天已经放了",
+"en": "The agar is already in",
+"ja": "寒天はもう入れました",
+"ko": "우무는 이미 넣었어요",
+"id": "Agar sudah dimasukkan"
+},
+"寒天已經放了或作業台有別的東西": {
+"zh-Hans": "寒天已经放了或作业台有别的东西",
+"en": "The agar is already in, or the table has something else",
+"ja": "寒天は入れ済みか、作業台に別のものがあります",
+"ko": "우무를 이미 넣었거나 작업대에 다른 게 있어요",
+"id": "Agar sudah ada atau meja terisi yang lain"
+},
+"抹茶羊羹！": {
+"zh-Hans": "抹茶羊羹！",
+"en": "Matcha yokan!",
+"ja": "抹茶ようかん！",
+"ko": "말차 요칸!",
+"id": "Yokan matcha!"
+},
+"抹茶冰淇淋": {
+"zh-Hans": "抹茶冰淇淋",
+"en": "Matcha ice cream",
+"ja": "抹茶アイス",
+"ko": "말차 아이스크림",
+"id": "Es krim matcha"
+},
+"抹茶粉可以加進水羊羹（寒天之後）或冰淇淋最中": {
+"zh-Hans": "抹茶粉可以加进水羊羹（寒天之后）或冰淇淋最中",
+"en": "Matcha powder goes into mizu yokan (after the agar) or ice cream monaka",
+"ja": "抹茶は水ようかん（寒天のあと）かアイス最中に入れられます",
+"ko": "말차 가루는 미즈요칸(우무 다음)이나 아이스크림 모나카에 넣을 수 있어요",
+"id": "Bubuk matcha bisa masuk ke mizu yokan (setelah agar) atau monaka es krim"
+},
+"填餡": {
+"zh-Hans": "填馅",
+"en": "Fill",
+"ja": "餡を詰める",
+"ko": "소 채우기",
+"id": "Isi"
+},
+"先放寒天（水羊羹）、開玻璃盅（餡蜜）或最中皮": {
+"zh-Hans": "先放寒天（水羊羹）、开玻璃盅（馅蜜）或最中皮",
+"en": "Start with agar (yokan), the glass bowl (anmitsu) or a monaka wafer",
+"ja": "まず寒天（水ようかん）、ガラスの器（あんみつ）、最中の皮のどれかを",
+"ko": "먼저 우무(요칸), 유리 그릇(안미쓰), 모나카 껍질 중 하나를 놓아요",
+"id": "Mulai dengan agar (yokan), mangkuk kaca (anmitsu) atau kulit monaka"
+},
+"先放寒天和紅豆餡": {
+"zh-Hans": "先放寒天和红豆馅",
+"en": "Add agar and red bean first",
+"ja": "先に寒天とあんこを入れよう",
+"ko": "먼저 우무와 팥소를 넣어요",
+"id": "Tambahkan agar dan pasta kacang merah dulu"
+},
+"羊羹模是做水羊羹用的": {
+"zh-Hans": "羊羹模是做水羊羹用的",
+"en": "The yokan mold is for mizu yokan",
+"ja": "ようかん型は水ようかん用です",
+"ko": "요칸 틀은 미즈요칸용이에요",
+"id": "Cetakan yokan untuk mizu yokan"
+},
+"模具裡還有羊羹在凝固": {
+"zh-Hans": "模具里还有羊羹在凝固",
+"en": "A yokan is still setting in the mold",
+"ja": "型の中でようかんがまだ固まっています",
+"ko": "틀 안에서 요칸이 아직 굳는 중이에요",
+"id": "Yokan masih mengeras di cetakan"
+},
+"還沒凝固，太早取出會散掉": {
+"zh-Hans": "还没凝固，太早取出会散掉",
+"en": "Not set yet. Taking it out too early will make it fall apart",
+"ja": "まだ固まっていません。早く出すと崩れます",
+"ko": "아직 안 굳었어요. 너무 일찍 꺼내면 부서져요",
+"id": "Belum mengeras. Kalau diangkat terlalu cepat akan hancur"
+},
+"放太久，羊羹變得太硬了": {
+"zh-Hans": "放太久，羊羹变得太硬了",
+"en": "Left too long. The yokan got too hard",
+"ja": "置きすぎて、ようかんが固くなりすぎた",
+"ko": "너무 오래 둬서 요칸이 너무 딱딱해졌어요",
+"id": "Terlalu lama, yokan jadi terlalu keras"
+},
+"凝固了！": {
+"zh-Hans": "凝固了！",
+"en": "Set!",
+"ja": "固まった！",
+"ko": "굳었어요!",
+"id": "Sudah mengeras!"
+},
+"🔪 切成 4 塊：刀子掃到等分線時按「切！」": {
+"zh-Hans": "🔪 切成 4 块：刀子扫到等分线时按「切！」",
+"en": "🔪 Cut into 4: press \"Cut!\" when the knife crosses a division line",
+"ja": "🔪 4つに切る：ナイフが等分線に来たら「切る！」を押そう",
+"ko": "🔪 4조각으로 자르기: 칼이 등분선에 오면 「자르기!」를 눌러요",
+"id": "🔪 Potong jadi 4: tekan \"Potong!\" saat pisau melewati garis pembagi"
+},
+"抹茶羊羹": {
+"zh-Hans": "抹茶羊羹",
+"en": "Matcha Yokan",
+"ja": "抹茶ようかん",
+"ko": "말차 요칸",
+"id": "Yokan Matcha"
+},
+"放進鍋裡": {
+"zh-Hans": "放进锅里",
+"en": "Put in the pot",
+"ja": "鍋に入れた",
+"ko": "냄비에 넣었어요",
+"id": "Dimasukkan ke panci"
+},
+"已經煮好了": {
+"zh-Hans": "已经煮好了",
+"en": "Already cooked",
+"ja": "もう煮えました",
+"ko": "이미 다 끓였어요",
+"id": "Sudah matang"
+},
+"先放蕨粉": {
+"zh-Hans": "先放蕨粉",
+"en": "Add the warabi starch first",
+"ja": "先にわらび粉を入れよう",
+"ko": "먼저 고사리 전분을 넣어요",
+"id": "Masukkan tepung warabi dulu"
+},
+"🥄 一邊煮一邊攪拌：按住＝攪拌（降溫），放開＝升溫，維持在綠色範圍": {
+"zh-Hans": "🥄 一边煮一边搅拌：按住＝搅拌（降温），放开＝升温，维持在绿色范围",
+"en": "🥄 Stir as it cooks: hold = stir (cools down), release = heats up. Stay in the green zone",
+"ja": "🥄 煮ながら混ぜる：押す＝混ぜる（温度が下がる）、離す＝温度が上がる。緑の範囲を保とう",
+"ko": "🥄 끓이면서 젓기: 누르면 젓기(온도 내려감), 놓으면 온도 올라감. 초록 범위를 유지해요",
+"id": "🥄 Aduk sambil memasak: tahan = mengaduk (suhu turun), lepas = suhu naik. Tetap di zona hijau"
+},
+"🥄 按住攪拌": {
+"zh-Hans": "🥄 按住搅拌",
+"en": "🥄 Hold to stir",
+"ja": "🥄 押して混ぜる",
+"ko": "🥄 눌러서 젓기",
+"id": "🥄 Tahan untuk mengaduk"
+},
+"煮好了！點刀子切塊": {
+"zh-Hans": "煮好了！点刀子切块",
+"en": "Cooked! Tap the knife to cut it",
+"ja": "煮えた！ナイフをタップして切ろう",
+"ko": "다 끓였어요! 칼을 눌러 잘라요",
+"id": "Matang! Ketuk pisau untuk memotong"
+},
+"先煮好蕨餅": {
+"zh-Hans": "先煮好蕨饼",
+"en": "Cook the warabimochi first",
+"ja": "先にわらび餅を煮よう",
+"ko": "먼저 와라비모치를 끓여요",
+"id": "Masak warabimochi dulu"
+},
+"刀子是切蕨餅用的": {
+"zh-Hans": "刀子是切蕨饼用的",
+"en": "The knife is for cutting warabimochi",
+"ja": "ナイフはわらび餅を切る用です",
+"ko": "칼은 와라비모치를 자를 때 써요",
+"id": "Pisau untuk memotong warabimochi"
+},
+"🔪 切成 3 塊：刀子掃到等分線時按「切！」": {
+"zh-Hans": "🔪 切成 3 块：刀子扫到等分线时按「切！」",
+"en": "🔪 Cut into 3: press \"Cut!\" when the knife crosses a division line",
+"ja": "🔪 3つに切る：ナイフが等分線に来たら「切る！」を押そう",
+"ko": "🔪 3조각으로 자르기: 칼이 등분선에 오면 「자르기!」를 눌러요",
+"id": "🔪 Potong jadi 3: tekan \"Potong!\" saat pisau melewati garis pembagi"
+},
+"接著沾黃豆粉": {
+"zh-Hans": "接着沾黄豆粉",
+"en": "Next, coat in kinako",
+"ja": "次にきな粉をまぶそう",
+"ko": "이어서 콩가루를 묻혀요",
+"id": "Lalu lumuri tepung kedelai"
+},
+"先煮好、切塊": {
+"zh-Hans": "先煮好、切块",
+"en": "Cook and cut it first",
+"ja": "先に煮て切り分けよう",
+"ko": "먼저 끓이고 잘라요",
+"id": "Masak dan potong dulu"
+},
+"黃豆粉是蕨餅用的": {
+"zh-Hans": "黄豆粉是蕨饼用的",
+"en": "Kinako is for warabimochi",
+"ja": "きな粉はわらび餅用です",
+"ko": "콩가루는 와라비모치용이에요",
+"id": "Tepung kedelai untuk warabimochi"
+},
+"🥣 連點！讓每一塊都沾滿黃豆粉": {
+"zh-Hans": "🥣 连点！让每一块都沾满黄豆粉",
+"en": "🥣 Tap fast! Coat every piece in kinako",
+"ja": "🥣 連打！全部のピースにきな粉をまぶそう",
+"ko": "🥣 연타! 모든 조각에 콩가루를 묻혀요",
+"id": "🥣 Ketuk cepat! Lumuri setiap potongan dengan tepung kedelai"
+},
+"玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺": {
+"zh-Hans": "玻璃盅准备好：寒天、蜜豆、水果、馅、冰淇淋、黑蜜随你摆",
+"en": "The glass bowl is ready: arrange agar, beans, fruit, red bean, ice cream and kuromitsu as you like",
+"ja": "ガラスの器の準備OK：寒天、豆、フルーツ、あんこ、アイス、黒蜜を好きに盛ろう",
+"ko": "유리 그릇이 준비됐어요: 우무, 콩, 과일, 팥소, 아이스크림, 흑당 시럽을 마음대로 담아요",
+"id": "Mangkuk kaca siap: tata agar, kacang, buah, pasta kacang merah, es krim, dan sirup hitam sesukamu"
+},
+"冰淇淋放了": {
+"zh-Hans": "冰淇淋放了",
+"en": "Ice cream added",
+"ja": "アイスをのせた",
+"ko": "아이스크림을 올렸어요",
+"id": "Es krim ditambahkan"
+},
+"夾上冰淇淋": {
+"zh-Hans": "夹上冰淇淋",
+"en": "Ice cream sandwiched in",
+"ja": "アイスを挟んだ",
+"ko": "아이스크림을 끼웠어요",
+"id": "Es krim diapit"
+},
+"草莓冰淇淋": {
+"zh-Hans": "草莓冰淇淋",
+"en": "Strawberry ice cream",
+"ja": "いちごアイス",
+"ko": "딸기 아이스크림",
+"id": "Es krim stroberi"
+},
+"先點「玻璃盅」開始擺餡蜜": {
+"zh-Hans": "先点「玻璃盅」开始摆馅蜜",
+"en": "Tap the \"Glass Bowl\" first to start an anmitsu",
+"ja": "先に「ガラスの器」をタップしてあんみつを始めよう",
+"ko": "먼저 「유리 그릇」을 눌러 안미쓰를 시작해요",
+"id": "Ketuk \"Mangkuk Kaca\" dulu untuk memulai anmitsu"
+},
+"這個已經放了": {
+"zh-Hans": "这个已经放了",
+"en": "That's already in",
+"ja": "これはもう入れました",
+"ko": "이건 이미 넣었어요",
+"id": "Itu sudah dimasukkan"
+},
+"先夾冰淇淋": {
+"zh-Hans": "先夹冰淇淋",
+"en": "Add the ice cream first",
+"ja": "先にアイスを挟もう",
+"ko": "먼저 아이스크림을 끼워요",
+"id": "Apit es krim dulu"
+},
+"作業台是空的或還沒做完": {
+"zh-Hans": "作业台是空的或还没做完",
+"en": "The table is empty or not finished yet",
+"ja": "作業台が空か、まだ仕上がっていません",
+"ko": "작업대가 비었거나 아직 덜 됐어요",
+"id": "Meja kosong atau belum selesai"
+},
+"至少要有寒天、蜜豆，再加一種別的": {
+"zh-Hans": "至少要有寒天、蜜豆，再加一种别的",
+"en": "You need at least agar and sweet beans, plus one more thing",
+"ja": "寒天と蜜豆に、もう1種類以上必要です",
+"ko": "우무와 미쓰마메 콩, 그리고 한 가지 더 필요해요",
+"id": "Minimal harus ada agar dan kacang manis, ditambah satu lagi"
+},
+"香蕉": {
+"zh-Hans": "香蕉",
+"en": "Banana",
+"ja": "バナナ",
+"ko": "바나나",
+"id": "Pisang"
+},
+"蘋果": {
+"zh-Hans": "苹果",
+"en": "Apple",
+"ja": "りんご",
+"ko": "사과",
+"id": "Apel"
+},
+"巧克力": {
+"zh-Hans": "巧克力",
+"en": "Chocolate",
+"ja": "チョコレート",
+"ko": "초콜릿",
+"id": "Cokelat"
+},
+"糖漿": {
+"zh-Hans": "糖浆",
+"en": "Syrup",
+"ja": "飴シロップ",
+"ko": "시럽",
+"id": "Sirup"
+},
+"彩糖": {
+"zh-Hans": "彩糖",
+"en": "Sprinkles",
+"ja": "カラースプレー",
+"ko": "색색 설탕",
+"id": "Taburan Gula"
+},
+"冷卻架": {
+"zh-Hans": "冷却架",
+"en": "Cooling Rack",
+"ja": "冷却ラック",
+"ko": "식힘대",
+"id": "Rak Pendingin"
+},
+"水果已經串好了": {
+"zh-Hans": "水果已经串好了",
+"en": "The fruit is already skewered",
+"ja": "フルーツはもう刺しました",
+"ko": "과일은 이미 꿰었어요",
+"id": "Buah sudah ditusuk"
+},
+"先拿竹籤": {
+"zh-Hans": "先拿竹签",
+"en": "Grab a skewer first",
+"ja": "先に竹串を取ろう",
+"ko": "먼저 꼬치를 집어요",
+"id": "Ambil tusuk dulu"
+},
+"已經裹好了": {
+"zh-Hans": "已经裹好了",
+"en": "Already coated",
+"ja": "もうコーティング済みです",
+"ko": "이미 입혔어요",
+"id": "Sudah dilapisi"
+},
+"先把水果串到竹籤上": {
+"zh-Hans": "先把水果串到竹签上",
+"en": "Skewer the fruit first",
+"ja": "先にフルーツを串に刺そう",
+"ko": "먼저 과일을 꼬치에 꿰어요",
+"id": "Tusuk buahnya dulu"
+},
+"🍫 按住把水果浸進去，在綠色範圍放開（太厚會垮）": {
+"zh-Hans": "🍫 按住把水果浸进去，在绿色范围放开（太厚会垮）",
+"en": "🍫 Hold to dip the fruit and release in the green zone (too thick and it collapses)",
+"ja": "🍫 押し続けてフルーツを浸し、緑の範囲で離そう（厚すぎると崩れるよ）",
+"ko": "🍫 눌러서 과일을 담갔다가 초록 범위에서 놓아요 (너무 두꺼우면 무너져요)",
+"id": "🍫 Tahan untuk mencelup buah dan lepas di zona hijau (terlalu tebal akan ambruk)"
+},
+"⬇️ 按住浸入": {
+"zh-Hans": "⬇️ 按住浸入",
+"en": "⬇️ Hold to dip",
+"ja": "⬇️ 押して浸す",
+"ko": "⬇️ 눌러서 담그기",
+"id": "⬇️ Tahan untuk mencelup"
+},
+"裹好巧克力": {
+"zh-Hans": "裹好巧克力",
+"en": "Chocolate coated",
+"ja": "チョコをかけた",
+"ko": "초콜릿을 입혔어요",
+"id": "Dilapisi cokelat"
+},
+"裹好糖衣": {
+"zh-Hans": "裹好糖衣",
+"en": "Candy coated",
+"ja": "飴をかけた",
+"ko": "시럽을 입혔어요",
+"id": "Dilapisi gula"
+},
+"彩糖撒過了": {
+"zh-Hans": "彩糖撒过了",
+"en": "Sprinkles already added",
+"ja": "カラースプレーはもうかけました",
+"ko": "색색 설탕은 이미 뿌렸어요",
+"id": "Taburan sudah ditambahkan"
+},
+"先裹糖": {
+"zh-Hans": "先裹糖",
+"en": "Coat it first",
+"ja": "先にコーティングしよう",
+"ko": "먼저 코팅해요",
+"id": "Lapisi dulu"
+},
+"撒上彩糖": {
+"zh-Hans": "撒上彩糖",
+"en": "Sprinkled",
+"ja": "カラースプレーをかけた",
+"ko": "색색 설탕을 뿌렸어요",
+"id": "Ditaburi gula warna"
+},
+"先裹糖再放冷卻架": {
+"zh-Hans": "先裹糖再放冷却架",
+"en": "Coat it first, then put it on the rack",
+"ja": "コーティングしてから冷却ラックへ",
+"ko": "코팅한 뒤 식힘대에 올려요",
+"id": "Lapisi dulu, lalu taruh di rak"
+},
+"冷卻架：把裹好糖的水果放上來": {
+"zh-Hans": "冷却架：把裹好糖的水果放上来",
+"en": "Cooling rack: place coated fruit here",
+"ja": "冷却ラック：コーティングしたフルーツをのせよう",
+"ko": "식힘대: 코팅한 과일을 올려요",
+"id": "Rak pendingin: taruh buah yang sudah dilapisi di sini"
+},
+"冷卻架滿了": {
+"zh-Hans": "冷却架满了",
+"en": "The rack is full",
+"ja": "冷却ラックがいっぱいです",
+"ko": "식힘대가 가득 찼어요",
+"id": "Rak penuh"
+},
+"糖衣還黏手，再放一下": {
+"zh-Hans": "糖衣还黏手，再放一下",
+"en": "The coating is still sticky. Give it a bit longer",
+"ja": "まだべたべたしています。もう少し置こう",
+"ko": "아직 끈적해요. 조금 더 둬요",
+"id": "Lapisan masih lengket, tunggu sebentar lagi"
+},
+"蘋果糖": {
+"zh-Hans": "苹果糖",
+"en": "Candy Apple",
+"ja": "りんご飴",
+"ko": "사과 사탕",
+"id": "Apel Karamel"
+},
+"巧克力蘋果": {
+"zh-Hans": "巧克力苹果",
+"en": "Chocolate Apple",
+"ja": "チョコりんご",
+"ko": "초코 사과",
+"id": "Apel Cokelat"
+},
+"巧克力香蕉": {
+"zh-Hans": "巧克力香蕉",
+"en": "Chocolate Banana",
+"ja": "チョコバナナ",
+"ko": "초코바나나",
+"id": "Pisang Cokelat"
+},
+"糖衣香蕉": {
+"zh-Hans": "糖衣香蕉",
+"en": "Candied Banana",
+"ja": "飴がけバナナ",
+"ko": "사탕 바나나",
+"id": "Pisang Karamel"
+},
+"先完成手上的動作": {
+"zh-Hans": "先完成手上的动作",
+"en": "Finish what you're doing first",
+"ja": "今の操作を先に終わらせよう",
+"ko": "하던 동작을 먼저 끝내요",
+"id": "Selesaikan dulu yang sedang dikerjakan"
+},
+"🍃 米粉糰→紅豆餡→作業台折→柏葉→蒸籠（蒸到透亮時點它）": {
+"zh-Hans": "🍃 米粉团→红豆馅→作业台折→柏叶→蒸笼（蒸到透亮时点它）",
+"en": "🍃 Rice dough → red bean → fold on table → oak leaf → steamer (tap when translucent)",
+"ja": "🍃 米粉の生地→あんこ→作業台で折る→柏の葉→蒸籠（透き通ったらタップ）",
+"ko": "🍃 쌀가루 반죽→팥소→작업대에서 접기→떡갈나무 잎→찜통 (투명해지면 누르기)",
+"id": "🍃 Adonan tepung beras → pasta kacang merah → lipat di meja → daun ek → kukusan (ketuk saat tembus pandang)"
+},
+"🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠控溫": {
+"zh-Hans": "🌰 面团→（抹茶粉）→作业台揉 3 下→红豆馅→（栗子）→蒸笼控温",
+"en": "🌰 Dough → (matcha) → knead 3 times → red bean → (chestnut) → steamer heat control",
+"ja": "🌰 生地→（抹茶）→作業台で3回こねる→あんこ→（栗）→蒸籠の温度管理",
+"ko": "🌰 반죽→(말차 가루)→작업대에서 3번 치대기→팥소→(밤)→찜통 온도 조절",
+"id": "🌰 Adonan → (matcha) → uleni 3 kali → pasta kacang merah → (kastanye) → kontrol suhu kukusan"
+},
+"🧈 烤箱控溫 → 刀子切 4 片": {
+"zh-Hans": "🧈 烤箱控温 → 刀子切 4 片",
+"en": "🧈 Oven control → knife cuts 4 slices",
+"ja": "🧈 オーブンの温度管理 → ナイフで4等分",
+"ko": "🧈 오븐 온도 조절 → 칼로 4조각",
+"id": "🧈 Kontrol oven → pisau potong 4 irisan"
+},
+"🍮 烤箱 → 焦糖 →（櫻桃）→ 噴槍炙燒": {
+"zh-Hans": "🍮 烤箱 → 焦糖 →（樱桃）→ 喷枪炙烧",
+"en": "🍮 Oven → caramel → (cherry) → torch",
+"ja": "🍮 オーブン → カラメル →（さくらんぼ）→ バーナーで炙る",
+"ko": "🍮 오븐 → 캐러멜 → (체리) → 토치로 그을리기",
+"id": "🍮 Oven → karamel → (ceri) → bakar dengan torch"
+},
+"🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊": {
+"zh-Hans": "🟫 寒天→（抹茶粉）→红豆馅→羊羹模，等凝固再取出切块",
+"en": "🟫 Agar → (matcha) → red bean → yokan mold, take out when set and cut",
+"ja": "🟫 寒天→（抹茶）→あんこ→ようかん型、固まったら出して切る",
+"ko": "🟫 우무→(말차 가루)→팥소→요칸 틀, 굳으면 꺼내 자르기",
+"id": "🟫 Agar → (matcha) → pasta kacang merah → cetakan yokan, angkat saat mengeras lalu potong"
+},
+"🫧 蕨餅鍋攪拌 → 刀子切 3 塊 → 黃豆粉": {
+"zh-Hans": "🫧 蕨饼锅搅拌 → 刀子切 3 块 → 黄豆粉",
+"en": "🫧 Stir in the warabi pot → knife cuts 3 pieces → kinako",
+"ja": "🫧 わらび餅鍋で混ぜる → ナイフで3つに切る → きな粉",
+"ko": "🫧 와라비모치 냄비로 젓기 → 칼로 3조각 → 콩가루",
+"id": "🫧 Aduk di panci warabi → pisau potong 3 → tepung kedelai"
+},
+"🍨 玻璃盅自由擺：種類越多越高分，點玻璃盅完成": {
+"zh-Hans": "🍨 玻璃盅自由摆：种类越多越高分，点玻璃盅完成",
+"en": "🍨 Arrange freely in the glass bowl: more variety, higher score. Tap the bowl to finish",
+"ja": "🍨 ガラスの器に自由に盛る：種類が多いほど高得点、器をタップして完成",
+"ko": "🍨 유리 그릇에 자유롭게 담기: 종류가 많을수록 고득점, 그릇을 눌러 완성",
+"id": "🍨 Tata bebas di mangkuk kaca: makin beragam makin tinggi nilainya. Ketuk mangkuk untuk selesai"
+},
+"🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人": {
+"zh-Hans": "🍦 最中皮→冰淇淋→（馅）→点「完成」盘，赶快交给客人",
+"en": "🍦 Monaka wafer → ice cream → (red bean) → tap the \"Finish\" plate, then serve quickly",
+"ja": "🍦 最中の皮→アイス→（あんこ）→「完成」の皿をタップ、急いでお客さんへ",
+"ko": "🍦 모나카 껍질→아이스크림→(팥소)→「완성」 접시를 누르고 서둘러 손님에게",
+"id": "🍦 Kulit monaka → es krim → (pasta kacang merah) → ketuk piring \"Selesai\", segera sajikan"
+},
+"🍌 竹籤→香蕉或蘋果→巧克力或糖漿→（彩糖）→冷卻架": {
+"zh-Hans": "🍌 竹签→香蕉或苹果→巧克力或糖浆→（彩糖）→冷却架",
+"en": "🍌 Skewer → banana or apple → chocolate or syrup → (sprinkles) → cooling rack",
+"ja": "🍌 竹串→バナナかりんご→チョコか飴→（カラースプレー）→冷却ラック",
+"ko": "🍌 꼬치→바나나나 사과→초콜릿이나 시럽→(색색 설탕)→식힘대",
+"id": "🍌 Tusuk → pisang atau apel → cokelat atau sirup → (taburan gula) → rak pendingin"
+},
+"上架中": {
+"zh-Hans": "上架中",
+"en": "On the menu",
+"ja": "販売中",
+"ko": "판매 중",
+"id": "Di menu"
+},
+"下架中，客人不會點": {
+"zh-Hans": "下架中，客人不会点",
+"en": "Off the menu, customers won't order it",
+"ja": "販売停止中、お客さんは注文しません",
+"ko": "내려둔 상태, 손님이 주문하지 않아요",
+"id": "Diturunkan, pelanggan tidak akan memesan"
+},
+"停！": {
+"zh-Hans": "停！",
+"en": "Stop!",
+"ja": "ストップ！",
+"ko": "멈춰!",
+"id": "Berhenti!"
+},
+"切！": {
+"zh-Hans": "切！",
+"en": "Cut!",
+"ja": "切る！",
+"ko": "자르기!",
+"id": "Potong!"
+},
+"商店可以買新的和菓子，每種新商品都會多出一間新廚房（左邊按鈕切換），也能自己決定上架或下架～": {
+"zh-Hans": "商店可以买新的和菓子，每种新商品都会多出一间新厨房（左边按钮切换），也能自己决定上架或下架～",
+"en": "You can buy new wagashi in the shop. Each new product opens a new kitchen (switch with the buttons at the top left), and you can put dishes on or take them off the menu~",
+"ja": "ショップで新しい和菓子が買えます。新商品ごとに新しいキッチンが増え（左上のボタンで切り替え）、販売の開始・停止も自由です～",
+"ko": "상점에서 새 화과자를 살 수 있어요. 새 상품마다 새 주방이 생기고(왼쪽 위 버튼으로 전환) 메뉴에 올리거나 내리는 것도 자유예요~",
+"id": "Kamu bisa membeli wagashi baru di toko. Setiap produk baru membuka dapur baru (ganti lewat tombol kiri atas), dan menu bisa dinaikkan atau diturunkan sesukamu~"
+},
+"小夜": {
+"zh-Hans": "小夜",
+"en": "Sayo",
+"ja": "小夜",
+"ko": "사요",
+"id": "Sayo"
+},
+"新手教學": {
+"zh-Hans": "新手教学",
+"en": "Tutorial",
+"ja": "チュートリアル",
+"ko": "튜토리얼",
+"id": "Tutorial"
+},
+"暫時下架": {
+"zh-Hans": "暂时下架",
+"en": "Take off menu",
+"ja": "販売停止",
+"ko": "잠시 내리기",
+"id": "Turunkan"
+},
+"菜單": {
+"zh-Hans": "菜单",
+"en": "Menu",
+"ja": "メニュー",
+"ko": "메뉴",
+"id": "Menu"
+},
+"跳過教學": {
+"zh-Hans": "跳过教学",
+"en": "Skip tutorial",
+"ja": "スキップ",
+"ko": "튜토리얼 건너뛰기",
+"id": "Lewati tutorial"
+},
+"連點！": {
+"zh-Hans": "连点！",
+"en": "Tap fast!",
+"ja": "連打！",
+"ko": "연타!",
+"id": "Ketuk cepat!"
+},
+"重新上架": {
+"zh-Hans": "重新上架",
+"en": "Put back on menu",
+"ja": "販売再開",
+"ko": "다시 올리기",
+"id": "Naikkan lagi"
+},
+"🔥 按住加熱": {
+"zh-Hans": "🔥 按住加热",
+"en": "🔥 Hold to heat",
+"ja": "🔥 押して加熱",
+"ko": "🔥 눌러서 가열",
+"id": "🔥 Tahan untuk memanaskan"
+},
+"<b>柏餅</b>（蒸籠廚房）：米粉糰 → 紅豆餡 → 點作業台折起來 → 柏葉包起來 → 放進蒸籠，蒸到亮光時點它（蒸太久會變糊）": {
+"zh-Hans": "<b>柏饼</b>（蒸笼厨房）：米粉团 → 红豆馅 → 点作业台折起来 → 柏叶包起来 → 放进蒸笼，蒸到亮光时点它（蒸太久会变糊）",
+"en": "<b>Kashiwa Mochi</b> (Steamer Kitchen): rice dough → red bean → tap the prep table to fold → wrap in oak leaf → put in the steamer and tap it when it turns glossy (too long and it turns mushy)",
+"ja": "<b>柏餅</b>（蒸籠キッチン）：米粉の生地 → あんこ → 作業台をタップして折る → 柏の葉で包む → 蒸籠へ。つやが出たらタップ（蒸しすぎるとべちゃっとなるよ）",
+"ko": "<b>가시와모치</b>(찜통 주방): 쌀가루 반죽 → 팥소 → 작업대를 눌러 접기 → 떡갈나무 잎으로 싸기 → 찜통에 넣고 윤기가 나면 누르기 (너무 오래 찌면 흐물해져요)",
+"id": "<b>Kashiwa Mochi</b> (Dapur Kukusan): adonan tepung beras → pasta kacang merah → ketuk meja untuk melipat → bungkus daun ek → masukkan ke kukusan, ketuk saat mengilap (terlalu lama jadi lembek)"
+},
+"<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 蒸籠：按住加熱，溫度維持在綠帶": {
+"zh-Hans": "<b>栗子馒头／茶馒头</b>（蒸笼厨房）：小麦面团（想做茶馒头就先加抹茶粉）→ 作业台揉 3 下 → 红豆馅 →（栗子）→ 蒸笼：按住加热，温度维持在绿带",
+"en": "<b>Chestnut Manju / Tea Manju</b> (Steamer Kitchen): wheat dough (add matcha first for tea manju) → knead 3 times on the prep table → red bean → (chestnut) → steamer: hold to heat and keep the temperature in the green band",
+"ja": "<b>栗饅頭／茶饅頭</b>（蒸籠キッチン）：小麦粉の生地（茶饅頭は先に抹茶を入れる）→ 作業台で3回こねる → あんこ →（栗）→ 蒸籠：押して加熱し、温度を緑の帯に保つ",
+"ko": "<b>밤만주／차만주</b>(찜통 주방): 밀가루 반죽(차만주는 먼저 말차 가루 추가) → 작업대에서 3번 치대기 → 팥소 → (밤) → 찜통: 눌러서 가열하며 온도를 초록 띠에 유지",
+"id": "<b>Manju Kastanye / Manju Teh</b> (Dapur Kukusan): adonan terigu (untuk manju teh tambah matcha dulu) → uleni 3 kali di meja → pasta kacang merah → (kastanye) → kukusan: tahan untuk memanaskan dan jaga suhu di pita hijau"
+},
+"<b>最中</b>（燒烤廚房）：最中皮放烤皮台，烤到酥脆時點它 → 紅豆餡 → 點盛盤完成": {
+"zh-Hans": "<b>最中</b>（烧烤厨房）：最中皮放烤皮台，烤到酥脆时点它 → 红豆馅 → 点盛盘完成",
+"en": "<b>Monaka</b> (Griddle Kitchen): put a wafer on the toaster and tap it when crisp → red bean → tap the plate to finish",
+"ja": "<b>最中</b>（焼きキッチン）：最中の皮を皮焼き台に置き、サクサクになったらタップ → あんこ → 皿をタップして完成",
+"ko": "<b>모나카</b>(굽기 주방): 모나카 껍질을 굽는 대에 놓고 바삭해지면 누르기 → 팥소 → 접시를 눌러 완성",
+"id": "<b>Monaka</b> (Dapur Panggang): taruh kulit monaka di pemanggang, ketuk saat renyah → pasta kacang merah → ketuk piring untuk selesai"
+},
+"<b>銅鑼燒</b>（燒烤廚房）：麵糊倒銅板，冒泡時點一下翻面，烤好再點拿起；做兩片 → 紅豆餡 → 盛盤": {
+"zh-Hans": "<b>铜锣烧</b>（烧烤厨房）：面糊倒铜板，冒泡时点一下翻面，烤好再点拿起；做两片 → 红豆馅 → 盛盘",
+"en": "<b>Dorayaki</b> (Griddle Kitchen): pour batter on the griddle, tap once to flip when bubbles appear, tap again when done; make two → red bean → plate",
+"ja": "<b>どら焼き</b>（焼きキッチン）：生地を銅板に流し、泡が出たら1回タップして返し、焼けたらもう一度タップ。2枚作る → あんこ → 皿",
+"ko": "<b>도라야키</b>(굽기 주방): 반죽을 철판에 붓고 거품이 나면 한 번 눌러 뒤집고, 다 구워지면 다시 눌러 꺼내요. 두 장 만들기 → 팥소 → 접시",
+"id": "<b>Dorayaki</b> (Dapur Panggang): tuang adonan ke plat, ketuk sekali untuk membalik saat ada gelembung, ketuk lagi saat matang; buat dua → pasta kacang merah → piring"
+},
+"<b>鯛魚燒／今川燒</b>（燒烤廚房）：先點烤模選形狀 → 麵糊 → 餡 → 麵糊蓋上，抓時機翻面、烤好再點它": {
+"zh-Hans": "<b>鲷鱼烧／今川烧</b>（烧烤厨房）：先点烤模选形状 → 面糊 → 馅 → 面糊盖上，抓时机翻面、烤好再点它",
+"en": "<b>Taiyaki / Imagawayaki</b> (Griddle Kitchen): tap a mold to choose the shape → batter → filling → batter to close; flip at the right moment and tap it when done",
+"ja": "<b>たい焼き／今川焼</b>（焼きキッチン）：型をタップして形を選ぶ → 生地 → 餡 → 生地でふたをする。タイミングよく返し、焼けたらタップ",
+"ko": "<b>붕어빵／이마가와야키</b>(굽기 주방): 틀을 눌러 모양 고르기 → 반죽 → 소 → 반죽으로 덮기. 타이밍 맞춰 뒤집고 다 구워지면 누르기",
+"id": "<b>Taiyaki / Imagawayaki</b> (Dapur Panggang): ketuk cetakan untuk memilih bentuk → adonan → isian → tutup dengan adonan; balik di waktu yang tepat dan ketuk saat matang"
+},
+"<b>卡斯特拉</b>（烤箱廚房）：蛋糕麵糊 → 烤箱控溫 → 刀子切 3 刀，越平均越高分": {
+"zh-Hans": "<b>卡斯特拉</b>（烤箱厨房）：蛋糕面糊 → 烤箱控温 → 刀子切 3 刀，越平均越高分",
+"en": "<b>Castella</b> (Oven Kitchen): cake batter → oven heat control → knife cuts 3 times; the more even, the higher the score",
+"ja": "<b>カステラ</b>（オーブンキッチン）：カステラの生地 → オーブンの温度管理 → ナイフで3回切る。均等なほど高得点",
+"ko": "<b>카스텔라</b>(오븐 주방): 케이크 반죽 → 오븐 온도 조절 → 칼로 3번 자르기. 고를수록 점수가 높아요",
+"id": "<b>Castella</b> (Dapur Oven): adonan kue → kontrol suhu oven → potong 3 kali dengan pisau; makin rata makin tinggi nilainya"
+},
+"<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 烤箱隔水控溫 → 焦糖 →（櫻桃）→ 噴槍炙燒，在綠區放開": {
+"zh-Hans": "<b>复古硬布丁</b>（烤箱厨房）：布丁液 → 烤箱隔水控温 → 焦糖 →（樱桃）→ 喷枪炙烧，在绿区放开",
+"en": "<b>Retro Hard Pudding</b> (Oven Kitchen): pudding mix → oven water-bath heat control → caramel → (cherry) → torch; release in the green zone",
+"ja": "<b>昔ながらの固めプリン</b>（オーブンキッチン）：プリン液 → オーブンの湯せん温度管理 → カラメル →（さくらんぼ）→ バーナーで炙る。緑の範囲で離す",
+"ko": "<b>복고풍 딱딱 푸딩</b>(오븐 주방): 푸딩 액 → 오븐 중탕 온도 조절 → 캐러멜 → (체리) → 토치로 그을리기. 초록 범위에서 놓기",
+"id": "<b>Puding Padat Retro</b> (Dapur Oven): cairan puding → kontrol suhu au bain-marie → karamel → (ceri) → bakar dengan torch; lepas di zona hijau"
+},
+"<b>水羊羹／抹茶羊羹</b>（冷菓廚房）：寒天 →（抹茶粉）→ 紅豆餡 → 倒進羊羹模，凝固剛好時取出，再切成 4 塊": {
+"zh-Hans": "<b>水羊羹／抹茶羊羹</b>（冷菓厨房）：寒天 →（抹茶粉）→ 红豆馅 → 倒进羊羹模，凝固刚好时取出，再切成 4 块",
+"en": "<b>Mizu Yokan / Matcha Yokan</b> (Chilled Kitchen): agar → (matcha) → red bean → pour into the yokan mold, take it out when it has just set, then cut into 4",
+"ja": "<b>水ようかん／抹茶ようかん</b>（冷菓キッチン）：寒天 →（抹茶）→ あんこ → ようかん型に流し、ちょうど固まったら取り出して4つに切る",
+"ko": "<b>미즈요칸／말차 요칸</b>(냉과 주방): 우무 → (말차 가루) → 팥소 → 요칸 틀에 붓고 알맞게 굳으면 꺼내 4조각으로 자르기",
+"id": "<b>Mizu Yokan / Yokan Matcha</b> (Dapur Dingin): agar → (matcha) → pasta kacang merah → tuang ke cetakan yokan, angkat saat baru mengeras, lalu potong jadi 4"
+},
+"<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 一邊煮一邊攪拌顧火候 → 刀子切 3 塊 → 連點黃豆粉": {
+"zh-Hans": "<b>蕨饼</b>（冷菓厨房）：蕨粉进锅 → 一边煮一边搅拌顾火候 → 刀子切 3 块 → 连点黄豆粉",
+"en": "<b>Warabimochi</b> (Chilled Kitchen): starch into the pot → stir while cooking and watch the heat → knife cuts 3 pieces → tap kinako rapidly",
+"ja": "<b>わらび餅</b>（冷菓キッチン）：わらび粉を鍋へ → 煮ながら混ぜて火加減を見る → ナイフで3つに切る → きな粉を連打",
+"ko": "<b>와라비모치</b>(냉과 주방): 전분을 냄비에 → 끓이면서 저으며 불 조절 → 칼로 3조각 → 콩가루 연타",
+"id": "<b>Warabimochi</b> (Dapur Dingin): tepung ke panci → aduk sambil memasak dan jaga api → pisau potong 3 → ketuk cepat tepung kedelai"
+},
+"<b>餡蜜／蜜豆</b>（冷菓廚房）：點玻璃盅，再自由擺寒天、蜜豆、水果、紅豆餡、冰淇淋、黑蜜；種類越多越高分": {
+"zh-Hans": "<b>馅蜜／蜜豆</b>（冷菓厨房）：点玻璃盅，再自由摆寒天、蜜豆、水果、红豆馅、冰淇淋、黑蜜；种类越多越高分",
+"en": "<b>Anmitsu / Mamemitsu</b> (Chilled Kitchen): tap the glass bowl, then arrange agar, sweet beans, fruit, red bean, ice cream and kuromitsu freely; more variety scores higher",
+"ja": "<b>あんみつ／豆かん</b>（冷菓キッチン）：ガラスの器をタップし、寒天、蜜豆、フルーツ、あんこ、アイス、黒蜜を自由に盛る。種類が多いほど高得点",
+"ko": "<b>안미쓰／미쓰마메</b>(냉과 주방): 유리 그릇을 누른 뒤 우무, 미쓰마메 콩, 과일, 팥소, 아이스크림, 흑당 시럽을 자유롭게 담기. 종류가 많을수록 고득점",
+"id": "<b>Anmitsu / Mamemitsu</b> (Dapur Dingin): ketuk mangkuk kaca, lalu tata agar, kacang manis, buah, pasta kacang merah, es krim, dan sirup hitam sesukamu; makin beragam makin tinggi"
+},
+"<b>冰淇淋最中</b>（冷菓廚房）：最中皮 → 冰淇淋（抹茶粉＝抹茶口味、水果＝草莓口味）→（紅豆餡）→ 點「完成」盤；馬上交給客人，不然會融化": {
+"zh-Hans": "<b>冰淇淋最中</b>（冷菓厨房）：最中皮 → 冰淇淋（抹茶粉＝抹茶口味、水果＝草莓口味）→（红豆馅）→ 点「完成」盘；马上交给客人，不然会融化",
+"en": "<b>Ice Cream Monaka</b> (Chilled Kitchen): monaka wafer → ice cream (matcha = matcha flavor, fruit = strawberry flavor) → (red bean) → tap the \"Finish\" plate; serve right away or it melts",
+"ja": "<b>アイス最中</b>（冷菓キッチン）：最中の皮 → アイス（抹茶＝抹茶味、フルーツ＝いちご味）→（あんこ）→「完成」の皿をタップ。すぐ渡さないと溶けます",
+"ko": "<b>아이스크림 모나카</b>(냉과 주방): 모나카 껍질 → 아이스크림(말차 가루=말차 맛, 과일=딸기 맛) → (팥소) → 「완성」 접시 누르기. 바로 주지 않으면 녹아요",
+"id": "<b>Monaka Es Krim</b> (Dapur Dingin): kulit monaka → es krim (matcha = rasa matcha, buah = rasa stroberi) → (pasta kacang merah) → ketuk piring \"Selesai\"; segera sajikan atau akan meleleh"
+},
+"<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 巧克力或糖漿（按住浸入）→（彩糖）→ 放冷卻架，不黏手時點它": {
+"zh-Hans": "<b>巧克力香蕉／苹果糖</b>（糖饴厨房）：竹签 → 香蕉或苹果 → 巧克力或糖浆（按住浸入）→（彩糖）→ 放冷却架，不黏手时点它",
+"en": "<b>Chocolate Banana / Candy Apple</b> (Candy Kitchen): skewer → banana or apple → chocolate or syrup (hold to dip) → (sprinkles) → cooling rack; tap it when it's no longer sticky",
+"ja": "<b>チョコバナナ／りんご飴</b>（飴キッチン）：竹串 → バナナかりんご → チョコか飴（押して浸す）→（カラースプレー）→ 冷却ラック。べたつかなくなったらタップ",
+"ko": "<b>초코바나나／사과 사탕</b>(사탕 주방): 꼬치 → 바나나나 사과 → 초콜릿이나 시럽(눌러서 담그기) → (색색 설탕) → 식힘대. 끈적임이 없어지면 누르기",
+"id": "<b>Pisang Cokelat / Apel Karamel</b> (Dapur Permen): tusuk → pisang atau apel → cokelat atau sirup (tahan untuk mencelup) → (taburan gula) → rak pendingin; ketuk saat tidak lengket lagi"
 }
 };

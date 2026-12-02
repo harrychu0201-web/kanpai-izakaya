@@ -10090,8 +10090,8 @@ function wgIntro(){
   modal(`<h2>🍡 ${T('和果子屋')} <span style="font-size:16px;color:#7a4a2a">${T('第 {0} 天',day)}</span></h2>
   ${shopCards(o,'wg',back==='branch'?'pickbranch':'where',false)}
   <p class="hint">🔒 ${T('測試中：目前只有作者和管理員看得到這家店。')}</p>
-  <details class="infowrap"${day===1?' open':''}><summary>📖 ${T('這家店的營業說明')}</summary><div><p style="font-size:14px;line-height:1.6">${T('營業時間 16:00 到 00:30。客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包草莓大福、刷抹茶，做好放進展示櫃，點展示櫃裡的和菓子交給客人。作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包，做出來的怪東西可以給點「隨便做！」的客人。')}</p></div></details>
-  <div class="btns"><button class="btn" data-act="wgopen">${T('開店營業')}</button><button class="btn alt" data-act="wgshop">${T('商店')}</button><button class="btn alt" data-act="wgbook">📖 ${T('做法')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`);
+  <details class="infowrap"${day===1?' open':''}><summary>📖 ${T('這家店的營業說明')}</summary><div><p style="font-size:14px;line-height:1.6">${T('營業時間 16:00 到 00:30。客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包草莓大福、刷抹茶，做好放進展示櫃，點展示櫃裡的和菓子交給客人。作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包，做出來的怪東西可以給點「隨便做！」的客人。商店可以買新的和菓子（蒸籠、燒烤、烤箱、冷菓、糖飴五間新廚房），每道菜都能自己決定上架或下架。第一次玩可以按「新手教學」，小夜會帶你做第一份三色糰子。')}</p></div></details>
+  <div class="btns"><button class="btn" data-act="wgopen">${T('開店營業')}</button><button class="btn alt" data-act="wgshop">${T('商店')}</button><button class="btn alt" data-act="wgbook">📖 ${T('做法')}</button><button class="btn alt" data-act="wgtut">🎓 ${T('新手教學')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`);
   centerShopCar();
 }
 function wgOpen(mode){
@@ -10108,6 +10108,7 @@ window.wgAct=function(act,a){
   if(act==='wgopen')wgOpen('go');
   else if(act==='wgshop')wgOpen('shop');
   else if(act==='wgbook')wgOpen('book');
+  else if(act==='wgtut')wgOpen('tut');
 };
 })();
 </script>

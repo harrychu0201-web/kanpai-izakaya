@@ -5,6 +5,7 @@
    客人是遊戲原本的 2D 動漫立繪（img/*-ok/happy/worry/angry/walk），和菓子與店面是 three.js。 */
 import * as THREE from 'three';
 import { DICT } from './i18n.js';
+import { createKitchens, PRODUCTS, PROD, KITS } from './kitchens.js';
 
 // ---- 多國語言：原文是繁體中文，DICT 以繁中原句當 key（{0}{1} 是要填進去的數字／名字） ----
 export const LANGS = ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko', 'id'];
@@ -25,6 +26,8 @@ export function L(s, ...a) {
 
 const PRICE = { sanshoku: 120, mitarashi: 140, daifuku: 220, matcha: 180 };
 const NAME = { sanshoku: '三色糰子', mitarashi: '醬油糰子', daifuku: '草莓大福', matcha: '抹茶', omakase: '隨便做！', sozo: '創作和菓子', nazo: '神秘大福' };
+PRODUCTS.forEach(p => { PRICE[p.k] = p.sell; NAME[p.k] = p.n; });
+const BASE = ['sanshoku', 'mitarashi', 'daifuku', 'matcha'];
 const DAY_LEN = 150;
 // ---- 存檔（只存這台裝置 localStorage，不進雲端；舊版和果子屋的 izakaya-wagashi-v1 不動） ----
 const SKEY = 'izakaya-wagashi3d-v1';
@@ -33,6 +36,7 @@ function loadSave() {
   v = v && typeof v === 'object' ? v : {};
   v.v = 1; v.day = Math.max(1, v.day | 0); v.wallet = Math.max(0, +v.wallet || 0);
   v.up = Object.assign({ case: 0, grill: 0, fresh: 0, seat: 0, sign: 0, maneki: 0 }, v.up || {});
+  v.own = v.own && typeof v.own === 'object' ? v.own : {}; v.off = v.off && typeof v.off === 'object' ? v.off : {}; v.tut = v.tut | 0; v.mrf = v.mrf | 0;
   v.staff = Object.assign({ girl: 0, boy: 0 }, v.staff || {});
   v.best = Object.assign({ tower: 0, money: 0 }, v.best || {});
   v.tot = Object.assign({ served: 0, made: 0, falls: 0 }, v.tot || {});
@@ -45,10 +49,9 @@ export const UPG = [
   { k: 'fresh', e: '❄️', n: '保鮮玻璃櫃', d: ['麻糬更晚變硬、抹茶更晚變涼', '保鮮時間再加長'], p: [1500, 4000] },
   { k: 'seat', e: '🪑', n: '等候長椅', d: ['客人耐心 +20%', '客人耐心 +40%'], p: [1200, 3500] },
   { k: 'sign', e: '🏮', n: '手寫招牌', d: ['和菓子賣得更貴 +15%', '和菓子賣得更貴 +30%'], p: [3000, 7000] },
-  { k: 'maneki', e: '🐱', n: '招財貓', d: ['貓咪來了不偷吃，改跟招財貓打招呼，還會留下香油錢'], p: [2000] },
 ];
 export const STAFF = [
-  { k: 'girl', img: 'staff-girl-2', n: '小春', role: '看店', d: ['把展示櫃裡的和菓子交給點它的客人，也會趕走偷吃的貓', '手腳更快'], p: [3000, 6000] },
+  { k: 'girl', img: 'staff-girl-2', n: '小春', role: '看店', d: ['把展示櫃裡的和菓子交給點它的客人', '手腳更快'], p: [3000, 6000] },
   { k: 'boy', img: 'staff-boy-2', n: '阿誠', role: '職人', d: ['客人點的三色糰子、醬油糰子、草莓大福櫃子裡沒有時，幫忙做一個', '做得更快'], p: [5000, 9000] },
 ];
 const OUT = 0x3a2416;
@@ -71,6 +74,7 @@ export function start(canvas, opt) {
     get() { const h = this.host(); return h ? h.get() : SV.wallet; },
     add(n) { const h = this.host(); if (h) h.add(n); else { SV.wallet = Math.max(0, SV.wallet + n); saveSV(); } },
   };
+  const FM = [1, 80 / 55, 110 / 55][U.fresh];
   const CASE_N = U.case ? 8 : 6, PATIENCE = 48 * [1, 1.2, 1.4][U.seat], HARDEN = [55, 80, 110][U.fresh], COOL = [28, 42, 60][U.fresh];
   const PMUL = [1, 1.15, 1.3][U.sign], GRILL_N = U.grill ? 3 : 2;
 
@@ -273,7 +277,7 @@ export function start(canvas, opt) {
     grill: GRILL_N === 3 ? [null, null, null] : [null, null],
     tea: null,         // {stage:0 碗,1 粉,2 水, foam:0..1}
     cust: [null, null, null], nextCust: 2, combo: 0,
-    maxTower: 0, falls: 0, made: 0, treats: 0, shoo: 0, catAte: 0, nextCat: 35, lucky: 0,
+    maxTower: 0, falls: 0, made: 0, treats: 0, kmade: 0,
   };
   window.__wg3 = G; G._resize = () => resize(); G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
 
@@ -303,7 +307,7 @@ export function start(canvas, opt) {
     ${P('<b>抹茶</b>：點茶席放碗 → 抹茶粉 → 熱水 → 手指在碗上<b>左右來回刷</b>到起泡')}
     ${P('做好的會進展示櫃；<b>點展示櫃裡的和菓子</b>交給點它的客人。放太久麻糬會變硬、抹茶會變涼（只賣半價）。')}
     ${P('<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。')}
-    ${P('小心偷吃的貓，看到就點牠！')}
+    <div id="wgBookNew"></div>
     <button data-x="book">${L('知道了')}</button></div>`;
   const endE = el('div', 'wg-end', root); endE.style.display = 'none';
   const startE = el('div', 'wg-end', root);
@@ -311,26 +315,42 @@ export function start(canvas, opt) {
     return `<div class="card"><h2>🍡 ${L('和果子屋')}　<small>${L('第 {0} 天', SV.day)}</small></h2>
       ${P('客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。')}
       ${P('作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～')}
-      <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
+      ${P('商店可以買新的和菓子，每種新商品都會多出一間新廚房（左邊按鈕切換），也能自己決定上架或下架～')}
+      <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tut" class="sub">🎓 ${L('新手教學')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
   }
   startE.innerHTML = startHTML();
   const pauseE = el('div', 'wg-end', root); pauseE.style.display = 'none'; pauseE.style.zIndex = 7;
   pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
   // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
   const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
-  let shopTab = 'up', shopDirty = false;
+  let shopTab = 'menu', shopDirty = false;
+  function menuRows() {
+    return BASE.concat(PRODUCTS.map(p => p.k)).map(k => {
+      const p = PROD[k], base = !p, own = base || SV.own[k], off = !!SV.off[k], kit = p ? KITS.find(x => x.id === p.kit) : null;
+      const sell = L('售價 ¥{0}', PRICE[k]);
+      const sub = base ? L('主廚房') + '・' + sell : kit.e + ' ' + L(kit.n) + '・' + sell + '<br>' + L(p.d);
+      const state = own ? (off ? `<span class="offt">${L('下架中，客人不會點')}</span>` : `<span class="ont">${L('上架中')}</span>`) : '';
+      const btn = own ? `<button data-x="offt" data-k="${k}" class="${off ? '' : 'sub'}">${off ? L('重新上架') : L('暫時下架')}</button>` : `<button data-x="buyp" data-k="${k}" ${WAL.get() < p.price ? 'disabled' : ''}>¥${p.price.toLocaleString()}</button>`;
+      return `<div class="row"><div class="ic">${icons[k] ? `<img src="${icons[k]}" alt="">` : '🍡'}</div><div class="tx"><b>${L(base ? NAME[k] : (p.full || p.n))}</b> ${state}<br><small>${sub}</small></div>${btn}</div>`;
+    }).join('');
+  }
   function shopHTML() {
-    const rows = shopTab === 'up'
-      ? UPG.map(u => ({ k: u.k, e: u.e, n: L(u.n), d: u.d, p: u.p, lv: U[u.k], t: 'up' }))
-      : STAFF.map(st => ({ k: st.k, img: st.img, n: L('{0}（{1}）', L(st.n), L(st.role)), d: st.d, p: st.p, lv: SV.staff[st.k], t: 'st' }));
-    return `<div class="card shop"><h3>🏪 ${L('商店')} <span class="wal">💰 ¥${WAL.get().toLocaleString()}</span></h3>
-      <div class="tabs"><button data-x="stab" data-t="up" class="${shopTab === 'up' ? 'on' : ''}">⬆️ ${L('升級')}</button><button data-x="stab" data-t="st" class="${shopTab === 'st' ? 'on' : ''}">🙋 ${L('店員')}</button></div>
-      <div class="list">${rows.map(r => {
+    let list;
+    if (shopTab === 'menu') list = menuRows();
+    else {
+      const rows = shopTab === 'up'
+        ? UPG.map(u => ({ k: u.k, e: u.e, n: L(u.n), d: u.d, p: u.p, lv: U[u.k], t: 'up' }))
+        : STAFF.map(st => ({ k: st.k, img: st.img, n: L('{0}（{1}）', L(st.n), L(st.role)), d: st.d, p: st.p, lv: SV.staff[st.k], t: 'st' }));
+      list = rows.map(r => {
         const max = r.lv >= r.p.length, price = max ? 0 : r.p[r.lv];
         return `<div class="row"><div class="ic">${r.img ? `<img src="../../img/${r.img}.webp" alt="">` : r.e}</div>
           <div class="tx"><b>${r.n}</b> <span class="lv">${'●'.repeat(r.lv)}${'○'.repeat(r.p.length - r.lv)}</span><br><small>${max ? L('已經是最高等級') : (r.t === 'st' && r.lv ? '⬆️ ' : '') + L(r.d[r.lv])}</small></div>
           ${max ? '<span class="max">MAX</span>' : `<button data-x="buy" data-t="${r.t}" data-k="${r.k}" ${WAL.get() < price ? 'disabled' : ''}>¥${price.toLocaleString()}</button>`}</div>`;
-      }).join('')}</div>
+      }).join('');
+    }
+    return `<div class="card shop"><h3>🏪 ${L('商店')} <span class="wal">💰 ¥${WAL.get().toLocaleString()}</span></h3>
+      <div class="tabs"><button data-x="stab" data-t="menu" class="${shopTab === 'menu' ? 'on' : ''}">🍡 ${L('菜單')}</button><button data-x="stab" data-t="up" class="${shopTab === 'up' ? 'on' : ''}">⬆️ ${L('升級')}</button><button data-x="stab" data-t="st" class="${shopTab === 'st' ? 'on' : ''}">🙋 ${L('店員')}</button></div>
+      <div class="list">${list}</div>
       <p class="note">${L('買了的東西下一次開店生效')}</p><button data-x="shopx">${L('關閉')}</button></div>`;
   }
   function openShop() { shopE.innerHTML = shopHTML(); shopE.style.display = 'flex'; }
@@ -338,10 +358,26 @@ export function start(canvas, opt) {
   ctl.innerHTML = '<button data-x="book">📖</button><button data-x="pause">⏸</button>';
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
-    if (x === 'go') { startE.style.display = 'none'; G.started = true; }
+    if (x === 'go') { startE.style.display = 'none'; G.started = true; if (!SV.tut && (!opt.test || opt.tutauto)) startTut(false); }
+    if (x === 'tut') { startE.style.display = 'none'; G.started = true; startTut(true); }
+    if (x === 'tutnext') tutNext();
+    if (x === 'tutskip') tutEnd(true);
+    if (x === 'kit') { if (!G.started || G.paused || G.over || G.tut) return; if (KT.set(b.dataset.k)) renderKits(); }
+    if (x === 'buyp') {
+      const k = b.dataset.k, p = PROD[k]; if (!p || SV.own[k] || WAL.get() < p.price) return;
+      const had = PRODUCTS.some(q => q.kit === p.kit && SV.own[q.k]);
+      WAL.add(-p.price); SV.own[k] = 1; saveSV(); shopDirty = true; openShop();
+      toast(had ? '買好了！下次開店就能做' : '買好了！下次開店會多一間「{0}」', L(KITS.find(x => x.id === p.kit).n));
+    }
+    if (x === 'offt') {
+      const k = b.dataset.k;
+      if (SV.off[k]) delete SV.off[k];
+      else { const rest = BASE.concat(PRODUCTS.filter(p => SV.own[p.k]).map(p => p.k)).filter(q => q !== k && !SV.off[q]); if (!rest.length) return toast('至少要留一道菜在菜單上'); SV.off[k] = 1; }
+      saveSV(); shopDirty = true; openShop();
+    }
     if (x === 'book2') { book.style.display = 'flex'; }
     if (x === 'book') { const on = book.style.display === 'none'; book.style.display = on ? 'flex' : 'none'; G.paused = on ? G.started : pauseE.style.display !== 'none'; }
-    if (x === 'pause') { if (!G.started || G.over) return; G.paused = true; pauseE.style.display = 'flex'; }
+    if (x === 'pause') { if (!G.started || G.over || G.tut) return; G.paused = true; pauseE.style.display = 'flex'; }
     if (x === 'resume') { G.paused = false; pauseE.style.display = 'none'; }
     if (x === 'again') { location.reload(); }
     if (x === 'shop') openShop();
@@ -371,6 +407,7 @@ export function start(canvas, opt) {
     const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(-2, 4, 3); sc.add(dl);
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
     const mk = { sanshoku: () => { const d = mkDango(['pink', 'white', 'green']); d.rotation.z = 0.5; return d; }, mitarashi: () => { const d = mkDango(['white', 'white', 'white']); glazeDango(d, 1, true); d.rotation.z = 0.5; return d; }, daifuku: () => mkDaifuku(), matcha: () => { const b = mkBowl(); setTea(b, 3, 1); return b; } };
+    PRODUCTS.forEach(p => { mk[p.k] = () => KT.mk(p.k, p.k === 'chocobanana' ? { fruit: 'banana', coat: 'choco', sprinkle: true } : { v: p.k === 'kurimanju' ? 'c' : undefined }); });
     const px = new Uint8Array(128 * 128 * 4);
     for (const k in mk) {
       const o = mk[k](); sc.add(o);
@@ -395,13 +432,18 @@ export function start(canvas, opt) {
   const texCache = {}; const tl = new THREE.TextureLoader();
   function tex(u) { if (!texCache[u]) { texCache[u] = tl.load(u); texCache[u].colorSpace = THREE.SRGBColorSpace; } return texCache[u]; }
   charNames.forEach(n => ['ok', 'walk', 'happy', 'worry', 'angry'].forEach(f => CH[n][f] && tex(CH[n][f])));
-  const MENU = ['sanshoku', 'mitarashi', 'daifuku', 'matcha'];
+  // 客人點的菜：主廚房四道（依時間慢慢出現）＋ 已買而且上架中的新商品；下架的不會被點
+  function orderPool() {
+    const base = BASE.filter(k => !SV.off[k]), prod = PRODUCTS.filter(p => SV.own[p.k] && !SV.off[p.k]).map(p => p.k);
+    const out = base.slice(0, Math.max(1, Math.min(base.length, 2 + Math.floor(G.t / 25)))).concat(prod);
+    return out.length ? out : ['sanshoku'];
+  }
   function spawn() {
     const free = [0, 1, 2].filter(i => !G.cust[i]); if (!free.length || !charNames.length) return;
     const used = G.cust.filter(Boolean).map(c => c.name);
     const pool = charNames.filter(n => used.indexOf(n) < 0); const name = pool[Math.floor(rnd() * pool.length)];
     const i = free[Math.floor(rnd() * free.length)];
-    const n = rnd() < 0.35 ? 2 : 1; const want = []; for (let k = 0; k < n; k++) want.push(G.t > 10 && rnd() < 0.2 ? 'omakase' : MENU[Math.floor(rnd() * Math.min(MENU.length, 2 + Math.floor(G.t / 25)))]);
+    const n = rnd() < 0.35 ? 2 : 1; const want = []; const pl = orderPool(); for (let k = 0; k < n; k++) want.push(G.t > 10 && rnd() < 0.2 ? 'omakase' : pl[Math.floor(rnd() * pl.length)]);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].walk), transparent: true, alphaTest: 0.4 }));
     m.position.set(-7, 1.4, -1.65); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub', bubLayer);
@@ -448,7 +490,7 @@ export function start(canvas, opt) {
     scene.attach(o);
     const to = s.plate.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, kind === 'matcha' ? 0.03 : 0.12, 0));
     // 太高的塔放進櫃子會縮一點，但還是會頂出玻璃（這也是笑點）
-    const sc = extra && extra.h ? Math.max(0.55, Math.min(1.18, 1.25 / extra.h)) : 1.18;
+    const sc = extra && extra.sc ? extra.sc : extra && extra.h ? Math.max(0.55, Math.min(1.18, 1.25 / extra.h)) : 1.18;
     const s0 = o.scale.x;
     flyTo(o, to, 0.45, () => { pop(o); }, 1.1);
     tween(0.45, k => o.scale.setScalar(s0 + (sc - s0) * k));
@@ -644,8 +686,6 @@ export function start(canvas, opt) {
   // auto＝店員小春代送：只送客人點名的正規和菓子，不送創作品、不招待、不跳錯誤提示
   function deliver(i, auto) {
     const s = caseSlots[i]; if (!s.item) return auto ? false : nope(s.plate, '這格是空的');
-    if (!auto && G.cat && G.cat.slot === i && G.cat.st === 'eat') return shooCat();
-    if (auto && G.cat && G.cat.slot === i && G.cat.st === 'eat') return false;
     const it = s.item, k = it.kind, art = k === 'sozo' || k === 'nazo';
     if (auto && art) return false;
     let best = null, bk = -1;
@@ -667,11 +707,11 @@ export function start(canvas, opt) {
     best.got[bk] = 1;
     let pay;
     if (art) { const n = (it.parts || []).length; pay = Math.min(700, 90 + n * 35 + (n >= 6 ? 120 : 0)) * PMUL; say(best, react(it)); setFace(best, 'happy'); best.laugh = 1.4; }
-    else pay = PRICE[k] * PMUL * (it.stale ? 0.5 : 1) * (1 + Math.max(0, best.pat / PATIENCE - 0.5) * 0.4);
+    else pay = PRICE[k] * PMUL * (it.q == null ? 1 : [0.6, 1, 1.35][it.q]) * (it.stale ? 0.5 : 1) * (1 + Math.max(0, best.pat / PATIENCE - 0.5) * 0.4);
     if (art && it.stale) pay *= 0.5;
     pay = Math.round(pay);
     G.money += pay;
-    floatText(it.stale ? (k === 'matcha' ? '（涼了）+¥{0}' : '（變硬）+¥{0}') : '+¥{0}', head, it.stale ? 'meh' : 'money', pay);
+    floatText(it.stale ? (k === 'matcha' ? '（涼了）+¥{0}' : BASE.indexOf(k) >= 0 ? '（變硬）+¥{0}' : '（放太久）+¥{0}') : it.q === 2 ? '✨ 極品 +¥{0}' : '+¥{0}', head, it.stale ? 'meh' : 'money', pay);
     drawBub(best);
     if (best.got.filter(Boolean).length === best.want.length) { G.served++; G.combo++; best.st = 'done'; setTimeout(() => custLeave(best, true), art ? 1600 : 0); }
     return true;
@@ -691,8 +731,7 @@ export function start(canvas, opt) {
     const g = staffM.girl;
     if (g) {
       g.cd -= dt;
-      if (G.cat && !U.maneki && G.cat.st !== 'run' && G.cat.t > 1.3 && (G.cat.st === 'eat' || G.cat.t > 2.5)) { shooCat(); staffSay(g, '小春：不可以偷吃！'); hop(g); }
-      else if (g.cd <= 0) { g.cd = g.lv >= 2 ? 2 : 3.6; for (let i = 0; i < caseSlots.length; i++) if (deliver(i, true)) { hop(g); break; } }
+      if (g.cd <= 0) { g.cd = g.lv >= 2 ? 2 : 3.6; for (let i = 0; i < caseSlots.length; i++) if (deliver(i, true)) { hop(g); break; } }
     }
     const b = staffM.boy;
     if (b) {
@@ -714,94 +753,20 @@ export function start(canvas, opt) {
     for (const k in staffM) { const sm = staffM[k]; if (sm.hop > 0) { sm.hop = Math.max(0, sm.hop - dt); sm.m.position.y = 1.28 + Math.sin((0.35 - sm.hop) / 0.35 * Math.PI) * 0.14; } }
   }
 
-  // ---------- 偷吃的三花貓 ----------
-  const catTex = canvasTex(256, 256, (c) => {
-    c.lineWidth = 9; c.strokeStyle = '#3a2416'; c.lineJoin = 'round';
-    const fill = (f, path) => { c.beginPath(); path(); c.fillStyle = f; c.fill(); c.stroke(); };
-    fill('#fffaf2', () => c.ellipse(128, 180, 72, 62, 0, 0, 7)); // 身體
-    fill('#fffaf2', () => { c.moveTo(66, 70); c.lineTo(80, 18); c.lineTo(112, 52); c.closePath(); });
-    fill('#f0a050', () => { c.moveTo(190, 70); c.lineTo(176, 18); c.lineTo(144, 52); c.closePath(); });
-    fill('#fffaf2', () => c.ellipse(128, 92, 70, 58, 0, 0, 7)); // 頭
-    c.save(); c.beginPath(); c.ellipse(128, 92, 66, 54, 0, 0, 7); c.clip();
-    c.fillStyle = '#f0a050'; c.beginPath(); c.ellipse(178, 70, 40, 34, 0, 0, 7); c.fill();
-    c.fillStyle = '#3d3330'; c.beginPath(); c.ellipse(78, 60, 30, 22, 0, 0, 7); c.fill(); c.restore();
-    c.beginPath(); c.ellipse(128, 92, 70, 58, 0, 0, 7); c.stroke();
-    c.lineWidth = 7; c.beginPath(); c.arc(98, 98, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(158, 98, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-    c.fillStyle = '#f29aa8'; c.beginPath(); c.ellipse(86, 116, 11, 7, 0, 0, 7); c.ellipse(170, 116, 11, 7, 0, 0, 7); c.fill();
-    c.lineWidth = 5; c.beginPath(); c.moveTo(118, 112); c.quadraticCurveTo(123, 120, 128, 112); c.quadraticCurveTo(133, 120, 138, 112); c.stroke();
-    c.lineWidth = 9; c.fillStyle = '#3d3330'; c.beginPath(); c.moveTo(196, 200); c.quadraticCurveTo(250, 190, 232, 130); c.stroke();
-  });
-  // 招財貓擺飾（商店升級）：貓咪會來打招呼、留下香油錢，不偷吃
-  let maneki = null;
-  if (U.maneki) {
-    const mt = canvasTex(256, 320, (c) => {
-      c.lineWidth = 9; c.strokeStyle = '#3a2416'; c.lineJoin = 'round';
-      const fill = (f, path) => { c.beginPath(); path(); c.fillStyle = f; c.fill(); c.stroke(); };
-      fill('#fffaf2', () => c.ellipse(128, 225, 80, 82, 0, 0, 7));
-      fill('#fffaf2', () => c.ellipse(70, 92, 22, 46, -0.3, 0, 7)); // 舉起的手
-      fill('#fffaf2', () => { c.moveTo(70, 70); c.lineTo(82, 16); c.lineTo(112, 50); c.closePath(); });
-      fill('#fffaf2', () => { c.moveTo(186, 70); c.lineTo(174, 16); c.lineTo(144, 50); c.closePath(); });
-      fill('#fffaf2', () => c.ellipse(128, 98, 74, 62, 0, 0, 7));
-      c.lineWidth = 7; c.beginPath(); c.arc(100, 100, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(156, 100, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-      c.fillStyle = '#f29aa8'; c.beginPath(); c.ellipse(86, 120, 11, 7, 0, 0, 7); c.ellipse(170, 120, 11, 7, 0, 0, 7); c.fill();
-      c.lineWidth = 9; fill('#d8343a', () => { c.rect(70, 152, 116, 16); });
-      fill('#f2c94c', () => c.arc(128, 178, 15, 0, 7));
-      fill('#f2c94c', () => c.ellipse(165, 240, 34, 44, 0, 0, 7));
-      c.fillStyle = '#3a2416'; c.font = 'bold 26px serif'; c.textAlign = 'center'; c.fillText('福', 165, 250);
-    });
-    maneki = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), new THREE.MeshBasicMaterial({ map: mt, transparent: true, alphaTest: 0.3 }));
-    maneki.position.set(4.72, BY + 0.38, 1.05); maneki.rotation.x = -0.3; maneki.raycast = () => {}; scene.add(maneki);
-  }
-  function spawnCat() {
-    if (maneki) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: catTex, transparent: true, alphaTest: 0.3 })); m.position.set(5.6, 2.18, -0.45); m.rotation.x = -0.15; m.userData.act = 'cat'; scene.add(m); G.cat = { m, slot: -1, st: 'walk', t: 0 }; return; }
-    const full = caseSlots.map((s, i) => s.item ? i : -1).filter(i => i >= 0); if (!full.length) return;
-    const slot = full[Math.floor(rnd() * full.length)];
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: catTex, transparent: true, alphaTest: 0.3 }));
-    m.position.set(5.4, 2.18, -0.45); m.rotation.x = -0.15; m.userData.act = 'cat'; scene.add(m);
-    G.cat = { m, slot, st: 'walk', t: 0 }; toast('有隻貓溜進來了…快點牠！');
-  }
-  function shooCat() {
-    const c = G.cat; if (!c || c.st === 'run') return;
-    if (c.slot < 0) { floatText('喵～', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0))); return; }
-    const it = caseSlots[c.slot].item; if (it && c.st === 'eat') it.o.scale.setScalar(it.s0 || it.o.scale.x);
-    c.st = 'run'; G.shoo++; floatText('喵！', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0)), 'ok');
-  }
-  function stepCat(dt) {
-    const c = G.cat; if (!c) return; c.t += dt;
-    c.m.position.y = 2.18 + (c.st === 'eat' ? Math.abs(Math.sin(c.t * 10)) * 0.03 : Math.abs(Math.sin(c.t * 8)) * 0.06);
-    if (c.st === 'walk' && c.slot < 0) {
-      c.m.position.x -= Math.min(1.6 * dt, c.m.position.x - 4.8);
-      if (c.m.position.x - 4.8 < 0.02) { c.st = 'greet'; c.t = 0; floatText('喵～（招財貓前輩好）', c.m.position.clone().add(new THREE.Vector3(-0.3, 0.5, 0))); }
-    } else if (c.st === 'greet') {
-      c.m.rotation.z = Math.sin(c.t * 6) * 0.08;
-      if (c.t >= 2.4) { c.m.rotation.z = 0; G.money += 100; G.lucky += 100; floatText('香油錢 +¥{0}', c.m.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 'money', 100); c.st = 'run'; }
-    } else if (c.st === 'walk') {
-      const tx = CASE_X[c.slot]; c.m.position.x -= Math.min(1.6 * dt, c.m.position.x - tx);
-      if (!caseSlots[c.slot].item) { c.st = 'run'; return; }
-      if (Math.abs(c.m.position.x - tx) < 0.02) { c.st = 'eat'; c.t = 0; const it = caseSlots[c.slot].item; it.s0 = it.o.scale.x; floatText('喵♪', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0))); }
-    } else if (c.st === 'eat') {
-      const it = caseSlots[c.slot].item;
-      if (!it) { c.st = 'run'; return; }
-      it.o.scale.setScalar(it.s0 * (1 - Math.min(0.6, c.t / 4 * 0.6)));
-      if (c.t >= 4) { scene.remove(it.o); caseSlots[c.slot].item = null; G.catAte++; toast('被貓偷吃了（=ↀωↀ=）'); c.st = 'run'; }
-    } else {
-      c.m.position.x += 5 * dt; c.m.scale.x = -1;
-      if (c.m.position.x > 6.5) { scene.remove(c.m); G.cat = null; }
-    }
-  }
-
   // ---------- 輸入 ----------
   const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
   function pick(e) {
     const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const objs = pickables.slice(); caseSlots.forEach(s => s.item && objs.push(s.item.o)); G.grill.forEach(g => g && objs.push(g.o)); if (G.board) objs.push(G.board.o); if (G.tea) objs.push(G.tea.o); if (G.cat) objs.push(G.cat.m);
+    const kmode = KT.cur() !== 'main';
+    const objs = kmode ? KT.pickObjs().concat(caseSlots.map(s => s.plate)) : pickables.slice(); caseSlots.forEach(s => s.item && objs.push(s.item.o));
+    if (!kmode) { G.grill.forEach(g => g && objs.push(g.o)); if (G.board) objs.push(G.board.o); if (G.tea) objs.push(G.tea.o); }
     const h = ray.intersectObjects(objs, true)[0]; if (!h) return null;
     let o = h.object;
     // 往上找：展示櫃裡的和菓子、烤架上的糰子、作業板上的東西
     for (const [i, s] of caseSlots.entries()) if (s.item && isAnc(s.item.o, o)) return { act: 'case', i };
+    if (kmode) { while (o && !o.userData.act) o = o.parent; return o ? { act: o.userData.act, o, i: o.userData.i } : null; }
     for (const g of G.grill) if (g && isAnc(g.o, o)) return { act: 'grill', o };
-    if (G.cat && o === G.cat.m) return { act: 'cat' };
     if (G.board && isAnc(G.board.o, o)) return { act: 'board' };
     if (G.tea && isAnc(G.tea.o, o)) return { act: 'tea' };
     while (o && !o.userData.act) o = o.parent;
@@ -823,10 +788,10 @@ export function start(canvas, opt) {
   };
   canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', () => { down = null; if (whisk) whisk.visible = false; });
   function act(p) {
+    if (typeof p.act === 'string' && p.act.slice(0, 2) === 'k:') return KT.tap(p.act.slice(2), p.o);
     switch (p.act) {
       case 'skewer': case 'skin': case 'anko': case 'berry': addPart(p.act, p.o); break;
       case 'dough': addPart(p.o.userData.c, p.o); break;
-      case 'cat': shooCat(); break;
       case 'board': tapBoard(); break;
       case 'grill': tapGrill(p.o); break;
       case 'sauce': toast('烤好的醬油糰子點一下，會自己沾醬'); break;
@@ -840,6 +805,10 @@ export function start(canvas, opt) {
   }
   window.__wg3act = (a, extra) => act(Object.assign({ act: a, o: S[a] || (a === 'dough' ? S[extra] : null) }, a === 'dough' ? { o: S[extra] } : {}, a === 'case' ? { i: extra } : {}));
   window.__wg3whisk = x => whiskMove(x);
+  window.__wg3cpos = n => { const c = G._KT.dbg.cooks[n]; const w = new THREE.Vector3(); c.o.getWorldPosition(w); w.y += 0.03; const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(w); return [x + r.left, y + r.top]; };
+  window.__wg3pk = (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && { act: r.act, i: r.i }; };
+  G._icons = () => icons;
+  window.__wg3kpos = (kit, key, i) => { const p = G._KT.pos(kit, key, i); p.y += 0.08; const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(p); return [x + r.left, y + r.top]; };
   // 測試用：回傳某個東西在螢幕上的位置（真實點擊用）
   window.__wg3pos = (k, i) => {
     let p;
@@ -857,12 +826,10 @@ export function start(canvas, opt) {
     if (b && b.mode === 'tower') { const k = b.parts.join(); if (k === 'skin') out.push(S.anko); else if (k === 'skin,anko') out.push(S.berry); else out.push(S.board); }
     if (G.tea) { if (G.tea.stage === 0) out.push(S.tin); else if (G.tea.stage === 1) out.push(S.kettle); }
     G.grill.forEach(g => g && g.t >= 4 && !g.burnt && out.push(g.o));
-    if (G.cat) out.push(G.cat.m);
     return out;
   }
   function hintText() {
     const b = G.board;
-    if (G.cat && G.cat.st !== 'run' && G.cat.slot >= 0) return ['🐈 貓要偷吃展示櫃！點牠趕走'];
     if (G.tea && G.tea.stage >= 2 && G.tea.foam < 1) return ['🍵 手指在茶碗上左右來回刷，刷到起泡'];
     if (b && b.wrap) return ['🍓 連點作業板，把大福包起來（{0}/3）', b.wrap];
     if (b && b.mode === 'skewer') return [b.parts.length < 3 ? '🍡 三色是 粉→白→綠、醬油糰子是 白白白；想串多長都可以' : '🍡 點作業板完成，或繼續串成超長串'];
@@ -872,6 +839,91 @@ export function start(canvas, opt) {
 
 
   // ---------- 主迴圈 ----------
+  const KT = createKitchens({ scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
+    mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
+  KT.init(SV.own); G._KT = KT;
+
+  // ---------- 左邊的廚房切換按鈕 ----------
+  const kitsE = el('div', 'wg-kits', root);
+  function renderKits() {
+    const ks = KT.kits(); if (!ks.length) { kitsE.style.display = 'none'; return; }
+    kitsE.style.display = 'flex';
+    kitsE.innerHTML = [{ id: 'main', e: '🍡', s: '主廚房' }].concat(ks).map(k => `<button data-x="kit" data-k="${k.id}" class="${KT.cur() === k.id ? 'on' : ''}"><span>${k.e}</span><small>${L(k.s)}</small></button>`).join('');
+  }
+  renderKits();
+  { const nb = book.querySelector('#wgBookNew'); if (nb) nb.innerHTML = KT.bookHTML(SV.own, P); }
+  // 招財貓已經移除：買過的退還（只退一次）
+  if (U.maneki && !SV.mrf) { SV.mrf = 1; U.maneki = 0; WAL.add(2000); saveSV(); }
+
+  // ---------- 新手教學：小夜帶你動手做第一份三色糰子（時間凍結，不算進營業） ----------
+  const GIMG = { open: 'guide-open-c1582a82', point: 'guide-point-df2622f9', wink: 'guide-wink-69d79d10', yay: 'guide-yay-8145dadf' };
+  const tutE = el('div', 'wg-tut', root); tutE.style.display = 'none';
+  tutE.innerHTML = `<div class="tut-hole"></div><div class="tbox"><img class="tface" alt=""><div class="tmain"><div class="tnm"><b>${L('小夜')}</b><small class="tprog"></small><span class="sp"></span><button data-x="tutskip" class="tskip">${L('跳過教學')} ▶▶</button></div><div class="ttx"></div><button data-x="tutnext" class="tnext">${L('下一步')} ▶</button></div></div>`;
+  const tHole = tutE.querySelector('.tut-hole'), tFace = tutE.querySelector('.tface'), tTx = tutE.querySelector('.ttx'), tProg = tutE.querySelector('.tprog'), tNext = tutE.querySelector('.tnext');
+  const up3 = (o, y) => o.position.clone().add(new THREE.Vector3(0, y == null ? 0.3 : y, 0));
+  function sanState() {
+    const b = G.board, seq = ['pink', 'white', 'green'];
+    if (!b) return { t: up3(S.skewer), x: '先點「竹籤」放到作業板上' };
+    if (b.mode !== 'skewer') return { t: up3(S.trash), x: '這不是串，點「丟掉」重來' };
+    const p = b.parts;
+    if (!p.every((c, i) => c === seq[i])) return { t: up3(S.trash), x: '順序不對囉，點「丟掉」重來（要照 粉→白→綠）' };
+    if (p.length < 3) return { t: up3(S[seq[p.length]]), x: ['依序點「粉白玉」', '接著點「白白玉」', '最後點「綠白玉」'][p.length] };
+    return { t: up3(S.board, 0.1), x: '三顆都串好了，點「作業板」完成' };
+  }
+  const caseSan = () => caseSlots.findIndex(s => s.item && s.item.kind === 'sanshoku');
+  const TUTS = [
+    { pose: 'open', say: 1, x: '歡迎來到和果子屋！我是小夜，來教你怎麼做和菓子～' },
+    { pose: 'point', say: 1, x: '客人會站在展示櫃後面。頭上的泡泡是他想吃的和菓子，下面的長條是耐心，歸零他就氣走囉', t: () => G.cust[1] ? G.cust[1].m.position.clone().add(new THREE.Vector3(0.5, 0.7, 0.3)) : null },
+    { pose: 'point', dyn: sanState, done: () => caseSan() >= 0 },
+    { pose: 'point', x: '做好的和菓子會進展示櫃。點展示櫃裡的糰子，交給點它的客人', t: () => { const i = caseSan(); return i < 0 ? null : up3(caseSlots[i].plate, 0.3); }, done: () => G.served > 0 || G.money > 0 },
+    { pose: 'wink', say: 1, x: '賺到錢了！作業板其實是自由的：什麼都能疊、什麼都能串、什麼都能包，做出來的怪東西可以給點「隨便做！」的客人～' },
+    { pose: 'point', say: 1, x: '「商店」可以買升級、店員，還能買新的和菓子。買了新商品會多一間新廚房，用左邊的按鈕切換；每道菜也能暫時下架' },
+    { pose: 'yay', say: 1, x: '準備好了嗎？接下來就是真正的營業囉，加油！', last: 1 },
+  ];
+  let TU = null;
+  function tutCust() {
+    const name = charNames[0]; if (!name) return; const i = 1;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].ok), transparent: true, alphaTest: 0.4 }));
+    m.position.set(SLOT_X[i], 1.4, -1.65); m.rotation.x = -0.12; scene.add(m);
+    const b = el('div', 'bub on', bubLayer);
+    const c = { name, i, m, b, want: ['sanshoku'], got: [], pat: PATIENCE, st: 'wait', face: 'ok', anim: 0, tutor: 1 };
+    G.cust[i] = c; drawBub(c);
+  }
+  function startTut(replay) {
+    KT.set('main'); renderKits();
+    TU = { i: 0, replay }; G.tut = true; tutCust(); tutE.style.display = 'block'; tutShow();
+  }
+  function tutShow() {
+    const s = TUTS[TU.i]; tFace.src = '../../img/' + GIMG[s.pose] + '.webp';
+    tProg.textContent = '　' + (TU.i + 1) + ' / ' + TUTS.length;
+    tNext.style.display = s.say ? 'inline-flex' : 'none'; tNext.textContent = s.last ? L('開始營業') + ' ▶' : L('下一步') + ' ▶';
+    tutTick();
+  }
+  function tutTick() {
+    if (!TU) return; const s = TUTS[TU.i];
+    if (s.done && s.done()) return tutNext();
+    let tp, tx = s.x;
+    if (s.dyn) { const d = s.dyn(); tp = d.t; tx = d.x; } else if (s.t) tp = s.t();
+    if (tTx.dataset.k !== tx) { tTx.dataset.k = tx; tTx.textContent = L(tx); }
+    if (tp) { const [x, y] = screenOf(tp), r = Math.max(46, canvas.getBoundingClientRect().height * 0.12); tHole.style.display = 'block'; tHole.style.left = (x - r) + 'px'; tHole.style.top = (y - r) + 'px'; tHole.style.width = tHole.style.height = r * 2 + 'px'; } else tHole.style.display = 'none';
+  }
+  function tutNext() {
+    if (!TU) return; if (TUTS[TU.i].last) return tutEnd(false);
+    TU.i++; tutShow();
+  }
+  function tutEnd(skipped) {
+    if (!TU) return; const replay = TU.replay; TU = null; G.tut = false; tutE.style.display = 'none'; tTx.dataset.k = '';
+    // 教學用的客人、作業板、展示櫃全部清掉，營業從頭開始
+    const c = G.cust[1]; if (c && c.tutor) { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); G.cust[1] = null; }
+    G.cust.forEach((x, i) => { if (x) { scene.remove(x.m); x.b.remove(); if (x.sy) x.sy.remove(); G.cust[i] = null; } });
+    if (G.board) { scene.remove(G.board.o); G.board = null; }
+    G._clearCase();
+    G.money = 0; G.served = 0; G.angry = 0; G.combo = 0; G.made = 0; G.t = 0; G.nextCust = 2;
+    if (!replay) { SV.tut = 1; saveSV(); return; }
+    G.started = false; startE.style.display = 'flex';
+    if (opt.ingame) { try { parent.postMessage({ type: 'wg3x' }, location.origin); } catch (_) {} }
+  }
+  G._tut = () => TU;
   makeIcons();
   let last = performance.now(), tPulse = 0, prevTargets = [];
   function resize() {
@@ -892,11 +944,12 @@ export function start(canvas, opt) {
   addEventListener('resize', resize); resize();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!document.hidden) step(G.started && !G.paused && !G.over ? dt : 0, dt);
+    if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   function step(dt, rdt) {
+    if (G.tut) tutTick();
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     tPulse += rdt;
     lans.forEach((l, i) => l.rotation.z = Math.sin(tPulse * 1.3 + i) * 0.04);
@@ -904,9 +957,10 @@ export function start(canvas, opt) {
     // 下一步提示跳動
     prevTargets.forEach(o => { if (o.userData.base) o.position.y = o.userData.base.y; });
     prevTargets = []; // 2026-12-02 使用者要求：做菜時下一步的東西不要一直跳
-    hint.textContent = (h => h ? L(...h) : '')(hintText()); hint.style.display = hint.textContent ? 'block' : 'none';
+    hint.textContent = (h => h ? L(...h) : '')(KT.cur() === 'main' ? hintText() : KT.hint()); hint.style.display = hint.textContent && !KT.busy() && !G.tut ? 'block' : 'none';
     if (!dt) { placeBubs(); return; }
     G.t += dt;
+    KT.step(dt);
     // 客人
     G.nextCust -= dt;
     if (G.nextCust <= 0 && G.t < DAY_LEN - 10) { spawn(); G.nextCust = Math.max(4.5, 9 - G.t / 30) + rnd() * 3; }
@@ -922,9 +976,6 @@ export function start(canvas, opt) {
     });
     // 作業板上的塔會晃，越高晃越大
     if (G.board && G.board.mode === 'tower') G.board.o.children.forEach((h, i) => { if (h === G.board.wrapM) return; h.position.x = Math.sin(tPulse * 2.3) * 0.0035 * Math.pow(i, 1.7); h.rotation.z = Math.sin(tPulse * 2.3 + 0.4) * 0.004 * Math.pow(i, 1.2); });
-    // 貓
-    G.nextCat -= dt; if (G.nextCat <= 0 && !G.cat && G.t < DAY_LEN - 15) { spawnCat(); G.nextCat = 38 + rnd() * 20; }
-    stepCat(dt);
     stepStaff(dt);
     // 炭火
     G.grill.forEach(g => {
@@ -936,11 +987,11 @@ export function start(canvas, opt) {
     // 展示櫃：變硬／變涼
     caseSlots.forEach(s => {
       const it = s.item; if (!it) return; it.age += dt;
-      const lim = it.kind === 'matcha' ? COOL : HARDEN;
+      const lim = KT.shelf(it.kind) ? KT.shelf(it.kind) * FM : it.kind === 'matcha' ? COOL : HARDEN;
       if (!it.stale && it.age > lim) {
         it.stale = true;
         it.o.traverse(m => { if (m.isMesh && m.material && m.material.color && m.material !== olMat) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0x9a9286), 0.35); } });
-        floatText(it.kind === 'matcha' ? '涼掉了' : '變硬了', it.o.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 'meh');
+        floatText(KT.stale(it.kind) || (it.kind === 'matcha' ? '涼掉了' : '變硬了'), it.o.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 'meh');
       }
     });
     if (G.t >= DAY_LEN && !G.over && !G.cust.some(c => c && c.st === 'wait')) endDay();
@@ -956,7 +1007,7 @@ export function start(canvas, opt) {
     G.cust.forEach(c => { if (!c) return; const [x, y] = screenOf(c.m.position.clone().add(new THREE.Vector3(0.78, 0.55, 0))); c.b.style.transform = `translate(${x}px,${y}px)`; if (c.sy) { const [sx, sy] = screenOf(c.m.position.clone().add(new THREE.Vector3(0, 1.5, 0))); c.sy.style.transform = `translate(${sx}px,${sy}px)`; } c.b.style.setProperty('--s', Math.min(1.25, Math.max(0.7, r.height / 420))); });
   }
   function endHTML() {
-    const ex = [G.falls ? L('倒塌 {0} 次', G.falls) : '', G.shoo ? L('趕走貓 {0} 次', G.shoo) : '', G.catAte ? L('被貓偷吃 {0} 個', G.catAte) : '', G.lucky ? L('招財貓收到香油錢 ¥{0}', G.lucky) : ''].filter(Boolean).join('・');
+    const ex = [G.falls ? L('倒塌 {0} 次', G.falls) : '', G.kmade ? L('新廚房做出 {0} 道', G.kmade) : ''].filter(Boolean).join('・');
     return `<div class="card"><h2>🏮 ${L('打烊囉')}</h2>
       ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), WAL.get().toLocaleString())}
       ${P('開心的客人 {0} 位・氣走 {1} 位', G.served, G.angry)}

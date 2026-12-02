@@ -24,6 +24,7 @@
   keys      電腦鍵盤出餐：1～6 鐵板、Q／W 啤酒、同鍵再按送給等最久的客人、暫停時無效
   shopgun   每家店的商店都有武器分頁、買得到、營業時槍架拿得起來
   morph     工作台局部更新（setHTML）和整塊重建結果一致；營業中啤酒機不會每 0.1 秒整塊重建
+  wagashi3dk 和果子屋 新廚房（蒸籠／燒烤／烤箱／冷菓／糖飴）12 種新商品真實點擊做完、商店買與上下架、新手教學、招財貓退款
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
@@ -3161,9 +3162,24 @@ def sc_wagashi(b, base):
         c.click('.modal [data-act=wg]', wait=600)
         if c.has('#wg3'):
             raise AssertionError('和果子屋：點選店卡片就直接進店了（要先出「開店營業」畫面，跟其他店一樣）')
-        for sel in ('[data-act=wgopen]', '[data-act=wgshop]', '[data-act=wgbook]', '[data-act=home]'):
+        for sel in ('[data-act=wgopen]', '[data-act=wgshop]', '[data-act=wgbook]', '[data-act=wgtut]', '[data-act=home]'):
             if not c.has('.modal ' + sel):
                 raise AssertionError('和果子屋：開店前畫面缺少按鈕 %s\n%s' % (sel, c.diag()))
+        # 新手教學：開店前畫面的 🎓 按鈕 → iframe 帶 tut=1 → 教學跑起來 → 「跳過教學」關掉 iframe 回選店畫面（重播不影響存檔的「已看過」）
+        c.click('.modal [data-act=wgtut]', wait=800)
+        t0 = time.time(); ft = None
+        while ft is None or not ft.evaluate("!!window.__wg3"):
+            if time.time() - t0 > 30:
+                raise AssertionError('和果子屋：🎓 新手教學 30 秒內沒有載入')
+            c.page.wait_for_timeout(300); ft = next((x for x in c.page.frames if 'wagashi.html' in x.url), None)
+        c.page.wait_for_timeout(600)
+        if 'tut=1' not in ft.url or not ft.evaluate("!!__wg3.tut"):
+            raise AssertionError('和果子屋：🎓 新手教學沒有啟動（%s）' % ft.url)
+        c.page.frame_locator('#wg3 iframe').locator('[data-x=tutskip]').click(); c.page.wait_for_timeout(900)
+        if c.has('#wg3') or not c.has('.modal [data-act=wgopen]'):
+            raise AssertionError('和果子屋：跳過教學後沒有回到選店畫面\n%s' % c.diag())
+        # 之後的測試用「教學已看過」的存檔，不要每次開店都跑教學
+        c.page.evaluate("localStorage.setItem('izakaya-wagashi3d-v1',JSON.stringify({v:1,day:1,wallet:0,tut:1}))")
         c.click('.modal [data-act=wgopen]', wait=600)
         if not c.has('#wg3 iframe'):
             raise AssertionError('和果子屋：點卡片後沒有出現 3D 店（#wg3 iframe）\n%s' % c.diag())
@@ -3208,6 +3224,7 @@ def sc_wagashi(b, base):
         fr.locator('.wg-end a[href]:visible').first.click(); c.page.wait_for_timeout(800)
         c.click('.modal [data-act=wgshop]', wait=2500)
         f = next(x for x in c.page.frames if 'wagashi.html' in x.url)
+        fr.locator('[data-x=stab][data-t=up]').click(); c.page.wait_for_timeout(200)
         fr.locator('[data-x=buy][data-k=case]').click(); c.page.wait_for_timeout(500)
         c1 = c.page.evaluate("ST.coins")
         if c1 != c0 - 2500:
@@ -3462,13 +3479,16 @@ def sc_wagashi3d(b, base):
             tap('case', i, w=250)
         if not pg.evaluate("__wg3.money") > m0:
             raise AssertionError('和果子屋 3D：點展示櫃交給客人沒有收到錢（客人：%s，櫃：%s）' % (pg.evaluate("__wg3.cust.map(c=>c&&c.want)"), cased()))
-        # 打烊存檔 → 商店真實點擊買升級與店員 → 開下一天生效（展示櫃 8 格、炭火 3 格、店員上班、招財貓）
+        # 打烊存檔 → 商店真實點擊買升級與店員 → 開下一天生效（展示櫃 8 格、炭火 3 格、店員上班）
         pg.evaluate("__wg3.money=20000;__wg3._end()"); pg.wait_for_timeout(700)
         sv = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
         if not sv or sv['day'] != 2 or sv['wallet'] < 20000:
             raise AssertionError('和果子屋 3D：打烊後沒有存到第 2 天與錢包（%s）' % sv)
         pg.click('[data-x=shop]'); pg.wait_for_timeout(300)
-        for k in ('case', 'grill', 'maneki'):
+        pg.click('[data-x=stab][data-t=up]'); pg.wait_for_timeout(200)
+        if pg.locator('[data-k=maneki]').count():
+            raise AssertionError('和果子屋 3D：招財貓（貓咪）應該已經移除')
+        for k in ('case', 'grill'):
             pg.click('[data-x=buy][data-k=%s]' % k); pg.wait_for_timeout(150)
         pg.click('[data-x=stab][data-t=st]'); pg.wait_for_timeout(200)
         for k in ('girl', 'boy'):
@@ -3479,7 +3499,7 @@ def sc_wagashi3d(b, base):
                 if bb['height'] < 44:
                     raise AssertionError('和果子屋 3D：商店按鈕太小 %s' % bb)
         sv = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
-        if sv['up']['case'] != 1 or sv['up']['grill'] != 1 or sv['up']['maneki'] != 1 or sv['staff']['girl'] != 1 or sv['staff']['boy'] != 1:
+        if sv['up']['case'] != 1 or sv['up']['grill'] != 1 or sv['staff']['girl'] != 1 or sv['staff']['boy'] != 1:
             raise AssertionError('和果子屋 3D：商店買了沒有存進存檔（%s）' % sv)
         pg.click('[data-x=shopx]'); pg.wait_for_timeout(300)
         pg.click('[data-x=again]'); pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
@@ -3488,7 +3508,6 @@ def sc_wagashi3d(b, base):
         if n != [8, 3]:
             raise AssertionError('和果子屋 3D：升級沒生效（展示櫃格數、炭火格數 = %s）' % n)
         pg.wait_for_function("__wg3.served>0", timeout=40000)  # 阿誠做、小春送，玩家沒動手也有客人滿意
-        pg.evaluate("__wg3.nextCat=0"); pg.wait_for_function("__wg3.lucky>=100", timeout=20000)  # 有招財貓：貓來打招呼留香油錢
         if errs:
             raise AssertionError('和果子屋 3D 營業第 2 天有 JS 錯誤：%s' % errs[:3])
         # 多國語言：英文介面
@@ -3501,6 +3520,205 @@ def sc_wagashi3d(b, base):
             raise AssertionError('和果子屋 3D 試作操作時有 JS 錯誤：%s' % errs[:3])
     finally:
         ctx.close()
+
+
+def sc_wagashi3dk(b, base):
+    """和果子屋新廚房：存檔給足錢、全部商品買過 → 左邊切 5 間廚房；每間用真實點擊做出商品（小遊戲：控溫／切塊／連點／按住浸入都真的按），
+    確認進展示櫃；商店菜單買商品、上架下架（至少留一道）、下架的不會被客人點；新手教學真實點擊走完；舊存檔的招財貓退款一次；沒有貓。"""
+    import json as _json
+    ALL = ['kashiwa', 'kurimanju', 'monaka', 'dorayaki', 'taiyaki', 'castella', 'pudding', 'yokan', 'warabi', 'anmitsu', 'icemonaka', 'chocobanana']
+    def mk(sv):
+        ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_IOS)
+        ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+        ctx.add_init_script("if(!localStorage.getItem('izakaya-wagashi3d-v1'))localStorage.setItem('izakaya-wagashi3d-v1',%s)" % _json.dumps(_json.dumps(sv)))
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        return ctx, pg, errs
+    def tap(pg, kit, key, i=None, w=220):
+        x, y = pg.evaluate("([a,k,i])=>__wg3kpos(a,k,i)", [kit, key, i]); pg.mouse.click(x, y); pg.wait_for_timeout(w)
+    def ctap(pg, n=0, t=None, w=300):
+        if t is not None:
+            pg.evaluate("t=>{__wg3._KT.dbg.cooks[%d].t=t}" % n, t)
+        x, y = pg.evaluate("__wg3cpos(%d)" % n); pg.mouse.click(x, y); pg.wait_for_timeout(w)
+    def solve(pg):
+        """把正在跑的小遊戲真實按完（控溫用按住／放開維持在綠帶）"""
+        for _ in range(400):
+            g = pg.evaluate("(()=>{const g=__wg3._KT.dbg.getBusy();return g?{type:g.type,t:g.t,band:g.o.band,inv:!!g.o.invert,mode:g.mode,n:g.o.n,need:g.o.need}:null})()")
+            if not g:
+                return
+            bb = pg.evaluate("(()=>{const e=document.querySelector('.wg-game .gbtn');if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}})()")
+            if not bb:
+                pg.mouse.up(); continue
+            cx, cy = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
+            if g['type'] == 'heat':
+                mid = (g['band'][0] + g['band'][1]) / 2
+                want = (g['t'] > mid) if g['inv'] else (g['t'] < mid)
+                if want:
+                    pg.mouse.move(cx, cy); pg.mouse.down()
+                else:
+                    pg.mouse.up()
+                pg.wait_for_timeout(60)
+            elif g['type'] == 'gauge' and g['mode'] == 'hold':
+                pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(1500); pg.mouse.up(); pg.wait_for_timeout(200)
+            elif g['type'] == 'gauge':
+                pg.mouse.click(cx, cy); pg.wait_for_timeout(200)
+            elif g['type'] == 'cut':
+                for _k in range(g['n'] - 1):
+                    pg.mouse.click(cx, cy); pg.wait_for_timeout(260)
+            elif g['type'] == 'rush':
+                for _k in range(g['need'] + 2):
+                    pg.mouse.click(cx, cy); pg.wait_for_timeout(40)
+        pg.mouse.up()
+        raise AssertionError('和果子屋：小遊戲沒有結束 %s' % pg.evaluate("__wg3._KT.dbg.getBusy()&&__wg3._KT.dbg.getBusy().type"))
+    def cased(pg):
+        return pg.evaluate("__wg3._case()")
+    def need(pg, kind, what):
+        pg.wait_for_timeout(500)
+        if kind not in cased(pg):
+            raise AssertionError('和果子屋新廚房：%s 沒有進展示櫃（櫃：%s）' % (what, cased(pg)))
+        pg.evaluate("__wg3._clearCase();__wg3.t=0"); pg.wait_for_timeout(100)
+    def kit(pg, name):
+        pg.click('.wg-kits [data-k=%s]' % name); pg.wait_for_timeout(250)
+        if pg.evaluate("__wg3._KT.cur()") != name:
+            raise AssertionError('和果子屋：點廚房按鈕沒有切到 %s' % name)
+    sv = {'v': 1, 'day': 3, 'wallet': 99999, 'tut': 1, 'up': {'case': 1, 'grill': 0, 'fresh': 2, 'seat': 2, 'sign': 0}, 'own': {k: 1 for k in ALL}}
+    ctx, pg, errs = mk(sv)
+    try:
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
+        pg.click('[data-x=go]'); pg.wait_for_timeout(400)
+        pg.evaluate("__wg3.cust.forEach(c=>{if(c)c.pat=9999})")
+        ks = pg.locator('.wg-kits button')
+        if ks.count() != 6:
+            raise AssertionError('和果子屋：買齊後左邊應有 6 顆廚房按鈕（主＋5），實際 %s' % ks.count())
+        for bt in ks.all():
+            bb = bt.bounding_box()
+            if not bb or bb['height'] < 44 or bb['width'] < 44:
+                raise AssertionError('和果子屋：廚房按鈕太小 %s' % bb)
+        pg.screenshot(path='/tmp/wg-main.png')
+        # 蒸籠
+        kit(pg, 'steam'); pg.screenshot(path='/tmp/wg-steam.png')
+        for k in ('rice', 'anko', 'prep', 'leaf'):
+            tap(pg, 'steam', k)
+        tap(pg, 'steam', 'steamer', 0); ctap(pg, 0, 8); need(pg, 'kashiwa', '柏餅')
+        tap(pg, 'steam', 'flour'); tap(pg, 'steam', 'teapow')
+        for _ in range(3): tap(pg, 'steam', 'prep')
+        tap(pg, 'steam', 'anko'); tap(pg, 'steam', 'steamer', 0); solve(pg); need(pg, 'kurimanju', '茶饅頭')
+        # 燒烤
+        kit(pg, 'yaki'); pg.screenshot(path='/tmp/wg-yaki.png')
+        tap(pg, 'yaki', 'batter'); ctap(pg, 0, 8); tap(pg, 'yaki', 'batter'); ctap(pg, 0, 8)
+        tap(pg, 'yaki', 'anko'); tap(pg, 'yaki', 'plate'); need(pg, 'dorayaki', '銅鑼燒')
+        tap(pg, 'yaki', 'shell'); ctap(pg, 0, 5); tap(pg, 'yaki', 'anko'); tap(pg, 'yaki', 'plate'); need(pg, 'monaka', '最中')
+        tap(pg, 'yaki', 'fmold', 0); tap(pg, 'yaki', 'tbatter'); tap(pg, 'yaki', 'tanko'); tap(pg, 'yaki', 'tbatter'); ctap(pg, 0, 10); need(pg, 'taiyaki', '鯛魚燒')
+        # 烤箱
+        kit(pg, 'oven'); pg.screenshot(path='/tmp/wg-oven.png')
+        tap(pg, 'oven', 'egg'); tap(pg, 'oven', 'oven'); solve(pg); tap(pg, 'oven', 'knife'); solve(pg); need(pg, 'castella', '卡斯特拉')
+        tap(pg, 'oven', 'pmix'); tap(pg, 'oven', 'oven'); solve(pg); tap(pg, 'oven', 'caramel'); tap(pg, 'oven', 'cherry'); tap(pg, 'oven', 'torch'); solve(pg); need(pg, 'pudding', '硬布丁')
+        # 冷菓
+        kit(pg, 'cold'); pg.screenshot(path='/tmp/wg-cold.png')
+        tap(pg, 'cold', 'agar'); tap(pg, 'cold', 'matcha'); tap(pg, 'cold', 'an'); tap(pg, 'cold', 'mould'); ctap(pg, 0, 8.5); solve(pg); need(pg, 'yokan', '抹茶羊羹')
+        tap(pg, 'cold', 'warabip'); tap(pg, 'cold', 'pot'); solve(pg); tap(pg, 'cold', 'knife'); solve(pg); tap(pg, 'cold', 'kinako'); solve(pg); need(pg, 'warabi', '蕨餅')
+        tap(pg, 'cold', 'glass')
+        for k in ('agar', 'beans', 'fruit', 'an'): tap(pg, 'cold', k)
+        tap(pg, 'cold', 'glass'); need(pg, 'anmitsu', '餡蜜')
+        tap(pg, 'cold', 'shells'); tap(pg, 'cold', 'ice'); tap(pg, 'cold', 'plate'); need(pg, 'icemonaka', '冰淇淋最中')
+        # 糖飴
+        kit(pg, 'candy'); pg.screenshot(path='/tmp/wg-candy.png')
+        tap(pg, 'candy', 'stick'); tap(pg, 'candy', 'banana'); tap(pg, 'candy', 'choco'); solve(pg); tap(pg, 'candy', 'sprinkle')
+        tap(pg, 'candy', 'rackbase'); ctap(pg, 0, 6); need(pg, 'chocobanana', '巧克力香蕉')
+        # 回主廚房：還能做三色糰子，且主廚房物件看得到
+        kit(pg, 'main')
+        tap_main = lambda k, i=None: (lambda xy: (pg.mouse.click(xy[0], xy[1]), pg.wait_for_timeout(220)))(pg.evaluate("([k,i])=>__wg3pos(k,i)", [k, i]))
+        for k in ('skewer', 'pink', 'white', 'green', 'board'): tap_main(k)
+        need(pg, 'sanshoku', '回主廚房做三色糰子')
+        if pg.evaluate("document.querySelector('.wg-cat,.cat')"):
+            raise AssertionError('和果子屋：還有貓咪元素')
+        if errs:
+            raise AssertionError('和果子屋新廚房有 JS 錯誤：%s' % errs[:3])
+    finally:
+        ctx.close()
+    # ---- 商店菜單：買商品、上下架、至少留一道、客人不點下架的 ----
+    ctx, pg, errs = mk({'v': 1, 'day': 2, 'wallet': 20000, 'tut': 1, 'up': {'maneki': 1}})
+    try:
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
+        sv0 = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
+        if sv0['up'].get('maneki') != 0 or sv0.get('mrf') != 1 or sv0['wallet'] != 22000:
+            raise AssertionError('和果子屋：舊存檔的招財貓沒有退款一次（%s）' % sv0)
+        pg.click('[data-x=shop]'); pg.wait_for_timeout(300)
+        if pg.locator('[data-x=stab][data-t=menu].on').count() != 1:
+            raise AssertionError('和果子屋：商店預設不是菜單分頁')
+        for bt in pg.locator('.shop .row button').all():
+            bb = bt.bounding_box()
+            if bb and bb['height'] < 44:
+                raise AssertionError('和果子屋：商店菜單按鈕太小 %s' % bb)
+        pg.screenshot(path='/tmp/wg-shopmenu.png')
+        pg.click('[data-x=buyp][data-k=dorayaki]'); pg.wait_for_timeout(250)
+        sv1 = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
+        if not sv1['own'].get('dorayaki') or sv1['wallet'] >= 22000:
+            raise AssertionError('和果子屋：買銅鑼燒沒有存檔或沒扣錢（%s）' % sv1)
+        for k in ('sanshoku', 'mitarashi', 'daifuku', 'dorayaki'):
+            pg.click('[data-x=offt][data-k=%s]' % k); pg.wait_for_timeout(150)
+        pg.click('[data-x=offt][data-k=matcha]'); pg.wait_for_timeout(150)
+        sv2 = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
+        if sorted(sv2['off']) != ['dorayaki', 'daifuku', 'mitarashi', 'sanshoku'][::-1] and sorted(sv2['off']) != sorted(['sanshoku', 'mitarashi', 'daifuku', 'dorayaki']):
+            raise AssertionError('和果子屋：最後一道菜不該能下架（off=%s）' % sv2['off'])
+        pg.click('[data-x=shopx]'); pg.wait_for_timeout(2500)  # 開店前買的：關閉商店會重新整理，下一次開店生效
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(600)
+        pg.click('[data-x=go]'); pg.wait_for_timeout(300)
+        seen = set()
+        for _ in range(60):
+            seen.update(pg.evaluate("__wg3.cust.filter(c=>c).flatMap(c=>c.want)")); pg.wait_for_timeout(400)
+            if len(seen) and pg.evaluate("__wg3.cust.filter(c=>c).length") >= 2 and _ > 12:
+                break
+        if not seen or seen - {'matcha', 'omakase'}:
+            raise AssertionError('和果子屋：下架的商品還是被客人點了（%s）' % seen)
+        if errs:
+            raise AssertionError('和果子屋商店有 JS 錯誤：%s' % errs[:3])
+    finally:
+        ctx.close()
+    # ---- 新手教學：真實點擊走完（重播），再確認首次開店會自動跑 ----
+    ctx, pg, errs = mk({'v': 1, 'day': 1, 'wallet': 0})
+    try:
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test&tutauto', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
+        pg.click('[data-x=go]'); pg.wait_for_timeout(500)
+        if not pg.evaluate("!!__wg3.tut") or pg.locator('.wg-tut .tbox').is_visible() is False:
+            raise AssertionError('和果子屋：第一次開店沒有自動跑新手教學')
+        pg.screenshot(path='/tmp/wg-tut1.png')
+        tb = pg.locator('.tnext').bounding_box()
+        if not tb or tb['height'] < 44:
+            raise AssertionError('和果子屋：教學「下一步」按鈕太小 %s' % tb)
+        t0 = pg.evaluate("__wg3.t"); pg.wait_for_timeout(600)
+        if pg.evaluate("__wg3.t") != t0:
+            raise AssertionError('和果子屋：教學中時間還在走')
+        pg.click('.tnext'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/wg-tut2.png')
+        pg.click('.tnext'); pg.wait_for_timeout(300)
+        # 動手做三色糰子（教學會停在要你做的那一步）
+        for k in ('skewer', 'pink', 'white', 'green', 'board'):
+            x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", [k, None]); pg.mouse.click(x, y); pg.wait_for_timeout(260)
+            if k == 'white': pg.screenshot(path='/tmp/wg-tut3.png')
+        pg.wait_for_timeout(500)
+        if 'sanshoku' not in cased(pg):
+            raise AssertionError('和果子屋教學：沒有做出三色糰子（櫃：%s）' % cased(pg))
+        pg.screenshot(path='/tmp/wg-tut4.png')
+        x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", ['case', pg.evaluate("__wg3._case().indexOf('sanshoku')")]); pg.mouse.click(x, y); pg.wait_for_timeout(900)
+        for _ in range(4):
+            if pg.locator('.tnext').is_visible():
+                pg.click('.tnext'); pg.wait_for_timeout(250)
+        pg.wait_for_timeout(300)
+        if pg.evaluate("!!__wg3.tut"):
+            raise AssertionError('和果子屋：教學走完後還卡在教學')
+        svt = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
+        if svt.get('tut') != 1:
+            raise AssertionError('和果子屋：教學走完沒有記下已看過（%s）' % svt)
+        if pg.evaluate("__wg3.money") != 0 or cased(pg):
+            raise AssertionError('和果子屋：教學的錢和展示櫃沒有清掉')
+        if errs:
+            raise AssertionError('和果子屋教學有 JS 錯誤：%s' % errs[:3])
+    finally:
+        ctx.close()
+
 
 
 def sc_corner(b, base):
@@ -3600,7 +3818,7 @@ def sc_achquiet(b, base):
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk)]
 
 
 def main():
