@@ -24,6 +24,7 @@
   keys      電腦鍵盤出餐：1～6 鐵板、Q／W 啤酒、同鍵再按送給等最久的客人、暫停時無效
   shopgun   每家店的商店都有武器分頁、買得到、營業時槍架拿得起來
   morph     工作台局部更新（setHTML）和整塊重建結果一致；營業中啤酒機不會每 0.1 秒整塊重建
+  wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子（串、烤沾醬、包、刷抹茶）、順序錯不算、展示櫃交給客人收錢
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
   saves     玩完整條路徑後，玩家原本的存檔欄位一個都不能少、不認得的欄位原封不動
@@ -3473,6 +3474,66 @@ def sc_morph(b, base):
         c.close()
 
 
+def sc_wagashi3d(b, base):
+    """和果子屋 3D 試作（dev/wagashi3d/wagashi.html，不在遊戲裡）：開得起來沒錯誤；真實點擊做出三色糰子、醬油糰子（烤＋沾醬）、
+    草莓大福（點三下包）、抹茶（手指左右刷到起泡），都進展示櫃；點展示櫃交給點單的客人會收錢；順序錯的糰子不會變成商品；按鈕至少 44px。"""
+    ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    def tap(k, i=None, w=260):
+        x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", [k, i]); pg.mouse.click(x, y); pg.wait_for_timeout(w)
+    def cased():
+        return pg.evaluate("__wg3._case()")
+    try:
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
+        if errs:
+            raise AssertionError('和果子屋 3D 試作開啟時有 JS 錯誤：%s' % errs[:3])
+        pg.click('[data-x=go]'); pg.wait_for_timeout(300)
+        for sel in ('.wg-ctl button', '.cback'):
+            for bt in pg.locator(sel).all():
+                bb = bt.bounding_box()
+                if not bb or bb['height'] < 44 or bb['width'] < 44:
+                    raise AssertionError('和果子屋 3D 試作的按鈕太小：%s %s' % (sel, bb))
+        tap('skewer'); tap('green'); tap('white'); tap('pink'); tap('board', w=500)
+        if cased():
+            raise AssertionError('和果子屋 3D：順序錯的糰子不該變成商品（%s）' % cased())
+        tap('trash', w=500)
+        tap('skewer'); tap('pink'); tap('white'); tap('green'); tap('board', w=700)
+        if cased() != ['sanshoku']:
+            raise AssertionError('和果子屋 3D：三色糰子沒有進展示櫃（%s）' % cased())
+        tap('skewer'); tap('white'); tap('white'); tap('white'); tap('board', w=600)
+        if not pg.evaluate("!!__wg3.grill[0]"):
+            raise AssertionError('和果子屋 3D：白白白沒有放上炭火')
+        tap('skin'); tap('anko'); tap('berry'); tap('board'); tap('board'); tap('board', w=900)
+        if 'daifuku' not in cased():
+            raise AssertionError('和果子屋 3D：點三下沒有包成草莓大福（%s）' % cased())
+        pg.wait_for_function("__wg3.grill[0]&&__wg3.grill[0].t>=4.2", timeout=15000)
+        tap('grillitem', 0, w=1100)
+        if 'mitarashi' not in cased():
+            raise AssertionError('和果子屋 3D：烤好的醬油糰子點了沒有沾醬進展示櫃（%s）' % cased())
+        tap('tea'); tap('tin'); tap('kettle', w=300)
+        x, y = pg.evaluate("__wg3pos('teabowl')")
+        pg.mouse.move(x - 40, y); pg.mouse.down()
+        for k in range(16):
+            pg.mouse.move(x + 40, y, steps=3); pg.mouse.move(x - 40, y, steps=3)
+            if 'matcha' in cased():
+                break
+        pg.mouse.up(); pg.wait_for_timeout(700)
+        if 'matcha' not in cased():
+            raise AssertionError('和果子屋 3D：左右刷了沒有變成抹茶（%s）' % cased())
+        m0 = pg.evaluate("__wg3.money")
+        for i in range(6):
+            tap('case', i, w=250)
+        if not pg.evaluate("__wg3.money") > m0:
+            raise AssertionError('和果子屋 3D：點展示櫃交給客人沒有收到錢（客人：%s，櫃：%s）' % (pg.evaluate("__wg3.cust.map(c=>c&&c.want)"), cased()))
+        if errs:
+            raise AssertionError('和果子屋 3D 試作操作時有 JS 錯誤：%s' % errs[:3])
+    finally:
+        ctx.close()
+
+
 def sc_corner(b, base):
     """街角試作（dev/corner/corner.html，我的島改畫風的試水溫）：開得起來、沒有錯誤；
     搖桿真實拖曳會走路、點地面會走過去、白天／傍晚／夜晚按鈕真實點擊會切換；一幀 draw call 不能爆量；按鈕至少 44px。"""
@@ -3570,7 +3631,7 @@ def sc_achquiet(b, base):
 SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d)]
 
 
 def main():
