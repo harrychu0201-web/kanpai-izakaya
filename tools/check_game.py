@@ -2967,6 +2967,46 @@ def sc_chrestart(b, base):
         c.close()
 
 
+def sc_chbar(b, base):
+    """回歸測試（2026/12/02 玩家回報：無限挑戰好像不能玩酒館）：挑戰裡選月影酒吧，計時要走、過午夜進下一天（不會打烊卡死）、
+    客人不滿意走掉算失誤、滿 3 次顯示結束畫面並收掉調酒畫面。"""
+    seed = dict(SEED_SAVE)
+    seed.update({'bar': {'up': {}, 'tut': 1}, 'where': 'bar', 'menu': {k: 1 for k in BAR_KEYS}})
+    c = Ctx(b, base, seed=False)
+    c.ctx.add_init_script("if(!localStorage.getItem('__chbarseed')){localStorage.setItem('%s',%s);localStorage.setItem('__chbarseed','1')}"
+                          % (SAVE_KEY, json.dumps(json.dumps(seed))))
+    c.open()
+    try:
+        c.dismiss_modals()
+        c.click('[data-act=chopen]', wait=500)
+        c.click('.modal [data-act=chstart]', wait=3000)
+        c.click('.modal .shopc[data-act=where][data-id=bar]', wait=600)
+        c.click('.modal [data-act=start]', wait=1500)
+        if not c.has('#barx') or not c.page.evaluate('chOn()&&CUR==="bar"'):
+            raise AssertionError('無限挑戰選月影酒吧後沒有進調酒畫面' + c.diag())
+        s0 = c.page.evaluate('CHG.sec')
+        c.page.wait_for_timeout(2500)
+        s1 = c.page.evaluate('CHG.sec')
+        if s1 - s0 < 1.5:
+            raise AssertionError('酒吧挑戰計時沒有在走：%s → %s' % (s0, s1))
+        # 過午夜：進下一天，不能打烊卡死
+        c.page.evaluate("R.t=DAYLEN*(24-CHG.h0)/24-0.2")
+        c.page.wait_for_timeout(1500)
+        r = c.page.evaluate("({day:ST.day,over:!!R.over,barx:!!document.querySelector('#barx'),on:chOn()})")
+        if r['day'] != 2 or r['over'] or not r['barx'] or not r['on']:
+            raise AssertionError('酒吧挑戰過午夜沒有進第 2 天或卡住：%s' % r + c.diag())
+        # 失誤：三次
+        for i in range(3):
+            c.page.evaluate("bxStrike()")
+            c.page.wait_for_timeout(300)
+        st = c.page.evaluate("({on:chOn(),barx:!!document.querySelector('#barx'),end:!!document.querySelector('.modal [data-act=chstart]')})")
+        if st['on'] or st['barx'] or not st['end']:
+            raise AssertionError('酒吧挑戰三次失誤後沒有結束畫面／沒收掉調酒畫面：%s' % st + c.diag())
+        c.expect_clean('無限挑戰酒吧')
+    finally:
+        c.close()
+
+
 def sc_avatar(b, base):
     """捏角色（2026/11/29，我的島，作者／管理員限定）：第一次進島自動跳出捏角色畫面；真實點擊換髮色、上衣顏色、隨機、儲存；
     存檔有 av、島上自己變成 3D 角色；按 👤 角色 再打開 → 取消不會改；重開島不會再自動跳出；
@@ -3503,7 +3543,7 @@ def sc_achquiet(b, base):
         c.close()
 
 
-SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d)]
