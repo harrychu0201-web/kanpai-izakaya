@@ -1238,5 +1238,40 @@ export const DICT = {
 "ja": "{0}（{1}）",
 "ko": "{0} ({1})",
 "id": "{0} ({1})"
+},
+"繼續營業": {
+"zh-Hans": "继续营业",
+"en": "Keep Open",
+"ja": "営業を再開",
+"ko": "영업 계속",
+"id": "Lanjut Buka"
+},
+"設定": {
+"zh-Hans": "设置",
+"en": "Settings",
+"ja": "設定",
+"ko": "설정",
+"id": "Pengaturan"
+},
+"銀行窗口": {
+"zh-Hans": "银行窗口",
+"en": "Bank Window",
+"ja": "銀行窓口",
+"ko": "은행 창구",
+"id": "Loket Bank"
+},
+"重新開始": {
+"zh-Hans": "重新开始",
+"en": "Restart",
+"ja": "やり直す",
+"ko": "다시 시작",
+"id": "Mulai Ulang"
+},
+"回到主頁": {
+"zh-Hans": "回到主页",
+"en": "Back to Home",
+"ja": "ホームに戻る",
+"ko": "홈으로",
+"id": "Ke Beranda"
 }
 };
