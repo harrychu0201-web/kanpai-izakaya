@@ -103,7 +103,6 @@ export function start(canvas, opt) {
     x.fillStyle = '#fbf4e6';
     for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) x.fillRect(i * w / 8 + 6, j * h / 4 + 6, w / 8 - 12, h / 4 - 12);
     x.fillStyle = '#7a4f2e'; x.fillRect(0, h - 70, w, 70); x.fillRect(0, 0, w, 16);
-    for (let i = 0; i <= 4; i++) x.fillRect(i * w / 4 - 8, 0, 16, h);
   });
   const wall = mesh(new THREE.PlaneGeometry(16, 6), new THREE.MeshLambertMaterial({ map: shoji }), false); wall.position.set(0, 3, -2.8); scene.add(wall);
   // 暖簾
@@ -113,9 +112,9 @@ export function start(canvas, opt) {
     x.fillStyle = '#fff6e6'; x.font = 'bold 96px "Hiragino Mincho ProN","Noto Serif TC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('和 菓 子', w / 2, h / 2 + 6);
     x.beginPath(); x.arc(w / 2, 34, 18, 0, 7); x.fill();
   });
-  const nrn = mesh(new THREE.PlaneGeometry(4.2, 1.1), new THREE.MeshLambertMaterial({ map: noren, side: THREE.DoubleSide }), false);
-  nrn.position.set(0, 3.95, -2.7); scene.add(nrn);
-  const rod = mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.6, 8), toon(0x5b3a22)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 4.52, -2.68); scene.add(rod);
+  const nrn = mesh(new THREE.PlaneGeometry(3.6, 0.95), new THREE.MeshLambertMaterial({ map: noren, side: THREE.DoubleSide }), false);
+  nrn.position.set(0, 3.42, -2.7); scene.add(nrn);
+  const rod = mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.0, 8), toon(0x5b3a22)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 3.93, -2.68); scene.add(rod);
   // 提燈
   function lantern(x) {
     const g = new THREE.Group();
@@ -172,7 +171,7 @@ export function start(canvas, opt) {
   const S = {};
   S.skewer = station('skewer', -4.35, ZB, g => {
     const cup = ol(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.4, 16), toon(0x6f8f5a)), 1.06); cup.position.y = 0.2; g.add(cup);
-    for (let i = 0; i < 6; i++) { const s = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 5), toon(0xe8cf9a)); s.position.set((i % 3 - 1) * 0.06, 0.55, (i / 3 | 0) * 0.06 - 0.03); s.rotation.z = (i - 2.5) * 0.06; g.add(s); }
+    for (let i = 0; i < 6; i++) { const s = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), toon(0xe8cf9a)); s.position.set((i % 3 - 1) * 0.06, 0.4, (i / 3 | 0) * 0.06 - 0.03); s.rotation.z = (i - 2.5) * 0.06; g.add(s); }
   }, '竹籤');
   for (const [k, x, lb] of [['pink', -3.62, '粉'], ['white', -2.92, '白'], ['green', -2.22, '綠']]) {
     S[k] = station('dough', x, ZB, g => {
