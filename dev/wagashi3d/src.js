@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 const PRICE = { sanshoku: 120, mitarashi: 140, daifuku: 220, matcha: 180 };
-const NAME = { sanshoku: '三色糰子', mitarashi: '醬油糰子', daifuku: '草莓大福', matcha: '抹茶' };
+const NAME = { sanshoku: '三色糰子', mitarashi: '醬油糰子', daifuku: '草莓大福', matcha: '抹茶', omakase: '隨便做！', sozo: '創作和菓子', nazo: '神秘大福' };
 const DAY_LEN = 150, CASE_N = 6, PATIENCE = 48, HARDEN = 55, COOL = 28;
 const OUT = 0x3a2416;
 const COL = { pink: 0xf6a9bd, white: 0xfbf6ec, green: 0x9fc77a };
@@ -221,8 +221,9 @@ export function start(canvas, opt) {
     grill: [null, null],
     tea: null,         // {stage:0 碗,1 粉,2 水, foam:0..1}
     cust: [null, null, null], nextCust: 2, combo: 0,
+    maxTower: 0, falls: 0, made: 0, treats: 0, shoo: 0, catAte: 0, nextCat: 35,
   };
-  window.__wg3 = G; G._resize = () => resize(); G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind);
+  window.__wg3 = G; G._resize = () => resize(); G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
 
   // ---------- 動畫小工具 ----------
   const tweens = [];
@@ -248,10 +249,12 @@ export function start(canvas, opt) {
     <p><b>草莓大福</b>：點餅皮 → 紅豆餡 → 草莓 → 連點作業板 3 下包起來</p>
     <p><b>抹茶</b>：點茶席放碗 → 抹茶粉 → 熱水 → 手指在碗上<b>左右來回刷</b>到起泡</p>
     <p>做好的會進展示櫃；<b>點展示櫃裡的和菓子</b>交給點它的客人。放太久麻糬會變硬、抹茶會變涼（只賣半價）。</p>
+    <p><b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。</p>
+    <p>小心偷吃的貓，看到就點牠！</p>
     <button data-x="book">知道了</button></div>`;
   const endE = el('div', 'wg-end', root); endE.style.display = 'none';
   const startE = el('div', 'wg-end', root);
-  startE.innerHTML = `<div class="card"><h2>🍡 和果子屋・3D 試作</h2><p>客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。</p><button data-x="go">開店</button> <button data-x="book2" class="sub">📖 先看做法</button></div>`;
+  startE.innerHTML = `<div class="card"><h2>🍡 和果子屋・3D 試作</h2><p>客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。</p><p>作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～</p><button data-x="go">開店</button> <button data-x="book2" class="sub">📖 先看做法</button></div>`;
   const ctl = el('div', 'wg-ctl', root);
   ctl.innerHTML = '<button data-x="book">📖</button><button data-x="pause">⏸</button>';
   root.addEventListener('click', e => {
@@ -287,6 +290,12 @@ export function start(canvas, opt) {
       cx.putImageData(id, 0, 0); icons[k] = cv.toDataURL(); sc.remove(o);
     }
     rt.dispose(); renderer.setClearColor(0xf3e3c8, 1);
+    // 「老闆隨便做」：粉紅麻糬塔＋問號
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
+    c.lineWidth = 6; c.strokeStyle = '#3a2416';
+    [['#9fc77a', 64, 100, 34], ['#fbf6ec', 64, 70, 28], ['#f6a9bd', 64, 44, 22]].forEach(([f, x, y, r]) => { c.beginPath(); c.ellipse(x, y, r, r * 0.8, 0, 0, 7); c.fillStyle = f; c.fill(); c.stroke(); });
+    c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeText('?', 100, 34); c.fillStyle = '#ffd54a'; c.fillText('?', 100, 34);
+    icons.omakase = cv.toDataURL();
   }
 
   // ---------- 客人 ----------
@@ -299,7 +308,7 @@ export function start(canvas, opt) {
     const used = G.cust.filter(Boolean).map(c => c.name);
     const pool = charNames.filter(n => used.indexOf(n) < 0); const name = pool[Math.floor(rnd() * pool.length)];
     const i = free[Math.floor(rnd() * free.length)];
-    const n = rnd() < 0.35 ? 2 : 1; const want = []; for (let k = 0; k < n; k++) want.push(MENU[Math.floor(rnd() * Math.min(MENU.length, 2 + Math.floor(G.t / 25)))]);
+    const n = rnd() < 0.35 ? 2 : 1; const want = []; for (let k = 0; k < n; k++) want.push(G.t > 10 && rnd() < 0.2 ? 'omakase' : MENU[Math.floor(rnd() * Math.min(MENU.length, 2 + Math.floor(G.t / 25)))]);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].walk), transparent: true, alphaTest: 0.4 }));
     m.position.set(-7, 1.4, -1.65); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub', bubLayer);
@@ -314,81 +323,175 @@ export function start(canvas, opt) {
   function custLeave(c, happy) {
     c.st = 'leave'; setFace(c, happy ? 'happy' : 'angry'); c.b.classList.add('bye');
     setTimeout(() => { setFace(c, 'walk'); c.m.scale.x = 1; }, 900);
-    setTimeout(() => { scene.remove(c.m); c.b.remove(); if (G.cust[c.i] === c) G.cust[c.i] = null; }, 2600);
+    setTimeout(() => { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); if (G.cust[c.i] === c) G.cust[c.i] = null; }, 2600);
   }
 
-  // ---------- 製作邏輯 ----------
-  const boardPos = () => S.board.position.clone().add(new THREE.Vector3(0, 0.25, 0));
+  // ---------- 製作邏輯：作業板是自由的 ----------
+  // 任何食材都能往作業板上放：先放竹籤就是「串」（白玉、紅豆、草莓都能串，想串多長就多長）；
+  // 其他就是往上「疊」，想疊多高就疊多高（會晃，太高會倒）。點作業板完成：
+  //   串：粉白綠＝三色糰子、白白白＝上炭火做醬油糰子，其他＝創作串；
+  //   疊：餅皮開頭會被包起來（剛好餅皮→紅豆→草莓＝草莓大福，其他＝神秘大福，裡面包了什麼客人咬了才知道），
+  //       不是餅皮開頭＝創作塔。創作品給點「老闆隨便做」的客人；沒人點就當招待送給等最久的客人。
+  const boardTop = () => S.board.position.clone().add(new THREE.Vector3(0, 0.11, 0));
   const grillPos = k => S.grill.position.clone().add(new THREE.Vector3(-0.38 + k * 0.76, 0.48, 0));
+  const PART_H = { pink: 0.27, white: 0.27, green: 0.27, anko: 0.3, berry: 0.3, skin: 0.05, skewer: 0.55 };
+  const PART_NAME = { pink: '粉白玉', white: '白白玉', green: '綠白玉', anko: '紅豆餡', berry: '草莓', skin: '餅皮', skewer: '竹籤' };
+  function mkPart(k) {
+    if (COL[k]) return mkBall(k);
+    if (k === 'anko') { const a = ol(mesh(new THREE.SphereGeometry(0.19, 18, 12), toon(0x5a2622)), 1.06); a.scale.y = 0.82; return a; }
+    if (k === 'berry') { const b = mkBerry(); b.scale.setScalar(1.3); return b; }
+    if (k === 'skin') return ol(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 30), toon(0xfdfbf6)), 1.04);
+    if (k === 'skewer') { // 插在塔頂的竹籤小旗子
+      const g = new THREE.Group(); const st = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.62, 6), toon(0xe8cf9a)); st.position.y = 0.2; g.add(st);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); f.position.set(0.12, 0.44, 0); g.add(f);
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({ color: 0xd8343a, side: THREE.DoubleSide })); d.position.set(0.12, 0.44, 0.002); g.add(d);
+      return g;
+    }
+  }
   function freeCase() { return caseSlots.findIndex(s => !s.item); }
-  function toCase(o, kind, from) {
+  function toCase(o, kind, extra) {
     const i = freeCase(); if (i < 0) { toast('展示櫃滿了！先賣掉一些'); return false; }
-    const s = caseSlots[i]; s.item = { o, kind, age: 0, stale: false };
-    if (from) { scene.attach(o); }
+    const s = caseSlots[i]; s.item = Object.assign({ o, kind, age: 0, stale: false }, extra || {});
+    scene.attach(o);
     const to = s.plate.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, kind === 'matcha' ? 0.03 : 0.12, 0));
+    // 太高的塔放進櫃子會縮一點，但還是會頂出玻璃（這也是笑點）
+    const sc = extra && extra.h ? Math.max(0.55, Math.min(1.18, 1.25 / extra.h)) : 1.18;
+    const s0 = o.scale.x;
     flyTo(o, to, 0.45, () => { pop(o); }, 1.1);
-    tween(0.45, k => o.scale.setScalar(1 + k * 0.18));
-    floatText('完成！' + NAME[kind], to.clone().add(new THREE.Vector3(0, 0.6, 0)), 'ok');
+    tween(0.45, k => o.scale.setScalar(s0 + (sc - s0) * k));
+    floatText('完成！' + (extra && extra.title || NAME[kind]), to.clone().add(new THREE.Vector3(0, 0.6, 0)), 'ok');
     return true;
   }
-  function clearBoard() { if (G.board) { scene.remove(G.board.o); G.board = null; } }
-  function tapBoardIngredient(act, st) {
-    const b = G.board;
-    if (act === 'skewer') {
-      if (b) return nope(st, b.kind === 'skewer' ? '作業板上已經有竹籤了' : '作業板上有東西，先做完或丟掉');
-      const o = mkDango([]); o.position.copy(boardPos()); o.position.y += 0.4; scene.add(o); flyTo(o, boardPos(), 0.25, null, 0.3);
-      G.board = { kind: 'skewer', o, cols: [] }; return;
+  function newBoard(mode) {
+    const o = new THREE.Group(); o.position.copy(boardTop()); scene.add(o);
+    const b = { mode, o, parts: [], h: 0, wrap: 0 };
+    if (mode === 'skewer') { const d = mkDango([]); d.position.y = 0.15; o.add(d); b.d = d; b.stick = d.children[0]; }
+    G.board = b; return b;
+  }
+  function addPart(k, st) {
+    let b = G.board;
+    if (!b) b = newBoard(k === 'skewer' ? 'skewer' : 'tower');
+    if (b.wrap) return nope(st, '正在包大福，先包完（點作業板）');
+    if (b.mode === 'skewer') {
+      if (k === 'skewer') return nope(st, '已經有竹籤了，再點白玉、紅豆或草莓串上去');
+      if (k === 'skin') return nope(st, '餅皮串不上去啦（´・ω・`）');
+      const n = b.parts.length; b.parts.push(k);
+      const m = mkPart(k); if (k === 'berry') { m.rotation.z = Math.PI / 2; m.scale.setScalar(1.15); } if (k === 'anko') m.scale.set(0.8, 0.75, 0.8);
+      m.position.set(-0.32 + n * 0.3, 0, 0); b.d.add(m); b.d.userData.balls.push(m); pop(m);
+      // 竹籤跟著變長、太長會往下垂
+      const len = Math.max(1.25, n * 0.3 + 0.75); b.stick.scale.y = len / 1.25; b.stick.position.x = -0.47 + len / 2;
+      b.d.position.x = -Math.max(0, n - 2) * 0.15;
+      b.d.userData.balls.forEach((x, i) => { x.position.y = -Math.pow(Math.max(0, i - 4), 2) * 0.006 * Math.max(0, n - 4) / 3; });
+      if (n + 1 === 6) say1('串好長！');
+      if (n + 1 === 10) toast('這串已經比作業板長了（笑）');
+      if (n + 1 === 15) toast('…可以拿去釣魚了吧');
+      return;
     }
-    if (act === 'dough') {
-      if (!b || b.kind !== 'skewer') return nope(st, '先點「竹籤」放到作業板');
-      if (b.cols.length >= 3) return nope(st, '一串只能三顆');
-      b.cols.push(st.userData.c); addBall(b.o, st.userData.c, b.cols.length - 1); return;
-    }
-    if (act === 'skin') {
-      if (b) return nope(st, '作業板上有東西，先做完或丟掉');
-      const o = new THREE.Group(); const sk = ol(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 30), toon(0xfdfbf6)), 1.04); o.add(sk); o.position.copy(boardPos()); o.position.y -= 0.12; scene.add(o); pop(sk);
-      G.board = { kind: 'daifuku', o, stage: 1, wrap: 0, sk }; return;
-    }
-    if (act === 'anko') {
-      if (!b || b.kind !== 'daifuku' || b.stage !== 1) return nope(st, b && b.kind === 'daifuku' ? '紅豆餡已經放了' : '先放「餅皮」');
-      const a = ol(mesh(new THREE.SphereGeometry(0.2, 18, 12), toon(0x5a2622)), 1.06); a.scale.y = 0.8; a.position.y = 0.14; b.o.add(a); pop(a); b.stage = 2; b.anko = a; return;
-    }
-    if (act === 'berry') {
-      if (!b || b.kind !== 'daifuku' || b.stage !== 2) return nope(st, !b || b.kind !== 'daifuku' ? '先放「餅皮」' : b.stage < 2 ? '先放「紅豆餡」' : '草莓已經放了');
-      const s = mkBerry(); s.position.y = 0.36; s.scale.setScalar(1.3); b.o.add(s); pop(s); b.stage = 3; b.berry = s; return;
-    }
+    // 往上疊
+    const m = mkPart(k); const h = PART_H[k];
+    const holder = new THREE.Group(); holder.position.y = b.h + (k === 'skewer' ? 0 : h / 2); holder.add(m); b.o.add(holder);
+    holder.userData.k = k; b.parts.push(k); b.h += h;
+    holder.position.y += 0.7; const y1 = holder.position.y - 0.7;
+    tween(0.18, e => { holder.position.y = y1 + 0.7 * (1 - e) * (1 - e); }, () => { holder.position.y = y1; pop(holder); });
+    G.maxTower = Math.max(G.maxTower, b.parts.length);
+    const n = b.parts.length;
+    if (n === 6) say1('疊好高！');
+    if (n >= 9 && rnd() < (n - 8) * 0.14) { setTimeout(collapse, 220); return; }
+    if (n === 8) toast('再疊下去會倒喔…（要試試看嗎）');
+  }
+  function say1(t) { floatText(t, boardTop().add(new THREE.Vector3(0, 1.1 + (G.board ? G.board.h : 0) * 0.6, 0))); }
+  function collapse() {
+    const b = G.board; if (!b) return; G.board = null; G.falls++;
+    toast('轟隆——塔倒了（´；ω；`）');
+    b.o.children.slice().forEach((c, i) => {
+      scene.attach(c); const from = c.position.clone();
+      const to = new THREE.Vector3(from.x + (rnd() - 0.5) * 3.2, BY + 0.12, from.z + 0.2 + rnd() * 0.9);
+      const r0 = c.rotation.z, rz = (rnd() - 0.5) * 6;
+      tween(0.55 + i * 0.03, k => { c.position.lerpVectors(from, to, k); c.position.y = from.y + (to.y - from.y) * k * k + Math.sin(k * Math.PI) * 0.4; c.rotation.z = r0 + rz * k; },
+        () => tween(0.8, k => c.scale.setScalar(1 - k), () => scene.remove(c)));
+    });
+    scene.remove(b.o);
+    // 等著的客人都笑出來
+    G.cust.forEach(c => { if (c && c.st === 'wait') { setFace(c, 'happy'); c.laugh = 1.4; } });
+    const c = G.cust.find(c => c && c.st === 'wait'); if (c) say(c, pick1(['哈哈哈哈哈', '我有錄到！', '老闆你還好嗎（笑）', '這是表演嗎？']));
   }
   function nope(o, msg) { shake(o); toast(msg); }
   function tapBoard() {
-    const b = G.board; if (!b) return nope(S.board, '作業板是空的：先點竹籤或餅皮');
-    if (b.kind === 'skewer') {
-      if (b.cols.length < 3) return nope(S.board, '還要再串 ' + (3 - b.cols.length) + ' 顆');
-      const k = b.cols.join();
-      if (k === 'pink,white,green') { if (toCase(b.o, 'sanshoku')) G.board = null; return; }
+    const b = G.board; if (!b) return nope(S.board, '作業板是空的：點任何食材放上來');
+    if (b.mode === 'skewer') {
+      if (!b.parts.length) return nope(S.board, '竹籤上還沒有東西');
+      const k = b.parts.join();
+      if (k === 'pink,white,green') { G.board = null; toCase(b.o, 'sanshoku'); return; }
       if (k === 'white,white,white') {
         const gi = G.grill.findIndex(x => !x); if (gi < 0) return nope(S.grill, '炭火上滿了，先把烤好的拿起來');
-        const o = b.o; G.board = null; flyTo(o, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o, t: 0, burnt: false }; return;
+        G.board = null; const d = b.d; scene.attach(d); scene.remove(b.o); flyTo(d, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o: d, t: 0, burnt: false }; return;
       }
-      toast('順序不對：三色是 粉→白→綠，醬油糰子是 白白白'); shake(b.o);
+      G.board = null; G.made++;
+      toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'skewer', h: 0.5, title: b.parts.length >= 6 ? '超長串！' : '創作串' });
       return;
     }
-    if (b.kind === 'daifuku') {
-      if (b.stage < 3) return nope(S.board, b.stage === 1 ? '還要放紅豆餡' : '還要放草莓');
-      b.wrap++;
-      const k = b.wrap / 3; const sk = b.sk;
-      tween(0.2, e => { sk.scale.set(1 - k * 0.25 + Math.sin(e * Math.PI) * 0.15, 1, 1 - k * 0.25 + Math.sin(e * Math.PI) * 0.15); });
-      // 餅皮往上包住：顏色變白的一圈越來越高
-      if (!b.wrapM) { b.wrapM = ol(mesh(new THREE.SphereGeometry(0.33, 28, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), toon(0xfdfaf4, { side: THREE.DoubleSide })), 1.04); b.wrapM.position.y = 0.2; b.o.add(b.wrapM); }
-      b.wrapM.geometry.dispose(); b.wrapM.geometry = new THREE.SphereGeometry(0.33, 28, 18, 0, Math.PI * 2, Math.PI / 2 - k * Math.PI / 2 * 0.98, Math.PI / 2 + k * Math.PI / 2 * 0.98);
-      b.wrapM.children[0].geometry = b.wrapM.geometry; b.wrapM.scale.set(1, 0.72, 1); pop(b.o);
-      floatText(['捏！', '包！', '揉圓！'][b.wrap - 1], boardPos().add(new THREE.Vector3(0, 0.8, 0)));
-      if (b.wrap >= 3) {
-        const o = mkDaifuku(); o.position.copy(b.o.position); scene.remove(b.o); scene.add(o); G.board = null; pop(o);
-        setTimeout(() => { if (!toCase(o, 'daifuku')) { G.board = { kind: 'done', o, item: 'daifuku' }; } }, 300);
-      }
-      return;
+    if (b.parts[0] === 'skin' && b.parts.length > 1 && b.parts.indexOf('skewer') < 0) return wrapTap(b);
+    if (b.parts[0] === 'skin' && b.parts.length === 1) return nope(S.board, '餅皮上放點東西再包（紅豆→草莓＝草莓大福）');
+    G.board = null; G.made++;
+    toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'tower', h: b.h, title: b.parts.length >= 6 ? b.parts.length + ' 層高塔！' : '創作和菓子' });
+  }
+  function wrapTap(b) {
+    b.wrap++;
+    const k = b.wrap / 3, inner = b.parts.slice(1), H = Math.max(0.3, b.h - 0.05);
+    const R = 0.3 + Math.min(0.25, inner.length * 0.03);
+    if (!b.wrapM) { b.wrapM = ol(mesh(new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), toon(0xfdfaf4, { side: THREE.DoubleSide })), 1.04); b.o.add(b.wrapM); }
+    b.wrapM.geometry.dispose(); b.wrapM.geometry = new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, Math.PI / 2 - k * Math.PI / 2 * 0.98, Math.PI / 2 + k * Math.PI / 2 * 0.98);
+    b.wrapM.children[0].geometry = b.wrapM.geometry; b.wrapM.scale.set(R + 0.05, H / 2 + 0.05, R + 0.05); b.wrapM.position.y = H / 2;
+    pop(b.o);
+    floatText(['捏！', '包！', '揉圓！'][b.wrap - 1], boardTop().add(new THREE.Vector3(0, 0.6 + H, 0)));
+    if (b.wrap < 3) return;
+    G.board = null; const pos = b.o.position.clone(); scene.remove(b.o);
+    if (inner.join() === 'anko,berry') { const o = mkDaifuku(); o.position.copy(pos); scene.add(o); pop(o); setTimeout(() => toCase(o, 'daifuku'), 300); return; }
+    G.made++;
+    const o = mkNazo(inner.length); o.position.copy(pos); scene.add(o); pop(o);
+    setTimeout(() => toCase(o, 'nazo', { parts: inner, h: 0.35 + inner.length * 0.08, title: inner.length >= 5 ? '巨無霸神秘大福！' : '神秘大福' }), 300);
+  }
+  function mkNazo(n) {
+    const g = new THREE.Group(); const s = 1 + Math.min(0.9, n * 0.09);
+    const body = ol(mesh(new THREE.SphereGeometry(0.33, 28, 18), toon(0xfdfaf4)), 1.05); body.scale.set(s, 0.72 * s, s); body.position.y = 0.2 * s; g.add(body);
+    const t = canvasTex(64, 64, (c) => { c.fillStyle = '#e46b8a'; c.font = 'bold 52px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 32, 36); });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ map: t, transparent: true })); q.position.set(0, 0.2 * s + 0.12, 0.33 * s + 0.01); q.raycast = () => {}; g.add(q);
+    return g;
+  }
+  // ---------- 客人的反應台詞 ----------
+  const pick1 = a => a[Math.floor(rnd() * a.length)];
+  function react(it, treat) {
+    const p = it.parts || [], n = p.length, cnt = k => p.filter(x => x === k).length;
+    if (it.kind === 'nazo') {
+      if (!n) return '…裡面什麼都沒有';
+      if (n >= 5) return '咬了三口還沒咬到底！';
+      if (cnt('berry') >= 2) return '咬下去…草莓大爆發！';
+      if (p.some(x => COL[x])) return '大福裡面包糰子？！套娃嗎（笑）';
+      if (cnt('anko') >= 2) return '紅豆多到滿出來了～';
+      if (cnt('skin') >= 1) return '咬開還有一層皮…千層大福？';
+      if (p.join() === 'berry') return '只有草莓？清爽派的！';
+      return '咬下去…是' + PART_NAME[p[0]] + '！好意外';
     }
-    if (b.kind === 'done') { if (toCase(b.o, b.item)) G.board = null; }
+    if (it.mode === 'skewer') {
+      if (n >= 10) return pick1(['這可以當釣竿了吧', '這串比我的手還長！']);
+      if (n >= 6) return '好長一串，吃得完嗎（笑）';
+      if (cnt('berry') === n) return '草莓串？！好像不錯耶';
+      if (cnt('anko')) return '紅豆也能串？有創意～';
+      if (new Set(p).size === 1 && n >= 3) return '清一色！胡了！';
+      if (p.join() === 'green,white,pink') return '三色糰子…倒過來？';
+      return pick1(['這配色很有個性', '老闆今天心情很好喔']);
+    }
+    if (n >= 10) return '這是和菓子還是建築物？';
+    if (n >= 6) return pick1(['這要從哪裡下口…（先拍照）', '好高！我要上傳限動']);
+    if (p[n - 1] === 'skewer') return '上面還插了旗子（笑）';
+    if (cnt('berry') >= 3) return '草莓派對～！';
+    if (n === 1) return '就…一顆' + PART_NAME[p[0]] + '？';
+    return pick1(['看起來…很有個性', '這是藝術，我收下了', treat ? '欸？送我的嗎！' : '驚喜！就是這種感覺']);
+  }
+  function say(c, t) {
+    if (!c.sy) c.sy = el('div', 'say', bubLayer);
+    c.sy.textContent = t; c.sy.classList.remove('on'); void c.sy.offsetWidth; c.sy.classList.add('on');
+    clearTimeout(c.syT); c.syT = setTimeout(() => c.sy && c.sy.classList.remove('on'), 2800);
   }
   function glazeDango(d, k, sauce) {
     d.userData.balls.forEach(b => {
@@ -406,7 +509,7 @@ export function start(canvas, opt) {
     if (g.burnt) { G.grill[gi] = null; flyTo(g.o, S.trash.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.4, () => scene.remove(g.o)); toast('烤焦了，丟掉～'); return; }
     if (g.t < 4) { toast('還沒烤好，等它變金黃'); shake(g.o); return; }
     G.grill[gi] = null; const o = g.o;
-    flyTo(o, S.sauce.position.clone().add(new THREE.Vector3(0, 0.35, 0)), 0.3, () => { glazeDango(o, 1, true); pop(o); setTimeout(() => { if (!toCase(o, 'mitarashi')) { G.board = G.board || { kind: 'done', o, item: 'mitarashi' }; } }, 250); }, 0.5);
+    flyTo(o, S.sauce.position.clone().add(new THREE.Vector3(0, 0.35, 0)), 0.3, () => { glazeDango(o, 1, true); pop(o); const tryCase = () => { if (!toCase(o, 'mitarashi')) setTimeout(tryCase, 1500); }; setTimeout(tryCase, 250); }, 0.5);
   }
   function setTea(bw, stage, foam) {
     const s = bw.userData.surf; s.visible = stage >= 1;
@@ -440,23 +543,86 @@ export function start(canvas, opt) {
     whisk.position.copy(t.o.position).add(new THREE.Vector3(Math.sin(performance.now() / 60) * 0.12 * (wAcc > 0 ? 1 : 0.3), 0.18, 0));
     if (t.foam >= 1) {
       whisk.visible = false; floatText('起泡了！', t.o.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 'ok');
-      const o = t.o; setTimeout(() => { if (toCase(o, 'matcha')) G.tea = null; else G.tea.done = true; }, 350);
+      const o = t.o; t.done = true; const tryCase = () => { if (toCase(o, 'matcha')) { if (G.tea && G.tea.o === o) G.tea = null; } else setTimeout(tryCase, 1500); }; setTimeout(tryCase, 350);
     }
   }
   function isAnc(a, o) { while (o) { if (o === a) return true; o = o.parent; } return false; }
   function tapCase(i) {
     const s = caseSlots[i]; if (!s.item) return nope(s.plate, '這格是空的');
-    const k = s.item.kind;
+    if (G.cat && G.cat.slot === i && G.cat.st === 'eat') return shooCat();
+    const it = s.item, k = it.kind, art = k === 'sozo' || k === 'nazo';
     let best = null, bk = -1;
-    G.cust.forEach(c => { if (!c || c.st !== 'wait') return; const j = c.want.findIndex((w, q) => w === k && !c.got[q]); if (j >= 0 && (!best || c.pat < best.pat)) { best = c; bk = j; } });
-    if (!best) return nope(s.item.o, '現在沒有客人點' + NAME[k]);
-    const it = s.item; s.item = null; best.got[bk] = 1;
-    const pay = Math.round(PRICE[k] * (it.stale ? 0.5 : 1) * (1 + Math.max(0, best.pat / PATIENCE - 0.5) * 0.4));
-    G.money += pay;
+    G.cust.forEach(c => { if (!c || c.st !== 'wait') return; const j = c.want.findIndex((w, q) => (w === k || (art && w === 'omakase')) && !c.got[q]); if (j >= 0 && (!best || c.pat < best.pat)) { best = c; bk = j; } });
+    let treat = false;
+    if (!best && art) { // 沒人點創作品：當招待送給等最久的客人
+      G.cust.forEach(c => { if (c && c.st === 'wait' && (!best || c.pat < best.pat)) best = c; });
+      treat = !!best;
+    }
+    if (!best) return nope(it.o, art ? '現在沒有客人可以送' : '現在沒有客人點' + NAME[k]);
+    s.item = null;
     flyTo(it.o, best.m.position.clone().add(new THREE.Vector3(0, -0.1, 0.4)), 0.4, () => scene.remove(it.o), 0.9);
-    floatText((it.stale ? '（' + (k === 'matcha' ? '涼了' : '變硬') + '）' : '') + '+¥' + pay, best.m.position.clone().add(new THREE.Vector3(0, 0.6, 0.6)), it.stale ? 'meh' : 'money');
+    const head = best.m.position.clone().add(new THREE.Vector3(0, 0.6, 0.6));
+    if (treat) {
+      best.pat = Math.min(PATIENCE, best.pat + 16); G.treats++;
+      setFace(best, 'happy'); best.laugh = 1.6; say(best, react(it, true));
+      floatText('招待！耐心回復', head, 'ok'); return;
+    }
+    best.got[bk] = 1;
+    let pay;
+    if (art) { const n = (it.parts || []).length; pay = Math.min(700, 90 + n * 35 + (n >= 6 ? 120 : 0)); say(best, react(it)); setFace(best, 'happy'); best.laugh = 1.4; }
+    else pay = Math.round(PRICE[k] * (it.stale ? 0.5 : 1) * (1 + Math.max(0, best.pat / PATIENCE - 0.5) * 0.4));
+    if (art && it.stale) pay = Math.round(pay * 0.5);
+    G.money += pay;
+    floatText((it.stale ? '（' + (k === 'matcha' ? '涼了' : '變硬') + '）' : '') + '+¥' + pay, head, it.stale ? 'meh' : 'money');
     drawBub(best);
-    if (best.got.filter(Boolean).length === best.want.length) { G.served++; G.combo++; best.st = 'done'; custLeave(best, true); }
+    if (best.got.filter(Boolean).length === best.want.length) { G.served++; G.combo++; best.st = 'done'; setTimeout(() => custLeave(best, true), art ? 1600 : 0); }
+  }
+
+  // ---------- 偷吃的三花貓 ----------
+  const catTex = canvasTex(256, 256, (c) => {
+    c.lineWidth = 9; c.strokeStyle = '#3a2416'; c.lineJoin = 'round';
+    const fill = (f, path) => { c.beginPath(); path(); c.fillStyle = f; c.fill(); c.stroke(); };
+    fill('#fffaf2', () => c.ellipse(128, 180, 72, 62, 0, 0, 7)); // 身體
+    fill('#fffaf2', () => { c.moveTo(66, 70); c.lineTo(80, 18); c.lineTo(112, 52); c.closePath(); });
+    fill('#f0a050', () => { c.moveTo(190, 70); c.lineTo(176, 18); c.lineTo(144, 52); c.closePath(); });
+    fill('#fffaf2', () => c.ellipse(128, 92, 70, 58, 0, 0, 7)); // 頭
+    c.save(); c.beginPath(); c.ellipse(128, 92, 66, 54, 0, 0, 7); c.clip();
+    c.fillStyle = '#f0a050'; c.beginPath(); c.ellipse(178, 70, 40, 34, 0, 0, 7); c.fill();
+    c.fillStyle = '#3d3330'; c.beginPath(); c.ellipse(78, 60, 30, 22, 0, 0, 7); c.fill(); c.restore();
+    c.beginPath(); c.ellipse(128, 92, 70, 58, 0, 0, 7); c.stroke();
+    c.lineWidth = 7; c.beginPath(); c.arc(98, 98, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(158, 98, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    c.fillStyle = '#f29aa8'; c.beginPath(); c.ellipse(86, 116, 11, 7, 0, 0, 7); c.ellipse(170, 116, 11, 7, 0, 0, 7); c.fill();
+    c.lineWidth = 5; c.beginPath(); c.moveTo(118, 112); c.quadraticCurveTo(123, 120, 128, 112); c.quadraticCurveTo(133, 120, 138, 112); c.stroke();
+    c.lineWidth = 9; c.fillStyle = '#3d3330'; c.beginPath(); c.moveTo(196, 200); c.quadraticCurveTo(250, 190, 232, 130); c.stroke();
+  });
+  function spawnCat() {
+    const full = caseSlots.map((s, i) => s.item ? i : -1).filter(i => i >= 0); if (!full.length) return;
+    const slot = full[Math.floor(rnd() * full.length)];
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: catTex, transparent: true, alphaTest: 0.3 }));
+    m.position.set(5.4, 2.18, -0.45); m.rotation.x = -0.15; m.userData.act = 'cat'; scene.add(m);
+    G.cat = { m, slot, st: 'walk', t: 0 }; toast('有隻貓溜進來了…快點牠！');
+  }
+  function shooCat() {
+    const c = G.cat; if (!c || c.st === 'run') return;
+    const it = caseSlots[c.slot].item; if (it && c.st === 'eat') it.o.scale.setScalar(it.s0 || it.o.scale.x);
+    c.st = 'run'; G.shoo++; floatText('喵！', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0)), 'ok');
+  }
+  function stepCat(dt) {
+    const c = G.cat; if (!c) return; c.t += dt;
+    c.m.position.y = 2.18 + (c.st === 'eat' ? Math.abs(Math.sin(c.t * 10)) * 0.03 : Math.abs(Math.sin(c.t * 8)) * 0.06);
+    if (c.st === 'walk') {
+      const tx = CASE_X[c.slot]; c.m.position.x -= Math.min(1.6 * dt, c.m.position.x - tx);
+      if (!caseSlots[c.slot].item) { c.st = 'run'; return; }
+      if (Math.abs(c.m.position.x - tx) < 0.02) { c.st = 'eat'; c.t = 0; const it = caseSlots[c.slot].item; it.s0 = it.o.scale.x; floatText('喵♪', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0))); }
+    } else if (c.st === 'eat') {
+      const it = caseSlots[c.slot].item;
+      if (!it) { c.st = 'run'; return; }
+      it.o.scale.setScalar(it.s0 * (1 - Math.min(0.6, c.t / 4 * 0.6)));
+      if (c.t >= 4) { scene.remove(it.o); caseSlots[c.slot].item = null; G.catAte++; toast('被貓偷吃了（=ↀωↀ=）'); c.st = 'run'; }
+    } else {
+      c.m.position.x += 5 * dt; c.m.scale.x = -1;
+      if (c.m.position.x > 6.5) { scene.remove(c.m); G.cat = null; }
+    }
   }
 
   // ---------- 輸入 ----------
@@ -464,12 +630,13 @@ export function start(canvas, opt) {
   function pick(e) {
     const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const objs = pickables.slice(); caseSlots.forEach(s => s.item && objs.push(s.item.o)); G.grill.forEach(g => g && objs.push(g.o)); if (G.board) objs.push(G.board.o); if (G.tea) objs.push(G.tea.o);
+    const objs = pickables.slice(); caseSlots.forEach(s => s.item && objs.push(s.item.o)); G.grill.forEach(g => g && objs.push(g.o)); if (G.board) objs.push(G.board.o); if (G.tea) objs.push(G.tea.o); if (G.cat) objs.push(G.cat.m);
     const h = ray.intersectObjects(objs, true)[0]; if (!h) return null;
     let o = h.object;
     // 往上找：展示櫃裡的和菓子、烤架上的糰子、作業板上的東西
     for (const [i, s] of caseSlots.entries()) if (s.item && isAnc(s.item.o, o)) return { act: 'case', i };
     for (const g of G.grill) if (g && isAnc(g.o, o)) return { act: 'grill', o };
+    if (G.cat && o === G.cat.m) return { act: 'cat' };
     if (G.board && isAnc(G.board.o, o)) return { act: 'board' };
     if (G.tea && isAnc(G.tea.o, o)) return { act: 'tea' };
     while (o && !o.userData.act) o = o.parent;
@@ -492,13 +659,15 @@ export function start(canvas, opt) {
   canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', () => { down = null; if (whisk) whisk.visible = false; });
   function act(p) {
     switch (p.act) {
-      case 'skewer': case 'dough': case 'skin': case 'anko': case 'berry': tapBoardIngredient(p.act, p.o); break;
+      case 'skewer': case 'skin': case 'anko': case 'berry': addPart(p.act, p.o); break;
+      case 'dough': addPart(p.o.userData.c, p.o); break;
+      case 'cat': shooCat(); break;
       case 'board': tapBoard(); break;
       case 'grill': tapGrill(p.o); break;
       case 'sauce': toast('烤好的醬油糰子點一下，會自己沾醬'); break;
       case 'tea': case 'tin': case 'kettle': tapTea(p.act); break;
       case 'trash':
-        if (G.board) { const o = G.board.o; G.board = null; flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => scene.remove(o)); }
+        if (G.board) { const o = G.board.o, big = G.board.parts.length >= 6; G.board = null; if (big) toast('好不容易疊的…好可惜～'); flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => scene.remove(o)); }
         else if (G.tea && !G.tea.done) { const o = G.tea.o; G.tea = null; flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => scene.remove(o)); }
         else toast('沒有要丟的東西'); break;
       case 'case': tapCase(p.i); break;
@@ -519,18 +688,20 @@ export function start(canvas, opt) {
   // ---------- 提示：下一步要點的東西會輕輕跳 ----------
   function nextTargets() {
     const b = G.board, out = [];
-    if (b && b.kind === 'skewer') { if (b.cols.length < 3) out.push(S.pink, S.white, S.green); else out.push(S.board); }
-    if (b && b.kind === 'daifuku') out.push(b.stage === 1 ? S.anko : b.stage === 2 ? S.berry : S.board);
-    if (b && b.kind === 'done') out.push(S.board);
+    if (b && b.mode === 'skewer') { if (b.parts.length < 3) out.push(S.pink, S.white, S.green); else out.push(S.board); }
+    if (b && b.mode === 'tower') { const k = b.parts.join(); if (k === 'skin') out.push(S.anko); else if (k === 'skin,anko') out.push(S.berry); else out.push(S.board); }
     if (G.tea) { if (G.tea.stage === 0) out.push(S.tin); else if (G.tea.stage === 1) out.push(S.kettle); }
     G.grill.forEach(g => g && g.t >= 4 && !g.burnt && out.push(g.o));
+    if (G.cat) out.push(G.cat.m);
     return out;
   }
   function hintText() {
     const b = G.board;
+    if (G.cat && G.cat.st !== 'run') return '🐈 貓要偷吃展示櫃！點牠趕走';
     if (G.tea && G.tea.stage >= 2 && G.tea.foam < 1) return '🍵 手指在茶碗上左右來回刷，刷到起泡';
-    if (b && b.kind === 'skewer') return b.cols.length < 3 ? '🍡 串白玉：三色是 粉→白→綠，醬油糰子是 白白白' : '🍡 點作業板完成';
-    if (b && b.kind === 'daifuku') return b.stage < 3 ? '🍓 ' + (b.stage === 1 ? '放紅豆餡' : '放草莓') : '🍓 連點作業板，把大福包起來（' + b.wrap + '/3）';
+    if (b && b.wrap) return '🍓 連點作業板，把大福包起來（' + b.wrap + '/3）';
+    if (b && b.mode === 'skewer') return b.parts.length < 3 ? '🍡 三色是 粉→白→綠、醬油糰子是 白白白；想串多長都可以' : '🍡 點作業板完成，或繼續串成超長串';
+    if (b && b.mode === 'tower') return b.parts[0] === 'skin' ? '🍓 餅皮→紅豆→草莓＝草莓大福；包別的就是神秘大福（點作業板包）' : '🗼 想疊多高都可以（太高會倒）；點作業板完成';
     return '';
   }
 
@@ -573,11 +744,16 @@ export function start(canvas, opt) {
       const tx = SLOT_X[c.i];
       if (c.st === 'walk') { c.m.position.x += Math.min(4 * dt, tx - c.m.position.x); c.m.position.y = 1.4 + Math.abs(Math.sin(c.anim * 9)) * 0.06; setFace(c, (c.anim * 4 | 0) % 2 ? 'walk' : 'ok'); if (Math.abs(tx - c.m.position.x) < 0.02) { c.st = 'wait'; c.m.position.y = 1.4; setFace(c, 'ok'); c.b.classList.add('on'); } }
       else if (c.st === 'wait') {
-        c.pat -= dt; const k = c.pat / PATIENCE; setFace(c, k < 0.35 ? 'worry' : 'ok');
+        c.pat -= dt; const k = c.pat / PATIENCE; if (c.laugh > 0) c.laugh -= dt; else setFace(c, k < 0.35 ? 'worry' : 'ok');
         const bar = c.b.querySelector('.pat i'); if (bar) { bar.style.width = Math.max(0, k * 100) + '%'; bar.style.background = k < 0.35 ? '#e85a4a' : k < 0.6 ? '#f0b43a' : '#7cc06a'; }
         if (c.pat <= 0) { G.angry++; G.combo = 0; custLeave(c, false); floatText('氣走了…', c.m.position.clone().add(new THREE.Vector3(0, 0.8, 0.5)), 'bad'); }
       } else if (c.st === 'leave' && c.face === 'walk') { c.m.position.x += 4 * dt; c.m.position.y = 1.4 + Math.abs(Math.sin(c.anim * 9)) * 0.06; }
     });
+    // 作業板上的塔會晃，越高晃越大
+    if (G.board && G.board.mode === 'tower') G.board.o.children.forEach((h, i) => { if (h === G.board.wrapM) return; h.position.x = Math.sin(tPulse * 2.3) * 0.0035 * Math.pow(i, 1.7); h.rotation.z = Math.sin(tPulse * 2.3 + 0.4) * 0.004 * Math.pow(i, 1.2); });
+    // 貓
+    G.nextCat -= dt; if (G.nextCat <= 0 && !G.cat && G.t < DAY_LEN - 15) { spawnCat(); G.nextCat = 38 + rnd() * 20; }
+    stepCat(dt);
     // 炭火
     G.grill.forEach(g => {
       if (!g) return; g.t += dt;
@@ -604,11 +780,11 @@ export function start(canvas, opt) {
   }
   function placeBubs() {
     const r = canvas.getBoundingClientRect();
-    G.cust.forEach(c => { if (!c) return; const [x, y] = screenOf(c.m.position.clone().add(new THREE.Vector3(0.78, 0.55, 0))); c.b.style.transform = `translate(${x}px,${y}px)`; c.b.style.setProperty('--s', Math.min(1.25, Math.max(0.7, r.height / 420))); });
+    G.cust.forEach(c => { if (!c) return; const [x, y] = screenOf(c.m.position.clone().add(new THREE.Vector3(0.78, 0.55, 0))); c.b.style.transform = `translate(${x}px,${y}px)`; if (c.sy) { const [sx, sy] = screenOf(c.m.position.clone().add(new THREE.Vector3(0, 1.5, 0))); c.sy.style.transform = `translate(${sx}px,${sy}px)`; } c.b.style.setProperty('--s', Math.min(1.25, Math.max(0.7, r.height / 420))); });
   }
   function endDay() {
     G.over = true;
-    endE.innerHTML = `<div class="card"><h2>🏮 打烊囉</h2><p>今天收入 <b>¥${G.money.toLocaleString()}</b></p><p>開心的客人 ${G.served} 位・氣走 ${G.angry} 位</p><button data-x="again">再開一天</button> <a class="sub" href="../../index.html">回遊戲</a></div>`;
+    endE.innerHTML = `<div class="card"><h2>🏮 打烊囉</h2><p>今天收入 <b>¥${G.money.toLocaleString()}</b></p><p>開心的客人 ${G.served} 位・氣走 ${G.angry} 位</p><p>創作 ${G.made} 件・最高疊了 ${G.maxTower} 層${G.falls ? '・倒塌 ' + G.falls + ' 次' : ''}${G.shoo ? '・趕走貓 ' + G.shoo + ' 次' : ''}${G.catAte ? '・被貓偷吃 ' + G.catAte + ' 個' : ''}</p><button data-x="again">再開一天</button> <a class="sub" href="../../index.html">回遊戲</a></div>`;
     endE.style.display = 'flex';
   }
   requestAnimationFrame(frame);
