@@ -315,16 +315,7 @@ export function start(canvas, opt) {
   }
   startE.innerHTML = startHTML();
   const pauseE = el('div', 'wg-end', root); pauseE.style.display = 'none'; pauseE.style.zIndex = 7;
-  // 暫停選單跟其他店一樣：繼續營業／設定／銀行窗口／重新開始／回到主頁（設定、銀行、回主頁交給遊戲本體處理）
-  const PBTN = 'min-height:48px;padding:0 20px;margin:6px 4px;border:3px solid #3a2416;border-radius:14px;background:#fffaf0;color:#3a2416;font-weight:900;font-size:17px;box-shadow:0 3px 0 #0005;cursor:pointer';
-  pauseE.innerHTML = `<div class="card" style="min-width:min(420px,80vw)"><h2 style="color:#b8322c;text-align:left;margin:4px 0 8px">${L('暫停中')}</h2>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start">
-      <button data-x="resume" style="${PBTN};background:#b8322c;color:#fff">${L('繼續營業')}</button>
-      <button data-x="pset" style="${PBTN}">⚙️ ${L('設定')}</button>
-      <button data-x="pbank" style="${PBTN}">🏦 ${L('銀行窗口')}</button>
-      <button data-x="prestart" style="${PBTN}">${L('重新開始')}</button>
-      <button data-x="phome" style="${PBTN}">${L('回到主頁')}</button>
-    </div></div>`;
+  pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
   // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
   const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
   let shopTab = 'up', shopDirty = false;
@@ -352,10 +343,6 @@ export function start(canvas, opt) {
     if (x === 'book') { const on = book.style.display === 'none'; book.style.display = on ? 'flex' : 'none'; G.paused = on ? G.started : pauseE.style.display !== 'none'; }
     if (x === 'pause') { if (!G.started || G.over) return; G.paused = true; pauseE.style.display = 'flex'; }
     if (x === 'resume') { G.paused = false; pauseE.style.display = 'none'; }
-    if (x === 'pset' || x === 'pbank' || x === 'prestart' || x === 'phome') {
-      // 交給遊戲本體（index.html 的 wg3act 處理）：設定開音效選單、銀行窗口、重新開始回開店前畫面、回到主頁
-      window.parent.postMessage({ type: 'wg3act', act: x.slice(1) }, location.origin);
-    }
     if (x === 'again') { location.reload(); }
     if (x === 'shop') openShop();
     if (x === 'stab') { shopTab = b.dataset.t; openShop(); }

@@ -10076,12 +10076,6 @@ function wgClose(){const o=document.getElementById('wg3');if(!o)return;o.remove(
   try{closeModal()}catch(e){}}
 window.wgClose=wgClose;
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3x')wgClose()});
-/* 和果子屋暫停選單（在 iframe 裡）按了設定／銀行窗口／重新開始／回到主頁，交給這裡處理，跟其他店的暫停選單一樣 */
-window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='wg3act')return;const a=e.data.act;
-  if(a==='bank'){try{toast(T('銀行窗口只在居酒屋營業中開放'))}catch(x){}return}
-  if(a==='set'){wgClose();try{sndWake();showSndModal(false)}catch(x){}return}
-  if(a==='restart'){wgClose();return}
-  if(a==='home'){wgClose();try{showHome()}catch(x){}}});
 /* 選了和果子屋卡片 → 先出跟其他店一樣的「開店前」畫面（選店卡片、營業說明、開店營業／商店／做法／主頁），按「開店營業」才進 3D 店 */
 function wgSave(){try{return JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))||{}}catch(e){return {}}}
 /* 和果子屋跟其他店共用同一個錢包（居酒屋存檔的 coins）；3D 店在 iframe 裡用 parent.wgWallet 讀寫 */

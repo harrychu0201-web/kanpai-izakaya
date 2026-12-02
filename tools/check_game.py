@@ -3191,15 +3191,11 @@ def sc_wagashi(b, base):
         fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(300)
         if not f.evaluate("__wg3.paused"):
             raise AssertionError('和果子屋：按暫停沒有暫停')
-        # 暫停選單要跟其他店一樣：繼續營業／設定／銀行窗口／重新開始／回到主頁
-        for k in ('resume', 'pset', 'pbank', 'prestart', 'phome'):
-            if not f.evaluate("!!document.querySelector('[data-x=%s]')" % k):
-                raise AssertionError('和果子屋：暫停選單缺少按鈕 %s' % k)
-        fr.locator('[data-x=prestart]').click(); c.page.wait_for_timeout(700)
+        fr.locator('a.sub[href="../../index.html"]:visible').click(); c.page.wait_for_timeout(700)
         if c.has('#wg3'):
-            raise AssertionError('和果子屋：暫停選單的「重新開始」沒有關掉 3D 店')
+            raise AssertionError('和果子屋：暫停選單的「回遊戲」沒有關掉 3D 店')
         if not c.has('.modal [data-act=wgopen]'):
-            raise AssertionError('和果子屋：重新開始後沒有回到開店前畫面\n%s' % c.diag())
+            raise AssertionError('和果子屋：回遊戲後沒有回到選店畫面\n%s' % c.diag())
         if c.page.locator('.modal').inner_text().count('💰') != 0:
             raise AssertionError('和果子屋：開店前畫面不該另外顯示錢包（錢包已共用、由遊戲本體顯示）')
         # 2026-12-02 使用者問「為什麼錢包是分開的」：和果子屋跟其他店共用錢包（居酒屋存檔的 coins）
