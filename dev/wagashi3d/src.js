@@ -4,19 +4,68 @@
    抹茶（茶碗→抹茶粉→熱水→手指左右刷）。展示櫃裡放太久：麻糬會變硬、抹茶會變涼，賣半價。
    客人是遊戲原本的 2D 動漫立繪（img/*-ok/happy/worry/angry/walk），和菓子與店面是 three.js。 */
 import * as THREE from 'three';
+import { DICT } from './i18n.js';
+
+// ---- 多國語言：原文是繁體中文，DICT 以繁中原句當 key（{0}{1} 是要填進去的數字／名字） ----
+export const LANGS = ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko', 'id'];
+let LANG = 'zh-Hant';
+export function pickLang(q) {
+  if (q && LANGS.indexOf(q) >= 0) return q;
+  try { const v = localStorage.getItem('izakaya-lang'); if (v && LANGS.indexOf(v) >= 0) return v; } catch (e) {}
+  const n = (navigator.language || '').toLowerCase();
+  if (/^zh-(tw|hk|mo|hant)/.test(n)) return 'zh-Hant'; if (n.startsWith('zh')) return 'zh-Hans';
+  if (n.startsWith('ja')) return 'ja'; if (n.startsWith('ko')) return 'ko'; if (n.startsWith('id') || n.startsWith('ms')) return 'id';
+  return n.startsWith('en') ? 'en' : 'zh-Hant';
+}
+export function L(s, ...a) {
+  let t = s;
+  if (LANG !== 'zh-Hant') { const r = DICT[s]; if (r && r[LANG]) t = r[LANG]; }
+  return a.length ? t.replace(/\{(\d)\}/g, (m, i) => a[i]) : t;
+}
 
 const PRICE = { sanshoku: 120, mitarashi: 140, daifuku: 220, matcha: 180 };
 const NAME = { sanshoku: '三色糰子', mitarashi: '醬油糰子', daifuku: '草莓大福', matcha: '抹茶', omakase: '隨便做！', sozo: '創作和菓子', nazo: '神秘大福' };
-const DAY_LEN = 150, CASE_N = 6, PATIENCE = 48, HARDEN = 55, COOL = 28;
+const DAY_LEN = 150;
+// ---- 存檔（只存這台裝置 localStorage，不進雲端；舊版和果子屋的 izakaya-wagashi-v1 不動） ----
+const SKEY = 'izakaya-wagashi3d-v1';
+function loadSave() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {}
+  v = v && typeof v === 'object' ? v : {};
+  v.v = 1; v.day = Math.max(1, v.day | 0); v.wallet = Math.max(0, +v.wallet || 0);
+  v.up = Object.assign({ case: 0, grill: 0, fresh: 0, seat: 0, sign: 0, maneki: 0 }, v.up || {});
+  v.staff = Object.assign({ girl: 0, boy: 0 }, v.staff || {});
+  v.best = Object.assign({ tower: 0, money: 0 }, v.best || {});
+  v.tot = Object.assign({ served: 0, made: 0, falls: 0 }, v.tot || {});
+  return v;
+}
+// 升級與店員（價格陣列長度＝最高等級）
+export const UPG = [
+  { k: 'case', e: '🗄️', n: '展示櫃加大', d: ['展示櫃從 6 格變 8 格'], p: [2500] },
+  { k: 'grill', e: '🔥', n: '長炭火', d: ['炭火可以同時烤 3 串'], p: [1800] },
+  { k: 'fresh', e: '❄️', n: '保鮮玻璃櫃', d: ['麻糬更晚變硬、抹茶更晚變涼', '保鮮時間再加長'], p: [1500, 4000] },
+  { k: 'seat', e: '🪑', n: '等候長椅', d: ['客人耐心 +20%', '客人耐心 +40%'], p: [1200, 3500] },
+  { k: 'sign', e: '🏮', n: '手寫招牌', d: ['和菓子賣得更貴 +15%', '和菓子賣得更貴 +30%'], p: [3000, 7000] },
+  { k: 'maneki', e: '🐱', n: '招財貓', d: ['貓咪來了不偷吃，改跟招財貓打招呼，還會留下香油錢'], p: [2000] },
+];
+export const STAFF = [
+  { k: 'girl', img: 'staff-girl-2', n: '小春', role: '看店', d: ['把展示櫃裡的和菓子交給點它的客人，也會趕走偷吃的貓', '手腳更快'], p: [3000, 6000] },
+  { k: 'boy', img: 'staff-boy-2', n: '阿誠', role: '職人', d: ['客人點的三色糰子、醬油糰子、草莓大福櫃子裡沒有時，幫忙做一個', '做得更快'], p: [5000, 9000] },
+];
 const OUT = 0x3a2416;
 const COL = { pink: 0xf6a9bd, white: 0xfbf6ec, green: 0x9fc77a };
 
 export function start(canvas, opt) {
   opt = opt || {};
+  LANG = pickLang(opt.lang); document.documentElement.lang = LANG;
+  { const cb = document.querySelector('.cback'); if (cb) cb.textContent = L('← 回遊戲'); const rt = document.getElementById('rot'); if (rt) rt.textContent = L('📱 請把手機轉成橫向'); document.title = L('和果子屋') + '｜' + L('乾杯！居酒屋'); }
   const root = opt.root || document.body;
   const CH = opt.chars || {};
   const charNames = Object.keys(CH).filter(k => CH[k].ok && CH[k].walk);
   const rnd = opt.test ? mulberry(7) : Math.random;
+  const SV = loadSave(); const saveSV = () => { try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {} };
+  const U = SV.up;
+  const CASE_N = U.case ? 8 : 6, PATIENCE = 48 * [1, 1.2, 1.4][U.seat], HARDEN = [55, 80, 110][U.fresh], COOL = [28, 42, 60][U.fresh];
+  const PMUL = [1, 1.15, 1.3][U.sign], GRILL_N = U.grill ? 3 : 2;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -91,9 +140,9 @@ export function start(canvas, opt) {
   for (const [w, h, d, x, y, z] of [[8.6, 0.06, 0.08, 0, 1.82, 0.08], [8.6, 0.06, 0.08, 0, 1.82, -0.98], [0.08, 0.8, 0.08, -4.3, 1.43, 0.08], [0.08, 0.8, 0.08, 4.3, 1.43, 0.08], [0.08, 0.8, 0.08, 0, 1.43, 0.08]]) {
     const f = mesh(new THREE.BoxGeometry(w, h, d), frameM); f.position.set(x, y, z); caseG.add(f);
   }
-  const CASE_X = [-3.45, -2.1, -0.75, 0.75, 2.1, 3.45];
+  const CASE_X = CASE_N === 8 ? [-3.6, -2.57, -1.54, -0.51, 0.51, 1.54, 2.57, 3.6] : [-3.45, -2.1, -0.75, 0.75, 2.1, 3.45];
   const caseSlots = CASE_X.map((x, i) => {
-    const plate = ol(mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.05, 24), toon(0xfdfaf3)), 1.04);
+    const plate = ol(mesh(new THREE.CylinderGeometry(CASE_N === 8 ? 0.38 : 0.42, CASE_N === 8 ? 0.34 : 0.38, 0.05, 24), toon(0xfdfaf3)), 1.04);
     plate.position.set(x, 1.09, -0.35); plate.userData.act = 'case'; plate.userData.i = i; caseG.add(plate);
     return { plate, item: null };
   });
@@ -106,7 +155,7 @@ export function start(canvas, opt) {
   function pickable(o, act, extra) { o.userData.act = act; Object.assign(o.userData, extra || {}); pickables.push(o); return o; }
   caseSlots.forEach(s => pickables.push(s.plate));
   function label(text, x, z, w, back) {
-    const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H / 2 + 2); });
+    const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, c.measureText(tx).width))) + 'px "Noto Sans TC",sans-serif'; c.fillText(tx, W / 2, H / 2 + 2); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 0.8, (w || 0.8) / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
     if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.62, z); } else { m.rotation.x = -1.05; m.position.set(x, BY + 0.02, z); } m.raycast = () => {}; scene.add(m); return m;
   }
@@ -218,12 +267,12 @@ export function start(canvas, opt) {
   const G = {
     t: 0, money: 0, served: 0, angry: 0, over: false, paused: false, started: false,
     board: null,       // {kind:'skewer'|'daifuku', ...}
-    grill: [null, null],
+    grill: GRILL_N === 3 ? [null, null, null] : [null, null],
     tea: null,         // {stage:0 碗,1 粉,2 水, foam:0..1}
     cust: [null, null, null], nextCust: 2, combo: 0,
-    maxTower: 0, falls: 0, made: 0, treats: 0, shoo: 0, catAte: 0, nextCat: 35,
+    maxTower: 0, falls: 0, made: 0, treats: 0, shoo: 0, catAte: 0, nextCat: 35, lucky: 0,
   };
-  window.__wg3 = G; G._resize = () => resize(); G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
+  window.__wg3 = G; G._resize = () => resize(); G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
 
   // ---------- 動畫小工具 ----------
   const tweens = [];
@@ -243,18 +292,44 @@ export function start(canvas, opt) {
   const hint = el('div', 'wg-hint', root);
   const toastE = el('div', 'wg-toast', root);
   const book = el('div', 'wg-book', root); book.style.display = 'none';
-  book.innerHTML = `<div class="card"><h3>📖 做法</h3>
-    <p><b>三色糰子</b>：點竹籤 → 依序點 <i style="color:#e46b8a">粉</i>・白・<i style="color:#5d8a3a">綠</i> → 點作業板完成</p>
-    <p><b>醬油糰子</b>：竹籤 → 白白白 → 點作業板放上炭火 → 烤到金黃（閃光）時點它，沾醬完成</p>
-    <p><b>草莓大福</b>：點餅皮 → 紅豆餡 → 草莓 → 連點作業板 3 下包起來</p>
-    <p><b>抹茶</b>：點茶席放碗 → 抹茶粉 → 熱水 → 手指在碗上<b>左右來回刷</b>到起泡</p>
-    <p>做好的會進展示櫃；<b>點展示櫃裡的和菓子</b>交給點它的客人。放太久麻糬會變硬、抹茶會變涼（只賣半價）。</p>
-    <p><b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。</p>
-    <p>小心偷吃的貓，看到就點牠！</p>
-    <button data-x="book">知道了</button></div>`;
+  const P = (t, ...x) => '<p>' + L(t, ...x) + '</p>';
+  book.innerHTML = `<div class="card"><h3>📖 ${L('做法')}</h3>
+    ${P('<b>三色糰子</b>：點竹籤 → 依序點粉・白・綠 → 點作業板完成')}
+    ${P('<b>醬油糰子</b>：竹籤 → 白白白 → 點作業板放上炭火 → 烤到金黃（閃光）時點它，沾醬完成')}
+    ${P('<b>草莓大福</b>：點餅皮 → 紅豆餡 → 草莓 → 連點作業板 3 下包起來')}
+    ${P('<b>抹茶</b>：點茶席放碗 → 抹茶粉 → 熱水 → 手指在碗上<b>左右來回刷</b>到起泡')}
+    ${P('做好的會進展示櫃；<b>點展示櫃裡的和菓子</b>交給點它的客人。放太久麻糬會變硬、抹茶會變涼（只賣半價）。')}
+    ${P('<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。')}
+    ${P('小心偷吃的貓，看到就點牠！')}
+    <button data-x="book">${L('知道了')}</button></div>`;
   const endE = el('div', 'wg-end', root); endE.style.display = 'none';
   const startE = el('div', 'wg-end', root);
-  startE.innerHTML = `<div class="card"><h2>🍡 和果子屋・3D 試作</h2><p>客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。</p><p>作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～</p><button data-x="go">開店</button> <button data-x="book2" class="sub">📖 先看做法</button></div>`;
+  function startHTML() {
+    return `<div class="card"><h2>🍡 ${L('和果子屋')}　<small>${L('第 {0} 天', SV.day)}</small></h2>
+      <p class="wal">💰 ${L('錢包')} ¥${SV.wallet.toLocaleString()}</p>
+      ${P('客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。')}
+      ${P('作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～')}
+      <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button></div>`;
+  }
+  startE.innerHTML = startHTML();
+  // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
+  const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
+  let shopTab = 'up', shopDirty = false;
+  function shopHTML() {
+    const rows = shopTab === 'up'
+      ? UPG.map(u => ({ k: u.k, e: u.e, n: L(u.n), d: u.d, p: u.p, lv: U[u.k], t: 'up' }))
+      : STAFF.map(st => ({ k: st.k, img: st.img, n: L('{0}（{1}）', L(st.n), L(st.role)), d: st.d, p: st.p, lv: SV.staff[st.k], t: 'st' }));
+    return `<div class="card shop"><h3>🏪 ${L('商店')} <span class="wal">💰 ¥${SV.wallet.toLocaleString()}</span></h3>
+      <div class="tabs"><button data-x="stab" data-t="up" class="${shopTab === 'up' ? 'on' : ''}">⬆️ ${L('升級')}</button><button data-x="stab" data-t="st" class="${shopTab === 'st' ? 'on' : ''}">🙋 ${L('店員')}</button></div>
+      <div class="list">${rows.map(r => {
+        const max = r.lv >= r.p.length, price = max ? 0 : r.p[r.lv];
+        return `<div class="row"><div class="ic">${r.img ? `<img src="../../img/${r.img}.webp" alt="">` : r.e}</div>
+          <div class="tx"><b>${r.n}</b> <span class="lv">${'●'.repeat(r.lv)}${'○'.repeat(r.p.length - r.lv)}</span><br><small>${max ? L('已經是最高等級') : (r.t === 'st' && r.lv ? '⬆️ ' : '') + L(r.d[r.lv])}</small></div>
+          ${max ? '<span class="max">MAX</span>' : `<button data-x="buy" data-t="${r.t}" data-k="${r.k}" ${SV.wallet < price ? 'disabled' : ''}>¥${price.toLocaleString()}</button>`}</div>`;
+      }).join('')}</div>
+      <p class="note">${L('買了的東西下一次開店生效')}</p><button data-x="shopx">${L('關閉')}</button></div>`;
+  }
+  function openShop() { shopE.innerHTML = shopHTML(); shopE.style.display = 'flex'; }
   const ctl = el('div', 'wg-ctl', root);
   ctl.innerHTML = '<button data-x="book">📖</button><button data-x="pause">⏸</button>';
   root.addEventListener('click', e => {
@@ -264,12 +339,25 @@ export function start(canvas, opt) {
     if (x === 'book') { const on = book.style.display === 'none'; book.style.display = on ? 'flex' : 'none'; G.paused = on && G.started; }
     if (x === 'pause') { G.paused = !G.paused; b.textContent = G.paused ? '▶' : '⏸'; }
     if (x === 'again') { location.reload(); }
+    if (x === 'shop') openShop();
+    if (x === 'stab') { shopTab = b.dataset.t; openShop(); }
+    if (x === 'buy') {
+      const isUp = b.dataset.t === 'up', k = b.dataset.k, def = (isUp ? UPG : STAFF).find(d => d.k === k), lv = isUp ? U[k] : SV.staff[k];
+      if (!def || lv >= def.p.length || SV.wallet < def.p[lv]) return;
+      SV.wallet -= def.p[lv]; if (isUp) U[k] = lv + 1; else SV.staff[k] = lv + 1; saveSV(); shopDirty = true;
+      openShop(); toast(isUp ? '買好了！下次開店生效' : '雇用成功！下次開店就會來上班');
+    }
+    if (x === 'shopx') {
+      shopE.style.display = 'none';
+      if (shopDirty && !G.started) { location.reload(); return; } // 開店前買的：重新整理就生效
+      if (G.over) endE.innerHTML = endHTML();
+    }
   });
 
-  function toast(t) { toastE.textContent = t; toastE.classList.remove('on'); void toastE.offsetWidth; toastE.classList.add('on'); }
+  function toast(t, ...a) { toastE.textContent = L(t, ...a); toastE.classList.remove('on'); void toastE.offsetWidth; toastE.classList.add('on'); }
   const v3 = new THREE.Vector3();
   function screenOf(p) { v3.copy(p).project(camera); const r = canvas.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width, (1 - v3.y) / 2 * r.height]; }
-  function floatText(t, p, cls) { const [x, y] = screenOf(p); const d = el('div', 'ft ' + (cls || ''), fx); d.textContent = t; d.style.left = x + 'px'; d.style.top = y + 'px'; setTimeout(() => d.remove(), 1100); }
+  function floatText(t, p, cls, ...a) { const [x, y] = screenOf(p); const d = el('div', 'ft ' + (cls || ''), fx); d.textContent = L(t, ...a); d.style.left = x + 'px'; d.style.top = y + 'px'; setTimeout(() => d.remove(), 1100); }
 
   // 和菓子小圖（點單泡泡用）：用同一個 renderer 先算好四張
   const icons = {};
@@ -317,7 +405,7 @@ export function start(canvas, opt) {
   }
   function drawBub(c) {
     const old = c.b.querySelector('.pat i'); const w0 = old ? old.style.width : '100%', c0 = old ? old.style.background : '';
-    c.b.innerHTML = `<div class="ord"><div class="row">${c.want.map((w, k) => `<span class="${c.got[k] ? 'done' : ''}"><img src="${icons[w]}" alt="${NAME[w]}"><em>${NAME[w]}</em></span>`).join('')}</div><div class="pat"><i style="width:${w0};background:${c0}"></i></div></div>`;
+    c.b.innerHTML = `<div class="ord"><div class="row">${c.want.map((w, k) => `<span class="${c.got[k] ? 'done' : ''}"><img src="${icons[w]}" alt="${L(NAME[w])}"><em>${L(NAME[w])}</em></span>`).join('')}</div><div class="pat"><i style="width:${w0};background:${c0}"></i></div></div>`;
   }
   function setFace(c, f) { if (c.face === f || !CH[c.name][f]) return; c.face = f; c.m.material.map = tex(CH[c.name][f]); c.m.material.needsUpdate = true; }
   function custLeave(c, happy) {
@@ -333,7 +421,7 @@ export function start(canvas, opt) {
   //   疊：餅皮開頭會被包起來（剛好餅皮→紅豆→草莓＝草莓大福，其他＝神秘大福，裡面包了什麼客人咬了才知道），
   //       不是餅皮開頭＝創作塔。創作品給點「老闆隨便做」的客人；沒人點就當招待送給等最久的客人。
   const boardTop = () => S.board.position.clone().add(new THREE.Vector3(0, 0.11, 0));
-  const grillPos = k => S.grill.position.clone().add(new THREE.Vector3(-0.38 + k * 0.76, 0.48, 0));
+  const grillPos = k => S.grill.position.clone().add(new THREE.Vector3(GRILL_N === 3 ? -0.5 + k * 0.5 : -0.38 + k * 0.76, 0.48, 0));
   const PART_H = { pink: 0.27, white: 0.27, green: 0.27, anko: 0.3, berry: 0.3, skin: 0.05, skewer: 0.55 };
   const PART_NAME = { pink: '粉白玉', white: '白白玉', green: '綠白玉', anko: '紅豆餡', berry: '草莓', skin: '餅皮', skewer: '竹籤' };
   function mkPart(k) {
@@ -359,7 +447,7 @@ export function start(canvas, opt) {
     const s0 = o.scale.x;
     flyTo(o, to, 0.45, () => { pop(o); }, 1.1);
     tween(0.45, k => o.scale.setScalar(s0 + (sc - s0) * k));
-    floatText('完成！' + (extra && extra.title || NAME[kind]), to.clone().add(new THREE.Vector3(0, 0.6, 0)), 'ok');
+    floatText('完成！{0}', to.clone().add(new THREE.Vector3(0, 0.6, 0)), 'ok', extra && extra.title ? L(...[].concat(extra.title)) : L(NAME[kind]));
     return true;
   }
   function newBoard(mode) {
@@ -415,7 +503,7 @@ export function start(canvas, opt) {
     G.cust.forEach(c => { if (c && c.st === 'wait') { setFace(c, 'happy'); c.laugh = 1.4; } });
     const c = G.cust.find(c => c && c.st === 'wait'); if (c) say(c, pick1(['哈哈哈哈哈', '我有錄到！', '老闆你還好嗎（笑）', '這是表演嗎？']));
   }
-  function nope(o, msg) { shake(o); toast(msg); }
+  function nope(o, msg, ...a) { shake(o); toast(msg, ...a); }
   function tapBoard() {
     const b = G.board; if (!b) return nope(S.board, '作業板是空的：點任何食材放上來');
     if (b.mode === 'skewer') {
@@ -433,7 +521,7 @@ export function start(canvas, opt) {
     if (b.parts[0] === 'skin' && b.parts.length > 1 && b.parts.indexOf('skewer') < 0) return wrapTap(b);
     if (b.parts[0] === 'skin' && b.parts.length === 1) return nope(S.board, '餅皮上放點東西再包（紅豆→草莓＝草莓大福）');
     G.board = null; G.made++;
-    toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'tower', h: b.h, title: b.parts.length >= 6 ? b.parts.length + ' 層高塔！' : '創作和菓子' });
+    toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'tower', h: b.h, title: b.parts.length >= 6 ? ['{0} 層高塔！', b.parts.length] : '創作和菓子' });
   }
   function wrapTap(b) {
     b.wrap++;
@@ -470,7 +558,7 @@ export function start(canvas, opt) {
       if (cnt('anko') >= 2) return '紅豆多到滿出來了～';
       if (cnt('skin') >= 1) return '咬開還有一層皮…千層大福？';
       if (p.join() === 'berry') return '只有草莓？清爽派的！';
-      return '咬下去…是' + PART_NAME[p[0]] + '！好意外';
+      return ['咬下去…是{0}！好意外', L(PART_NAME[p[0]])];
     }
     if (it.mode === 'skewer') {
       if (n >= 10) return pick1(['這可以當釣竿了吧', '這串比我的手還長！']);
@@ -485,12 +573,12 @@ export function start(canvas, opt) {
     if (n >= 6) return pick1(['這要從哪裡下口…（先拍照）', '好高！我要上傳限動']);
     if (p[n - 1] === 'skewer') return '上面還插了旗子（笑）';
     if (cnt('berry') >= 3) return '草莓派對～！';
-    if (n === 1) return '就…一顆' + PART_NAME[p[0]] + '？';
+    if (n === 1) return ['就…一顆{0}？', L(PART_NAME[p[0]])];
     return pick1(['看起來…很有個性', '這是藝術，我收下了', treat ? '欸？送我的嗎！' : '驚喜！就是這種感覺']);
   }
   function say(c, t) {
     if (!c.sy) c.sy = el('div', 'say', bubLayer);
-    c.sy.textContent = t; c.sy.classList.remove('on'); void c.sy.offsetWidth; c.sy.classList.add('on');
+    c.sy.textContent = L(...[].concat(t)); c.sy.classList.remove('on'); void c.sy.offsetWidth; c.sy.classList.add('on');
     clearTimeout(c.syT); c.syT = setTimeout(() => c.sy && c.sy.classList.remove('on'), 2800);
   }
   function glazeDango(d, k, sauce) {
@@ -547,10 +635,14 @@ export function start(canvas, opt) {
     }
   }
   function isAnc(a, o) { while (o) { if (o === a) return true; o = o.parent; } return false; }
-  function tapCase(i) {
-    const s = caseSlots[i]; if (!s.item) return nope(s.plate, '這格是空的');
-    if (G.cat && G.cat.slot === i && G.cat.st === 'eat') return shooCat();
+  function tapCase(i) { return deliver(i, false); }
+  // auto＝店員小春代送：只送客人點名的正規和菓子，不送創作品、不招待、不跳錯誤提示
+  function deliver(i, auto) {
+    const s = caseSlots[i]; if (!s.item) return auto ? false : nope(s.plate, '這格是空的');
+    if (!auto && G.cat && G.cat.slot === i && G.cat.st === 'eat') return shooCat();
+    if (auto && G.cat && G.cat.slot === i && G.cat.st === 'eat') return false;
     const it = s.item, k = it.kind, art = k === 'sozo' || k === 'nazo';
+    if (auto && art) return false;
     let best = null, bk = -1;
     G.cust.forEach(c => { if (!c || c.st !== 'wait') return; const j = c.want.findIndex((w, q) => (w === k || (art && w === 'omakase')) && !c.got[q]); if (j >= 0 && (!best || c.pat < best.pat)) { best = c; bk = j; } });
     let treat = false;
@@ -558,24 +650,63 @@ export function start(canvas, opt) {
       G.cust.forEach(c => { if (c && c.st === 'wait' && (!best || c.pat < best.pat)) best = c; });
       treat = !!best;
     }
-    if (!best) return nope(it.o, art ? '現在沒有客人可以送' : '現在沒有客人點' + NAME[k]);
+    if (!best) return auto ? false : (art ? nope(it.o, '現在沒有客人可以送') : nope(it.o, '現在沒有客人點{0}', L(NAME[k])));
     s.item = null;
     flyTo(it.o, best.m.position.clone().add(new THREE.Vector3(0, -0.1, 0.4)), 0.4, () => scene.remove(it.o), 0.9);
     const head = best.m.position.clone().add(new THREE.Vector3(0, 0.6, 0.6));
     if (treat) {
       best.pat = Math.min(PATIENCE, best.pat + 16); G.treats++;
       setFace(best, 'happy'); best.laugh = 1.6; say(best, react(it, true));
-      floatText('招待！耐心回復', head, 'ok'); return;
+      floatText('招待！耐心回復', head, 'ok'); return true;
     }
     best.got[bk] = 1;
     let pay;
-    if (art) { const n = (it.parts || []).length; pay = Math.min(700, 90 + n * 35 + (n >= 6 ? 120 : 0)); say(best, react(it)); setFace(best, 'happy'); best.laugh = 1.4; }
-    else pay = Math.round(PRICE[k] * (it.stale ? 0.5 : 1) * (1 + Math.max(0, best.pat / PATIENCE - 0.5) * 0.4));
-    if (art && it.stale) pay = Math.round(pay * 0.5);
+    if (art) { const n = (it.parts || []).length; pay = Math.min(700, 90 + n * 35 + (n >= 6 ? 120 : 0)) * PMUL; say(best, react(it)); setFace(best, 'happy'); best.laugh = 1.4; }
+    else pay = PRICE[k] * PMUL * (it.stale ? 0.5 : 1) * (1 + Math.max(0, best.pat / PATIENCE - 0.5) * 0.4);
+    if (art && it.stale) pay *= 0.5;
+    pay = Math.round(pay);
     G.money += pay;
-    floatText((it.stale ? '（' + (k === 'matcha' ? '涼了' : '變硬') + '）' : '') + '+¥' + pay, head, it.stale ? 'meh' : 'money');
+    floatText(it.stale ? (k === 'matcha' ? '（涼了）+¥{0}' : '（變硬）+¥{0}') : '+¥{0}', head, it.stale ? 'meh' : 'money', pay);
     drawBub(best);
     if (best.got.filter(Boolean).length === best.want.length) { G.served++; G.combo++; best.st = 'done'; setTimeout(() => custLeave(best, true), art ? 1600 : 0); }
+    return true;
+  }
+
+  // ---------- 店員（商店雇用：小春看店、阿誠做菓子） ----------
+  const staffM = {};
+  STAFF.forEach((st, j) => {
+    if (!SV.staff[st.k]) return;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.55), new THREE.MeshBasicMaterial({ map: tex('../../img/' + st.img + '.webp'), transparent: true, alphaTest: 0.4 }));
+    m.position.set(j ? 5.0 : -4.85, 1.28, -1.75); m.rotation.x = -0.12; scene.add(m);
+    staffM[st.k] = { m, cd: 2 + j * 3, lv: SV.staff[st.k], hop: 0, name: st.n };
+  });
+  function hop(sm) { sm.hop = 0.35; }
+  function staffSay(sm, t) { floatText(t, sm.m.position.clone().add(new THREE.Vector3(sm === staffM.girl ? 0.9 : -0.9, 1.0, 0.5)), 'ok'); }
+  function stepStaff(dt) {
+    const g = staffM.girl;
+    if (g) {
+      g.cd -= dt;
+      if (G.cat && !U.maneki && G.cat.st !== 'run' && G.cat.t > 1.3 && (G.cat.st === 'eat' || G.cat.t > 2.5)) { shooCat(); staffSay(g, '小春：不可以偷吃！'); hop(g); }
+      else if (g.cd <= 0) { g.cd = g.lv >= 2 ? 2 : 3.6; for (let i = 0; i < caseSlots.length; i++) if (deliver(i, true)) { hop(g); break; } }
+    }
+    const b = staffM.boy;
+    if (b) {
+      b.cd -= dt;
+      if (b.cd <= 0) {
+        b.cd = b.lv >= 2 ? 6.5 : 11;
+        const need = [];
+        G.cust.forEach(c => { if (c && c.st === 'wait') c.want.forEach((w, q) => { if (!c.got[q] && (w === 'sanshoku' || w === 'mitarashi' || w === 'daifuku')) need.push(w); }); });
+        const have = caseSlots.filter(x => x.item).map(x => x.item.kind);
+        const k = need.find(w => { const i = have.indexOf(w); if (i >= 0) { have.splice(i, 1); return false; } return true; });
+        if (k && freeCase() >= 0) {
+          let o;
+          if (k === 'daifuku') o = mkDaifuku(); else { o = mkDango(k === 'sanshoku' ? ['pink', 'white', 'green'] : ['white', 'white', 'white']); if (k === 'mitarashi') glazeDango(o, 1, true); }
+          o.position.copy(b.m.position).add(new THREE.Vector3(-0.5, 0.1, 0.7)); scene.add(o); toCase(o, k);
+          staffSay(b, '阿誠：做好了！'); hop(b);
+        } else b.cd = 2;
+      }
+    }
+    for (const k in staffM) { const sm = staffM[k]; if (sm.hop > 0) { sm.hop = Math.max(0, sm.hop - dt); sm.m.position.y = 1.28 + Math.sin((0.35 - sm.hop) / 0.35 * Math.PI) * 0.14; } }
   }
 
   // ---------- 偷吃的三花貓 ----------
@@ -595,7 +726,29 @@ export function start(canvas, opt) {
     c.lineWidth = 5; c.beginPath(); c.moveTo(118, 112); c.quadraticCurveTo(123, 120, 128, 112); c.quadraticCurveTo(133, 120, 138, 112); c.stroke();
     c.lineWidth = 9; c.fillStyle = '#3d3330'; c.beginPath(); c.moveTo(196, 200); c.quadraticCurveTo(250, 190, 232, 130); c.stroke();
   });
+  // 招財貓擺飾（商店升級）：貓咪會來打招呼、留下香油錢，不偷吃
+  let maneki = null;
+  if (U.maneki) {
+    const mt = canvasTex(256, 320, (c) => {
+      c.lineWidth = 9; c.strokeStyle = '#3a2416'; c.lineJoin = 'round';
+      const fill = (f, path) => { c.beginPath(); path(); c.fillStyle = f; c.fill(); c.stroke(); };
+      fill('#fffaf2', () => c.ellipse(128, 225, 80, 82, 0, 0, 7));
+      fill('#fffaf2', () => c.ellipse(70, 92, 22, 46, -0.3, 0, 7)); // 舉起的手
+      fill('#fffaf2', () => { c.moveTo(70, 70); c.lineTo(82, 16); c.lineTo(112, 50); c.closePath(); });
+      fill('#fffaf2', () => { c.moveTo(186, 70); c.lineTo(174, 16); c.lineTo(144, 50); c.closePath(); });
+      fill('#fffaf2', () => c.ellipse(128, 98, 74, 62, 0, 0, 7));
+      c.lineWidth = 7; c.beginPath(); c.arc(100, 100, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(156, 100, 13, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      c.fillStyle = '#f29aa8'; c.beginPath(); c.ellipse(86, 120, 11, 7, 0, 0, 7); c.ellipse(170, 120, 11, 7, 0, 0, 7); c.fill();
+      c.lineWidth = 9; fill('#d8343a', () => { c.rect(70, 152, 116, 16); });
+      fill('#f2c94c', () => c.arc(128, 178, 15, 0, 7));
+      fill('#f2c94c', () => c.ellipse(165, 240, 34, 44, 0, 0, 7));
+      c.fillStyle = '#3a2416'; c.font = 'bold 26px serif'; c.textAlign = 'center'; c.fillText('福', 165, 250);
+    });
+    maneki = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), new THREE.MeshBasicMaterial({ map: mt, transparent: true, alphaTest: 0.3 }));
+    maneki.position.set(4.72, BY + 0.38, 1.05); maneki.rotation.x = -0.3; maneki.raycast = () => {}; scene.add(maneki);
+  }
   function spawnCat() {
+    if (maneki) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: catTex, transparent: true, alphaTest: 0.3 })); m.position.set(5.6, 2.18, -0.45); m.rotation.x = -0.15; m.userData.act = 'cat'; scene.add(m); G.cat = { m, slot: -1, st: 'walk', t: 0 }; return; }
     const full = caseSlots.map((s, i) => s.item ? i : -1).filter(i => i >= 0); if (!full.length) return;
     const slot = full[Math.floor(rnd() * full.length)];
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: catTex, transparent: true, alphaTest: 0.3 }));
@@ -604,13 +757,20 @@ export function start(canvas, opt) {
   }
   function shooCat() {
     const c = G.cat; if (!c || c.st === 'run') return;
+    if (c.slot < 0) { floatText('喵～', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0))); return; }
     const it = caseSlots[c.slot].item; if (it && c.st === 'eat') it.o.scale.setScalar(it.s0 || it.o.scale.x);
     c.st = 'run'; G.shoo++; floatText('喵！', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0)), 'ok');
   }
   function stepCat(dt) {
     const c = G.cat; if (!c) return; c.t += dt;
     c.m.position.y = 2.18 + (c.st === 'eat' ? Math.abs(Math.sin(c.t * 10)) * 0.03 : Math.abs(Math.sin(c.t * 8)) * 0.06);
-    if (c.st === 'walk') {
+    if (c.st === 'walk' && c.slot < 0) {
+      c.m.position.x -= Math.min(1.6 * dt, c.m.position.x - 4.8);
+      if (c.m.position.x - 4.8 < 0.02) { c.st = 'greet'; c.t = 0; floatText('喵～（招財貓前輩好）', c.m.position.clone().add(new THREE.Vector3(-0.3, 0.5, 0))); }
+    } else if (c.st === 'greet') {
+      c.m.rotation.z = Math.sin(c.t * 6) * 0.08;
+      if (c.t >= 2.4) { c.m.rotation.z = 0; G.money += 100; G.lucky += 100; floatText('香油錢 +¥{0}', c.m.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 'money', 100); c.st = 'run'; }
+    } else if (c.st === 'walk') {
       const tx = CASE_X[c.slot]; c.m.position.x -= Math.min(1.6 * dt, c.m.position.x - tx);
       if (!caseSlots[c.slot].item) { c.st = 'run'; return; }
       if (Math.abs(c.m.position.x - tx) < 0.02) { c.st = 'eat'; c.t = 0; const it = caseSlots[c.slot].item; it.s0 = it.o.scale.x; floatText('喵♪', c.m.position.clone().add(new THREE.Vector3(0, 0.4, 0))); }
@@ -697,18 +857,20 @@ export function start(canvas, opt) {
   }
   function hintText() {
     const b = G.board;
-    if (G.cat && G.cat.st !== 'run') return '🐈 貓要偷吃展示櫃！點牠趕走';
-    if (G.tea && G.tea.stage >= 2 && G.tea.foam < 1) return '🍵 手指在茶碗上左右來回刷，刷到起泡';
-    if (b && b.wrap) return '🍓 連點作業板，把大福包起來（' + b.wrap + '/3）';
-    if (b && b.mode === 'skewer') return b.parts.length < 3 ? '🍡 三色是 粉→白→綠、醬油糰子是 白白白；想串多長都可以' : '🍡 點作業板完成，或繼續串成超長串';
-    if (b && b.mode === 'tower') return b.parts[0] === 'skin' ? '🍓 餅皮→紅豆→草莓＝草莓大福；包別的就是神秘大福（點作業板包）' : '🗼 想疊多高都可以（太高會倒）；點作業板完成';
-    return '';
+    if (G.cat && G.cat.st !== 'run' && G.cat.slot >= 0) return ['🐈 貓要偷吃展示櫃！點牠趕走'];
+    if (G.tea && G.tea.stage >= 2 && G.tea.foam < 1) return ['🍵 手指在茶碗上左右來回刷，刷到起泡'];
+    if (b && b.wrap) return ['🍓 連點作業板，把大福包起來（{0}/3）', b.wrap];
+    if (b && b.mode === 'skewer') return [b.parts.length < 3 ? '🍡 三色是 粉→白→綠、醬油糰子是 白白白；想串多長都可以' : '🍡 點作業板完成，或繼續串成超長串'];
+    if (b && b.mode === 'tower') return [b.parts[0] === 'skin' ? '🍓 餅皮→紅豆→草莓＝草莓大福；包別的就是神秘大福（點作業板包）' : '🗼 想疊多高都可以（太高會倒）；點作業板完成'];
+    return null;
   }
+
 
   // ---------- 主迴圈 ----------
   makeIcons();
   let last = performance.now(), tPulse = 0, prevTargets = [];
   function resize() {
+    { const cb = document.querySelector('.cback'); if (cb) hud.style.left = (cb.getBoundingClientRect().right + 8) + 'px'; }
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     // 依畫面比例調鏡頭，讓工作台左右兩端都看得到
     const P = window.__wgcam || { need: 11.3, min: 8, h: 0.47, z: 0.85, ly: 1.92, lz: 1.1 };
@@ -733,7 +895,7 @@ export function start(canvas, opt) {
     // 下一步提示跳動
     prevTargets.forEach(o => { if (o.userData.base) o.position.y = o.userData.base.y; });
     const tg = nextTargets(); tg.forEach(o => { if (o.userData.base) o.position.y = o.userData.base.y + Math.abs(Math.sin(tPulse * 6)) * 0.08; }); prevTargets = tg;
-    hint.textContent = hintText(); hint.style.display = hint.textContent ? 'block' : 'none';
+    hint.textContent = (h => h ? L(...h) : '')(hintText()); hint.style.display = hint.textContent ? 'block' : 'none';
     if (!dt) { placeBubs(); return; }
     G.t += dt;
     // 客人
@@ -754,6 +916,7 @@ export function start(canvas, opt) {
     // 貓
     G.nextCat -= dt; if (G.nextCat <= 0 && !G.cat && G.t < DAY_LEN - 15) { spawnCat(); G.nextCat = 38 + rnd() * 20; }
     stepCat(dt);
+    stepStaff(dt);
     // 炭火
     G.grill.forEach(g => {
       if (!g) return; g.t += dt;
@@ -774,7 +937,7 @@ export function start(canvas, opt) {
     if (G.t >= DAY_LEN && !G.over && !G.cust.some(c => c && c.st === 'wait')) endDay();
     placeBubs();
     const left = Math.max(0, DAY_LEN - G.t);
-    document.getElementById('wgT').textContent = left > 0 ? '🕒 ' + (left / 60 | 0) + ':' + String(left % 60 | 0).padStart(2, '0') : '🏮 打烊中';
+    document.getElementById('wgT').textContent = left > 0 ? L('第 {0} 天', SV.day) + ' 🕒 ' + (left / 60 | 0) + ':' + String(left % 60 | 0).padStart(2, '0') : L('🏮 打烊中');
     document.getElementById('wgM').textContent = '💰 ¥' + G.money.toLocaleString();
     document.getElementById('wgS').textContent = '😊 ' + G.served + (G.angry ? '　😠 ' + G.angry : '');
   }
@@ -782,10 +945,21 @@ export function start(canvas, opt) {
     const r = canvas.getBoundingClientRect();
     G.cust.forEach(c => { if (!c) return; const [x, y] = screenOf(c.m.position.clone().add(new THREE.Vector3(0.78, 0.55, 0))); c.b.style.transform = `translate(${x}px,${y}px)`; if (c.sy) { const [sx, sy] = screenOf(c.m.position.clone().add(new THREE.Vector3(0, 1.5, 0))); c.sy.style.transform = `translate(${sx}px,${sy}px)`; } c.b.style.setProperty('--s', Math.min(1.25, Math.max(0.7, r.height / 420))); });
   }
+  function endHTML() {
+    const ex = [G.falls ? L('倒塌 {0} 次', G.falls) : '', G.shoo ? L('趕走貓 {0} 次', G.shoo) : '', G.catAte ? L('被貓偷吃 {0} 個', G.catAte) : '', G.lucky ? L('招財貓收到香油錢 ¥{0}', G.lucky) : ''].filter(Boolean).join('・');
+    return `<div class="card"><h2>🏮 ${L('打烊囉')}</h2>
+      ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), SV.wallet.toLocaleString())}
+      ${P('開心的客人 {0} 位・氣走 {1} 位', G.served, G.angry)}
+      ${P('創作 {0} 件・最高疊了 {1} 層', G.made, G.maxTower)}${ex ? '<p>' + ex + '</p>' : ''}
+      <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
+  }
   function endDay() {
     G.over = true;
-    endE.innerHTML = `<div class="card"><h2>🏮 打烊囉</h2><p>今天收入 <b>¥${G.money.toLocaleString()}</b></p><p>開心的客人 ${G.served} 位・氣走 ${G.angry} 位</p><p>創作 ${G.made} 件・最高疊了 ${G.maxTower} 層${G.falls ? '・倒塌 ' + G.falls + ' 次' : ''}${G.shoo ? '・趕走貓 ' + G.shoo + ' 次' : ''}${G.catAte ? '・被貓偷吃 ' + G.catAte + ' 個' : ''}</p><button data-x="again">再開一天</button> <a class="sub" href="../../index.html">回遊戲</a></div>`;
-    endE.style.display = 'flex';
+    SV.wallet += G.money; SV.day += 1;
+    SV.best.tower = Math.max(SV.best.tower, G.maxTower); SV.best.money = Math.max(SV.best.money, G.money);
+    SV.tot.served += G.served; SV.tot.made += G.made; SV.tot.falls += G.falls;
+    saveSV();
+    endE.innerHTML = endHTML(); endE.style.display = 'flex';
   }
   requestAnimationFrame(frame);
   return G;

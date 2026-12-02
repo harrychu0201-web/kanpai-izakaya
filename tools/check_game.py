@@ -24,7 +24,7 @@
   keys      電腦鍵盤出餐：1～6 鐵板、Q／W 啤酒、同鍵再按送給等最久的客人、暫停時無效
   shopgun   每家店的商店都有武器分頁、買得到、營業時槍架拿得起來
   morph     工作台局部更新（setHTML）和整塊重建結果一致；營業中啤酒機不會每 0.1 秒整塊重建
-  wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子（串、烤沾醬、包、刷抹茶）、自由創作（創作串／塔／神秘大福）、丟掉、展示櫃交給客人收錢
+  wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
   saves     玩完整條路徑後，玩家原本的存檔欄位一個都不能少、不認得的欄位原封不動
@@ -3368,6 +3368,41 @@ def sc_wagashi3d(b, base):
             tap('case', i, w=250)
         if not pg.evaluate("__wg3.money") > m0:
             raise AssertionError('和果子屋 3D：點展示櫃交給客人沒有收到錢（客人：%s，櫃：%s）' % (pg.evaluate("__wg3.cust.map(c=>c&&c.want)"), cased()))
+        # 打烊存檔 → 商店真實點擊買升級與店員 → 開下一天生效（展示櫃 8 格、炭火 3 格、店員上班、招財貓）
+        pg.evaluate("__wg3.money=20000;__wg3._end()"); pg.wait_for_timeout(700)
+        sv = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
+        if not sv or sv['day'] != 2 or sv['wallet'] < 20000:
+            raise AssertionError('和果子屋 3D：打烊後沒有存到第 2 天與錢包（%s）' % sv)
+        pg.click('[data-x=shop]'); pg.wait_for_timeout(300)
+        for k in ('case', 'grill', 'maneki'):
+            pg.click('[data-x=buy][data-k=%s]' % k); pg.wait_for_timeout(150)
+        pg.click('[data-x=stab][data-t=st]'); pg.wait_for_timeout(200)
+        for k in ('girl', 'boy'):
+            pg.click('[data-x=buy][data-k=%s]' % k); pg.wait_for_timeout(150)
+        for bt in pg.locator('.wg-end button').all():
+            if bt.is_visible():
+                bb = bt.bounding_box()
+                if bb['height'] < 44:
+                    raise AssertionError('和果子屋 3D：商店按鈕太小 %s' % bb)
+        sv = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
+        if sv['up']['case'] != 1 or sv['up']['grill'] != 1 or sv['up']['maneki'] != 1 or sv['staff']['girl'] != 1 or sv['staff']['boy'] != 1:
+            raise AssertionError('和果子屋 3D：商店買了沒有存進存檔（%s）' % sv)
+        pg.click('[data-x=shopx]'); pg.wait_for_timeout(300)
+        pg.click('[data-x=again]'); pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
+        pg.click('[data-x=go]'); pg.wait_for_timeout(300)
+        n = pg.evaluate("[__wg3._nslots(),__wg3.grill.length]")
+        if n != [8, 3]:
+            raise AssertionError('和果子屋 3D：升級沒生效（展示櫃格數、炭火格數 = %s）' % n)
+        pg.wait_for_function("__wg3.served>0", timeout=40000)  # 阿誠做、小春送，玩家沒動手也有客人滿意
+        pg.evaluate("__wg3.nextCat=0"); pg.wait_for_function("__wg3.lucky>=100", timeout=20000)  # 有招財貓：貓來打招呼留香油錢
+        if errs:
+            raise AssertionError('和果子屋 3D 營業第 2 天有 JS 錯誤：%s' % errs[:3])
+        # 多國語言：英文介面
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test&lang=en', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(500)
+        txt = pg.evaluate("[...document.querySelectorAll('.wg-end')].map(e=>e.innerText).join(' ')")
+        if 'Wagashi Shop' not in txt or 'Open shop' not in txt or '開店' in txt:
+            raise AssertionError('和果子屋 3D：英文介面沒有翻譯（%s）' % txt[:120])
         if errs:
             raise AssertionError('和果子屋 3D 試作操作時有 JS 錯誤：%s' % errs[:3])
     finally:
