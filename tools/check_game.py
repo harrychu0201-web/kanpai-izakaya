@@ -3196,9 +3196,26 @@ def sc_wagashi(b, base):
             raise AssertionError('和果子屋：暫停選單的「回遊戲」沒有關掉 3D 店')
         if not c.has('.modal [data-act=wgopen]'):
             raise AssertionError('和果子屋：回遊戲後沒有回到選店畫面\n%s' % c.diag())
+        # 2026-12-02 使用者問「為什麼錢包是分開的」：和果子屋跟其他店共用錢包（居酒屋存檔的 coins）
+        c.click('.modal [data-act=wgopen]', wait=2500)
+        f = next(x for x in c.page.frames if 'wagashi.html' in x.url)
+        f.evaluate("__wg3.money=1234;__wg3._end()"); c.page.wait_for_timeout(800)
+        c0 = c.page.evaluate("ST.coins")
+        if c0 != SEED_SAVE['coins'] + 1234:
+            raise AssertionError('和果子屋：打烊收入沒有進共用錢包（coins=%s，應為 %s）' % (c0, SEED_SAVE['coins'] + 1234))
+        fr.locator('.wg-end a[href]:visible').first.click(); c.page.wait_for_timeout(800)
+        if str(c0 // 1000) not in c.page.inner_text('.modal').replace(',', ''):
+            raise AssertionError('和果子屋：開店前畫面顯示的錢包不是共用錢包')
+        c.click('.modal [data-act=wgshop]', wait=2500)
+        f = next(x for x in c.page.frames if 'wagashi.html' in x.url)
+        fr.locator('[data-x=buy][data-k=case]').click(); c.page.wait_for_timeout(500)
+        c1 = c.page.evaluate("ST.coins")
+        if c1 != c0 - 2500:
+            raise AssertionError('和果子屋：商店買東西沒有從共用錢包扣錢（%s → %s）' % (c0, c1))
+        fr.locator('[data-x=shopx]').click(); c.page.wait_for_timeout(700)
         main = c.page.evaluate("JSON.parse(localStorage.getItem('%s'))" % SAVE_KEY)
-        if main.get('zz_future_field') != SEED_SAVE['zz_future_field'] or main.get('coins') != SEED_SAVE['coins']:
-            raise AssertionError('和果子屋：居酒屋的存檔被動到了')
+        if main.get('zz_future_field') != SEED_SAVE['zz_future_field'] or main.get('coins') != c1:
+            raise AssertionError('和果子屋：居酒屋的存檔被動到了或錢包沒存到')
         c.expect_clean('和果子屋整條路徑')
     finally:
         c.close()

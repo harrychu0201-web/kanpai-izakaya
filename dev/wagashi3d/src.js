@@ -65,6 +65,12 @@ export function start(canvas, opt) {
   const rnd = opt.test ? mulberry(7) : Math.random;
   const SV = loadSave(); const saveSV = () => { try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {} };
   const U = SV.up;
+  // 錢包跟遊戲其他店共用（遊戲裡開＝居酒屋存檔的 coins，由遊戲的 wgWallet 讀寫）；單獨開頁面測試時才用自己的 SV.wallet
+  const WAL = {
+    host() { try { return opt.ingame && parent !== window && parent.wgWallet ? parent.wgWallet : null; } catch (e) { return null; } },
+    get() { const h = this.host(); return h ? h.get() : SV.wallet; },
+    add(n) { const h = this.host(); if (h) h.add(n); else { SV.wallet = Math.max(0, SV.wallet + n); saveSV(); } },
+  };
   const CASE_N = U.case ? 8 : 6, PATIENCE = 48 * [1, 1.2, 1.4][U.seat], HARDEN = [55, 80, 110][U.fresh], COOL = [28, 42, 60][U.fresh];
   const PMUL = [1, 1.15, 1.3][U.sign], GRILL_N = U.grill ? 3 : 2;
 
@@ -303,7 +309,7 @@ export function start(canvas, opt) {
   const startE = el('div', 'wg-end', root);
   function startHTML() {
     return `<div class="card"><h2>🍡 ${L('和果子屋')}　<small>${L('第 {0} 天', SV.day)}</small></h2>
-      <p class="wal">💰 ${L('錢包')} ¥${SV.wallet.toLocaleString()}</p>
+      <p class="wal">💰 ${L('錢包')} ¥${WAL.get().toLocaleString()}</p>
       ${P('客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。')}
       ${P('作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～')}
       <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
@@ -318,13 +324,13 @@ export function start(canvas, opt) {
     const rows = shopTab === 'up'
       ? UPG.map(u => ({ k: u.k, e: u.e, n: L(u.n), d: u.d, p: u.p, lv: U[u.k], t: 'up' }))
       : STAFF.map(st => ({ k: st.k, img: st.img, n: L('{0}（{1}）', L(st.n), L(st.role)), d: st.d, p: st.p, lv: SV.staff[st.k], t: 'st' }));
-    return `<div class="card shop"><h3>🏪 ${L('商店')} <span class="wal">💰 ¥${SV.wallet.toLocaleString()}</span></h3>
+    return `<div class="card shop"><h3>🏪 ${L('商店')} <span class="wal">💰 ¥${WAL.get().toLocaleString()}</span></h3>
       <div class="tabs"><button data-x="stab" data-t="up" class="${shopTab === 'up' ? 'on' : ''}">⬆️ ${L('升級')}</button><button data-x="stab" data-t="st" class="${shopTab === 'st' ? 'on' : ''}">🙋 ${L('店員')}</button></div>
       <div class="list">${rows.map(r => {
         const max = r.lv >= r.p.length, price = max ? 0 : r.p[r.lv];
         return `<div class="row"><div class="ic">${r.img ? `<img src="../../img/${r.img}.webp" alt="">` : r.e}</div>
           <div class="tx"><b>${r.n}</b> <span class="lv">${'●'.repeat(r.lv)}${'○'.repeat(r.p.length - r.lv)}</span><br><small>${max ? L('已經是最高等級') : (r.t === 'st' && r.lv ? '⬆️ ' : '') + L(r.d[r.lv])}</small></div>
-          ${max ? '<span class="max">MAX</span>' : `<button data-x="buy" data-t="${r.t}" data-k="${r.k}" ${SV.wallet < price ? 'disabled' : ''}>¥${price.toLocaleString()}</button>`}</div>`;
+          ${max ? '<span class="max">MAX</span>' : `<button data-x="buy" data-t="${r.t}" data-k="${r.k}" ${WAL.get() < price ? 'disabled' : ''}>¥${price.toLocaleString()}</button>`}</div>`;
       }).join('')}</div>
       <p class="note">${L('買了的東西下一次開店生效')}</p><button data-x="shopx">${L('關閉')}</button></div>`;
   }
@@ -343,8 +349,8 @@ export function start(canvas, opt) {
     if (x === 'stab') { shopTab = b.dataset.t; openShop(); }
     if (x === 'buy') {
       const isUp = b.dataset.t === 'up', k = b.dataset.k, def = (isUp ? UPG : STAFF).find(d => d.k === k), lv = isUp ? U[k] : SV.staff[k];
-      if (!def || lv >= def.p.length || SV.wallet < def.p[lv]) return;
-      SV.wallet -= def.p[lv]; if (isUp) U[k] = lv + 1; else SV.staff[k] = lv + 1; saveSV(); shopDirty = true;
+      if (!def || lv >= def.p.length || WAL.get() < def.p[lv]) return;
+      WAL.add(-def.p[lv]); if (isUp) U[k] = lv + 1; else SV.staff[k] = lv + 1; saveSV(); shopDirty = true;
       openShop(); toast(isUp ? '買好了！下次開店生效' : '雇用成功！下次開店就會來上班');
     }
     if (x === 'shopx') {
@@ -898,7 +904,7 @@ export function start(canvas, opt) {
     S.grill.userData.coal.material.emissiveIntensity = 0.7 + Math.sin(tPulse * 5) * 0.2;
     // 下一步提示跳動
     prevTargets.forEach(o => { if (o.userData.base) o.position.y = o.userData.base.y; });
-    const tg = nextTargets(); tg.forEach(o => { if (o.userData.base) o.position.y = o.userData.base.y + Math.abs(Math.sin(tPulse * 6)) * 0.08; }); prevTargets = tg;
+    prevTargets = []; // 2026-12-02 使用者要求：做菜時下一步的東西不要一直跳
     hint.textContent = (h => h ? L(...h) : '')(hintText()); hint.style.display = hint.textContent ? 'block' : 'none';
     if (!dt) { placeBubs(); return; }
     G.t += dt;
@@ -926,7 +932,7 @@ export function start(canvas, opt) {
       if (!g) return; g.t += dt;
       const k = g.t / 4; glazeDango(g.o, k);
       if (g.t >= 11 && !g.burnt) { g.burnt = true; toast('醬油糰子烤焦了！'); }
-      g.o.position.y = grillPos(0).y + (g.t >= 4 && !g.burnt ? Math.abs(Math.sin(tPulse * 6)) * 0.05 : 0);
+      g.o.position.y = grillPos(0).y;
     });
     // 展示櫃：變硬／變涼
     caseSlots.forEach(s => {
@@ -953,14 +959,14 @@ export function start(canvas, opt) {
   function endHTML() {
     const ex = [G.falls ? L('倒塌 {0} 次', G.falls) : '', G.shoo ? L('趕走貓 {0} 次', G.shoo) : '', G.catAte ? L('被貓偷吃 {0} 個', G.catAte) : '', G.lucky ? L('招財貓收到香油錢 ¥{0}', G.lucky) : ''].filter(Boolean).join('・');
     return `<div class="card"><h2>🏮 ${L('打烊囉')}</h2>
-      ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), SV.wallet.toLocaleString())}
+      ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), WAL.get().toLocaleString())}
       ${P('開心的客人 {0} 位・氣走 {1} 位', G.served, G.angry)}
       ${P('創作 {0} 件・最高疊了 {1} 層', G.made, G.maxTower)}${ex ? '<p>' + ex + '</p>' : ''}
       <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
   }
   function endDay() {
     G.over = true;
-    SV.wallet += G.money; SV.day += 1;
+    WAL.add(G.money); SV.day += 1;
     SV.best.tower = Math.max(SV.best.tower, G.maxTower); SV.best.money = Math.max(SV.best.money, G.money);
     SV.tot.served += G.served; SV.tot.made += G.made; SV.tot.falls += G.falls;
     saveSV();
