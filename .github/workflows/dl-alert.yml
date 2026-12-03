@@ -51,7 +51,8 @@ jobs:
           let days = null, source = 'monitoring', monErr = '';
           try {
             const { access_token } = await cred.getAccessToken();
-            const end = new Date(), start = new Date(Date.now() - 40 * 86400e3);
+            // 對齊整點：太平洋午夜才不會被切在某個小時桶中間、把流量算到隔壁天
+            const end = new Date(Math.ceil(Date.now() / 3600e3) * 3600e3), start = new Date(end.getTime() - 40 * 86400e3);
             const byDay = {};
             let pageToken = '';
             do {
