@@ -3815,7 +3815,37 @@ def sc_achquiet(b, base):
         c.close()
 
 
-SCENARIOS = [('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+def sc_egghint(b, base):
+    """隱藏成就：未解開時顯示提示、不洩漏名稱與條件；六種語言都有翻譯。真實點擊開成就頁彩蛋分類。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        ev = c.page.evaluate
+        c.page.wait_for_timeout(2000)
+        if ev("!!document.querySelector('#homeModal .modal')"):
+            c.page.mouse.click(5, 5)  # 首頁開場彈窗：點空白處關閉
+            c.page.wait_for_timeout(600)
+        c.page.click('.sideb[data-act="ach"]')
+        c.page.click('.achtab[data-id="egg"]')
+        c.page.wait_for_timeout(500)
+        n, h = ev("[ACHS.filter(a=>a.hid).length,document.querySelectorAll('.achhint').length]")
+        if not n or n != h:
+            raise AssertionError('彩蛋 %s 個，但提示只有 %s 個' % (n, h))
+        ev("document.querySelector('.achhint').scrollIntoView({block:'center'})")
+        c.page.screenshot(path='/tmp/egghint.png')
+        bad = ev("""(()=>{const o=[];for(const l of ['zh-Hans','en','ja','ko','id'])for(const a of ACHS.filter(a=>a.hid))if(!(I18N[l]||{})[a.h])o.push(l+':'+a.id);return o})()""")
+        if bad:
+            raise AssertionError('缺翻譯：%s' % bad)
+        ev("achEgg('logo')")
+        c.page.wait_for_timeout(600)
+        ev("showAch('egg')")
+        if ev("document.querySelectorAll('.achhint').length") != n - 1:
+            raise AssertionError('解開後的彩蛋還在顯示提示')
+        c.expect_clean('隱藏成就提示')
+    finally:
+        c.close()
+
+
+SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk)]
