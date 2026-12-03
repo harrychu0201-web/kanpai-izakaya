@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T13:29:04.952Z",
+  "updatedAt": "2026-12-03T13:29:22.723Z",
   "source": "monitoring",
   "note": "日期是太平洋時間（跟 Firebase 主控台一樣）；每天 360MB 免費，超過每 GB US$1，NT$ 用匯率 32 換算",
   "limitTwdPerDay": 10,
