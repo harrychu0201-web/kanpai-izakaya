@@ -369,11 +369,11 @@ export function createKitchens(C) {
     st(id, 'tbatter', -1.4, ZB, g => bowlP(g, 0x8a5a3a, 0xe8b868), '鯛魚燒麵糊');
     st(id, 'tanko', -0.45, ZB, g => bowlP(g, 0x2f2a2a, 0x7a3a2a), '鯛魚燒餡');
     st(id, 'plate', 0.7, ZB, g => { g.add(at(cyl(0.5, 0.5, 0.04, 0xfdfaf3, 28), 0, 0.02)); }, '盛盤');
-    for (let i = 0; i < 3; i++) st(id, 'pan', -3.7 + i * 0.85, ZF, panP, i ? '' : '銅板', i);
-    for (let i = 0; i < 2; i++) st(id, 'toaster', -0.85 + i * 1.0, ZF, toasterP, i ? '' : '烤皮台', i);
-    st(id, 'fmold', 1.45, ZF, g => moldP(g, false), '鯛魚模', 0); st(id, 'fmold', 2.35, ZF, g => moldP(g, false), '', 1);
-    st(id, 'rmold', 3.25, ZF, g => moldP(g, true), '今川模', 0);
-    st(id, 'trash', 4.3, ZF, trashP, '丟掉');
+    for (let i = 0; i < 3; i++) st(id, 'pan', -3.9 + i * 0.85, ZF, panP, i ? '' : '銅板', i);
+    for (let i = 0; i < 2; i++) st(id, 'toaster', -1.05 + i * 1.0, ZF, toasterP, i ? '' : '烤皮台', i);
+    st(id, 'fmold', 1.25, ZF, g => moldP(g, false), '鯛魚模', 0); st(id, 'fmold', 2.15, ZF, g => moldP(g, false), '', 1);
+    st(id, 'rmold', 3.05, ZF, g => moldP(g, true), '今川模', 0);
+    st(id, 'trash', 3.98, ZF, trashP, '丟掉');
     k.molds = [{ key: 'fmold', i: 0, stage: 0, v: 'fish' }, { key: 'fmold', i: 1, stage: 0, v: 'fish' }, { key: 'rmold', i: 0, stage: 0, v: 'imagawa' }];
     k.pl = { kind: null, q: [], anko: false }; k.sel = null;
   }

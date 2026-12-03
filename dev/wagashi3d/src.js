@@ -153,8 +153,8 @@ export function start(canvas, opt) {
     return { plate, item: null };
   });
   // 工作台
-  const bench = mesh(new THREE.BoxGeometry(10.2, 0.3, 2.8), new THREE.MeshToonMaterial({ map: woodTex('#d9b07c', '#9a6a3e', 50), gradientMap: grad }));
-  bench.position.set(0, 0.85, 1.95); scene.add(bench);
+  const bench = mesh(new THREE.BoxGeometry(10.2, 0.3, 3.1), new THREE.MeshToonMaterial({ map: woodTex('#d9b07c', '#9a6a3e', 50), gradientMap: grad }));
+  bench.position.set(0, 0.85, 2.1); scene.add(bench);
   const BY = 1.0; // 工作台台面高度
 
   const pickables = [];
@@ -168,14 +168,14 @@ export function start(canvas, opt) {
   }
 
   // ---- 食材區（後排） ----
-  const ZB = 0.98, ZF = 2.35;
+  const ZB = 1.32, ZF = 2.64;
   function bowl(color, r) {
     const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * (r || 0.34) + 0.02, -Math.cos(a) * (r || 0.34) * 0.7)); }
     const g = mesh(new THREE.LatheGeometry(pts, 28), toon(color, { side: THREE.DoubleSide })); return ol(g, 1.05);
   }
   function station(act, x, z, build, lbl) {
     const g = new THREE.Group(); g.position.set(x, BY, z); build(g); scene.add(g);
-    pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.62, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
+    pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.56, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
     g.userData.base = g.position.clone(); return g;
   }
   const S = {};
@@ -943,7 +943,7 @@ export function start(canvas, opt) {
     { const cb = document.querySelector('.cback'); if (cb) hud.style.left = (cb.getBoundingClientRect().right + 8) + 'px'; }
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     // 依畫面比例調鏡頭，讓工作台左右兩端都看得到
-    const P = window.__wgcam || { need: 11.3, min: 8, h: 0.47, z: 0.85, ly: 1.92, lz: 1.1 };
+    const P = window.__wgcam || { need: 11.55, min: 8, h: 0.47, z: 0.85, ly: 2.17, lz: 1.1 };
     const dist = P.need / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.aspect;
     let d = Math.max(P.min, dist);
     // 畫面比較方（平板、電腦視窗）時往上看一點，讓工作台貼齊下緣、不留一大片地板
@@ -951,7 +951,7 @@ export function start(canvas, opt) {
     const put = () => { camera.position.set(0, P.h * d, P.z * d + P.lz); camera.lookAt(0, ly, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
     put();
     // 最前排的標籤（炭火、作業板、醬汁、茶席、丟掉）下緣一定要在畫面裡，不夠就把鏡頭拉遠（畫面比較扁的手機會用到）
-    const lb = new THREE.Vector3(0, BY, 3.12), lt = new THREE.Vector3();
+    const lb = new THREE.Vector3(0, BY, 3.34), lt = new THREE.Vector3();
     for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.9) break; d *= 1.03; put(); }
   }
   addEventListener('resize', resize); resize();
