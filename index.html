@@ -7958,7 +7958,9 @@ async function cloudInit1(){
     let RD=null,rtT=null,rtN=0;const rtdb=async()=>{if(!RD){const rd=await import(B+'firebase-database.js');RD={rd:dlWrap(rd),db:rd.getDatabase(app,RTDB_URL)}}return RD};
     /* free plan = 100 simultaneous connections: drop the socket once nothing needs it. rtN counts requests still in flight so a short idle never cuts one off;
        only an open chat, a co-op room or the home-screen invite listener keeps the line up (see coopInvTick) */
-    const rtIdle=ms=>{clearTimeout(rtT);rtT=setTimeout(()=>{if(RD&&!rtN&&!CHT.unsub&&!COOP.on&&!COOP.invOff)RD.rd.goOffline(RD.db)},ms||8000)};
+    const rtIdle=ms=>{clearTimeout(rtT);rtT=setTimeout(()=>{if(RD&&!rtN&&!CHT.unsub&&!COOP.on&&!COOP.invOff)RD.rd.goOffline(RD.db)},ms||(document.hidden?8000:300000))};
+    /* 2026/12/03 流量：每次重新連線的加密握手約占下載量三分之一，所以畫面開著時連線留 5 分鐘，切到背景才 8 秒就斷（Blaze 方案沒有 100 連線上限） */
+    document.addEventListener('visibilitychange',()=>{if(RD)rtIdle()});
     const rt=async(f,ms)=>{const x=await rtdb();clearTimeout(rtT);rtN++;x.rd.goOnline(x.db);try{return await f(x.rd,x.db)}finally{rtN--;rtIdle(ms)}};
     CL.api={
       signIn:async(kind)=>{const pv=kind==='fb'?new au.FacebookAuthProvider():new au.GoogleAuthProvider();if(kind==='fb')pv.setCustomParameters({display:'popup'});else pv.setCustomParameters({prompt:'select_account'});
@@ -8100,7 +8102,7 @@ async function cloudInit1(){
       fbThread:(uid,thr)=>rt((rd,r)=>rd.get(rd.ref(r,'fbreply/'+uid+'/'+thr)).then(sn=>sn.val()||null)),
       myReplies:uid=>rt((rd,r)=>rd.get(rd.ref(r,'fbreply/'+uid)).then(s=>{const a=[];s.forEach(c=>{a.push(Object.assign({id:c.key},c.val()))});return a.sort((x,y)=>(y.t||0)-(x.t||0))})),
       replySeen:(uid,id)=>rt((rd,r)=>rd.set(rd.ref(r,'fbreply/'+uid+'/'+id+'/seen'),true)),
-      notice:()=>{/* download saver: whole notice node (all posts, 手動榜, del/unflag) is big. Local copy: <30 min reuse; 30 min-6 h only read the tiny notice/id and reuse the copy if it is unchanged; full re-read after 6 h or when the id changed. Author/admin always fresh */let adm=false;try{adm=typeof isAdmin==='function'&&!!isAdmin()}catch(e){}const full=()=>rt((rd,r)=>rd.get(rd.ref(r,'notice')).then(s=>s.val())).then(v=>{if(!adm)try{localStorage.setItem('izakaya-nrc',JSON.stringify({t:Date.now(),ct:Date.now(),d:v}))}catch(e){}return v});if(adm)return full();let c=null;try{c=JSON.parse(localStorage.getItem('izakaya-nrc')||'null')}catch(e){}const n=Date.now();if(!c||typeof c.t!=='number'||!('d' in c)||c.t>n+60000||n-c.t>21600000)return full();const ct=typeof c.ct==='number'?c.ct:c.t;if(n-ct<1800000&&ct<=n+60000)return Promise.resolve(c.d);return rt((rd,r)=>rd.get(rd.ref(r,'notice/id')).then(s=>s.val())).then(id=>{const cur=c.d&&c.d.id!=null?c.d.id:null;if(String(id)===String(cur)&&(id==null)===(cur==null)){try{c.ct=Date.now();localStorage.setItem('izakaya-nrc',JSON.stringify(c))}catch(e){}return c.d}return full()}).catch(()=>c.d)},
+      notice:()=>{/* download saver: whole notice node (all posts, 手動榜, del/unflag) is big. Local copy: <30 min reuse; 30 min-24 h only read the tiny notice/id and reuse the copy if it is unchanged; full re-read after 24 h or when the id changed. Author/admin always fresh */let adm=false;try{adm=typeof isAdmin==='function'&&!!isAdmin()}catch(e){}const full=()=>rt((rd,r)=>rd.get(rd.ref(r,'notice')).then(s=>s.val())).then(v=>{if(!adm)try{localStorage.setItem('izakaya-nrc',JSON.stringify({t:Date.now(),ct:Date.now(),d:v}))}catch(e){}return v});if(adm)return full();let c=null;try{c=JSON.parse(localStorage.getItem('izakaya-nrc')||'null')}catch(e){}const n=Date.now();if(!c||typeof c.t!=='number'||!('d' in c)||c.t>n+60000||n-c.t>86400000)return full();const ct=typeof c.ct==='number'?c.ct:c.t;if(n-ct<1800000&&ct<=n+60000)return Promise.resolve(c.d);return rt((rd,r)=>rd.get(rd.ref(r,'notice/id')).then(s=>s.val())).then(id=>{const cur=c.d&&c.d.id!=null?c.d.id:null;if(String(id)===String(cur)&&(id==null)===(cur==null)){try{c.ct=Date.now();localStorage.setItem('izakaya-nrc',JSON.stringify(c))}catch(e){}return c.d}return full()}).catch(()=>c.d)},
       noticeVoteGet:(nid,uid)=>rt((rd,r)=>rd.get(rd.ref(r,'noticevote/'+nkey(nid)+'/'+uid)).then(s=>s.exists()?s.val():null)),
       noticeVoteSet:(nid,uid,v)=>rt((rd,r)=>rd.set(rd.ref(r,'noticevote/'+nkey(nid)+'/'+uid),v)),
       isPoster:uid=>rt((rd,r)=>rd.get(rd.ref(r,'posters/'+uid)).then(s=>s.val()===true)),
@@ -10203,13 +10205,13 @@ function fcWins(a,b){
 }
 window.fcWins=fcWins;
 const pj=x=>{try{return typeof x==='string'?JSON.parse(x):null}catch(e){return null}};
-function pushQuick(){if(!FCP.uid)return;clearTimeout(FCP.t);FCP.t=setTimeout(()=>{FCP.t=null;flush()},2500)}
+function pushQuick(){if(!FCP.uid)return;clearTimeout(FCP.t);FCP.t=setTimeout(()=>{FCP.t=null;flush()},Math.max(2500,30000-(Date.now()-FCP.at)))} /* 連續購買最多 30 秒傳一次（每次上傳都會把雲端那份抓下來比對） */
 async function pull(force){
   if(typeof CL==='undefined'||!CL.user||!CL.api||!CL.api.fcGet||(!force&&Date.now()-(FCP.pullAt||0)<30000))return;
   FCP.pullAt=Date.now();
   try{const cs=await CL.api.fcGet(CL.user.uid);if(CL.user)window.fcCloud.sync(cs||null,CL.user.uid)}catch(e){console.warn('fc pull',e)}
 }
-function pushSoon(){if(!FCP.uid||FCP.t)return;FCP.t=setTimeout(()=>{FCP.t=null;flush()},Math.max(2000,60000-(Date.now()-FCP.at)))}
+function pushSoon(){if(!FCP.uid||FCP.t)return;FCP.t=setTimeout(()=>{FCP.t=null;flush()},Math.max(2000,180000-(Date.now()-FCP.at)))}
 function cloudBadge(){
   const el=document.getElementById('fcCl');if(!el)return;
   const on=typeof CL!=='undefined'&&CL.user;
@@ -10961,12 +10963,15 @@ async function astFetch(id,v){const res=await fetch('img/ov/'+id+'-'+v+'.bin');i
 let astSynced=false;
 function artSyncSoon(){if(astSynced||!CL.api||!CL.api.rtx)return;astSynced=true;artSync().catch(e=>console.warn('artov sync',e))}
 async function artSync(){const api=CL.api;if(!api||!api.rtx)return;
+  /* 2026/12/03 流量：玩家 1 小時內重開遊戲就沿用本機那份（改字、排版、圖片都存在本機）；作者／管理員每次都抓 */
+  const AT='izakaya-artat';if(!canArt()){let t=0;try{t=+localStorage.getItem(AT)||0}catch(e){}if(Date.now()-t<3600000&&t<=Date.now())return}
   const [idx,tx]=await Promise.all([api.rtx((rd,r)=>rd.get(rd.ref(r,'artov/i')).then(s=>s.val()||{})).catch(()=>null),
     api.rtx((rd,r)=>rd.get(rd.ref(r,'artov/tx')).then(s=>s.val()||{})).catch(()=>null)]);
   try{const lyv=await api.rtx((rd,r)=>rd.get(rd.ref(r,'artov/ly')).then(x=>x.val()));if(typeof lyv==='string')lySetPub(JSON.parse(lyv))}catch(e){console.warn('artov ly',e)}
   if(tx){const o={};for(const h in tx){const x=tx[h];if(x&&typeof x.s==='string'&&typeof x.t==='string')o[x.s]=x.t}
     TXOV=o;astJS('izakaya-txov',o)}
   if(!idx)return;
+  if(tx)try{localStorage.setItem(AT,String(Date.now()))}catch(e){}
   const L=astJ(AST_LS),D=astJ(AST_DR);
   for(const id in idx){const m=idx[id];if(!m||!m.v)continue;if(L[id]&&L[id].v===m.v)continue;
     /* a newer published version replaces this device's own 試看 of the same slot (the old rule skipped it, so the author never saw the publish) */
