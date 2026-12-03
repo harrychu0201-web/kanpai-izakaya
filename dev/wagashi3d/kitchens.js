@@ -39,7 +39,7 @@ const RAW = new THREE.Color(0xf4e7c4), BURN = new THREE.Color(0x2a1a12);
 export function createKitchens(C) {
   const { scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat } = C;
   const V3 = THREE.Vector3;
-  const ZB = 0.98, ZF = 2.35;
+  const ZB = 1.32, ZF = 2.64, FX = 0.94; // FX：前排往中間收一點，靠近鏡頭後左右兩端的標籤才不會被切
   const K = {};          // 廚房 id → { g, pick, S, tr, tg, trayPos }
   const cooks = [];      // 背景計時烹調
   const pending = [];    // 展示櫃滿了，先放著的完成品
@@ -175,9 +175,10 @@ export function createKitchens(C) {
     m.raycast = () => {}; return m;
   }
   function st(kit, key, x, z, build, lbl, i) {
+    if (z === ZF) x *= FX;
     const k = K[kit], g = new THREE.Group(); g.position.set(x, BY, z); build(g); k.g.add(g);
     g.userData.act = 'k:' + kit + '.' + key; g.userData.i = i; k.pick.push(g);
-    if (lbl) { const m = klabel(lbl, x, z > 1.5 ? z + 0.62 : z - 0.47, z > 1.5 ? 0.86 : 0.74, z <= 1.5); k.g.add(m); g.userData.lbl = m; }
+    if (lbl) { const m = klabel(lbl, x, z > 1.5 ? z + 0.56 : z - 0.47, z > 1.5 ? 0.86 : 0.74, z <= 1.5); k.g.add(m); g.userData.lbl = m; }
     g.userData.base = g.position.clone(); k.S[key + (i == null ? '' : i)] = g; return g;
   }
   const spos = (kit, key, i) => { const s = K[kit] && K[kit].S[key + (i == null ? '' : i)]; return s ? s.position.clone() : null; };
@@ -315,7 +316,7 @@ export function createKitchens(C) {
 
   // ============ 蒸籠廚房 ============
   function buildSteam() {
-    const k = newKit('steam'), id = 'steam'; k.trayPos = new V3(-2.3, BY + 0.1, ZF);
+    const k = newKit('steam'), id = 'steam'; k.trayPos = new V3(-2.3 * FX, BY + 0.1, ZF);
     const xs = [-3.8, -2.85, -1.9, -0.95, 0, 0.95];
     st(id, 'rice', xs[0], ZB, g => bowlP(g, 0xd9cbb5, 0xfbf6ec), '米粉糰');
     st(id, 'flour', xs[1], ZB, g => bowlP(g, 0xd9cbb5, 0xf0dcb0), '小麥麵團');
@@ -435,7 +436,7 @@ export function createKitchens(C) {
 
   // ============ 烤箱廚房 ============
   function buildOven() {
-    const k = newKit('oven'), id = 'oven'; k.trayPos = new V3(-1.2, BY + 0.1, ZF);
+    const k = newKit('oven'), id = 'oven'; k.trayPos = new V3(-1.2 * FX, BY + 0.1, ZF);
     st(id, 'egg', -3.6, ZB, g => bowlP(g, 0xd9cbb5, 0xf6dc7a), '蛋糕麵糊');
     st(id, 'pmix', -2.45, ZB, g => bowlP(g, 0xd9cbb5, 0xf7e3a0), '布丁液');
     st(id, 'caramel', -1.3, ZB, g => potP(g, 0x403a36, 0x8a4a14), '焦糖');
@@ -474,7 +475,7 @@ export function createKitchens(C) {
 
   // ============ 冷菓廚房 ============
   function buildCold() {
-    const k = newKit('cold'), id = 'cold'; k.trayPos = new V3(-2.7, BY + 0.1, ZF);
+    const k = newKit('cold'), id = 'cold'; k.trayPos = new V3(-2.7 * FX, BY + 0.1, ZF);
     const bx = [-4.4, -3.52, -2.64, -1.76, -0.88, 0, 0.88, 1.76, 2.64, 3.52];
     st(id, 'agar', bx[0], ZB, g => fruitP(g, 0xdde9d0, 5), '寒天');
     st(id, 'an', bx[1], ZB, g => bowlP(g, 0x2f2a2a, 0x5a2622), '紅豆餡');
@@ -558,7 +559,7 @@ export function createKitchens(C) {
 
   // ============ 糖飴廚房 ============
   function buildCandy() {
-    const k = newKit('candy'), id = 'candy'; k.trayPos = new V3(-1.0, BY + 0.1, ZF);
+    const k = newKit('candy'), id = 'candy'; k.trayPos = new V3(-1.0 * FX, BY + 0.1, ZF);
     st(id, 'stick', -3.7, ZB, g => { for (let i = 0; i < 6; i++) g.add(at(cyl(0.012, 0.012, 0.5, 0xe8cf9a, 5), (i - 2.5) * 0.06, 0.25)); g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 8), new THREE.MeshBasicMaterial({ visible: false })), 0, 0.25)); }, '竹籤');
     st(id, 'banana', -2.6, ZB, g => { for (let i = 0; i < 3; i++) g.add(at(ball(0.1, 0xf2d34a, 1, 2.2, 1), (i - 1) * 0.14, 0.2 + i % 2 * 0.04)).rotation.z = (i - 1) * 0.5; }, '香蕉');
     st(id, 'apple', -1.5, ZB, g => fruitP(g, 0xd8232a, 4), '蘋果');

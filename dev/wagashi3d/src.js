@@ -115,6 +115,7 @@ export function start(canvas, opt) {
     x.fillStyle = '#7a4f2e'; x.fillRect(0, h - 70, w, 70); x.fillRect(0, 0, w, 16);
   });
   const wall = mesh(new THREE.PlaneGeometry(16, 6), new THREE.MeshLambertMaterial({ map: shoji }), false); wall.position.set(0, 3, -2.8); scene.add(wall);
+  const wallUp = wall.clone(); wallUp.position.y = 9; scene.add(wallUp); // 平板等較方的畫面看得比較高，牆往上接一層，頂端才不會露出底色
   // 暖簾
   const noren = canvasTex(512, 256, (x, w, h) => {
     x.fillStyle = '#3f4f86'; x.fillRect(0, 0, w, h);
@@ -943,7 +944,7 @@ export function start(canvas, opt) {
     { const cb = document.querySelector('.cback'); if (cb) hud.style.left = (cb.getBoundingClientRect().right + 8) + 'px'; }
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     // 依畫面比例調鏡頭，讓工作台左右兩端都看得到
-    const P = window.__wgcam || { need: 11.55, min: 8, h: 0.47, z: 0.85, ly: 2.17, lz: 1.1 };
+    const P = window.__wgcam || { need: 11.55, min: 8, h: 0.47, z: 0.85, ly: 2.48, lz: 1.1 };
     const dist = P.need / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.aspect;
     let d = Math.max(P.min, dist);
     // 畫面比較方（平板、電腦視窗）時往上看一點，讓工作台貼齊下緣、不留一大片地板
@@ -951,8 +952,8 @@ export function start(canvas, opt) {
     const put = () => { camera.position.set(0, P.h * d, P.z * d + P.lz); camera.lookAt(0, ly, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
     put();
     // 最前排的標籤（炭火、作業板、醬汁、茶席、丟掉）下緣一定要在畫面裡，不夠就把鏡頭拉遠（畫面比較扁的手機會用到）
-    const lb = new THREE.Vector3(0, BY, 3.34), lt = new THREE.Vector3();
-    for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.9) break; d *= 1.03; put(); }
+    const lb = new THREE.Vector3(0, BY, 3.3), lt = new THREE.Vector3();
+    for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.985) break; d *= 1.03; put(); }
   }
   addEventListener('resize', resize); resize();
   function frame(now) {
