@@ -1,115 +1,115 @@
 {
-  "updatedAt": "2026-12-01T15:43:27.428Z",
+  "updatedAt": "2026-12-03T09:13:02.756Z",
   "source": "dlstat-est",
   "monitoringError": "403 Permission denied (or the resource may not exist).",
   "note": "日期是太平洋時間（跟 Firebase 主控台一樣）；每天 360MB 免費，超過每 GB US$1，NT$ 用匯率 32 換算",
   "limitTwdPerDay": 10,
   "yesterday": {
-    "day": "20261130",
+    "day": "20261202",
     "estimated": true,
-    "gb": 16.473,
-    "billedGb": 16.121,
-    "usd": 16.12,
-    "twd": 516
+    "gb": 0.378,
+    "billedGb": 0.026,
+    "usd": 0.03,
+    "twd": 1
   },
   "todaySoFar": {
-    "day": "20261201",
+    "day": "20261203",
     "estimated": true,
-    "gb": 15.069,
-    "billedGb": 14.718,
-    "usd": 14.72,
-    "twd": 471
+    "gb": 0.297,
+    "billedGb": 0,
+    "usd": 0,
+    "twd": 0
   },
   "monthToDate": {
     "month": "202612",
-    "usd": 14.72,
-    "twd": 471,
-    "gb": 15.07
+    "usd": 0.03,
+    "twd": 1,
+    "gb": 0.68
   },
   "previousMonth": {
     "month": "202611",
-    "usd": 16.12,
-    "twd": 516,
-    "gb": 16.47
+    "usd": 0,
+    "twd": 0,
+    "gb": 0
   },
   "last14": [
     {
-      "day": "20261130",
+      "day": "20261202",
       "estimated": true,
-      "gb": 16.473,
-      "billedGb": 16.121,
-      "usd": 16.12,
-      "twd": 516
+      "gb": 0.378,
+      "billedGb": 0.026,
+      "usd": 0.03,
+      "twd": 1
     },
     {
-      "day": "20261201",
+      "day": "20261203",
       "estimated": true,
-      "gb": 15.069,
-      "billedGb": 14.718,
-      "usd": 14.72,
-      "twd": 471
+      "gb": 0.297,
+      "billedGb": 0,
+      "usd": 0,
+      "twd": 0
     }
   ],
   "dlstatTaipei": {
-    "20261130": {
-      "players": 611,
+    "20261202": {
+      "players": 614,
       "top": [
         [
-          "artov",
-          2375.9
+          "saves",
+          17.6
         ],
         [
-          "saves",
-          12.3
+          "artov",
+          12.4
         ],
         [
           "notice",
-          9.8
+          10.2
         ],
         [
           "lb",
-          6.8
+          6.5
         ],
         [
           "chat",
-          2.1
+          3.6
         ],
         [
-          "fb",
-          1.3
+          "rooms",
+          2.3
         ]
       ],
-      "mb": 2409.7
+      "mb": 55.3
     },
-    "20261201": {
-      "players": 636,
+    "20261203": {
+      "players": 452,
       "top": [
         [
           "artov",
-          2165.2
+          18.6
         ],
         [
           "saves",
-          14.8
+          10.6
         ],
         [
           "notice",
-          10.8
+          6.3
         ],
         [
           "lb",
-          7.6
-        ],
-        [
-          "fb",
-          2.1
+          4.4
         ],
         [
           "chat",
-          1.8
+          1.7
+        ],
+        [
+          "rooms",
+          1
         ]
       ],
-      "mb": 2204.4
+      "mb": 43.4
     }
   }
 }
