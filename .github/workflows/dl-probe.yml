@@ -1,0 +1,76 @@
+name: Download probe
+
+# 手動查流量來源：Cloud Monitoring 按小時的實際下載量，加上 RTDB profiler 抓一段時間的各路徑下載量。
+# 只印加總數字（uid、房號等一律換成 *），不印任何資料內容。
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: profiler seconds
+        default: '600'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Probe
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          SECS: ${{ inputs.seconds }}
+        run: |
+          set -uo pipefail
+          WORK="$RUNNER_TEMP/probe"; mkdir -p "$WORK"; cd "$WORK"
+          npm init -y >/dev/null
+          npm install --silent firebase-admin@12 firebase-tools@13
+          printf '%s' "$FIREBASE_SA" > sa.json
+          cat > mon.mjs <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { cert } from 'firebase-admin/app';
+          const sa = JSON.parse(readFileSync('sa.json', 'utf8'));
+          const { access_token } = await cert(sa).getAccessToken();
+          const end = new Date(), start = new Date(Date.now() - 50 * 3600e3);
+          const names = ['network/sent_bytes_count', 'network/sent_payload_bytes_count', 'network/sent_payload_and_protocol_bytes_count', 'network/https_requests_count', 'network/active_connections'];
+          const rows = {};
+          for (const n of names) {
+            const gauge = n.endsWith('active_connections');
+            const q = new URLSearchParams({ filter: `metric.type="firebasedatabase.googleapis.com/${n}"`, 'interval.startTime': start.toISOString(), 'interval.endTime': end.toISOString(), 'aggregation.alignmentPeriod': '3600s', 'aggregation.perSeriesAligner': gauge ? 'ALIGN_MAX' : 'ALIGN_SUM', 'aggregation.crossSeriesReducer': 'REDUCE_SUM', pageSize: '10000' });
+            const r = await fetch(`https://monitoring.googleapis.com/v3/projects/${sa.project_id}/timeSeries?${q}`, { headers: { Authorization: 'Bearer ' + access_token } });
+            const j = await r.json();
+            if (!r.ok) { console.log(n, r.status, j.error && j.error.message); continue; }
+            for (const ts of j.timeSeries || []) for (const p of ts.points) {
+              const t = new Date(new Date(p.interval.endTime).getTime() + 8 * 3600e3).toISOString().slice(5, 16);
+              (rows[t] ||= {})[n] = +(p.value.int64Value ?? p.value.doubleValue ?? 0);
+            }
+          }
+          const mb = v => ((v || 0) / 1048576).toFixed(1);
+          console.log('MON taipei_hour_end | billedMB | payloadMB | payload+protoMB | httpsReq | conns');
+          for (const t of Object.keys(rows).sort()) { const r = rows[t]; console.log('MON', t, mb(r[names[0]]), mb(r[names[1]]), mb(r[names[2]]), r[names[3]] || 0, r[names[4]] || 0); }
+          JS
+          node mon.mjs
+          export GOOGLE_APPLICATION_CREDENTIALS="$WORK/sa.json"
+          npx firebase database:profile --project kanpai-izakaya --instance kanpai-izakaya-default-rtdb -d "$SECS" --raw -o prof.jsonl </dev/null >prof.log 2>&1 || { echo "profiler exit $?"; tail -5 prof.log; }
+          cat > agg.mjs <<'JS'
+          import { readFileSync, existsSync } from 'node:fs';
+          if (!existsSync('prof.jsonl')) { console.log('PROF no output'); process.exit(0); }
+          const KEEP = /^(artov|saves|notice|lb|lbx|chat|rooms|fb|fbimg|fbreply|friends|freq|fcode|gifts|gclaim|claim|mm|online|coopInv|admins|posters|grants|bans|noticevote|dlstat|home|i|d|tx|rec|fc|v|t|pin|rd|re)$/;
+          const sum = {}; let n = 0, total = 0;
+          for (const line of readFileSync('prof.jsonl', 'utf8').split('\n')) {
+            let o; try { o = JSON.parse(line); } catch { continue; }
+            n++;
+            const path = (o.path || []).slice(0, 3).map((s, i) => (i === 0 || KEEP.test(s)) ? s : '*').join('/');
+            const b = o.bytes || 0;
+            const k = (o.name || '?') + ' /' + path;
+            const e = (sum[k] ||= { c: 0, b: 0 }); e.c++; e.b += b; total += b;
+          }
+          console.log(`PROF ops=${n} bytes=${(total / 1048576).toFixed(2)}MB`);
+          for (const [k, e] of Object.entries(sum).sort((a, b) => b[1].b - a[1].b).slice(0, 25)) console.log('PROF', (e.b / 1048576).toFixed(3).padStart(8), 'MB', String(e.c).padStart(6), k);
+          JS
+          node agg.mjs
+          rm -f sa.json prof.jsonl
