@@ -164,7 +164,7 @@ export function start(canvas, opt) {
   function label(text, x, z, w, back) {
     const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, c.measureText(tx).width))) + 'px "Noto Sans TC",sans-serif'; c.fillText(tx, W / 2, H / 2 + 2); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 0.8, (w || 0.8) / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
-        if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { frontLabels.push(m); m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); } m.raycast = () => {}; scene.add(m); return m;
+    if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { frontLabels.push(m); m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); } m.raycast = () => {}; scene.add(m); return m;
   }
 
   // ---- 食材區（後排） ----
@@ -175,7 +175,7 @@ export function start(canvas, opt) {
   }
   function station(act, x, z, build, lbl) {
     const g = new THREE.Group(); g.position.set(x, BY, z); build(g); scene.add(g);
-   pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.62, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
+    pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.62, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
     g.userData.base = g.position.clone(); return g;
   }
   const S = {};
