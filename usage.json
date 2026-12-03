@@ -1,50 +1,129 @@
 {
-  "updatedAt": "2026-12-03T09:13:02.756Z",
-  "source": "dlstat-est",
-  "monitoringError": "403 Permission denied (or the resource may not exist).",
+  "updatedAt": "2026-12-03T09:25:05.982Z",
+  "source": "monitoring",
   "note": "日期是太平洋時間（跟 Firebase 主控台一樣）；每天 360MB 免費，超過每 GB US$1，NT$ 用匯率 32 換算",
   "limitTwdPerDay": 10,
   "yesterday": {
     "day": "20261202",
-    "estimated": true,
-    "gb": 0.378,
-    "billedGb": 0.026,
-    "usd": 0.03,
-    "twd": 1
+    "gb": 1.043,
+    "billedGb": 0.691,
+    "usd": 0.69,
+    "twd": 22
   },
   "todaySoFar": {
     "day": "20261203",
-    "estimated": true,
-    "gb": 0.297,
+    "gb": 0.029,
     "billedGb": 0,
     "usd": 0,
     "twd": 0
   },
   "monthToDate": {
     "month": "202612",
-    "usd": 0.03,
-    "twd": 1,
-    "gb": 0.68
+    "usd": 4.21,
+    "twd": 135,
+    "gb": 4.94
   },
   "previousMonth": {
     "month": "202611",
-    "usd": 0,
-    "twd": 0,
-    "gb": 0
+    "usd": 174.59,
+    "twd": 5586,
+    "gb": 184.99
   },
   "last14": [
     {
+      "day": "20261120",
+      "gb": 6.976,
+      "billedGb": 6.625,
+      "usd": 6.62,
+      "twd": 212
+    },
+    {
+      "day": "20261121",
+      "gb": 7.823,
+      "billedGb": 7.471,
+      "usd": 7.47,
+      "twd": 239
+    },
+    {
+      "day": "20261122",
+      "gb": 10.973,
+      "billedGb": 10.622,
+      "usd": 10.62,
+      "twd": 340
+    },
+    {
+      "day": "20261123",
+      "gb": 11.654,
+      "billedGb": 11.303,
+      "usd": 11.3,
+      "twd": 362
+    },
+    {
+      "day": "20261124",
+      "gb": 15.064,
+      "billedGb": 14.713,
+      "usd": 14.71,
+      "twd": 471
+    },
+    {
+      "day": "20261125",
+      "gb": 12.648,
+      "billedGb": 12.296,
+      "usd": 12.3,
+      "twd": 393
+    },
+    {
+      "day": "20261126",
+      "gb": 17.376,
+      "billedGb": 17.025,
+      "usd": 17.02,
+      "twd": 545
+    },
+    {
+      "day": "20261127",
+      "gb": 9.408,
+      "billedGb": 9.056,
+      "usd": 9.06,
+      "twd": 290
+    },
+    {
+      "day": "20261128",
+      "gb": 25.346,
+      "billedGb": 24.995,
+      "usd": 24.99,
+      "twd": 800
+    },
+    {
+      "day": "20261129",
+      "gb": 25.357,
+      "billedGb": 25.005,
+      "usd": 25.01,
+      "twd": 800
+    },
+    {
+      "day": "20261130",
+      "gb": 23.562,
+      "billedGb": 23.21,
+      "usd": 23.21,
+      "twd": 743
+    },
+    {
+      "day": "20261201",
+      "gb": 3.867,
+      "billedGb": 3.516,
+      "usd": 3.52,
+      "twd": 113
+    },
+    {
       "day": "20261202",
-      "estimated": true,
-      "gb": 0.378,
-      "billedGb": 0.026,
-      "usd": 0.03,
-      "twd": 1
+      "gb": 1.043,
+      "billedGb": 0.691,
+      "usd": 0.69,
+      "twd": 22
     },
     {
       "day": "20261203",
-      "estimated": true,
-      "gb": 0.297,
+      "gb": 0.029,
       "billedGb": 0,
       "usd": 0,
       "twd": 0
@@ -82,7 +161,7 @@
       "mb": 55.3
     },
     "20261203": {
-      "players": 452,
+      "players": 453,
       "top": [
         [
           "artov",
@@ -94,7 +173,7 @@
         ],
         [
           "notice",
-          6.3
+          6.4
         ],
         [
           "lb",
@@ -109,7 +188,7 @@
           1
         ]
       ],
-      "mb": 43.4
+      "mb": 43.6
     }
   }
 }
