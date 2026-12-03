@@ -3653,6 +3653,19 @@ def sc_wagashi3dk(b, base):
             if bb and bb['height'] < 44:
                 raise AssertionError('和果子屋：商店菜單按鈕太小 %s' % bb)
         pg.screenshot(path='/tmp/wg-shopmenu.png')
+        # 商店按完按鈕不能跳回最上面（2026/12/03 使用者回報每按一次就要重新滑）
+        pg.evaluate("document.querySelector('.card.shop').scrollTop=240")
+        before = pg.evaluate("document.querySelector('.card.shop').scrollTop")
+        if before < 50:
+            raise AssertionError('和果子屋：商店菜單清單捲不動（scrollTop=%s）' % before)
+        pos = pg.evaluate("(()=>{const l=document.querySelector('.card.shop').getBoundingClientRect();for(const b of document.querySelectorAll('.card.shop [data-x=offt]')){const r=b.getBoundingClientRect();if(r.top>l.top+4&&r.bottom<l.bottom-4)return [r.x+r.width/2,r.y+r.height/2]}return null})()")
+        if not pos:
+            raise AssertionError('和果子屋：捲動後找不到可點的上下架按鈕')
+        pg.mouse.click(pos[0], pos[1]); pg.wait_for_timeout(300)
+        after = pg.evaluate("document.querySelector('.card.shop').scrollTop")
+        if abs(after - before) > 2:
+            raise AssertionError('和果子屋：商店按完按鈕清單跳回去了（%s → %s）' % (before, after))
+        pg.mouse.click(pos[0], pos[1]); pg.wait_for_timeout(300)  # 再按一次還原
         pg.click('[data-x=buyp][data-k=dorayaki]'); pg.wait_for_timeout(250)
         sv1 = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
         if not sv1['own'].get('dorayaki') or sv1['wallet'] >= 22000:
@@ -3683,17 +3696,19 @@ def sc_wagashi3dk(b, base):
         pg.goto(base + '/dev/wagashi3d/wagashi.html?test&tutauto', wait_until='load', timeout=60000)
         pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
         pg.click('[data-x=go]'); pg.wait_for_timeout(500)
-        if not pg.evaluate("!!__wg3.tut") or pg.locator('.wg-tut .tbox').is_visible() is False:
+        if not pg.evaluate("!!__wg3.tut") or pg.locator('.wg-tut .vn').count() == 0:
             raise AssertionError('和果子屋：第一次開店沒有自動跑新手教學')
         pg.screenshot(path='/tmp/wg-tut1.png')
-        tb = pg.locator('.tnext').bounding_box()
+        tb = pg.locator('.vn-nm button').bounding_box()
         if not tb or tb['height'] < 44:
-            raise AssertionError('和果子屋：教學「下一步」按鈕太小 %s' % tb)
+            raise AssertionError('和果子屋：教學「跳過教學」按鈕太小 %s' % tb)
+        if pg.locator('.vn-por').count() != 1 or pg.locator('.vn-box.bot').count() != 1:
+            raise AssertionError('和果子屋：教學畫面要跟居酒屋一樣（大立繪＋底部對話框）')
         t0 = pg.evaluate("__wg3.t"); pg.wait_for_timeout(600)
         if pg.evaluate("__wg3.t") != t0:
             raise AssertionError('和果子屋：教學中時間還在走')
-        pg.click('.tnext'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/wg-tut2.png')
-        pg.click('.tnext'); pg.wait_for_timeout(300)
+        pg.click('.vn.vsay'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/wg-tut2.png')
+        pg.click('.vn.vsay'); pg.wait_for_timeout(300)
         # 動手做三色糰子（教學會停在要你做的那一步）
         for k in ('skewer', 'pink', 'white', 'green', 'board'):
             x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", [k, None]); pg.mouse.click(x, y); pg.wait_for_timeout(260)
@@ -3704,8 +3719,8 @@ def sc_wagashi3dk(b, base):
         pg.screenshot(path='/tmp/wg-tut4.png')
         x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", ['case', pg.evaluate("__wg3._case().indexOf('sanshoku')")]); pg.mouse.click(x, y); pg.wait_for_timeout(900)
         for _ in range(4):
-            if pg.locator('.tnext').is_visible():
-                pg.click('.tnext'); pg.wait_for_timeout(250)
+            if pg.locator('.vn.vsay').count():
+                pg.click('.vn.vsay'); pg.wait_for_timeout(250)
         pg.wait_for_timeout(300)
         if pg.evaluate("!!__wg3.tut"):
             raise AssertionError('和果子屋：教學走完後還卡在教學')

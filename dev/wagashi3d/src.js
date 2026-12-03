@@ -353,7 +353,11 @@ export function start(canvas, opt) {
       <div class="list">${list}</div>
       <p class="note">${L('買了的東西下一次開店生效')}</p><button data-x="shopx">${L('關閉')}</button></div>`;
   }
-  function openShop() { shopE.innerHTML = shopHTML(); shopE.style.display = 'flex'; }
+  function openShop() {
+    const old = shopE.querySelector('.card'), keep = old ? old.scrollTop : 0;
+    shopE.innerHTML = shopHTML(); shopE.style.display = 'flex';
+    const nl = shopE.querySelector('.card'); if (nl && keep) nl.scrollTop = keep;
+  }
   const ctl = el('div', 'wg-ctl', root);
   ctl.innerHTML = '<button data-x="book">📖</button><button data-x="pause">⏸</button>';
   root.addEventListener('click', e => {
@@ -858,8 +862,7 @@ export function start(canvas, opt) {
   // ---------- 新手教學：小夜帶你動手做第一份三色糰子（時間凍結，不算進營業） ----------
   const GIMG = { open: 'guide-open-c1582a82', point: 'guide-point-df2622f9', wink: 'guide-wink-69d79d10', yay: 'guide-yay-8145dadf' };
   const tutE = el('div', 'wg-tut', root); tutE.style.display = 'none';
-  tutE.innerHTML = `<div class="tut-hole"></div><div class="tbox"><img class="tface" alt=""><div class="tmain"><div class="tnm"><b>${L('小夜')}</b><small class="tprog"></small><span class="sp"></span><button data-x="tutskip" class="tskip">${L('跳過教學')} ▶▶</button></div><div class="ttx"></div><button data-x="tutnext" class="tnext">${L('下一步')} ▶</button></div></div>`;
-  const tHole = tutE.querySelector('.tut-hole'), tFace = tutE.querySelector('.tface'), tTx = tutE.querySelector('.ttx'), tProg = tutE.querySelector('.tprog'), tNext = tutE.querySelector('.tnext');
+  let tKey = '';
   const up3 = (o, y) => o.position.clone().add(new THREE.Vector3(0, y == null ? 0.3 : y, 0));
   function sanState() {
     const b = G.board, seq = ['pink', 'white', 'green'];
@@ -893,26 +896,36 @@ export function start(canvas, opt) {
     KT.set('main'); renderKits();
     TU = { i: 0, replay }; G.tut = true; tutCust(); tutE.style.display = 'block'; tutShow();
   }
-  function tutShow() {
-    const s = TUTS[TU.i]; tFace.src = '../../img/' + GIMG[s.pose] + '.webp';
-    tProg.textContent = '　' + (TU.i + 1) + ' / ' + TUTS.length;
-    tNext.style.display = s.say ? 'inline-flex' : 'none'; tNext.textContent = s.last ? L('開始營業') + ' ▶' : L('下一步') + ' ▶';
-    tutTick();
-  }
+  function tutShow() { tKey = ''; tutTick(); }
   function tutTick() {
     if (!TU) return; const s = TUTS[TU.i];
     if (s.done && s.done()) return tutNext();
     let tp, tx = s.x;
     if (s.dyn) { const d = s.dyn(); tp = d.t; tx = d.x; } else if (s.t) tp = s.t();
-    if (tTx.dataset.k !== tx) { tTx.dataset.k = tx; tTx.textContent = L(tx); }
-    if (tp) { const [x, y] = screenOf(tp), r = Math.max(46, canvas.getBoundingClientRect().height * 0.12); tHole.style.display = 'block'; tHole.style.left = (x - r) + 'px'; tHole.style.top = (y - r) + 'px'; tHole.style.width = tHole.style.height = r * 2 + 'px'; } else tHole.style.display = 'none';
+    const rr = root.getBoundingClientRect(), W = rr.width, H = rr.height;
+    let hole = null;
+    if (tp) { const cr = canvas.getBoundingClientRect(), [x, y] = screenOf(tp), r = Math.max(46, cr.height * 0.12); hole = { l: Math.round(x + cr.left - rr.left - r), t: Math.round(y + cr.top - rr.top - r), w: Math.round(r * 2), h: Math.round(r * 2) }; }
+    const top = !!hole && hole.t + hole.h > H * 0.64 && hole.t > H * 0.22;
+    const side = hole && !top && hole.l < W * 0.02 + H * 0.66 ? 'right' : 'left';
+    const key = [TU.i, tx, W, H, top, side, hole && hole.l, hole && hole.t].join('|');
+    if (key === tKey) return; tKey = key;
+    const ft = Math.max(14, Math.min(26, H * 0.043)), fn = Math.max(17, Math.min(34, H * 0.056));
+    const src = '../../img/' + GIMG[s.pose] + '.webp', last = !!s.last;
+    const nm = `<div class="vn-nm"><b>${L('小夜')}</b><i>${L('新手教學')}　${TU.i + 1} / ${TUTS.length}</i><span class="sp"></span>${last ? '' : `<button data-x="tutskip">${L('跳過教學')} ▶▶</button>`}</div>`;
+    const txh = `<div class="vn-tx">${L(tx)}</div>`;
+    const go = s.say ? `<div class="vn-go">${last ? L('開始營業') + ' ▶' : '▼'}</div>` : '';
+    const dim = hole ? `<div class="tut-hole" style="left:${hole.l}px;top:${hole.t}px;width:${hole.w}px;height:${hole.h}px"></div>` : '<div class="tut-dim"></div>';
+    const box = top
+      ? `<div class="vn-box top"><div class="vn-face"><img src="${src}" alt="" draggable="false"></div><div class="vn-main">${nm}${txh}${go}</div></div>`
+      : `<img class="vn-por${side === 'right' ? ' r' : ''}" src="${src}" alt="" draggable="false" style="${side}:1.5%"><div class="vn-box bot">${nm}${txh}${go}</div>`;
+    tutE.innerHTML = `<div class="vn${s.say ? ' vsay' : ''}" ${s.say ? 'data-x="tutnext"' : ''} style="width:${W}px;height:${H}px;--vh:${H}px;--ft:${ft.toFixed(1)}px;--fn:${fn.toFixed(1)}px">${dim}${box}</div>`;
   }
   function tutNext() {
     if (!TU) return; if (TUTS[TU.i].last) return tutEnd(false);
     TU.i++; tutShow();
   }
   function tutEnd(skipped) {
-    if (!TU) return; const replay = TU.replay; TU = null; G.tut = false; tutE.style.display = 'none'; tTx.dataset.k = '';
+    if (!TU) return; const replay = TU.replay; TU = null; G.tut = false; tutE.style.display = 'none'; tutE.innerHTML = ''; tKey = '';
     // 教學用的客人、作業板、展示櫃全部清掉，營業從頭開始
     const c = G.cust[1]; if (c && c.tutor) { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); G.cust[1] = null; }
     G.cust.forEach((x, i) => { if (x) { scene.remove(x.m); x.b.remove(); if (x.sy) x.sy.remove(); G.cust[i] = null; } });
