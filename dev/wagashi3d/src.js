@@ -132,14 +132,32 @@ export function start(canvas, opt) {
   nrn.position.set(0, 3.42, -2.7); scene.add(nrn);
   const rod = mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.0, 8), toon(0x5b3a22)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 3.93, -2.68); scene.add(rod);
   // 提燈
+  // 紙燈籠（2026/12/04 使用者選「程式重畫」）：竹骨橫紋、甘味、黑漆上下蓋、流蘇、柔光
+  const lanPaper = canvasTex(1024, 640, (x, w, h) => {
+    const bg = x.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#b92c22'); bg.addColorStop(0.28, '#e8483a'); bg.addColorStop(0.55, '#ff6a4a'); bg.addColorStop(0.8, '#e0432f'); bg.addColorStop(1, '#a8261d');
+    x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    const lit = x.createRadialGradient(w * 0.25, h * 0.55, 20, w * 0.25, h * 0.55, 300); lit.addColorStop(0, 'rgba(255,214,130,.75)'); lit.addColorStop(1, 'rgba(255,214,130,0)');
+    x.fillStyle = lit; x.fillRect(0, 0, w, h);
+    for (let y = 52; y < h - 30; y += 54) { x.fillStyle = 'rgba(110,18,12,.5)'; x.fillRect(0, y, w, 7); x.fillStyle = 'rgba(255,190,150,.45)'; x.fillRect(0, y + 7, w, 4); }
+    x.font = '900 178px "Hiragino Mincho ProN","Noto Serif TC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    ['甘', '味'].forEach((c, k) => { const y = h * 0.35 + k * 196; x.lineWidth = 20; x.strokeStyle = '#5a140d'; x.strokeText(c, w * 0.25, y); x.fillStyle = '#fff1d2'; x.fillText(c, w * 0.25, y); });
+  });
+  const lanGlow = canvasTex(256, 256, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 30, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,170,90,.55)'); g.addColorStop(1, 'rgba(255,170,90,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
   function lantern(x) {
     const g = new THREE.Group();
-    const b = ol(mesh(new THREE.SphereGeometry(0.36, 20, 14), toon(0xe84a3c, { emissive: 0x7a1a0a, emissiveIntensity: 0.6 })), 1.05); b.scale.y = 1.25; g.add(b);
-    const c1 = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 14), toon(0x2a1810)); c1.position.y = 0.46; g.add(c1);
-    const c2 = c1.clone(); c2.position.y = -0.46; g.add(c2);
-    g.position.set(x, 3.4, -2.4); scene.add(g); return g;
+    const part = (geo, color, y, line) => { const m = mesh(geo, toon(color), false); if (line) ol(m, line); m.position.y = y; g.add(m); return m; };
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lanGlow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(1.5, 1.7, 1); glow.position.z = -0.2; glow.raycast = () => {}; g.add(glow);
+    const b = ol(mesh(new THREE.SphereGeometry(0.36, 32, 22), new THREE.MeshBasicMaterial({ map: lanPaper }), false), 1.06); b.scale.y = 1.25; g.add(b);
+    [1, -1].forEach(k => {
+      part(new THREE.CylinderGeometry(0.21, 0.21, 0.11, 20), 0x2a1810, k * 0.455, 1.1);
+      part(new THREE.CylinderGeometry(0.218, 0.218, 0.025, 20), 0xe8b84a, k * 0.425);
+    });
+    part(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), 0x2a1810, 0.6);
+    part(new THREE.SphereGeometry(0.055, 12, 10), 0xe8b84a, -0.56, 1.2);
+    part(new THREE.CylinderGeometry(0.035, 0.1, 0.23, 14), 0xf2c14e, -0.7, 1.12);
+    g.position.set(x, 3.14, -2.4); scene.add(g); return g;
   }
-  const lans = [lantern(-4.9), lantern(4.9)];
+  const lans = [lantern(-3.4), lantern(3.4)]; // 2026/12/05 往中間移避開上方資訊列和按鈕，±2.6 使用者嫌太中間，改 ±3.4
   // 後方櫃子上的擺飾
   const shelf = mesh(new THREE.BoxGeometry(3, 0.12, 0.5), toon(0x7a4f2e)); shelf.position.set(-4.6, 2.5, -2.55); scene.add(shelf);
   for (let i = 0; i < 3; i++) { const jar = ol(mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.42, 16), toon([0x5f7f4f, 0xc9a96e, 0x8a4a3a][i])), 1.06); jar.position.set(-5.4 + i * 0.6, 2.77, -2.5); scene.add(jar); }
