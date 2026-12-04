@@ -945,10 +945,12 @@ export function start(canvas, opt) {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     // 依畫面比例調鏡頭，讓工作台左右兩端都看得到
     const P = window.__wgcam || { need: 11.55, min: 8, h: 0.47, z: 0.85, ly: 2.48, lz: 1.1 };
+    // 手機橫向的主廚房鏡頭看低一點，人物和工作台才不會太小（其他廚房和較方的畫面用上面的值，套 1.92 會切到標籤或露出底部空帶）
+    const ly0 = !window.__wgcam && KT.cur() === 'main' && camera.aspect >= 2 ? 1.92 : P.ly;
     const dist = P.need / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.aspect;
     let d = Math.max(P.min, dist);
     // 畫面比較方（平板、電腦視窗）時往上看一點，讓工作台貼齊下緣、不留一大片地板
-    const ly = P.ly + Math.min(1.1, Math.max(0, 2.16 - camera.aspect));
+    const ly = ly0 + Math.min(1.1, Math.max(0, 2.16 - camera.aspect));
     const put = () => { camera.position.set(0, P.h * d, P.z * d + P.lz); camera.lookAt(0, ly, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
     put();
     // 最前排的標籤（炭火、作業板、醬汁、茶席、丟掉）下緣一定要在畫面裡，不夠就把鏡頭拉遠（畫面比較扁的手機會用到）
@@ -962,7 +964,9 @@ export function start(canvas, opt) {
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
+  let camKit = 'main';
   function step(dt, rdt) {
+    if (KT.cur() !== camKit) { camKit = KT.cur(); resize(); } // 換廚房時重新對鏡頭
     if (G.tut) tutTick();
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     tPulse += rdt;
