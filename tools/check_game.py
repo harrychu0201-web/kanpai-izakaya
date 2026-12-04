@@ -3207,6 +3207,32 @@ def sc_wagashi(b, base):
         fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(300)
         if not f.evaluate("__wg3.paused"):
             raise AssertionError('和果子屋：按暫停沒有暫停')
+        # 🧩 介面編輯面板：作者／管理員在暫停選單看得到；拉滑桿即時生效、只存本機；完成回暫停選單；重設回正式數值
+        sc = lambda: f.evaluate("__wg3._caseScale()")
+        base_s = sc()
+        fr.locator('[data-x=tune]').click(); c.page.wait_for_timeout(500)
+        fr.locator('.tn [data-t=case]').click()
+        fr.locator('.tn input[data-f=s]').evaluate("e=>{e.value=1.3;e.dispatchEvent(new Event('input',{bubbles:true}))}")
+        c.page.wait_for_timeout(300); c.page.screenshot(path='/tmp/wg-tune.png')
+        if abs(sc() - 1.3) > 1e-6 or not f.evaluate("__wg3.paused"):
+            raise AssertionError('和果子屋：介面編輯面板拉滑桿沒有生效或解除了暫停')
+        h = fr.locator('.tn').bounding_box()
+        if h['y'] + h['height'] > box['y'] + box['height']:
+            raise AssertionError('和果子屋：介面編輯面板超出畫面 %s' % h)
+        fr.locator('.tn [data-a=done]').click(); c.page.wait_for_timeout(300)
+        if fr.locator('.tn').count() or not fr.locator('[data-x=resume]').is_visible():
+            raise AssertionError('和果子屋：按「完成」沒有回到暫停選單')
+        fr.locator('[data-x=tune]').click(); fr.locator('.tn [data-a=reset]').click(); c.page.wait_for_timeout(200)
+        if abs(sc() - base_s) > 1e-6:
+            raise AssertionError('和果子屋：重設沒有回到正式數值')
+        fr.locator('.tn [data-a=done]').click()
+        fr.locator('[data-x=resume]').click(); c.page.wait_for_timeout(300)
+        c.page.evaluate("window._ly=lyCan;window.lyCan=()=>false")
+        fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(300)
+        if fr.locator('[data-x=tune]').is_visible():
+            raise AssertionError('和果子屋：沒有權限也看得到介面編輯面板按鈕')
+        c.page.evaluate("window.lyCan=window._ly")
+        c.page.screenshot(path='/tmp/wg-pause.png')
         fr.locator('a.sub[href="../../index.html"]:visible').click(); c.page.wait_for_timeout(700)
         if c.has('#wg3'):
             raise AssertionError('和果子屋：暫停選單的「回到主頁」沒有關掉 3D 店')

@@ -57,7 +57,7 @@ export const STAFF = [
 const OUT = 0x3a2416;
 const COL = { pink: 0xf6a9bd, white: 0xfbf6ec, green: 0x9fc77a };
 
-import { setupTune } from './tune.js';
+import { setupTune, loadTune } from './tune.js';
 
 export function start(canvas, opt) {
   opt = opt || {};
@@ -80,7 +80,9 @@ export function start(canvas, opt) {
   const CASE_N = U.case ? 8 : 6, PATIENCE = 48 * [1, 1.2, 1.4][U.seat], HARDEN = [55, 80, 110][U.fresh], COOL = [28, 42, 60][U.fresh];
   const PMUL = [1, 1.15, 1.3][U.sign], GRILL_N = U.grill ? 3 : 2;
 
-  const TN = opt.tune ? {} : null; // 版面調整模式
+  // 版面數值（鏡頭／展示櫃／工作台／客人）。作者／管理員在暫停選單調過的值只套用在自己這台
+  const canTune = () => { try { return !!(opt.ingame && parent !== window && parent.lyCan && parent.lyCan()); } catch (e) { return false; } };
+  const TN = loadTune(opt.tune || canTune());
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -144,8 +146,10 @@ export function start(canvas, opt) {
 
   // 客人站的位置（展示櫃後面）
   const SLOT_X = [-2.6, 0, 2.6];
+  const tuneSamples = [];
   // 展示櫃
   const caseG = new THREE.Group(); scene.add(caseG);
+  const benchG = new THREE.Group(); scene.add(benchG); // 工作台上的東西（座標照舊，整組位移／縮放）
   const cab = mesh(new THREE.BoxGeometry(8.6, 1.0, 1.2), new THREE.MeshToonMaterial({ map: woodTex('#9b6a42', '#5a3820'), gradientMap: grad })); cab.position.set(0, 0.5, -0.45); caseG.add(cab);
   const shelfTop = mesh(new THREE.BoxGeometry(8.4, 0.06, 1.05), toon(0xf7efe1)); shelfTop.position.set(0, 1.03, -0.45); caseG.add(shelfTop);
   const glass = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.75, 1.05), new THREE.MeshPhongMaterial({ color: 0xcfe9f2, transparent: true, opacity: 0.1, shininess: 120, depthWrite: false }));
@@ -158,7 +162,7 @@ export function start(canvas, opt) {
   });
   // 工作台
   const bench = mesh(new THREE.BoxGeometry(10.2, 0.3, 3.1), new THREE.MeshToonMaterial({ map: woodTex('#d9b07c', '#9a6a3e', 50), gradientMap: grad }));
-  bench.position.set(0, 0.85, 2.1); scene.add(bench);
+  bench.position.set(0, 0.85, 2.1); benchG.add(bench);
   const BY = 1.0; // 工作台台面高度
 
   const pickables = [];
@@ -168,7 +172,7 @@ export function start(canvas, opt) {
   function label(text, x, z, w, back) {
     const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, c.measureText(tx).width))) + 'px "Noto Sans TC",sans-serif'; c.fillText(tx, W / 2, H / 2 + 2); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 0.8, (w || 0.8) / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
-    if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { frontLabels.push(m); m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); } m.raycast = () => {}; scene.add(m); return m;
+    if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { frontLabels.push(m); m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); } m.raycast = () => {}; benchG.add(m); return m;
   }
 
   // ---- 食材區（後排） ----
@@ -178,7 +182,7 @@ export function start(canvas, opt) {
     const g = mesh(new THREE.LatheGeometry(pts, 28), toon(color, { side: THREE.DoubleSide })); return ol(g, 1.05);
   }
   function station(act, x, z, build, lbl) {
-    const g = new THREE.Group(); g.position.set(x, BY, z); build(g); scene.add(g);
+    const g = new THREE.Group(); g.position.set(x, BY, z); build(g); benchG.add(g);
     pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.56, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
     g.userData.base = g.position.clone(); return g;
   }
@@ -283,7 +287,7 @@ export function start(canvas, opt) {
     cust: [null, null, null], nextCust: 2, combo: 0,
     maxTower: 0, falls: 0, made: 0, treats: 0, kmade: 0,
   };
-  window.__wg3 = G; G._resize = () => resize(); G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
+  window.__wg3 = G; G._resize = () => resize(); G._caseScale = () => caseG.scale.x; G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
 
   // ---------- 動畫小工具 ----------
   const tweens = [];
@@ -324,7 +328,7 @@ export function start(canvas, opt) {
   }
   startE.innerHTML = startHTML();
   const pauseE = el('div', 'wg-end', root); pauseE.style.display = 'none'; pauseE.style.zIndex = 7;
-  pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" data-home href="../../index.html">${L('回到主頁')}</a></div>`;
+  pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tune" class="sub" style="display:none">🧩 介面編輯面板</button> <a class="sub" data-home href="../../index.html">${L('回到主頁')}</a></div>`;
   // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
   const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
   let shopTab = 'menu', shopDirty = false;
@@ -385,7 +389,8 @@ export function start(canvas, opt) {
     }
     if (x === 'book2') { book.style.display = 'flex'; }
     if (x === 'book') { const on = book.style.display === 'none'; book.style.display = on ? 'flex' : 'none'; G.paused = on ? G.started : pauseE.style.display !== 'none'; }
-    if (x === 'pause') { if (!G.started || G.over || G.tut) return; G.paused = true; pauseE.style.display = 'flex'; }
+    if (x === 'tune') { if (canTune()) editTune(); }
+    if (x === 'pause') { if (!G.started || G.over || G.tut) return; pauseE.querySelector('[data-x=tune]').style.display = canTune() ? '' : 'none'; G.paused = true; pauseE.style.display = 'flex'; }
     if (x === 'resume') { G.paused = false; pauseE.style.display = 'none'; }
     if (x === 'again') { location.reload(); }
     if (x === 'shop') openShop();
@@ -453,7 +458,7 @@ export function start(canvas, opt) {
     const i = free[Math.floor(rnd() * free.length)];
     const n = rnd() < 0.35 ? 2 : 1; const want = []; const pl = orderPool(); for (let k = 0; k < n; k++) want.push(G.t > 10 && rnd() < 0.2 ? 'omakase' : pl[Math.floor(rnd() * pl.length)]);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].walk), transparent: true, alphaTest: 0.4 }));
-    m.position.set(-7, 1.4, -1.65); m.rotation.x = -0.12; scene.add(m);
+    m.scale.setScalar(TN.cust.s); m.position.set(-7, custY(), custZ()); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub', bubLayer);
     const c = { name, i, m, b, want, got: [], pat: PATIENCE, st: 'walk', face: 'walk', anim: 0 };
     G.cust[i] = c; drawBub(c);
@@ -465,7 +470,7 @@ export function start(canvas, opt) {
   function setFace(c, f) { if (c.face === f || !CH[c.name][f]) return; c.face = f; c.m.material.map = tex(CH[c.name][f]); c.m.material.needsUpdate = true; }
   function custLeave(c, happy) {
     c.st = 'leave'; setFace(c, happy ? 'happy' : 'angry'); c.b.classList.add('bye');
-    setTimeout(() => { setFace(c, 'walk'); c.m.scale.x = 1; }, 900);
+    setTimeout(() => { setFace(c, 'walk'); c.m.scale.x = TN.cust.s; }, 900);
     setTimeout(() => { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); if (G.cust[c.i] === c) G.cust[c.i] = null; }, 2600);
   }
 
@@ -496,9 +501,9 @@ export function start(canvas, opt) {
     const i = freeCase(); if (i < 0) { toast('展示櫃滿了！先賣掉一些'); return false; }
     const s = caseSlots[i]; s.item = Object.assign({ o, kind, age: 0, stale: false }, extra || {});
     scene.attach(o);
-    const to = s.plate.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, kind === 'matcha' ? 0.03 : 0.12, 0));
+    const dy = kind === 'matcha' ? 0.03 : 0.12; s.item.dy = dy; const to = s.plate.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, dy * TN.case.s, 0));
     // 太高的塔放進櫃子會縮一點，但還是會頂出玻璃（這也是笑點）
-    const sc = extra && extra.sc ? extra.sc : extra && extra.h ? Math.max(0.55, Math.min(1.18, 1.25 / extra.h)) : 1.18;
+    const sc0 = extra && extra.sc ? extra.sc : extra && extra.h ? Math.max(0.55, Math.min(1.18, 1.25 / extra.h)) : 1.18; s.item.sc0 = sc0; const sc = sc0 * TN.case.s;
     const s0 = o.scale.x;
     flyTo(o, to, 0.45, () => { pop(o); }, 1.1);
     tween(0.45, k => o.scale.setScalar(s0 + (sc - s0) * k));
@@ -506,7 +511,7 @@ export function start(canvas, opt) {
     return true;
   }
   function newBoard(mode) {
-    const o = new THREE.Group(); o.position.copy(boardTop()); scene.add(o);
+    const o = new THREE.Group(); o.position.copy(boardTop()); benchG.add(o);
     const b = { mode, o, parts: [], h: 0, wrap: 0 };
     if (mode === 'skewer') { const d = mkDango([]); d.position.y = 0.15; o.add(d); b.d = d; b.stick = d.children[0]; }
     G.board = b; return b;
@@ -551,9 +556,9 @@ export function start(canvas, opt) {
       const to = new THREE.Vector3(from.x + (rnd() - 0.5) * 3.2, BY + 0.12, from.z + 0.2 + rnd() * 0.9);
       const r0 = c.rotation.z, rz = (rnd() - 0.5) * 6;
       tween(0.55 + i * 0.03, k => { c.position.lerpVectors(from, to, k); c.position.y = from.y + (to.y - from.y) * k * k + Math.sin(k * Math.PI) * 0.4; c.rotation.z = r0 + rz * k; },
-        () => tween(0.8, k => c.scale.setScalar(1 - k), () => scene.remove(c)));
+        () => tween(0.8, k => c.scale.setScalar(1 - k), () => c.removeFromParent()));
     });
-    scene.remove(b.o);
+    b.o.removeFromParent();
     // 等著的客人都笑出來
     G.cust.forEach(c => { if (c && c.st === 'wait') { setFace(c, 'happy'); c.laugh = 1.4; } });
     const c = G.cust.find(c => c && c.st === 'wait'); if (c) say(c, pick1(['哈哈哈哈哈', '我有錄到！', '老闆你還好嗎（笑）', '這是表演嗎？']));
@@ -567,7 +572,7 @@ export function start(canvas, opt) {
       if (k === 'pink,white,green') { G.board = null; toCase(b.o, 'sanshoku'); return; }
       if (k === 'white,white,white') {
         const gi = G.grill.findIndex(x => !x); if (gi < 0) return nope(S.grill, '炭火上滿了，先把烤好的拿起來');
-        G.board = null; const d = b.d; scene.attach(d); scene.remove(b.o); flyTo(d, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o: d, t: 0, burnt: false }; return;
+        G.board = null; const d = b.d; benchG.attach(d); b.o.removeFromParent(); flyTo(d, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o: d, t: 0, burnt: false }; return;
       }
       G.board = null; G.made++;
       toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'skewer', h: 0.5, title: b.parts.length >= 6 ? '超長串！' : '創作串' });
@@ -588,10 +593,10 @@ export function start(canvas, opt) {
     pop(b.o);
     floatText(['捏！', '包！', '揉圓！'][b.wrap - 1], boardTop().add(new THREE.Vector3(0, 0.6 + H, 0)));
     if (b.wrap < 3) return;
-    G.board = null; const pos = b.o.position.clone(); scene.remove(b.o);
-    if (inner.join() === 'anko,berry') { const o = mkDaifuku(); o.position.copy(pos); scene.add(o); pop(o); setTimeout(() => toCase(o, 'daifuku'), 300); return; }
+    G.board = null; const pos = b.o.position.clone(); b.o.removeFromParent();
+    if (inner.join() === 'anko,berry') { const o = mkDaifuku(); o.position.copy(pos); benchG.add(o); pop(o); setTimeout(() => toCase(o, 'daifuku'), 300); return; }
     G.made++;
-    const o = mkNazo(inner.length); o.position.copy(pos); scene.add(o); pop(o);
+    const o = mkNazo(inner.length); o.position.copy(pos); benchG.add(o); pop(o);
     setTimeout(() => toCase(o, 'nazo', { parts: inner, h: 0.35 + inner.length * 0.08, title: inner.length >= 5 ? '巨無霸神秘大福！' : '神秘大福' }), 300);
   }
   function mkNazo(n) {
@@ -649,7 +654,7 @@ export function start(canvas, opt) {
     if (gi < 0) gi = G.grill.findIndex(g => g && g.t >= 4 && !g.burnt); // 點到炭火本身：先拿可以起鍋的
     if (gi < 0) { if (G.grill.some(Boolean)) toast('還沒烤好，等它變金黃'); else nope(S.grill, '要先串三顆白糰子，再點作業板放上來'); return; }
     const g = G.grill[gi];
-    if (g.burnt) { G.grill[gi] = null; flyTo(g.o, S.trash.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.4, () => scene.remove(g.o)); toast('烤焦了，丟掉～'); return; }
+    if (g.burnt) { G.grill[gi] = null; flyTo(g.o, S.trash.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.4, () => g.o.removeFromParent()); toast('烤焦了，丟掉～'); return; }
     if (g.t < 4) { toast('還沒烤好，等它變金黃'); shake(g.o); return; }
     G.grill[gi] = null; const o = g.o;
     flyTo(o, S.sauce.position.clone().add(new THREE.Vector3(0, 0.35, 0)), 0.3, () => { glazeDango(o, 1, true); pop(o); const tryCase = () => { if (!toCase(o, 'mitarashi')) setTimeout(tryCase, 1500); }; setTimeout(tryCase, 250); }, 0.5);
@@ -664,7 +669,7 @@ export function start(canvas, opt) {
   function tapTea(act) {
     const t = G.tea;
     if (act === 'tea') {
-      if (!t) { const o = mkBowl(); o.position.copy(S.tea.position); o.position.y += 0.02; scene.add(o); pop(o); G.tea = { o, stage: 0, foam: 0 }; return; }
+      if (!t) { const o = mkBowl(); o.position.copy(S.tea.position); o.position.y += 0.02; benchG.add(o); pop(o); G.tea = { o, stage: 0, foam: 0 }; return; }
       if (t.stage < 2) return toast(t.stage === 0 ? '點「抹茶粉」' : '點「熱水」');
       if (t.foam < 1) return toast('手指在碗上左右來回刷！');
       return;
@@ -678,7 +683,7 @@ export function start(canvas, opt) {
   let whisk = null, wLast = null, wDir = 0, wAcc = 0;
   function whiskMove(px) {
     const t = G.tea; if (!t || t.stage < 2 || t.foam >= 1) return;
-    if (!whisk) { whisk = mkWhisk(); scene.add(whisk); }
+    if (!whisk) { whisk = mkWhisk(); benchG.add(whisk); }
     whisk.visible = true;
     const r = canvas.getBoundingClientRect(); const dx = wLast == null ? 0 : (px - wLast) / r.width; wLast = px;
     const dir = Math.sign(dx);
@@ -805,8 +810,8 @@ export function start(canvas, opt) {
       case 'sauce': toast('烤好的醬油糰子點一下，會自己沾醬'); break;
       case 'tea': case 'tin': case 'kettle': tapTea(p.act); break;
       case 'trash':
-        if (G.board) { const o = G.board.o, big = G.board.parts.length >= 6; G.board = null; if (big) toast('好不容易疊的…好可惜～'); flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => scene.remove(o)); }
-        else if (G.tea && !G.tea.done) { const o = G.tea.o; G.tea = null; flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => scene.remove(o)); }
+        if (G.board) { const o = G.board.o, big = G.board.parts.length >= 6; G.board = null; if (big) toast('好不容易疊的…好可惜～'); flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => o.removeFromParent()); }
+        else if (G.tea && !G.tea.done) { const o = G.tea.o; G.tea = null; flyTo(o, S.trash.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0.35, () => o.removeFromParent()); }
         else toast('沒有要丟的東西'); break;
       case 'case': tapCase(p.i); break;
     }
@@ -821,9 +826,9 @@ export function start(canvas, opt) {
   window.__wg3pos = (k, i) => {
     let p;
     if (k === 'case') p = caseSlots[i].plate.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.15, 0));
-    else if (k === 'grillitem') p = G.grill[i].o.position.clone();
-    else if (k === 'teabowl') p = G.tea.o.position.clone().add(new THREE.Vector3(0, 0.2, 0));
-    else p = S[k].position.clone().add(new THREE.Vector3(0, k === 'board' || k === 'tea' ? 0.08 : 0.25, 0));
+    else if (k === 'grillitem') p = G.grill[i].o.getWorldPosition(new THREE.Vector3());
+    else if (k === 'teabowl') p = G.tea.o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.2, 0));
+    else p = S[k].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, k === 'board' || k === 'tea' ? 0.08 : 0.25, 0));
     const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(p); return [x + r.left, y + r.top];
   };
 
@@ -867,7 +872,7 @@ export function start(canvas, opt) {
   const GIMG = { open: 'guide-open-c1582a82', point: 'guide-point-df2622f9', wink: 'guide-wink-69d79d10', yay: 'guide-yay-8145dadf' };
   const tutE = el('div', 'wg-tut', root); tutE.style.display = 'none';
   let tKey = '';
-  const up3 = (o, y) => o.position.clone().add(new THREE.Vector3(0, y == null ? 0.3 : y, 0));
+  const up3 = (o, y) => o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, y == null ? 0.3 : y, 0));
   function sanState() {
     const b = G.board, seq = ['pink', 'white', 'green'];
     if (!b) return { t: up3(S.skewer), x: '先點「竹籤」放到作業板上' };
@@ -891,7 +896,7 @@ export function start(canvas, opt) {
   function tutCust() {
     const name = charNames[0]; if (!name) return; const i = 1;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].ok), transparent: true, alphaTest: 0.4 }));
-    m.position.set(SLOT_X[i], 1.4, -1.65); m.rotation.x = -0.12; scene.add(m);
+    m.scale.setScalar(TN.cust.s); m.position.set(custX(i), custY(), custZ()); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub on', bubLayer);
     const c = { name, i, m, b, want: ['sanshoku'], got: [], pat: PATIENCE, st: 'wait', face: 'ok', anim: 0, tutor: 1 };
     G.cust[i] = c; drawBub(c);
@@ -933,7 +938,7 @@ export function start(canvas, opt) {
     // 教學用的客人、作業板、展示櫃全部清掉，營業從頭開始
     const c = G.cust[1]; if (c && c.tutor) { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); G.cust[1] = null; }
     G.cust.forEach((x, i) => { if (x) { scene.remove(x.m); x.b.remove(); if (x.sy) x.sy.remove(); G.cust[i] = null; } });
-    if (G.board) { scene.remove(G.board.o); G.board = null; }
+    if (G.board) { G.board.o.removeFromParent(); G.board = null; }
     G._clearCase();
     G.money = 0; G.served = 0; G.angry = 0; G.combo = 0; G.made = 0; G.t = 0; G.nextCust = 2;
     if (!replay) { SV.tut = 1; saveSV(); return; }
@@ -954,15 +959,15 @@ export function start(canvas, opt) {
     let d = Math.max(P.min, dist);
     // 畫面比較方（平板、電腦視窗）時往上看一點，讓工作台貼齊下緣、不留一大片地板
     const ly = ly0 + Math.min(1.1, Math.max(0, 2.16 - camera.aspect));
-    const put = () => { camera.position.set(0, P.h * d, P.z * d + P.lz); camera.lookAt(0, ly, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
+    d *= TN.cam.d;
+    const put = () => { camera.position.set(0, P.h * TN.cam.h * d, P.z * d + P.lz); camera.lookAt(0, ly + TN.cam.l, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
     put();
     // 最前排的標籤（炭火、作業板、醬汁、茶席、丟掉）下緣一定要在畫面裡，不夠就把鏡頭拉遠（畫面比較扁的手機會用到）
     const lb = new THREE.Vector3(0, BY, 3.3), lt = new THREE.Vector3();
     for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.985) break; d *= 1.03; put(); }
-    if (TN && TN.cam) { const c = TN.cam; d *= c.d; camera.position.set(0, P.h * c.h * d, P.z * d + P.lz); camera.lookAt(0, ly + c.l, P.lz); camera.updateMatrixWorld(); }
   }
-  addEventListener('resize', resize); resize();
-  if (TN) startTune();
+  addEventListener('resize', resize); applyTune();
+  if (opt.tune) startTune();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
@@ -971,7 +976,7 @@ export function start(canvas, opt) {
   }
   let camKit = 'main';
   function step(dt, rdt) {
-    if (KT.cur() !== camKit) { camKit = KT.cur(); resize(); } // 換廚房時重新對鏡頭
+    if (KT.cur() !== camKit) { camKit = KT.cur(); applyTune(); } // 換廚房時重新對鏡頭
     if (G.tut) tutTick();
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     tPulse += rdt;
@@ -989,13 +994,13 @@ export function start(canvas, opt) {
     if (G.nextCust <= 0 && G.t < DAY_LEN - 10) { spawn(); G.nextCust = Math.max(4.5, 9 - G.t / 30) + rnd() * 3; }
     G.cust.forEach(c => {
       if (!c) return; c.anim += dt;
-      const tx = SLOT_X[c.i];
-      if (c.st === 'walk') { c.m.position.x += Math.min(4 * dt, tx - c.m.position.x); c.m.position.y = 1.4 + Math.abs(Math.sin(c.anim * 9)) * 0.06; setFace(c, 'walk'); if (Math.abs(tx - c.m.position.x) < 0.02) { c.st = 'wait'; c.m.position.y = 1.4; setFace(c, 'ok'); c.b.classList.add('on'); } }
+      const tx = custX(c.i);
+      if (c.st === 'walk') { c.m.position.x += Math.min(4 * dt, tx - c.m.position.x); c.m.position.y = custY() + Math.abs(Math.sin(c.anim * 9)) * 0.06; setFace(c, 'walk'); if (Math.abs(tx - c.m.position.x) < 0.02) { c.st = 'wait'; c.m.position.y = custY(); setFace(c, 'ok'); c.b.classList.add('on'); } }
       else if (c.st === 'wait') {
         c.pat -= dt; const k = c.pat / PATIENCE; if (c.laugh > 0) c.laugh -= dt; else setFace(c, k < 0.35 ? 'worry' : 'ok');
         const bar = c.b.querySelector('.pat i'); if (bar) { bar.style.width = Math.max(0, k * 100) + '%'; bar.style.background = k < 0.35 ? '#e85a4a' : k < 0.6 ? '#f0b43a' : '#7cc06a'; }
         if (c.pat <= 0) { G.angry++; G.combo = 0; custLeave(c, false); floatText('氣走了…', c.m.position.clone().add(new THREE.Vector3(0, 0.8, 0.5)), 'bad'); }
-      } else if (c.st === 'leave' && c.face === 'walk') { c.m.position.x += 4 * dt; c.m.position.y = 1.4 + Math.abs(Math.sin(c.anim * 9)) * 0.06; }
+      } else if (c.st === 'leave' && c.face === 'walk') { c.m.position.x += 4 * dt; c.m.position.y = custY() + Math.abs(Math.sin(c.anim * 9)) * 0.06; }
     });
     // 作業板上的塔會晃，越高晃越大
     if (G.board && G.board.mode === 'tower') G.board.o.children.forEach((h, i) => { if (h === G.board.wrapM) return; h.position.x = Math.sin(tPulse * 2.3) * 0.0035 * Math.pow(i, 1.7); h.rotation.z = Math.sin(tPulse * 2.3 + 0.4) * 0.004 * Math.pow(i, 1.2); });
@@ -1045,19 +1050,32 @@ export function start(canvas, opt) {
     saveSV();
     endE.innerHTML = endHTML(); endE.style.display = 'flex';
   }
-  // 版面調整（網址 ?tune）：不開始營業，放三位客人和展示櫃樣品當預覽
+  // ---------- 版面數值 ----------
+  function custX(i) { return SLOT_X[i] + TN.cust.x; }
+  function custY() { return 1.4 * TN.cust.s + TN.cust.y; }
+  function custZ() { return -1.65 + TN.cust.z; }
+  function applyTune() {
+    const c = TN.case, k = TN.cust, b = KT.cur() === 'main' ? TN.bench : { s: 1, x: 0, y: 0, z: 0 }; // 工作台只動主廚房
+    caseG.scale.setScalar(c.s); caseG.position.set(c.x, c.y, -0.45 * (1 - c.s) + c.z); caseG.updateMatrixWorld(true);
+    benchG.scale.setScalar(b.s); benchG.position.set(b.x, BY * (1 - b.s) + b.y, 2.1 * (1 - b.s) + b.z); benchG.updateMatrixWorld(true);
+    caseSlots.forEach(s => { const it = s.item; if (!it || it.sc0 == null) return; s.plate.getWorldPosition(it.o.position); it.o.position.y += it.dy * c.s; it.o.scale.setScalar(it.sc0 * c.s); });
+    G.cust.forEach(x => { if (!x) return; x.m.scale.setScalar(k.s); x.m.position.y = custY(); x.m.position.z = custZ(); if (x.st === 'wait' || x.st === 'done') x.m.position.x = custX(x.i); });
+    tuneSamples.forEach((m, i) => { m.scale.setScalar(k.s); m.position.set(custX(i), custY(), custZ()); });
+    resize();
+  }
+  // 暫停中編輯：遊戲維持暫停，按「完成」回暫停選單
+  function editTune() {
+    const hide = [pauseE, hint, root.querySelector('.wg-ctl'), root.querySelector('.wg-kits')];
+    const was = hide.map(e => e.style.display); hide.forEach(e => e.style.setProperty('display', 'none', 'important'));
+    setupTune({ root, V: TN, apply: applyTune, done: () => hide.forEach((e, i) => { e.style.removeProperty('display'); e.style.display = was[i]; }) });
+  }
+  // 網址 ?tune：不開始營業，放三位客人和展示櫃樣品當預覽
   function startTune() {
     [startE, hud, hint, root.querySelector('.wg-ctl'), root.querySelector('.wg-kits')].forEach(e => { if (e) e.style.setProperty('display', 'none', 'important'); });
-    const pivot = (y, z, list) => { const g = new THREE.Group(); g.position.set(0, y, z); scene.add(g); list.forEach(o => g.attach(o)); g.userData.p0 = g.position.clone(); return g; };
-    const benchG = pivot(BY, 2.1, scene.children.filter(o => !o.isLight && o.position.z > 0.4));
     caseSlots.forEach((s, i) => { const o = i % 2 ? mkDaifuku() : mkDango(['pink', 'white', 'green']); if (!(i % 2)) o.scale.setScalar(0.8); o.position.copy(s.plate.position); o.position.y += i % 2 ? 0.03 : 0.17; caseG.add(o); });
-    const caseP = pivot(0, -0.45, [caseG]);
-    const cust = charNames.slice(0, 3).map(n => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[n].ok), transparent: true, alphaTest: 0.4 })); m.rotation.x = -0.12; scene.add(m); return m; });
-    setupTune({ root, V: TN, apply() {
-      for (const [g, v] of [[benchG, TN.bench], [caseP, TN.case]]) { g.scale.setScalar(v.s); g.position.copy(g.userData.p0).add(new THREE.Vector3(v.x, v.y, v.z)); }
-      const c = TN.cust; cust.forEach((m, i) => { m.scale.setScalar(c.s); m.position.set(SLOT_X[i] + c.x, 1.4 * c.s + c.y, -1.65 + c.z); });
-      resize();
-    } });
+    charNames.slice(0, 3).forEach(n => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[n].ok), transparent: true, alphaTest: 0.4 })); m.rotation.x = -0.12; scene.add(m); tuneSamples.push(m); });
+    setupTune({ root, V: TN, apply: applyTune });
+    applyTune();
   }
   requestAnimationFrame(frame);
   return G;
