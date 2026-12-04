@@ -10084,7 +10084,7 @@ function voLobbyBtns(){return `<button class="btn alt" data-act="coopmic">${VO.o
 function wgDev(){try{return !pview()&&canView()}catch(e){return false}}
 window.wgDev=wgDev;
 let back='intro';
-function wgClose(home){const o=document.getElementById('wg3');if(!o)return;o.remove();
+function wgClose(home){const o=document.getElementById('wg3');if(!o)return;if(P){P=null;closeModal()}o.remove();
   if(home){showHome();return}
   try{wgIntro();return}catch(e){}
   try{if(back==='branch'&&typeof branchList==='function'){branchList();return}
@@ -10099,8 +10099,54 @@ window.wgWallet={
   _o(){return (typeof ST!=='undefined'&&ST)?ST:(load()||null)},
   get(){const o=this._o();return o?Math.floor(o.coins||0):0},
   add(n){const o=this._o();if(!o)return;o.coins=(o.coins||0)+n;
-    if(o===ST){save();try{renderHUD()}catch(e){}try{cloudUpload(true)}catch(e){}}else{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}}
+    this._put(o)},
+  _put(o){if(o===ST){save();try{renderHUD()}catch(e){}try{cloudUpload(true)}catch(e){}}else{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}},
+  /* 和果子屋打烊：欠款跟其他店共用，這裡打烊一樣算一天；回傳要顯示在打烊卡上的還款訊息（沒有到期就空字串） */
+  closeDay(){const o=this._o();if(!o)return '';o.dues=o.dues||(o.debt?[{amt:o.debt,left:3}]:[]);
+    if(!o.dues.length)return '';
+    const paid=o.dues.filter(d=>--d.left<=0),amt=paid.reduce((s,d)=>s+d.amt,0);
+    if(amt){o.coins=(o.coins||0)-amt;o.debt=Math.max(0,(o.debt||0)-amt);o.dues=o.dues.filter(d=>d.left>0)}
+    this._put(o);
+    return amt?T('還款日到了！')+' '+T('已經從錢包還給銀行 {0}。',yen(amt)):''}
 };
+/* 和果子屋的暫停畫面：直接用遊戲本體的視窗（跟其他店同一套樣式、設定、銀行規則）。
+   3D 店只暫時藏起來不關掉，背景放它當下的畫面；P＝目前開著的暫停狀態 */
+let P=null;
+const wgDay=()=>wgSave().day||1;
+function wgLoan(){try{const v=JSON.parse(localStorage.getItem('izakaya-wagashi-loan'));if(v&&v.day===wgDay())return v}catch(e){}
+  const v={day:wgDay(),rate:Math.round((5+Math.random()*20)*2)/2,done:false};wgLoanSave(v);return v}
+function wgLoanSave(v){try{localStorage.setItem('izakaya-wagashi-loan',JSON.stringify(v))}catch(e){}}
+const wgBack=(a,r)=>Math.round(a*(1+r/100)/100)*100;
+function wgPrevHTML(v){const a=Math.round(+v||0);if(a<LOAN_MIN||a>LOAN_MAX)return T('借款金額請填 {0} 到 {1} 之間',yen(LOAN_MIN),yen(LOAN_MAX));const b=wgBack(a,wgLoan().rate);return T('借 {0}，3 天後要還 <b>{1}</b>（利息 {2}）',yen(a),yen(b),yen(b-a))}
+window.wgLoanPreview=function(){const e=$('wgLoanPrev'),i=$('wgLoanAmt');if(e&&i)e.innerHTML=wgPrevHTML(i.value)};
+function wgFrame(v){const o=document.getElementById('wg3');if(o)o.style.visibility=v?'':'hidden'}
+function wgShowPause(){if(!P)return;P.view='pause';wgFrame(false);
+  modal(`<h2>${T('暫停中')}</h2><div class="btns"><button class="btn" data-act="wgpresume">${T('繼續營業')}</button><button class="btn alt" data-act="wgpset">⚙️ ${T('設定')}</button>${wgLoan().done?'':`<button class="btn alt" data-act="wgpbank">${T('🏦 銀行窗口')}</button>`}<button class="btn alt" data-act="wgprestart">${T('重新開始')}</button><button class="btn alt" data-act="wgphome">${T('回到主頁')}</button>${P.api.canTune?'<button class="btn alt" data-act="wgptune">🧩 介面編輯面板</button>':''}</div>`);wgDress()}
+function wgShowBank(){if(!P||wgLoan().done)return;P.view='bank';const o=wgWallet._o()||{},L=wgLoan();
+  modal(`<h2>${T('🏦 銀行窗口・緊急借款')}</h2><p>${T('營業中錢包不夠用？銀行可以先借你錢買食材，<b>3 天後打烊時連本帶利還</b>，會直接從錢包扣。一天只能借一次。')}</p>
+  <p style="font-size:14px">${T('今天的利率是 <b>{0}%</b>。利率每次借款都會隨機抽（5% 到 25%）。',L.rate)}</p>
+  <div class="btns">${LOAN_PRESETS.map(v=>`<button class="btn alt" data-act="wgploanpick" data-amt="${v}">${yen(v)}</button>`).join('')}</div>
+  <p style="font-size:14px">${T('自己填金額：')} <input id="wgLoanAmt" type="number" min="${LOAN_MIN}" max="${LOAN_MAX}" step="1000" value="10000" oninput="wgLoanPreview()" style="width:9em;font:inherit;padding:4px 6px"></p>
+  <p id="wgLoanPrev" style="font-size:14px">${wgPrevHTML(10000)}</p>
+  <div class="tipcard"><b>${T('💡 借錢前先想三秒')}</b><p>${T('借來的錢不是賺來的錢，之後要連利息一起還。只拿來買食材、把今天撐完；別借錢買裝潢或武器。最好的辦法是平常就別把錢花光，留一筆週轉金給營業用。')}</p></div>
+  ${o.debt?`<p style="font-size:14px">${T('目前還欠銀行 {0}，再借的話要還的會更多。',yen(o.debt))}</p>`:''}
+  <div class="btns"><button class="btn" data-act="wgploanok">${T('借款')}</button><button class="btn alt" data-act="wgpresume">${T('先不用，繼續營業')}</button></div>`);wgDress()}
+function wgTakeLoan(){const L=wgLoan(),o=wgWallet._o(),i=$('wgLoanAmt'),a=Math.round(+(i&&i.value)||0);if(!P||!o||L.done)return;
+  if(a<LOAN_MIN||a>LOAN_MAX){toast(T('借款金額請填 {0} 到 {1} 之間',yen(LOAN_MIN),yen(LOAN_MAX)));return}
+  const back=wgBack(a,L.rate);L.done=true;wgLoanSave(L);o.coins=(o.coins||0)+a;
+  o.dues=o.dues||(o.debt?[{amt:o.debt,left:3}]:[]);o.debt=(o.debt||0)+back;o.dues.push({amt:back,left:4});wgWallet._put(o);try{achBump('lo')}catch(e){}
+  const api=P.api;wgResume();api.toast(T('借到 {0}，3 天後要還 {1}',yen(a),yen(back)))}
+function wgResume(){if(!P)return;const api=P.api;P=null;closeModal();wgFrame(true);api.resume()}
+/* 每次視窗重畫（設定裡按開關會整個重畫）：墊上 3D 店的畫面；設定的底部按鈕改成「確定」（按了回暫停畫面） */
+function wgDress(){if(!P)return;const m=document.querySelector('.modal');if(!m){return}
+  if(P.api.bg&&!m.dataset.wg){m.dataset.wg='1';m.style.background='linear-gradient(#1a0e0899,#1a0e0899),url('+P.api.bg+') center/cover'}
+  if(P.view==='set'){const ly=m.querySelector('[data-lyed]');if(ly)ly.closest('.how-row').remove();/* 排版是居酒屋營業畫面用的 */
+    const b=m.querySelector('.btns [data-act=resume]');if(b){b.dataset.act='wgpsetok';b.textContent=T('確定')}}}
+const wgMo=new MutationObserver(wgDress);
+['modalLayer','homeModal'].forEach(id=>{const e=document.getElementById(id);if(e)wgMo.observe(e,{childList:true,subtree:true})});
+/* 點空白處：暫停畫面＝繼續營業；設定／銀行＝回暫停畫面 */
+document.addEventListener('click',e=>{if(!P||!e.target.classList||!e.target.classList.contains('modal'))return;e.stopPropagation();e.preventDefault();if(P.view==='pause')wgResume();else wgShowPause()},true);
+window.wgPause=function(api){P={api,view:'pause'};wgShowPause()};
 function wgIntro(){
   const sv=wgSave(),day=sv.day||1,o=(typeof ST!=='undefined'&&ST)||(typeof load==='function'&&load())||{};
   modal(`<h2>🍡 ${T('和果子屋')} <span style="font-size:16px;color:#7a4a2a">${T('第 {0} 天',day)}</span></h2>
@@ -10125,6 +10171,16 @@ window.wgAct=function(act,a){
   else if(act==='wgshop')wgOpen('shop');
   else if(act==='wgbook')wgOpen('book');
   else if(act==='wgtut')wgOpen('tut');
+  else if(!P)return;
+  else if(act==='wgpresume')wgResume();
+  else if(act==='wgpset'){P.view='set';sndWake();showSndModal(true);wgDress()}
+  else if(act==='wgpsetok')wgShowPause();
+  else if(act==='wgpbank')wgShowBank();
+  else if(act==='wgploanpick'){const i=$('wgLoanAmt');if(i){i.value=a.dataset.amt;wgLoanPreview()}}
+  else if(act==='wgploanok')wgTakeLoan();
+  else if(act==='wgprestart')wgClose();
+  else if(act==='wgphome')wgClose(true);
+  else if(act==='wgptune'){const api=P.api;P=null;closeModal();wgFrame(true);api.tune()}
 };
 })();
 </script>

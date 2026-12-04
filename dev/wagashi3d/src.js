@@ -390,7 +390,7 @@ export function start(canvas, opt) {
     if (x === 'book2') { book.style.display = 'flex'; }
     if (x === 'book') { const on = book.style.display === 'none'; book.style.display = on ? 'flex' : 'none'; G.paused = on ? G.started : pauseE.style.display !== 'none'; }
     if (x === 'tune') { if (canTune()) editTune(); }
-    if (x === 'pause') { if (!G.started || G.over || G.tut) return; pauseE.querySelector('[data-x=tune]').style.display = canTune() ? '' : 'none'; G.paused = true; pauseE.style.display = 'flex'; }
+    if (x === 'pause') { if (!G.started || G.over || G.tut) return; G.paused = true; showPause(); }
     if (x === 'resume') { G.paused = false; pauseE.style.display = 'none'; }
     if (x === 'again') { location.reload(); }
     if (x === 'shop') openShop();
@@ -408,6 +408,13 @@ export function start(canvas, opt) {
     }
   });
 
+  // 暫停：遊戲裡開的交給遊戲本體畫（跟其他店同一套暫停卡、設定、銀行）；單獨開頁面測試時才用自己的小卡
+  function showPause() {
+    const up = (() => { try { return opt.ingame && parent !== window && parent.wgPause ? parent : null; } catch (e) { return null; } })();
+    if (!up) { pauseE.querySelector('[data-x=tune]').style.display = canTune() ? '' : 'none'; pauseE.style.display = 'flex'; return; }
+    let bg = ''; try { renderer.render(scene, camera); bg = canvas.toDataURL('image/jpeg', 0.7); } catch (e) {}
+    up.wgPause({ bg, canTune: canTune(), toast: s => toast(s), resume: () => { G.paused = false; }, tune: () => { pauseE.style.display = 'flex'; editTune(showPause) } });
+  }
   function toast(t, ...a) { toastE.textContent = L(t, ...a); toastE.classList.remove('on'); void toastE.offsetWidth; toastE.classList.add('on'); }
   const v3 = new THREE.Vector3();
   function screenOf(p) { v3.copy(p).project(camera); const r = canvas.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width, (1 - v3.y) / 2 * r.height]; }
@@ -1044,12 +1051,13 @@ export function start(canvas, opt) {
     return `<div class="card"><h2>🏮 ${L('打烊囉')}</h2>
       ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), WAL.get().toLocaleString())}
       ${P('開心的客人 {0} 位・氣走 {1} 位', G.served, G.angry)}
-      ${P('創作 {0} 件・最高疊了 {1} 層', G.made, G.maxTower)}${ex ? '<p>' + ex + '</p>' : ''}
+      ${P('創作 {0} 件・最高疊了 {1} 層', G.made, G.maxTower)}${ex ? '<p>' + ex + '</p>' : ''}${G.bank ? '<p><b>' + G.bank + '</b></p>' : ''}
       <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
   }
   function endDay() {
     G.over = true;
     WAL.add(G.money); SV.day += 1;
+    try { const h = WAL.host && WAL.host(); G.bank = h && h.closeDay ? h.closeDay() : ''; } catch (e) { G.bank = ''; }
     SV.best.tower = Math.max(SV.best.tower, G.maxTower); SV.best.money = Math.max(SV.best.money, G.money);
     SV.tot.served += G.served; SV.tot.made += G.made; SV.tot.falls += G.falls;
     saveSV();
@@ -1069,10 +1077,10 @@ export function start(canvas, opt) {
     resize();
   }
   // 暫停中編輯：遊戲維持暫停，按「完成」回暫停選單
-  function editTune() {
+  function editTune(back) {
     const hide = [pauseE, hint, root.querySelector('.wg-ctl'), root.querySelector('.wg-kits')];
     const was = hide.map(e => e.style.display); hide.forEach(e => e.style.setProperty('display', 'none', 'important'));
-    setupTune({ root, V: TN, apply: applyTune, done: () => hide.forEach((e, i) => { e.style.removeProperty('display'); e.style.display = was[i]; }) });
+    setupTune({ root, V: TN, apply: applyTune, done: () => { hide.forEach((e, i) => { e.style.removeProperty('display'); e.style.display = was[i]; }); if (back) { pauseE.style.display = 'none'; back(); } } });
   }
   // 網址 ?tune：不開始營業，放三位客人和展示櫃樣品當預覽
   function startTune() {

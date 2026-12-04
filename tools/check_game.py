@@ -3204,40 +3204,90 @@ def sc_wagashi(b, base):
         tap('board'); c.page.wait_for_timeout(500)
         if f.evaluate("__wg3._case()") != ['sanshoku']:
             raise AssertionError('和果子屋：在遊戲裡的 3D 店做不出三色糰子（%s）' % f.evaluate("__wg3._case()"))
-        fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(300)
-        if not f.evaluate("__wg3.paused"):
-            raise AssertionError('和果子屋：按暫停沒有暫停')
-        # 🧩 介面編輯面板：作者／管理員在暫停選單看得到；拉滑桿即時生效、只存本機；完成回暫停選單；重設回正式數值
+        def pause():
+            fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(500)
+        def hit(act, w=500):
+            c.page.locator('.modal [data-act=%s]:visible' % act).first.click(); c.page.wait_for_timeout(w)
+        def hidden():
+            return c.page.evaluate("getComputedStyle(document.getElementById('wg3')).visibility") == 'hidden'
+        def at_pause(msg):
+            if not (c.has('.modal [data-act=wgpresume]') and c.has('.modal [data-act=wgpset]') and hidden() and f.evaluate("__wg3.paused")):
+                raise AssertionError('和果子屋：%s\n%s' % (msg, c.diag()))
+        def running(msg):
+            if c.has('.modal') or hidden() or f.evaluate("__wg3.paused"):
+                raise AssertionError('和果子屋：%s\n%s' % (msg, c.diag()))
+        pause(); at_pause('按暫停沒有出現遊戲本體的暫停卡')
+        got = [t.strip() for t in c.page.locator('.modal .btns .btn').all_inner_texts()]
+        if got[:5] != ['繼續營業', '⚙️ 設定', '🏦 銀行窗口', '重新開始', '回到主頁']:
+            raise AssertionError('和果子屋：暫停卡按鈕不對 %s' % got)
+        c.page.screenshot(path='/tmp/wg-pause.png')
+        # 介面編輯面板（作者）：拉滑桿生效、完成回暫停卡
         sc = lambda: f.evaluate("__wg3._caseScale()")
         base_s = sc()
-        fr.locator('[data-x=tune]').click(); c.page.wait_for_timeout(500)
+        hit('wgptune')
         fr.locator('.tn [data-t=case]').click()
         fr.locator('.tn input[data-f=s]').evaluate("e=>{e.value=1.3;e.dispatchEvent(new Event('input',{bubbles:true}))}")
-        c.page.wait_for_timeout(300); c.page.screenshot(path='/tmp/wg-tune.png')
+        c.page.wait_for_timeout(300)
         if abs(sc() - 1.3) > 1e-6 or not f.evaluate("__wg3.paused"):
             raise AssertionError('和果子屋：介面編輯面板拉滑桿沒有生效或解除了暫停')
-        h = fr.locator('.tn').bounding_box()
-        if h['y'] + h['height'] > box['y'] + box['height']:
-            raise AssertionError('和果子屋：介面編輯面板超出畫面 %s' % h)
-        fr.locator('.tn [data-a=done]').click(); c.page.wait_for_timeout(300)
-        if fr.locator('.tn').count() or not fr.locator('[data-x=resume]').is_visible():
-            raise AssertionError('和果子屋：按「完成」沒有回到暫停選單')
-        fr.locator('[data-x=tune]').click(); fr.locator('.tn [data-a=reset]').click(); c.page.wait_for_timeout(200)
+        fr.locator('.tn [data-a=done]').click(); c.page.wait_for_timeout(500); at_pause('編輯面板按「完成」沒有回到暫停卡')
+        hit('wgptune'); fr.locator('.tn [data-a=reset]').click(); c.page.wait_for_timeout(200)
         if abs(sc() - base_s) > 1e-6:
             raise AssertionError('和果子屋：重設沒有回到正式數值')
-        fr.locator('.tn [data-a=done]').click()
-        fr.locator('[data-x=resume]').click(); c.page.wait_for_timeout(300)
-        c.page.evaluate("window._ly=lyCan;window.lyCan=()=>false")
-        fr.locator('[data-x=pause]').click(); c.page.wait_for_timeout(300)
-        if fr.locator('[data-x=tune]').is_visible():
+        fr.locator('.tn [data-a=done]').click(); c.page.wait_for_timeout(500)
+        # 繼續營業、點空白處
+        hit('wgpresume'); running('「繼續營業」沒有回到營業畫面')
+        pause(); c.page.mouse.click(8, 200); c.page.wait_for_timeout(500); running('暫停卡點空白處沒有繼續營業')
+        # 設定：開關後仍在設定、按確定／點空白回暫停卡
+        pause(); hit('wgpset'); c.page.screenshot(path='/tmp/wg-set.png')
+        if c.has('.modal [data-lyed]'):
+            raise AssertionError('和果子屋：設定裡不該出現居酒屋的排版按鈕')
+        for act in ('togsfx', 'togsfx', 'togbgm', 'togbgm', 'bgmnext'):
+            hit(act, 300)
+            if not (c.has('.modal [data-act=wgpsetok]') and hidden() and f.evaluate("__wg3.paused")):
+                raise AssertionError('和果子屋：設定裡按 %s 後狀態不對\n%s' % (act, c.diag()))
+        hit('wgpsetok'); at_pause('設定按「確定」沒有回暫停卡')
+        hit('wgpset'); c.page.mouse.click(8, 200); c.page.wait_for_timeout(500); at_pause('設定點空白處沒有回暫停卡')
+        # 銀行：先不用／點空白／借款
+        hit('wgpbank'); c.page.screenshot(path='/tmp/wg-bank.png')
+        hit('wgpresume'); running('銀行「先不用」沒有繼續營業')
+        pause(); hit('wgpbank'); c.page.mouse.click(8, 200); c.page.wait_for_timeout(500); at_pause('銀行點空白處沒有回暫停卡')
+        hit('wgpbank'); c.page.fill('#wgLoanAmt', '500'); hit('wgploanok', 300)
+        if not c.has('.modal [data-act=wgploanok]'):
+            raise AssertionError('和果子屋：金額低於下限也借到了')
+        coins = c.page.evaluate("ST.coins"); debt = c.page.evaluate("ST.debt||0")
+        hit('wgploanpick', 200); hit('wgploanok', 700)
+        o = c.page.evaluate("({c:ST.coins,d:ST.debt,due:ST.dues[ST.dues.length-1]})")
+        if o['c'] != coins + 5000 or not (5250 <= o['d'] - debt <= 6250) or o['due']['left'] != 4:
+            raise AssertionError('和果子屋：借款金額或欠款不對 %s' % o)
+        running('借款後沒有繼續營業'); c.page.screenshot(path='/tmp/wg-loaned.png')
+        pause()
+        if c.has('.modal [data-act=wgpbank]'):
+            raise AssertionError('和果子屋：今天借過了還能再開銀行')
+        # 沒有權限看不到編輯面板
+        hit('wgpresume'); c.page.evaluate("window._ly=lyCan;window.lyCan=()=>false"); pause()
+        if c.has('.modal [data-act=wgptune]'):
             raise AssertionError('和果子屋：沒有權限也看得到介面編輯面板按鈕')
         c.page.evaluate("window.lyCan=window._ly")
-        c.page.screenshot(path='/tmp/wg-pause.png')
-        fr.locator('a.sub[href="../../index.html"]:visible').click(); c.page.wait_for_timeout(700)
-        if c.has('#wg3'):
-            raise AssertionError('和果子屋：暫停選單的「回到主頁」沒有關掉 3D 店')
-        if c.has('.modal') or not c.has('.home [data-act=cont]'):
-            raise AssertionError('和果子屋：暫停選單按「回到主頁」後沒有回到主頁\n%s' % c.diag())
+        # 重新開始 → 開店前畫面
+        hit('wgprestart', 800)
+        if c.has('#wg3') or not c.has('.modal [data-act=wgopen]'):
+            raise AssertionError('和果子屋：「重新開始」沒有回到開店前畫面\n%s' % c.diag())
+        # 打烊還款：到期那天從共用錢包扣
+        c.page.evaluate("ST.coins=20000;ST.debt=6000;ST.dues=[{amt:6000,left:1}];save()")
+        c.click('.modal [data-act=wgopen]', wait=2500)
+        f = next(x for x in c.page.frames if 'wagashi.html' in x.url)
+        f.evaluate("__wg3.money=1000;__wg3._end()"); c.page.wait_for_timeout(800)
+        o = c.page.evaluate("({c:ST.coins,d:ST.debt,n:ST.dues.length})")
+        if o != {'c': 15000, 'd': 0, 'n': 0} or '6,000' not in f.evaluate("document.body.innerText"):
+            raise AssertionError('和果子屋：打烊還款不對 %s' % o)
+        c.page.screenshot(path='/tmp/wg-end.png')
+        c.page.evaluate("ST.coins=%d;ST.debt=0;ST.dues=[];save();wgClose()" % SEED_SAVE['coins']); c.page.wait_for_timeout(500)
+        c.click('.modal [data-act=wgopen]', wait=2500)
+        f = next(x for x in c.page.frames if 'wagashi.html' in x.url)
+        pause(); hit('wgphome', 800)
+        if c.has('#wg3') or c.has('.modal') or not c.has('.home [data-act=cont]'):
+            raise AssertionError('和果子屋：「回到主頁」沒有回到主頁\n%s' % c.diag())
         c.click('[data-act=cont]', wait=900)
         c.click('.modal [data-act=wg]', wait=600)
         if c.page.locator('.modal').inner_text().count('💰') != 0:
