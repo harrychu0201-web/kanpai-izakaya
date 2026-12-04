@@ -513,9 +513,13 @@ export function start(canvas, opt) {
   function newBoard(mode) {
     const o = new THREE.Group(); o.position.copy(boardTop()); benchG.add(o);
     const b = { mode, o, parts: [], h: 0, wrap: 0 };
-    if (mode === 'skewer') { const d = mkDango([]); d.position.y = 0.15; o.add(d); b.d = d; b.stick = d.children[0]; }
+    if (mode === 'skewer') { const d = mkDango([]); o.add(d); b.d = d; b.stick = d.children[0]; standStick(d, 1.25, -0.525); }
     G.board = b; return b;
   }
+  // 作業板上的串直的放（籤尾朝玩家）：橫放會跟木紋混在一起看不清楚（2026/12/05）。遠端墊高一點，平放的話三顆會疊在一起；太長就整串縮小
+  function standStick(d, len, from) { const s = Math.min(1, Math.max(0.65, 1.8 / len)), T = 0.62, c = (from + len / 2) * s, h = len * s / 2; d.rotation.set(T, -Math.PI / 2, 0); d.scale.setScalar(s); d.position.set(0, 0.07 + h * Math.sin(T) + c * Math.sin(T), -0.1 - c * Math.cos(T)); }
+  // 離開作業板（進展示櫃、上炭火）時轉回原本的橫放
+  function layStick(b) { const d = b.d, n = b.parts.length; d.rotation.set(0, 0, 0); d.scale.setScalar(1); d.position.set(-Math.max(0, n - 2) * 0.15, 0.15, 0); }
   function addPart(k, st) {
     let b = G.board;
     if (!b) b = newBoard(k === 'skewer' ? 'skewer' : 'tower');
@@ -528,7 +532,7 @@ export function start(canvas, opt) {
       m.position.set(-0.32 + n * 0.3, 0, 0); b.d.add(m); b.d.userData.balls.push(m); pop(m);
       // 竹籤跟著變長、太長會往下垂
       const len = Math.max(1.25, n * 0.3 + 0.75); b.stick.scale.y = len / 1.25; b.stick.position.x = -0.47 + len / 2;
-      b.d.position.x = -Math.max(0, n - 2) * 0.15;
+      standStick(b.d, len, -0.47);
       b.d.userData.balls.forEach((x, i) => { x.position.y = -Math.pow(Math.max(0, i - 4), 2) * 0.006 * Math.max(0, n - 4) / 3; });
       if (n + 1 === 6) say1('串好長！');
       if (n + 1 === 10) toast('這串已經比作業板長了（笑）');
@@ -569,11 +573,12 @@ export function start(canvas, opt) {
     if (b.mode === 'skewer') {
       if (!b.parts.length) return nope(S.board, '竹籤上還沒有東西');
       const k = b.parts.join();
-      if (k === 'pink,white,green') { G.board = null; toCase(b.o, 'sanshoku'); return; }
+      if (k === 'pink,white,green') { if (freeCase() >= 0) layStick(b); G.board = null; toCase(b.o, 'sanshoku'); return; }
       if (k === 'white,white,white') {
         const gi = G.grill.findIndex(x => !x); if (gi < 0) return nope(S.grill, '炭火上滿了，先把烤好的拿起來');
-        G.board = null; const d = b.d; benchG.attach(d); b.o.removeFromParent(); flyTo(d, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o: d, t: 0, burnt: false }; return;
+        G.board = null; layStick(b); const d = b.d; benchG.attach(d); b.o.removeFromParent(); flyTo(d, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o: d, t: 0, burnt: false }; return;
       }
+      if (freeCase() >= 0) layStick(b);
       G.board = null; G.made++;
       toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'skewer', h: 0.5, title: b.parts.length >= 6 ? '超長串！' : '創作串' });
       return;
