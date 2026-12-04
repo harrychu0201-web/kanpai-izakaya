@@ -57,6 +57,8 @@ export const STAFF = [
 const OUT = 0x3a2416;
 const COL = { pink: 0xf6a9bd, white: 0xfbf6ec, green: 0x9fc77a };
 
+import { setupTune } from './tune.js';
+
 export function start(canvas, opt) {
   opt = opt || {};
   LANG = pickLang(opt.lang); document.documentElement.lang = LANG;
@@ -78,6 +80,7 @@ export function start(canvas, opt) {
   const CASE_N = U.case ? 8 : 6, PATIENCE = 48 * [1, 1.2, 1.4][U.seat], HARDEN = [55, 80, 110][U.fresh], COOL = [28, 42, 60][U.fresh];
   const PMUL = [1, 1.15, 1.3][U.sign], GRILL_N = U.grill ? 3 : 2;
 
+  const TN = opt.tune ? {} : null; // 版面調整模式
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -956,8 +959,10 @@ export function start(canvas, opt) {
     // 最前排的標籤（炭火、作業板、醬汁、茶席、丟掉）下緣一定要在畫面裡，不夠就把鏡頭拉遠（畫面比較扁的手機會用到）
     const lb = new THREE.Vector3(0, BY, 3.3), lt = new THREE.Vector3();
     for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.985) break; d *= 1.03; put(); }
+    if (TN && TN.cam) { const c = TN.cam; d *= c.d; camera.position.set(0, P.h * c.h * d, P.z * d + P.lz); camera.lookAt(0, ly + c.l, P.lz); camera.updateMatrixWorld(); }
   }
   addEventListener('resize', resize); resize();
+  if (TN) startTune();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
@@ -1039,6 +1044,20 @@ export function start(canvas, opt) {
     SV.tot.served += G.served; SV.tot.made += G.made; SV.tot.falls += G.falls;
     saveSV();
     endE.innerHTML = endHTML(); endE.style.display = 'flex';
+  }
+  // 版面調整（網址 ?tune）：不開始營業，放三位客人和展示櫃樣品當預覽
+  function startTune() {
+    [startE, hud, hint, root.querySelector('.wg-ctl'), root.querySelector('.wg-kits')].forEach(e => { if (e) e.style.setProperty('display', 'none', 'important'); });
+    const pivot = (y, z, list) => { const g = new THREE.Group(); g.position.set(0, y, z); scene.add(g); list.forEach(o => g.attach(o)); g.userData.p0 = g.position.clone(); return g; };
+    const benchG = pivot(BY, 2.1, scene.children.filter(o => !o.isLight && o.position.z > 0.4));
+    caseSlots.forEach((s, i) => { const o = i % 2 ? mkDaifuku() : mkDango(['pink', 'white', 'green']); if (!(i % 2)) o.scale.setScalar(0.8); o.position.copy(s.plate.position); o.position.y += i % 2 ? 0.03 : 0.17; caseG.add(o); });
+    const caseP = pivot(0, -0.45, [caseG]);
+    const cust = charNames.slice(0, 3).map(n => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[n].ok), transparent: true, alphaTest: 0.4 })); m.rotation.x = -0.12; scene.add(m); return m; });
+    setupTune({ root, V: TN, apply() {
+      for (const [g, v] of [[benchG, TN.bench], [caseP, TN.case]]) { g.scale.setScalar(v.s); g.position.copy(g.userData.p0).add(new THREE.Vector3(v.x, v.y, v.z)); }
+      const c = TN.cust; cust.forEach((m, i) => { m.scale.setScalar(c.s); m.position.set(SLOT_X[i] + c.x, 1.4 * c.s + c.y, -1.65 + c.z); });
+      resize();
+    } });
   }
   requestAnimationFrame(frame);
   return G;
