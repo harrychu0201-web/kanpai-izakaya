@@ -3888,9 +3888,73 @@ def sc_egghint(b, base):
         c.close()
 
 
+def sc_ext(b, base):
+    """居酒屋延長營業券（2026/12/04 玩家回報：有時要用兩張才有效，第一張接不到客人）。
+    原因：最後的客人拖過打烊時間才走，R.t 超過打烊點；延長只把終點往後推 1 小時，第一張就被吃掉。
+    測法：讓時間超過打烊點很多才打烊 → 真實點擊「延長營業券」→ 新的 1 小時內要真的有客人進來；
+    營業中（最後點餐後客人還沒走）從背包用一張也一樣。"""
+    rec = dict(SEED_REC)
+    rec['inv'] = {'ext': 3}
+    c = Ctx(b, base, style='old')
+    c.ctx.add_init_script("if(!localStorage.getItem('__extseed')){localStorage.setItem('%s',%s);localStorage.setItem('__extseed','1')}"
+                          % (REC_KEY, json.dumps(json.dumps(rec))))
+    c.open()
+    try:
+        ev = c.page.evaluate
+        to_day(c, 1500)
+        # 打烊點過了 60 秒最後一位客人才走（比延長的 1 小時≈18.7 秒還久）
+        ev("R.seats.forEach((x,i)=>{if(x){x.el&&x.el.remove();R.seats[i]=null}});R.t=DAYLEN+60")
+        c.page.wait_for_timeout(2500)
+        if not c.has('.modal [data-act=extend]'):
+            raise AssertionError('延長營業：打烊後沒有「延長營業券」按鈕\n%s' % c.diag())
+        sp0 = ev("R.spawned")
+        c.click('.modal [data-act=extend]', wait=600)
+        if ev("R.over||R.settled"):
+            raise AssertionError('延長營業：用了第一張券馬上又打烊（R.t=%s DAYLEN=%s）' % (ev("R.t"), ev("DAYLEN")))
+        clk = ev("clockStr()")
+        if clk != '00:30':
+            raise AssertionError('延長營業：用券後時鐘應從 00:30 繼續，實際 %s' % clk)
+        for _ in range(30):
+            if ev("R.spawned") > sp0:
+                break
+            c.page.wait_for_timeout(500)
+        else:
+            raise AssertionError('延長營業：第一張券用完 15 秒都沒有新客人\n%s' % c.diag())
+        if ev("((loadRec().inv||{}).ext||0)") != 2 or ev("R.extH") != 1:
+            raise AssertionError('延長營業：第一張用完後券數或延長次數不對')
+        c.page.screenshot(path='/tmp/ext-1.png')
+        # 營業中：已過新的打烊點、客人還在座（時間超過 40 秒），從背包用第二張
+        ev("R.t=DAYLEN+40")
+        c.page.wait_for_timeout(400)
+        if not ev("R.seats.some(x=>x)"):
+            ev("spawn()")
+        c.page.wait_for_timeout(300)
+        if not ev("R.lastCall"):
+            raise AssertionError('延長營業：超過打烊點卻沒有進入最後點餐')
+        c.click('#hud [data-act=rewards]', wait=600)
+        c.click('.modal [data-act=useprop][data-id=ext]', wait=600)
+        c.click('.modal [data-act=resume]', wait=600)
+        if ev("R.over||R.settled"):
+            raise AssertionError('延長營業：營業中用券後就打烊了')
+        if ev("R.lastCall") or ev("R.extH") != 2:
+            raise AssertionError('延長營業：營業中用券後最後點餐沒有解除或延長次數不對')
+        sp1 = ev("R.spawned")
+        ev("R.seats.forEach((x,i)=>{if(x){x.el&&x.el.remove();R.seats[i]=null}});R.cool=0")
+        for _ in range(20):
+            if ev("R.spawned") > sp1:
+                break
+            c.page.wait_for_timeout(500)
+        else:
+            raise AssertionError('延長營業：營業中用券後 10 秒都沒有新客人\n%s' % c.diag())
+        c.page.screenshot(path='/tmp/ext-2.png')
+        c.expect_clean('延長營業券')
+    finally:
+        c.close()
+
+
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk)]
 
 

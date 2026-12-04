@@ -5334,7 +5334,7 @@ function showAch(tab){achFrSync();const c0=curCard(),top=c0&&!tab?c0.scrollTop:0
 function useProp(k){if(!R||R.over||R.settled||!PROPS[k]||PROPS[k].auto)return;if(propBlocked(k)){toast(T('海風壽司用不到{0}，這個道具先留著',T(PROPS[k].n)));return}const r=loadRec(),inv=r.inv||{};if(!(inv[k]>0))return;
   if(k==='nb'){if(R.fxNb){toast(T('這一局已經用過不焦符了'));return}R.fxNb=1}
   else if(k==='pt'){if(!R.seats.some(c=>c)){toast(T('現在沒有客人'));return}R.seats.forEach(c=>{if(c)c.pat=c.max})}
-  else if(k==='ext'){if(chOn()){toast(T('無限挑戰不打烊，不用延長營業'));return}if((R.extH||0)>=3){toast(T('營業時間已經延到上限了'));return}R.extH=(R.extH||0)+1;DAYLEN+=159/8.5}
+  else if(k==='ext'){if(chOn()){toast(T('無限挑戰不打烊，不用延長營業'));return}if((R.extH||0)>=3){toast(T('營業時間已經延到上限了'));return}R.t=Math.min(R.t,DAYLEN);R.lastCall=false;R.extH=(R.extH||0)+1;DAYLEN+=159/8.5} /* 打烊時間過了客人還沒走，R.t 會超過 DAYLEN：先拉回打烊那一刻再延長，不然多出來的 1 小時早就過完、接不到客人（2026/12/04 玩家回報要用兩張才有效） */
   else if(k==='fast'){if(R.fxFast){toast(T('這一局速熟符已經在生效了'));return}R.fxFast=1;fastCook();renderStations()}
   else if(k==='tip'){if(R.fxTip){toast(T('這一局加倍小費已經在生效了'));return}R.fxTip=1}
   r.inv[k]--;{const a=r.ax=r.ax||{};a.us=(a.us||0)+1}saveRec(r);cloudUpload(true);achSoon();toast(T('使用了 {0}',PROPS[k].n));
@@ -6403,6 +6403,7 @@ function extendDay(){
   if((R.extH||0)>=3){toast(T('營業時間已經延到上限了'));return}
   const u=R.undo;ST=JSON.parse(u.st);saveRec(JSON.parse(u.rec));
   const r2=loadRec();r2.inv.ext--;{const a=r2.ax=r2.ax||{};a.us=(a.us||0)+1}saveRec(r2);achSoon();
+  R.t=Math.min(R.t,u.dayLen); /* 最後的客人拖過打烊時間才走，R.t 會超過原本的打烊點；拉回打烊那一刻，延長的 1 小時才是完整的（不然第一張券接不到客人） */
   R.extH=(R.extH||0)+1;DAYLEN=u.dayLen+159/8.5;
   R.settled=false;R.over=false;R.lastCall=false;R.undo=null;R.paused=false;
   save();cloudUpload(true);renderHUD();closeModal();last=performance.now();
