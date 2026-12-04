@@ -47,7 +47,8 @@ export function createKitchens(C) {
 
   // ---------- 小工具 ----------
   const T = (c, o) => toon(c, o);
-  const ball = (r, c, sx, sy, sz) => { const m = ol(mesh(new THREE.SphereGeometry(r, 18, 12), T(c)), 1.07); m.scale.set(sx || 1, sy || 1, sz || 1); return m; };
+  let lumpN = 0;
+  const ball = (r, c, sx, sy, sz) => { const m = mesh(C.lumpy(new THREE.SphereGeometry(r, 28, 20), r, 0.028, ++lumpN * 1.3), T(c)); m.scale.set(sx || 1, sy || 1, sz || 1); return m; };
   const cyl = (rt, rb, h, c, seg) => ol(mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 22), T(c)), 1.06);
   const box = (w, h, d, c) => ol(mesh(new THREE.BoxGeometry(w, h, d), T(c)), 1.04);
   const at = (o, x, y, z) => { o.position.set(x || 0, y || 0, z || 0); return o; };
@@ -170,7 +171,7 @@ export function createKitchens(C) {
   }
   function klabel(text, x, z, w, back) {
     const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, (c.font = 'bold 44px "Noto Sans TC",sans-serif', c.measureText(tx).width)))) + 'px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tx, W / 2, H / 2 + 2); });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true }));
     if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.62, z); } else { m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); }
     m.raycast = () => {}; return m;
   }

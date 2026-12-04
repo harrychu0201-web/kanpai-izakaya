@@ -84,19 +84,29 @@ export function start(canvas, opt) {
   const canTune = () => { try { return !!(opt.ingame && parent !== window && parent.lyCan && parent.lyCan()); } catch (e) { return false; } };
   const TN = loadTune(opt.tune || canTune());
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // 2026/12/05 使用者選定「C 暖燈夜攤」
+  renderer.toneMappingExposure = 1.08;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf3e3c8);
+  scene.background = new THREE.Color(0x1d100b);
   const camera = new THREE.PerspectiveCamera(32, 2, 0.1, 60);
 
   // ---------- 材質工具 ----------
-  const grad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.needsUpdate = true; t.minFilter = t.magFilter = THREE.NearestFilter; return t; })();
-  const toon = (c, o) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap: grad }, o || {}));
+  // 環境反光：自己擺幾片發光板算出來，不用下載任何圖片
+  const envTex = (() => { const e = new THREE.Scene(); e.background = new THREE.Color(0x2a1a14);
+    const panel = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
+    panel(0xffd2a0, 5, 3, 3, -4, 5, 2); panel(0xffe8d0, 2.2, 6, 2, 2, 4, 6); panel(0x93abff, 1.6, 3, 4, 6, 2, -4); panel(0x6a3a22, 1, 14, 14, 0, -6, 0);
+    const pm = new THREE.PMREMGenerator(renderer); const t = pm.fromScene(e, 0.04).texture; pm.dispose(); return t; })();
+  scene.environment = envTex; scene.environmentIntensity = 0.55;
+  // 柔光材質（取代原本的卡通分階＋黑外框）
+  const toon = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.52, metalness: 0 }, o || {}));
   const olMat = new THREE.MeshBasicMaterial({ color: OUT, side: THREE.BackSide });
-  function ol(m, s) { const o = new THREE.Mesh(m.geometry, olMat); o.scale.setScalar(s || 1.07); o.raycast = () => {}; m.add(o); return m; }
+  function ol(m) { return m; } // C 版不加黑外框
+  // 讓圓球微微不規則、底部略扁，看起來像手搓的
+  function lumpy(geo, r, amp, ph) { const p = geo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(); v.multiplyScalar(1 + amp * (Math.sin(n.x * 3.1 + ph) * Math.sin(n.y * 2.7 + ph * 2) + 0.5 * Math.sin(n.z * 5.3 + ph * 3))); if (v.y < -r * 0.7) v.y = -r * 0.7 + (v.y + r * 0.7) * 0.45; p.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); return geo; }
   function mesh(g, m, sh) { const x = new THREE.Mesh(g, m); if (sh !== false) { x.castShadow = true; x.receiveShadow = true; } return x; }
   function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
   const woodTex = (a, b, n) => canvasTex(512, 128, (x, w, h) => {
@@ -106,20 +116,25 @@ export function start(canvas, opt) {
   });
 
   // ---------- 店面 ----------
-  const hemi = new THREE.HemisphereLight(0xfff3e0, 0x9a7458, 1.25); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe7c4, 1.6); sun.position.set(-4, 9, 6); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 5, bottom: -4, near: 1, far: 25 }); sun.shadow.bias = -0.0015; scene.add(sun);
-
-  const floor = mesh(new THREE.PlaneGeometry(30, 12), new THREE.MeshLambertMaterial({ map: woodTex('#b98a5e', '#6b4429', 70) }));
+  const hemi = new THREE.HemisphereLight(0xffd9b8, 0x2c1a1a, 0.7); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffdcb4, 0.95); sun.position.set(-3, 9, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 5, bottom: -4, near: 1, far: 25 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.025; sun.shadow.intensity = 0.72; scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x8fa8ff, 0.55); rim.position.set(5, 4, -1); scene.add(rim);
+  // 工作台暖色聚光燈（兩盞；燈籠的暖光用光暈貼圖，不另外加燈，手機比較省）
+  const extraLights = [];
+  for (const x of [-2.4, 2.4]) { const sp = new THREE.SpotLight(0xffc488, 32, 14, 0.62, 0.9, 1.5); sp.position.set(x * 0.75, 5.2, 3.9); sp.target.position.set(x, 0.9, 1.9); scene.add(sp, sp.target); extraLights.push(sp); }
+  // 四周壓暗
+  { const v = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 78% 82% at 50% 62%,rgba(20,8,4,0) 55%,rgba(20,8,4,.55) 100%)'; canvas.parentNode.insertBefore(v, canvas.nextSibling); }
+  const floor = mesh(new THREE.PlaneGeometry(30, 12), new THREE.MeshStandardMaterial({ map: woodTex('#3e2417', '#160a05', 120), roughness: 0.75 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -1); scene.add(floor);
   // 後牆：障子＋木柱
   const shoji = canvasTex(1024, 512, (x, w, h) => {
-    x.fillStyle = '#efe2c8'; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#fbf4e6';
+    x.fillStyle = '#2e1a10'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#7a6150';
     for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) x.fillRect(i * w / 8 + 6, j * h / 4 + 6, w / 8 - 12, h / 4 - 12);
-    x.fillStyle = '#7a4f2e'; x.fillRect(0, h - 70, w, 70); x.fillRect(0, 0, w, 16);
+    x.fillStyle = '#3a2214'; x.fillRect(0, h - 70, w, 70); x.fillRect(0, 0, w, 16);
   });
-  const wall = mesh(new THREE.PlaneGeometry(16, 6), new THREE.MeshLambertMaterial({ map: shoji }), false); wall.position.set(0, 3, -2.8); scene.add(wall);
+  const wall = mesh(new THREE.PlaneGeometry(16, 6), new THREE.MeshStandardMaterial({ map: shoji, roughness: 0.95, envMapIntensity: 0.3 }), false); wall.position.set(0, 3, -2.8); scene.add(wall);
   const wallUp = wall.clone(); wallUp.position.y = 9; scene.add(wallUp); // 平板等較方的畫面看得比較高，牆往上接一層，頂端才不會露出底色
   // 暖簾
   const noren = canvasTex(512, 256, (x, w, h) => {
@@ -128,7 +143,7 @@ export function start(canvas, opt) {
     x.fillStyle = '#fff6e6'; x.font = 'bold 96px "Hiragino Mincho ProN","Noto Serif TC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('和 菓 子', w / 2, h / 2 + 6);
     x.beginPath(); x.arc(w / 2, 34, 18, 0, 7); x.fill();
   });
-  const nrn = mesh(new THREE.PlaneGeometry(3.6, 0.95), new THREE.MeshLambertMaterial({ map: noren, side: THREE.DoubleSide }), false);
+  const nrn = mesh(new THREE.PlaneGeometry(3.6, 0.95), new THREE.MeshStandardMaterial({ map: noren, side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.3 }), false);
   nrn.position.set(0, 3.42, -2.7); scene.add(nrn);
   const rod = mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.0, 8), toon(0x5b3a22)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 3.93, -2.68); scene.add(rod);
   // 提燈
@@ -147,7 +162,7 @@ export function start(canvas, opt) {
     const g = new THREE.Group();
     const part = (geo, color, y, line) => { const m = mesh(geo, toon(color), false); if (line) ol(m, line); m.position.y = y; g.add(m); return m; };
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lanGlow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(1.5, 1.7, 1); glow.position.z = -0.2; glow.raycast = () => {}; g.add(glow);
-    const b = ol(mesh(new THREE.SphereGeometry(0.36, 32, 22), new THREE.MeshBasicMaterial({ map: lanPaper }), false), 1.06); b.scale.y = 1.25; g.add(b);
+    const b = ol(mesh(new THREE.SphereGeometry(0.36, 32, 22), new THREE.MeshBasicMaterial({ map: lanPaper, toneMapped: false }), false), 1.06); b.scale.y = 1.25; g.add(b);
     [1, -1].forEach(k => {
       part(new THREE.CylinderGeometry(0.21, 0.21, 0.11, 20), 0x2a1810, k * 0.455, 1.1);
       part(new THREE.CylinderGeometry(0.218, 0.218, 0.025, 20), 0xe8b84a, k * 0.425);
@@ -168,18 +183,18 @@ export function start(canvas, opt) {
   // 展示櫃
   const caseG = new THREE.Group(); scene.add(caseG);
   const benchG = new THREE.Group(); scene.add(benchG); // 工作台上的東西（座標照舊，整組位移／縮放）
-  const cab = mesh(new THREE.BoxGeometry(8.6, 1.0, 1.2), new THREE.MeshToonMaterial({ map: woodTex('#9b6a42', '#5a3820'), gradientMap: grad })); cab.position.set(0, 0.5, -0.45); caseG.add(cab);
-  const shelfTop = mesh(new THREE.BoxGeometry(8.4, 0.06, 1.05), toon(0xf7efe1)); shelfTop.position.set(0, 1.03, -0.45); caseG.add(shelfTop);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.75, 1.05), new THREE.MeshPhongMaterial({ color: 0xcfe9f2, transparent: true, opacity: 0.1, shininess: 120, depthWrite: false }));
+  const cab = mesh(new THREE.BoxGeometry(8.6, 1.0, 1.2), new THREE.MeshStandardMaterial({ map: woodTex('#6a4128', '#2c170c'), roughness: 0.45 })); cab.position.set(0, 0.5, -0.45); caseG.add(cab);
+  const shelfTop = mesh(new THREE.BoxGeometry(8.4, 0.06, 1.05), toon(0x2c1b14, { roughness: 0.28 })); shelfTop.position.set(0, 1.03, -0.45); caseG.add(shelfTop);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.75, 1.05), new THREE.MeshPhongMaterial({ color: 0xcfe9f2, transparent: true, opacity: 0.05, shininess: 120, depthWrite: false }));
   glass.position.set(0, 1.43, -0.45); glass.raycast = () => {}; caseG.add(glass);
   const CASE_X = CASE_N === 8 ? [-3.6, -2.57, -1.54, -0.51, 0.51, 1.54, 2.57, 3.6] : [-3.45, -2.1, -0.75, 0.75, 2.1, 3.45];
   const caseSlots = CASE_X.map((x, i) => {
-    const plate = ol(mesh(new THREE.CylinderGeometry(CASE_N === 8 ? 0.38 : 0.42, CASE_N === 8 ? 0.34 : 0.38, 0.05, 24), toon(0xfdfaf3)), 1.04);
+    const plate = ol(mesh(new THREE.CylinderGeometry(CASE_N === 8 ? 0.38 : 0.42, CASE_N === 8 ? 0.34 : 0.38, 0.05, 24), toon(0xf1e9dc, { roughness: 0.25 })), 1.04);
     plate.position.set(x, 1.09, -0.35); plate.userData.act = 'case'; plate.userData.i = i; caseG.add(plate);
     return { plate, item: null };
   });
   // 工作台
-  const bench = mesh(new THREE.BoxGeometry(10.2, 0.3, 3.1), new THREE.MeshToonMaterial({ map: woodTex('#d9b07c', '#9a6a3e', 50), gradientMap: grad }));
+  const bench = mesh(new THREE.BoxGeometry(10.2, 0.3, 3.1), new THREE.MeshStandardMaterial({ map: woodTex('#6b4a34', '#3a2417', 55), roughness: 0.66, envMapIntensity: 0.5 }));
   bench.position.set(0, 0.85, 2.1); benchG.add(bench);
   const BY = 1.0; // 工作台台面高度
 
@@ -189,7 +204,7 @@ export function start(canvas, opt) {
   const frontLabels = [];
   function label(text, x, z, w, back) {
     const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, c.measureText(tx).width))) + 'px "Noto Sans TC",sans-serif'; c.fillText(tx, W / 2, H / 2 + 2); });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 0.8, (w || 0.8) / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 0.8, (w || 0.8) / 4), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true }));
     if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { frontLabels.push(m); m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); } m.raycast = () => {}; benchG.add(m); return m;
   }
 
@@ -197,13 +212,32 @@ export function start(canvas, opt) {
   const ZB = 1.32, ZF = 2.64;
   function bowl(color, r) {
     const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * (r || 0.34) + 0.02, -Math.cos(a) * (r || 0.34) * 0.7)); }
-    const g = mesh(new THREE.LatheGeometry(pts, 28), toon(color, { side: THREE.DoubleSide })); return ol(g, 1.05);
+    const g = mesh(new THREE.LatheGeometry(pts, 40), toon(color, { side: THREE.DoubleSide, roughness: 0.22 })); return ol(g, 1.05);
   }
   function station(act, x, z, build, lbl) {
     const g = new THREE.Group(); g.position.set(x, BY, z); build(g); benchG.add(g);
     pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.56, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
     g.userData.base = g.position.clone(); return g;
   }
+  const dots = (base, n, r0, r1, lo, hi) => { const t = canvasTex(256, 256, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = lo + Math.random() * (hi - lo) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, r0 + Math.random() * r1, 0, 7); x.fill(); } }); t.colorSpace = THREE.NoColorSpace; return t; };
+  const grainTex = dots('#888', 2600, 0.6, 1.6, 90, 170), beanTex = dots('#555', 260, 4, 7, 110, 225);
+  // 糯米質感：細顆粒＋邊緣一層柔白光澤
+  const mochi = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.52, bumpMap: grainTex, bumpScale: 0.7, sheen: 0.5, sheenColor: new THREE.Color(0xfff0e0), sheenRoughness: 0.55 });
+  // 烤痕（乘在糰子顏色上）與醬油糰子的亮醬汁
+  const blot = (x, w, h, n, col) => { for (let j = 0; j < n; j++) { const px = (j * 0.618 % 1) * w, py = h * (0.12 + Math.random() * 0.42), R = 14 + Math.random() * 18; for (const off of [-w, 0, w]) { x.save(); x.translate(px + off, py); x.scale(2.1, 0.6); const g = x.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, col + '.75)'); g.addColorStop(0.5, col + '.45)'); g.addColorStop(1, col + '0)'); x.fillStyle = g; x.fillRect(-R, -R, R * 2, R * 2); x.restore(); } } };
+  let charTex, glazeMat;
+  function charMap() { return charTex || (charTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); blot(x, w, h, 9, 'rgba(105,52,18,'); })); }
+  function glazeShell(b) {
+    if (b.userData.glaze) return;
+    if (!glazeMat) {
+      const col = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#c2681a'; x.fillRect(0, 0, w, h); blot(x, w, h, 9, 'rgba(78,28,4,'); });
+      const am = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, 0); for (let k = 0; k <= w; k += 2) x.lineTo(k, h * (0.66 + 0.06 * Math.sin(k / w * 18.85) + 0.04 * Math.sin(k / w * 43.98 + 2))); x.lineTo(w, 0); x.fill(); }); am.colorSpace = THREE.NoColorSpace;
+      glazeMat = new THREE.MeshPhysicalMaterial({ map: col, alphaMap: am, alphaTest: 0.5, roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.1 });
+    }
+    const g = b.geometry.clone(), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.008, p.getY(i) + n.getY(i) * 0.008, p.getZ(i) + n.getZ(i) * 0.008);
+    const m = mesh(g, glazeMat.clone(), false); m.raycast = () => {}; b.add(m); b.userData.glaze = m;
+  }
+  const emberTex = () => canvasTex(512, 192, (x, w, h) => { x.fillStyle = '#2a0c04'; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { const px = Math.random() * w, py = Math.random() * h, R = 8 + Math.random() * 24; const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, Math.random() < 0.3 ? 'rgba(255,225,140,.95)' : 'rgba(255,120,40,.85)'); g.addColorStop(1, 'rgba(255,70,10,0)'); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2); } });
   const S = {};
   S.skewer = station('skewer', -4.35, ZB, g => {
     const cup = ol(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.4, 16), toon(0x6f8f5a)), 1.06); cup.position.y = 0.2; g.add(cup);
@@ -212,7 +246,7 @@ export function start(canvas, opt) {
   for (const [k, x, lb] of [['pink', -3.62, '粉'], ['white', -2.92, '白'], ['green', -2.22, '綠']]) {
     S[k] = station('dough', x, ZB, g => {
       const b = bowl(0xd9cbb5, 0.33); b.position.y = 0.24; g.add(b);
-      for (let i = 0; i < 5; i++) { const d = ol(mesh(new THREE.SphereGeometry(0.11, 16, 12), toon(COL[k])), 1.08); const a = i * 1.3; d.position.set(Math.cos(a) * 0.14 * (i ? 1 : 0), 0.2 + (i ? 0 : 0.06), Math.sin(a) * 0.12 * (i ? 1 : 0)); d.scale.y = 0.85; g.add(d); }
+      for (let i = 0; i < 5; i++) { const d = mesh(lumpy(new THREE.SphereGeometry(0.11, 28, 20), 0.11, 0.045, i * 1.7), mochi(COL[k])); const a = i * 1.3; d.position.set(Math.cos(a) * 0.14 * (i ? 1 : 0), 0.2 + (i ? 0 : 0.06), Math.sin(a) * 0.12 * (i ? 1 : 0)); d.scale.y = 0.85; g.add(d); }
     }, lb + '白玉');
     S[k].userData.c = k;
   }
@@ -221,7 +255,7 @@ export function start(canvas, opt) {
   }, '餅皮');
   S.anko = station('anko', 1.08, ZB, g => {
     const b = bowl(0x2f2a2a, 0.32); b.position.y = 0.23; g.add(b);
-    const a = mesh(new THREE.SphereGeometry(0.27, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x5a2622)); a.scale.y = 0.4; a.position.y = 0.2; g.add(a);
+    const a = mesh(lumpy(new THREE.SphereGeometry(0.27, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2), 0.27, 0.05, 2), toon(0x6a2a24, { roughness: 0.36, bumpMap: beanTex, bumpScale: 3 })); a.scale.y = 0.4; a.position.y = 0.2; g.add(a);
   }, '紅豆餡');
   S.berry = station('berry', 1.86, ZB, g => {
     const b = ol(mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.2, 8), toon(0xc9a467)), 1.05); b.position.y = 0.1; g.add(b);
@@ -232,18 +266,18 @@ export function start(canvas, opt) {
     const lid = mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.07, 18), toon(0xc8a34f)); lid.position.y = 0.47; g.add(lid);
   }, '抹茶粉');
   S.kettle = station('kettle', 3.85, ZB, g => {
-    const k = ol(mesh(new THREE.SphereGeometry(0.3, 20, 14), toon(0x403a36)), 1.05); k.scale.y = 0.8; k.position.y = 0.26; g.add(k);
+    const k = ol(mesh(new THREE.SphereGeometry(0.3, 20, 14), toon(0x4a4440, { roughness: 0.35, metalness: 0.65 })), 1.05); k.scale.y = 0.8; k.position.y = 0.26; g.add(k);
     const sp = mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.32, 8), toon(0x403a36)); sp.position.set(0.32, 0.36, 0); sp.rotation.z = -0.9; g.add(sp);
     const hd = mesh(new THREE.TorusGeometry(0.18, 0.025, 6, 16, Math.PI), toon(0x8a6a3a)); hd.position.y = 0.5; g.add(hd);
   }, '熱水');
   // ---- 工作區（前排） ----
   S.grill = station('grill', -3.25, ZF, g => {
     const box = ol(mesh(new THREE.BoxGeometry(1.55, 0.32, 0.7), toon(0x4a4542)), 1.03); box.position.y = 0.16; g.add(box);
-    const coal = mesh(new THREE.BoxGeometry(1.35, 0.04, 0.5), toon(0xff7a3a, { emissive: 0xff4a10, emissiveIntensity: 0.9 }), false); coal.position.y = 0.31; g.add(coal); g.userData.coal = coal;
+    const coal = mesh(new THREE.BoxGeometry(1.35, 0.04, 0.5), toon(0x3a1006, { emissive: 0xff4a10, emissiveIntensity: 0.9, emissiveMap: emberTex() }), false); coal.position.y = 0.31; g.add(coal); g.userData.coal = coal;
     for (let i = 0; i < 7; i++) { const w = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 4), toon(0x2a2626), false); w.rotation.x = Math.PI / 2; w.position.set(-0.6 + i * 0.2, 0.36, 0); g.add(w); }
   }, '炭火');
   S.board = station('board', -0.95, ZF, g => {
-    const b = mesh(new THREE.BoxGeometry(1.9, 0.1, 0.95), new THREE.MeshToonMaterial({ map: woodTex('#f0d7a8', '#c39b62', 30), gradientMap: grad })); b.position.y = 0.05; g.add(b); ol(b, 1.02);
+    const b = mesh(new THREE.BoxGeometry(1.9, 0.1, 0.95), new THREE.MeshStandardMaterial({ map: woodTex('#e0bd88', '#a47844', 40), roughness: 0.6 })); b.position.y = 0.05; g.add(b); ol(b, 1.02);
   }, '作業板');
   S.sauce = station('sauce', 0.75, ZF, g => {
     const p = bowl(0x6b3a22, 0.3); p.position.y = 0.21; g.add(p);
@@ -259,12 +293,13 @@ export function start(canvas, opt) {
   // ---------- 和菓子模型 ----------
   function mkBerry() {
     const g = new THREE.Group();
-    const b = ol(mesh(new THREE.SphereGeometry(0.1, 14, 10), toon(0xe2323d)), 1.08); b.scale.set(1, 1.25, 1); g.add(b);
+    const b = mesh(new THREE.SphereGeometry(0.1, 24, 18), toon(0xd8222f, { roughness: 0.26, bumpMap: grainTex, bumpScale: 1.4 })); b.scale.set(1, 1.25, 1); g.add(b);
     const geo = b.geometry; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) { p.setX(i, p.getX(i) * (1 + y * 4)); p.setZ(i, p.getZ(i) * (1 + y * 4)); } } p.needsUpdate = true; geo.computeVertexNormals();
     const lf = mesh(new THREE.ConeGeometry(0.09, 0.06, 6), toon(0x4f9a3c)); lf.position.y = 0.13; lf.rotation.x = Math.PI; g.add(lf);
     return g;
   }
-  function mkBall(c) { const m = ol(mesh(new THREE.SphereGeometry(0.15, 20, 14), toon(COL[c])), 1.07); m.scale.set(1, 0.92, 1); return m; }
+  let ballN = 0;
+  function mkBall(c) { const m = mesh(lumpy(new THREE.SphereGeometry(0.15, 40, 28), 0.15, 0.03, ++ballN * 1.9), mochi(COL[c])); m.rotation.y = ballN * 2.1; m.scale.set(1, 0.92, 1); return m; }
   function mkDango(cols) {
     const g = new THREE.Group();
     const st = mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.25, 6), toon(0xe8cf9a)); st.rotation.z = Math.PI / 2; st.position.x = 0.1; g.add(st);
@@ -275,7 +310,7 @@ export function start(canvas, opt) {
   function addBall(g, c, i) { const b = mkBall(c); b.position.set(-0.32 + i * 0.3, 0, 0); g.add(b); g.userData.balls.push(b); pop(b); return b; }
   function mkDaifuku() {
     const g = new THREE.Group();
-    const body = ol(mesh(new THREE.SphereGeometry(0.33, 28, 18), toon(0xfdfaf4)), 1.05); body.scale.set(1, 0.72, 1); body.position.y = 0.2; g.add(body);
+    const body = mesh(lumpy(new THREE.SphereGeometry(0.33, 48, 32), 0.33, 0.018, 1.3), mochi(0xfdfaf4)); body.scale.set(1, 0.72, 1); body.position.y = 0.2; g.add(body);
     const b = mkBerry(); b.position.set(0.02, 0.43, 0.02); b.scale.setScalar(1.15); g.add(b);
     for (let i = 0; i < 9; i++) { const d = mesh(new THREE.SphereGeometry(0.018, 5, 4), toon(0xffffff), false); const a = i * 0.7; d.position.set(Math.cos(a) * 0.22, 0.34 + (i % 3) * 0.02, Math.sin(a) * 0.2); g.add(d); }
     return g;
@@ -442,7 +477,7 @@ export function start(canvas, opt) {
   const icons = {};
   function makeIcons() {
     const rt = new THREE.WebGLRenderTarget(128, 128); const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x9a7458, 1.6));
-    const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(-2, 4, 3); sc.add(dl);
+    const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, 4, 3); sc.add(dl); sc.environment = envTex; sc.environmentIntensity = 0.9; rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
     const mk = { sanshoku: () => { const d = mkDango(['pink', 'white', 'green']); d.rotation.z = 0.5; return d; }, mitarashi: () => { const d = mkDango(['white', 'white', 'white']); glazeDango(d, 1, true); d.rotation.z = 0.5; return d; }, daifuku: () => mkDaifuku(), matcha: () => { const b = mkBowl(); setTea(b, 3, 1); return b; } };
     PRODUCTS.forEach(p => { mk[p.k] = () => KT.mk(p.k, p.k === 'chocobanana' ? { fruit: 'banana', coat: 'choco', sprinkle: true } : { v: p.k === 'kurimanju' ? 'c' : undefined }); });
@@ -457,7 +492,7 @@ export function start(canvas, opt) {
       for (let y = 0; y < 128; y++) id.data.set(px.subarray((127 - y) * 512, (128 - y) * 512), y * 512);
       cx.putImageData(id, 0, 0); icons[k] = cv.toDataURL(); sc.remove(o);
     }
-    rt.dispose(); renderer.setClearColor(0xf3e3c8, 1);
+    rt.dispose(); renderer.setClearColor(0x1d100b, 1);
     // 「老闆隨便做」：粉紅麻糬塔＋問號
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
     c.lineWidth = 6; c.strokeStyle = '#3a2416';
@@ -482,7 +517,7 @@ export function start(canvas, opt) {
     const pool = charNames.filter(n => used.indexOf(n) < 0); const name = pool[Math.floor(rnd() * pool.length)];
     const i = free[Math.floor(rnd() * free.length)];
     const n = rnd() < 0.35 ? 2 : 1; const want = []; const pl = orderPool(); for (let k = 0; k < n; k++) want.push(G.t > 10 && rnd() < 0.2 ? 'omakase' : pl[Math.floor(rnd() * pl.length)]);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].walk), transparent: true, alphaTest: 0.4 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xf6ddc6, map: tex(CH[name].walk), transparent: true, alphaTest: 0.4 }));
     m.scale.setScalar(TN.cust.s); m.position.set(-7, custY(), custZ()); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub', bubLayer);
     const c = { name, i, m, b, want, got: [], pat: PATIENCE, st: 'walk', face: 'walk', anim: 0 };
@@ -618,7 +653,7 @@ export function start(canvas, opt) {
     const R = 0.3 + Math.min(0.25, inner.length * 0.03);
     if (!b.wrapM) { b.wrapM = ol(mesh(new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), toon(0xfdfaf4, { side: THREE.DoubleSide })), 1.04); b.o.add(b.wrapM); }
     b.wrapM.geometry.dispose(); b.wrapM.geometry = new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, Math.PI / 2 - k * Math.PI / 2 * 0.98, Math.PI / 2 + k * Math.PI / 2 * 0.98);
-    b.wrapM.children[0].geometry = b.wrapM.geometry; b.wrapM.scale.set(R + 0.05, H / 2 + 0.05, R + 0.05); b.wrapM.position.y = H / 2;
+ b.wrapM.scale.set(R + 0.05, H / 2 + 0.05, R + 0.05); b.wrapM.position.y = H / 2;
     pop(b.o);
     floatText(['捏！', '包！', '揉圓！'][b.wrap - 1], boardTop().add(new THREE.Vector3(0, 0.6 + H, 0)));
     if (b.wrap < 3) return;
@@ -632,7 +667,7 @@ export function start(canvas, opt) {
     const g = new THREE.Group(); const s = 1 + Math.min(0.9, n * 0.09);
     const body = ol(mesh(new THREE.SphereGeometry(0.33, 28, 18), toon(0xfdfaf4)), 1.05); body.scale.set(s, 0.72 * s, s); body.position.y = 0.2 * s; g.add(body);
     const t = canvasTex(64, 64, (c) => { c.fillStyle = '#e46b8a'; c.font = 'bold 52px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 32, 36); });
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ map: t, transparent: true })); q.position.set(0, 0.2 * s + 0.12, 0.33 * s + 0.01); q.raycast = () => {}; g.add(q);
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true })); q.position.set(0, 0.2 * s + 0.12, 0.33 * s + 0.01); q.raycast = () => {}; g.add(q);
     return g;
   }
   // ---------- 客人的反應台詞 ----------
@@ -672,10 +707,11 @@ export function start(canvas, opt) {
   }
   function glazeDango(d, k, sauce) {
     d.userData.balls.forEach(b => {
-      const c = new THREE.Color(COL.white).lerp(new THREE.Color(0xe0a050), Math.min(1, k)).lerp(new THREE.Color(0x2a1a12), Math.max(0, k - 1.4));
-      if (sauce) c.set(0xc07a2e);
-      b.material = b.material.clone(); b.material.color.copy(c);
-      if (sauce) { b.material.emissive = new THREE.Color(0x3a1a00); b.material.emissiveIntensity = 0.3; }
+      const c = new THREE.Color(COL.white).lerp(new THREE.Color(0xe8b060), Math.min(1, k)).lerp(new THREE.Color(0x2a1a12), Math.max(0, k - 1.4));
+      if (sauce) c.set(0xecd09c);
+      const had = b.material.map; b.material = b.material.clone(); b.material.color.copy(c);
+      if (!had && (k > 0.45 || sauce)) { b.material.map = charMap(); b.material.needsUpdate = true; }
+      if (sauce) glazeShell(b);
     });
   }
   function tapGrill(hitObj) {
@@ -763,7 +799,7 @@ export function start(canvas, opt) {
   const staffM = {};
   STAFF.forEach((st, j) => {
     if (!SV.staff[st.k]) return;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.55), new THREE.MeshBasicMaterial({ map: tex('../../img/' + st.img + '.webp'), transparent: true, alphaTest: 0.4 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.55), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xf6ddc6, map: tex('../../img/' + st.img + '.webp'), transparent: true, alphaTest: 0.4 }));
     m.position.set(j ? 5.0 : -4.85, 1.28, -1.75); m.rotation.x = -0.12; scene.add(m);
     staffM[st.k] = { m, cd: 2 + j * 3, lv: SV.staff[st.k], hop: 0, name: st.n };
   });
@@ -962,7 +998,7 @@ export function start(canvas, opt) {
 
 
   // ---------- 主迴圈 ----------
-  const KT = createKitchens({ scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
+  const KT = createKitchens({ lumpy, scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
     mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; loose.forEach(b => (b.m.visible = v)); G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
   KT.init(SV.own); G._KT = KT;
 
@@ -1005,7 +1041,7 @@ export function start(canvas, opt) {
   let TU = null;
   function tutCust() {
     const name = charNames[0]; if (!name) return; const i = 1;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[name].ok), transparent: true, alphaTest: 0.4 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xf6ddc6, map: tex(CH[name].ok), transparent: true, alphaTest: 0.4 }));
     m.scale.setScalar(TN.cust.s); m.position.set(custX(i), custY(), custZ()); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub on', bubLayer);
     const c = { name, i, m, b, want: ['sanshoku'], got: [], pat: PATIENCE, st: 'wait', face: 'ok', anim: 0, tutor: 1 };
@@ -1078,10 +1114,16 @@ export function start(canvas, opt) {
   }
   addEventListener('resize', resize); applyTune();
   if (opt.tune) startTune();
+  // 低畫質退路：開店後量 4 秒，平均低於約 24 張／秒就關掉聚光燈、陰影並降解析度（網址加 ?hq 不降、?lowq 直接用低畫質）
+  const Q = new URLSearchParams(location.search); let perfT = 0, perfN = 0, perfPrev = 0, perfDone = Q.has('hq') || !!opt.test;
+  function lowQuality() { perfDone = true; extraLights.forEach(l => scene.remove(l)); sun.castShadow = false; hemi.intensity = 0.95; sun.intensity = 1.5; renderer.setPixelRatio(1); resize(); }
+  function perfCheck(now) { const d = now - perfPrev; perfPrev = now; if (perfDone || !G.started || G.paused || document.hidden || d > 500) return; perfT += d; perfN++; if (perfT > 4000) { perfDone = true; if (perfT / perfN > 42) lowQuality(); } }
+  if (Q.has('lowq') || (opt.test && !Q.has('hq'))) setTimeout(lowQuality, 0); // 自動檢查的無顯卡環境用低畫質跑玩法
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
     renderer.render(scene, camera);
+    perfCheck(now);
     requestAnimationFrame(frame);
   }
   let camKit = 'main';
@@ -1185,7 +1227,7 @@ export function start(canvas, opt) {
   function startTune() {
     [startE, hud, hint, root.querySelector('.wg-ctl'), root.querySelector('.wg-kits')].forEach(e => { if (e) e.style.setProperty('display', 'none', 'important'); });
     caseSlots.forEach((s, i) => { const o = i % 2 ? mkDaifuku() : mkDango(['pink', 'white', 'green']); if (!(i % 2)) o.scale.setScalar(0.8); o.position.copy(s.plate.position); o.position.y += i % 2 ? 0.03 : 0.17; caseG.add(o); });
-    charNames.slice(0, 3).forEach(n => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ map: tex(CH[n].ok), transparent: true, alphaTest: 0.4 })); m.rotation.x = -0.12; scene.add(m); tuneSamples.push(m); });
+    charNames.slice(0, 3).forEach(n => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xf6ddc6, map: tex(CH[n].ok), transparent: true, alphaTest: 0.4 })); m.rotation.x = -0.12; scene.add(m); tuneSamples.push(m); });
     setupTune({ root, V: TN, apply: applyTune });
     applyTune();
   }
