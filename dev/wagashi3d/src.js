@@ -814,21 +814,102 @@ export function start(canvas, opt) {
     while (o && !o.userData.act) o = o.parent;
     return o ? { act: o.userData.act, o, i: o.userData.i } : null;
   }
+  // ---------- 白玉可以拖：放到作業板就串／疊，放偏了掉在桌上彈一下、滾一段；可以撿起來或拖去丟（2026/12/05 先只做白玉試手感） ----------
+  const LR = 0.14, LMAX = 30, loose = []; // 座標一律用工作台（benchG）自己的
+  const SOLID = []; // 桌上的東西：球不能穿過去 [x, z, 半寬, 半深, 高]
+  [[-4.35, ZB, .24, .24, .5], [-3.62, ZB, .36, .36, .34], [-2.92, ZB, .36, .36, .34], [-2.22, ZB, .36, .36, .34], [0.3, ZB, .33, .33, .2], [1.08, ZB, .35, .35, .34], [1.86, ZB, .36, .36, .34], [3.05, ZB, .23, .23, .52], [3.85, ZB, .36, .34, .6],
+    [-3.25, ZF, .8, .38, .4], [0.75, ZF, .33, .33, .26], [3.5, ZF, .33, .33, .52], [-3.25, ZF + .56, .45, .1, .26], [-.95, ZF + .56, .45, .1, .26], [.75, ZF + .56, .45, .1, .26], [2.2, ZF + .56, .45, .1, .26], [3.5, ZF + .56, .45, .1, .26]].forEach(a => SOLID.push(a));
+  const XM = 4.95, Z0 = 0.72, Z1 = 3.48;
+  const onBoard = (x, z) => Math.abs(x - S.board.position.x) < 0.97 && Math.abs(z - ZF) < 0.5;
+  const clampT = p => { p.x = Math.max(-XM, Math.min(XM, p.x)); p.z = Math.max(Z0, Math.min(Z1, p.z)); return p; };
+  function setRay(e) { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+  function tablePoint(e) { // 手指指到的桌面位置
+    setRay(e); benchG.updateMatrixWorld(); const lr = ray.ray.clone().applyMatrix4(benchG.matrixWorld.clone().invert());
+    const t = (BY - lr.origin.y) / lr.direction.y; const p = new THREE.Vector3();
+    if (t > 0) lr.at(t, p); else p.set(0, BY, Z0);
+    return clampT(p);
+  }
+  function overObj(e, o) { setRay(e); return ray.intersectObject(o, true).length > 0; }
+  function looseAt(e) { // 手指附近的掉落白玉（手指比球粗，抓寬一點）
+    setRay(e); const hit = ray.intersectObjects(loose.filter(b => b.m.visible).map(b => b.m), true)[0];
+    if (hit) return loose.find(b => isAnc(b.m, hit.object));
+    const q = pick(e); if (q && q.act !== 'board') return null; // 沒直接點到球時，旁邊的食材和工具優先，球不能搶走它們的點擊
+    const r = canvas.getBoundingClientRect(); let best = null, bd = 30;
+    loose.forEach(b => { if (!b.m.visible) return; const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); const d = Math.hypot(x + r.left - e.clientX, y + r.top - e.clientY); if (d < bd) { bd = d; best = b; } });
+    return best;
+  }
+  function dropBall(b, v) { b.held = false; b.v.set(v ? v.x : 0, 0, v ? v.z : 0); if (v && v.length() > 2.6) b.v.setLength(2.6); b.still = 0; }
+  function newBall(p) { const m = mkBall('white'); m.position.copy(p); benchG.add(m); const b = { m, v: new THREE.Vector3(), held: true, still: 0 }; loose.push(b); while (loose.length > LMAX) loose.shift().m.removeFromParent(); return b; }
+  function removeBall(b) { const i = loose.indexOf(b); if (i >= 0) loose.splice(i, 1); }
+  function clearLoose() { loose.splice(0).forEach(b => b.m.removeFromParent()); }
+  function dragMove(e) {
+    const p = tablePoint(e), now = performance.now(), b = down.ball;
+    if (down.last) { const dt = Math.max(0.016, (now - down.t) / 1000); down.vel.lerp(p.clone().sub(down.last).divideScalar(dt), 0.5); }
+    down.last = p.clone(); down.t = now; b.m.position.set(p.x, BY + 0.55, p.z);
+  }
+  function release(d, e) {
+    const b = d.ball, p = tablePoint(e);
+    if (e.type !== 'pointercancel' && !G.paused && !G.over) {
+      if ((overObj(e, S.board) || (G.board && overObj(e, G.board.o)) || onBoard(p.x, p.z)) && !(G.board && G.board.wrap)) { removeBall(b); b.m.removeFromParent(); addPart('white', S.board); return; }
+      if (overObj(e, S.trash)) { removeBall(b); flyTo(b.m, S.trash.position.clone().add(new THREE.Vector3(0, 0.45, 0)), 0.25, () => b.m.removeFromParent(), 0.3); return; }
+    }
+    dropBall(b, performance.now() - d.t < 90 ? d.vel : null); // 停住才放開就直直掉下去
+  }
+  function physics(dt) {
+    if (!dt) return;
+    for (let step = 0; step < 3; step++) {
+      const h = dt / 3;
+      for (const b of loose) {
+        if (b.held) continue;
+        const p = b.m.position, v = b.v, py = p.y; v.y -= 12 * h; p.addScaledVector(v, h);
+        const gy = (onBoard(p.x, p.z) ? BY + 0.1 : BY) + LR;
+        if (p.y <= gy) { p.y = gy; if (v.y < -0.8) v.y = -v.y * 0.42; else v.y = 0; const f = Math.exp(-2.2 * h); v.x *= f; v.z *= f; }
+        for (const [x, z, hx, hz, ht] of SOLID) {
+          const dx = p.x - x, dz = p.z - z, ox = hx + LR - Math.abs(dx), oz = hz + LR - Math.abs(dz), top = BY + ht + LR;
+          if (ox <= 0 || oz <= 0 || p.y >= top) continue;
+          const sx = dx >= 0 ? 1 : -1, sz = dz >= 0 ? 1 : -1;
+          if (py >= top - 0.02) { p.y = top; v.y = Math.max(1.2, -v.y * 0.4); if (ox < oz) v.x = sx * 1.4; else v.z = (z > 2 ? -1 : 1) * 1.4; continue; } // 掉在東西上面：彈開
+          const zin = z + sz * (hz + LR), canZ = zin >= Z0 && zin <= Z1;
+          if (ox < oz || !canZ) { p.x = x + sx * (hx + LR); v.x = sx * Math.abs(v.x) * 0.4; } else { p.z = zin; v.z = sz * Math.abs(v.z) * 0.4; }
+        }
+        if (Math.abs(p.x) > XM) { p.x = Math.sign(p.x) * XM; v.x *= -0.4; }
+        if (p.z < Z0 || p.z > Z1) { p.z = Math.max(Z0, Math.min(Z1, p.z)); v.z *= -0.4; }
+        b.m.rotation.x += v.z * h / LR; b.m.rotation.z -= v.x * h / LR;
+      }
+      for (let i = 0; i < loose.length; i++) for (let j = i + 1; j < loose.length; j++) { // 球跟球不重疊
+        const a = loose[i], b = loose[j]; if (a.held || b.held) continue;
+        const d = b.m.position.clone().sub(a.m.position), l = d.length(); if (l >= LR * 2) continue;
+        d.y = 0; if (d.lengthSq() < 1e-6) d.set(Math.cos(j), 0, Math.sin(j)); d.normalize().multiplyScalar((LR * 2 - l) / 2);
+        a.m.position.sub(d); b.m.position.add(d); a.v.addScaledVector(d, -6); b.v.addScaledVector(d, 6);
+      }
+    }
+  }
+  window.__wg3loose = () => loose.map(b => { const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); return { x: b.m.position.x, y: b.m.position.y, z: b.m.position.z, sx: x + r.left, sy: y + r.top, held: b.held }; });
+  window.__wg3stickMin = () => { if (!G.board || !G.board.d) return null; benchG.updateMatrixWorld(); const bx = new THREE.Box3().setFromObject(G.board.d); return bx.min.y - boardTop().y * benchG.scale.y - benchG.position.y; };
   let down = null;
   canvas.addEventListener('pointerdown', e => {
-    if (!G.started || G.paused || G.over) return;
-    const p = pick(e); down = { p, x: e.clientX, moved: 0 };
+    if (!G.started || G.paused || G.over || (down && down.ball)) return;
+    const main = KT.cur() === 'main' && !G.tut, lb = main && looseAt(e);
+    if (lb) { lb.held = true; down = { p: null, id: e.pointerId, ball: lb, vel: new THREE.Vector3(), t: 0 }; dragMove(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
+    const p = pick(e); down = { p, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 };
+    if (main && p && p.act === 'dough' && p.o.userData.c === 'white') { down.dough = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
     if (p && p.act === 'tea' && G.tea && G.tea.stage >= 2 && G.tea.foam < 1) { wLast = e.clientX; wDir = 0; wAcc = 0; down.whisk = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
   });
-  canvas.addEventListener('pointermove', e => { if (down && down.whisk) whiskMove(e.clientX); });
+  canvas.addEventListener('pointermove', e => {
+    if (!down || down.id !== e.pointerId) return;
+    if (down.whisk) return whiskMove(e.clientX);
+    if (down.dough && !down.ball && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down.ball = newBall(S.white.position.clone().add(new THREE.Vector3(0, 0.5, 0))); down.vel = new THREE.Vector3(); down.t = 0; down.p = null; }
+    if (down.ball) dragMove(e);
+  });
   const endP = e => {
-    if (!down) return; const d = down; down = null;
+    if (!down || down.id !== e.pointerId) return; const d = down; down = null;
+    if (d.ball) return release(d, e);
     if (whisk) whisk.visible = false;
     if (d.whisk) { wLast = null; return; }
     const p = d.p; if (!p) return;
     act(p);
   };
-  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', () => { down = null; if (whisk) whisk.visible = false; });
+  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && down.ball) return endP(e); down = null; if (whisk) whisk.visible = false; });
   function act(p) {
     if (typeof p.act === 'string' && p.act.slice(0, 2) === 'k:') return KT.tap(p.act.slice(2), p.o);
     switch (p.act) {
@@ -882,7 +963,7 @@ export function start(canvas, opt) {
 
   // ---------- 主迴圈 ----------
   const KT = createKitchens({ scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
-    mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
+    mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; loose.forEach(b => (b.m.visible = v)); G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
   KT.init(SV.own); G._KT = KT;
 
   // ---------- 左邊的廚房切換按鈕 ----------
@@ -931,7 +1012,7 @@ export function start(canvas, opt) {
     G.cust[i] = c; drawBub(c);
   }
   function startTut(replay) {
-    KT.set('main'); renderKits();
+    KT.set('main'); renderKits(); clearLoose();
     TU = { i: 0, replay }; G.tut = true; tutCust(); tutE.style.display = 'block'; tutShow();
   }
   function tutShow() { tKey = ''; tutTick(); }
@@ -1007,6 +1088,7 @@ export function start(canvas, opt) {
   function step(dt, rdt) {
     if (KT.cur() !== camKit) { camKit = KT.cur(); applyTune(); } // 換廚房時重新對鏡頭
     if (G.tut) tutTick();
+    physics(G.paused ? 0 : rdt);
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     tPulse += rdt;
     lans.forEach((l, i) => l.rotation.z = Math.sin(tPulse * 1.3 + i) * 0.04);
