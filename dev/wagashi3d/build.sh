@@ -7,7 +7,9 @@ NM="${1:-/tmp/build/node_modules}"
 OUT=$(mktemp)
 "$NM/.bin/esbuild" src.js --bundle --minify --format=iife --global-name=Wagashi3D --target=es2019 --legal-comments=none --alias:three="$NM/three/build/three.module.js" --outfile="$OUT"
 H=$(sha1sum "$OUT" | cut -c1-8)
-rm -f wagashi-*.js
+# 上一版的 js 一定要留著：玩家瀏覽器會把舊的 wagashi.html 快取 10 分鐘，舊檔刪掉就整家店打不開（2026-12-04）
+PREV=$(grep -o 'wagashi-[0-9a-f]*\.js' wagashi.html | head -1)
+for f in wagashi-*.js; do [ "$f" = "$PREV" ] || [ "$f" = "wagashi-$H.js" ] || rm -f "$f"; done
 cp "$OUT" "wagashi-$H.js"; chmod 644 "wagashi-$H.js"
 sed -i "s#wagashi-[0-9a-f]*\.js#wagashi-$H.js#" wagashi.html
 # 客人立繪清單（img/<名字>-<表情>-<hash>.webp），robot 不用

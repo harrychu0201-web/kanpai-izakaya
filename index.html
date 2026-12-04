@@ -10111,7 +10111,7 @@ function wgOpen(mode){
   if(document.getElementById('wg3'))return;
   const o=document.createElement('div');o.id='wg3';
   o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#f3e3c8';
-  o.innerHTML='<iframe src="dev/wagashi3d/wagashi.html?ingame&'+mode+'=1&lang='+encodeURIComponent(typeof LANG==='string'?LANG:'')+'" title="和果子屋" style="border:0;width:100%;height:100%;display:block"></iframe>';
+  o.innerHTML='<iframe src="dev/wagashi3d/wagashi.html?ingame&'+mode+'=1&lang='+encodeURIComponent(typeof LANG==='string'?LANG:'')+'&t='+Date.now()+'" title="和果子屋" style="border:0;width:100%;height:100%;display:block"></iframe>';
   document.body.appendChild(o);
 }
 window.wgAct=function(act,a){
