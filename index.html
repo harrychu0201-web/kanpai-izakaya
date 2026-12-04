@@ -10081,13 +10081,14 @@ function voLobbyBtns(){return `<button class="btn alt" data-act="coopmic">${VO.o
 function wgDev(){try{return !pview()&&canView()}catch(e){return false}}
 window.wgDev=wgDev;
 let back='intro';
-function wgClose(){const o=document.getElementById('wg3');if(!o)return;o.remove();
+function wgClose(home){const o=document.getElementById('wg3');if(!o)return;o.remove();
+  if(home){showHome();return}
   try{wgIntro();return}catch(e){}
   try{if(back==='branch'&&typeof branchList==='function'){branchList();return}
     if(typeof ST!=='undefined'&&ST&&!HOME&&typeof showDayIntro==='function'){showDayIntro();return}}catch(e){}
   try{closeModal()}catch(e){}}
 window.wgClose=wgClose;
-window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3x')wgClose()});
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3x')wgClose(e.data.home)});
 /* 選了和果子屋卡片 → 先出跟其他店一樣的「開店前」畫面（選店卡片、營業說明、開店營業／商店／做法／主頁），按「開店營業」才進 3D 店 */
 function wgSave(){try{return JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))||{}}catch(e){return {}}}
 /* 和果子屋跟其他店共用同一個錢包（居酒屋存檔的 coins）；3D 店在 iframe 裡用 parent.wgWallet 讀寫 */

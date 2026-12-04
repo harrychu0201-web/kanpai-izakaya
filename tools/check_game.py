@@ -3148,7 +3148,7 @@ def sc_homekeep(b, base):
 def sc_wagashi(b, base):
     """和果子屋（作者／管理員限定，2026-12-02 重做成 three.js 3D 店）：一般玩家的選店卡片沒有入口；
     作者點卡片會疊出全螢幕 iframe（dev/wagashi3d/wagashi.html?ingame），裡面真實點擊做一串三色糰子進展示櫃；
-    按「回遊戲」iframe 要關掉、回到選店畫面；居酒屋存檔不能被動到。3D 店本身的玩法由 wagashi3d 情境測。"""
+    暫停選單按「回到主頁」要關掉 iframe、回到主頁；居酒屋存檔不能被動到。3D 店本身的玩法由 wagashi3d 情境測。"""
     c = Ctx(b, base).open()
     try:
         c.dismiss_modals()
@@ -3209,9 +3209,11 @@ def sc_wagashi(b, base):
             raise AssertionError('和果子屋：按暫停沒有暫停')
         fr.locator('a.sub[href="../../index.html"]:visible').click(); c.page.wait_for_timeout(700)
         if c.has('#wg3'):
-            raise AssertionError('和果子屋：暫停選單的「回遊戲」沒有關掉 3D 店')
-        if not c.has('.modal [data-act=wgopen]'):
-            raise AssertionError('和果子屋：回遊戲後沒有回到選店畫面\n%s' % c.diag())
+            raise AssertionError('和果子屋：暫停選單的「回到主頁」沒有關掉 3D 店')
+        if c.has('.modal') or not c.has('.home [data-act=cont]'):
+            raise AssertionError('和果子屋：暫停選單按「回到主頁」後沒有回到主頁\n%s' % c.diag())
+        c.click('[data-act=cont]', wait=900)
+        c.click('.modal [data-act=wg]', wait=600)
         if c.page.locator('.modal').inner_text().count('💰') != 0:
             raise AssertionError('和果子屋：開店前畫面不該另外顯示錢包（錢包已共用、由遊戲本體顯示）')
         # 2026-12-02 使用者問「為什麼錢包是分開的」：和果子屋跟其他店共用錢包（居酒屋存檔的 coins）

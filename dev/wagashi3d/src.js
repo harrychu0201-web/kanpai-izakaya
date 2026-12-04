@@ -321,7 +321,7 @@ export function start(canvas, opt) {
   }
   startE.innerHTML = startHTML();
   const pauseE = el('div', 'wg-end', root); pauseE.style.display = 'none'; pauseE.style.zIndex = 7;
-  pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
+  pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <a class="sub" data-home href="../../index.html">${L('回到主頁')}</a></div>`;
   // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
   const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
   let shopTab = 'menu', shopDirty = false;
