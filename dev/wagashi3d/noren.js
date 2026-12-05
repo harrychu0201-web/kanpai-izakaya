@@ -1,6 +1,6 @@
 /* 和果子屋後牆的暖簾（2026/12/05 使用者說暖簾和字體可以設計得更好看）
    三片布、中間有開衩、布會微微飄、上面有布套套在竹竿上；字用內嵌字型（fonts.js），每台裝置看起來都一樣。
-   v=1 保守：藍染＋明朝體＋櫻花家紋；v=2 中間：藍白兩色＋毛筆字＋糰子家紋；v=3 大膽：蘇芳紅＋金櫻花＋大圓「菓」 */
+   使用者選了 v=3（蘇芳紅＋金櫻花＋大圓「菓」）；v=1 藍染明朝體、v=2 藍白毛筆字是當時的另外兩個示意，留著備用 */
 import * as THREE from 'three';
 import { FONTS } from './fonts.js';
 
@@ -69,7 +69,7 @@ function draw(v, x, w, h) {
 export function makeNoren(v, canvasTex) {
   const W = 3.6, H = 1.05, gap = 0.035, pw = (W - gap * 2) / 3;
   const tex = canvasTex(1536, 448, (x, w, h) => draw(v, x, w, h));
-  const mat = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.92, envMapIntensity: 0.3 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.28, side: THREE.DoubleSide, roughness: 0.92, envMapIntensity: 0.3 }); // 後牆偏暗，布自己微亮一點，字才清楚
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) {
     const geo = new THREE.PlaneGeometry(pw, H, 10, 8), p = geo.attributes.position, uv = geo.attributes.uv;
@@ -82,7 +82,7 @@ export function makeNoren(v, canvasTex) {
     const m = new THREE.Mesh(geo, mat); m.position.set(-W / 2 + pw / 2 + i * (pw + gap), 0, 0); m.receiveShadow = true; g.add(m);
   }
   // 上緣的布套（包住竹竿）
-  const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, W, 16, 1, true), mat); sl.rotation.z = Math.PI / 2; sl.position.y = H / 2 + 0.03; g.add(sl);
+  const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, W, 16, 1, true), new THREE.MeshStandardMaterial({ color: [0, 0x2a3866, 0x22325f, 0x701c28][v], roughness: 0.92, emissive: [0, 0x2a3866, 0x22325f, 0x701c28][v], emissiveIntensity: 0.2 })); sl.rotation.z = Math.PI / 2; sl.position.y = H / 2 + 0.03; g.add(sl);
   // 字型載入後重畫一次（第一次畫的時候字型可能還沒好）
   loadFonts().then(() => { const c = tex.image, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); draw(v, x, c.width, c.height); tex.needsUpdate = true; });
   return g;

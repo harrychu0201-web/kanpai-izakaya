@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { makeArt } from './art.js';
 import { createModels } from './models.js';
+import { makeNoren } from './noren.js';
 import { DICT } from './i18n.js';
 import { createKitchens, PRODUCTS, PROD, KITS } from './kitchens.js';
 
@@ -141,15 +142,8 @@ export function start(canvas, opt) {
   });
   const wall = mesh(new THREE.PlaneGeometry(16, 6), new THREE.MeshStandardMaterial({ map: shoji, roughness: 0.95, envMapIntensity: 0.3 }), false); wall.position.set(0, 3, -2.8); scene.add(wall);
   const wallUp = wall.clone(); wallUp.position.y = 9; scene.add(wallUp); // 平板等較方的畫面看得比較高，牆往上接一層，頂端才不會露出底色
-  // 暖簾
-  const noren = canvasTex(512, 256, (x, w, h) => {
-    x.fillStyle = '#3f4f86'; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#2f3c6b'; for (let i = 1; i < 4; i++) x.fillRect(i * w / 4 - 3, 40, 6, h);
-    x.fillStyle = '#fff6e6'; x.font = 'bold 96px "Hiragino Mincho ProN","Noto Serif TC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('和 菓 子', w / 2, h / 2 + 6);
-    x.beginPath(); x.arc(w / 2, 34, 18, 0, 7); x.fill();
-  });
-  const nrn = mesh(new THREE.PlaneGeometry(3.6, 0.95), new THREE.MeshStandardMaterial({ map: noren, side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.3 }), false);
-  nrn.position.set(0, 3.42, -2.7); scene.add(nrn);
+  // 暖簾（2026/12/05 使用者選 3：蘇芳紅、金櫻花、大圓「菓」、左片直書「甘味處」、右片糰子家紋；三片布、內嵌字型，在 noren.js）
+  const nrn = makeNoren(3, canvasTex); nrn.position.set(0, 3.38, -2.66); scene.add(nrn);
   const rod = mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.0, 8), toon(0x5b3a22)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 3.93, -2.68); scene.add(rod);
   // 提燈
   // 紙燈籠（2026/12/04 使用者選「程式重畫」）：竹骨橫紋、甘味、黑漆上下蓋、流蘇、柔光
