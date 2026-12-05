@@ -4,6 +4,7 @@
    抹茶（茶碗→抹茶粉→熱水→手指左右刷）。展示櫃裡放太久：麻糬會變硬、抹茶會變涼，賣半價。
    客人是遊戲原本的 2D 動漫立繪（img/*-ok/happy/worry/angry/walk），和菓子與店面是 three.js。 */
 import * as THREE from 'three';
+import { makeArt } from './art.js';
 import { DICT } from './i18n.js';
 import { createKitchens, PRODUCTS, PROD, KITS } from './kitchens.js';
 
@@ -115,6 +116,7 @@ export function start(canvas, opt) {
     x.globalAlpha = 1;
   });
 
+  const ART = makeArt(canvasTex);
   // ---------- 店面 ----------
   const hemi = new THREE.HemisphereLight(0xffd9b8, 0x2c1a1a, 0.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffdcb4, 0.95); sun.position.set(-3, 9, 6); sun.castShadow = true;
@@ -173,9 +175,10 @@ export function start(canvas, opt) {
     g.position.set(x, 3.14, -2.4); scene.add(g); return g;
   }
   const lans = [lantern(-3.4), lantern(3.4)]; // 2026/12/05 往中間移避開上方資訊列和按鈕，±2.6 使用者嫌太中間，改 ±3.4
+  const room = ART.room({ scene, hemi, sun, wall, wallUp, lans });
   // 後方櫃子上的擺飾
-  const shelf = mesh(new THREE.BoxGeometry(3, 0.12, 0.5), toon(0x7a4f2e)); shelf.position.set(-4.6, 2.5, -2.55); scene.add(shelf);
-  for (let i = 0; i < 3; i++) { const jar = ol(mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.42, 16), toon([0x5f7f4f, 0xc9a96e, 0x8a4a3a][i])), 1.06); jar.position.set(-5.4 + i * 0.6, 2.77, -2.5); scene.add(jar); }
+  const shelf = mesh(new THREE.BoxGeometry(3, 0.12, 0.5), toon(0x7a4f2e)); shelf.position.set(-6.75, 2.5, -2.55); scene.add(shelf);
+  for (let i = 0; i < 3; i++) { const jar = ol(mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.42, 16), toon([0x5f7f4f, 0xc9a96e, 0x8a4a3a][i])), 1.06); jar.position.set(-7.55 + i * 0.6, 2.77, -2.5); scene.add(jar); }
 
   // 客人站的位置（展示櫃後面）
   const SLOT_X = [-2.6, 0, 2.6];
@@ -340,7 +343,7 @@ export function start(canvas, opt) {
     cust: [null, null, null], nextCust: 2, combo: 0,
     maxTower: 0, falls: 0, made: 0, treats: 0, kmade: 0,
   };
-  window.__wg3 = G; G._resize = () => resize(); G._caseScale = () => caseG.scale.x; G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
+  window.__wg3 = G; G._sky = () => room.mix(); G._resize = () => resize(); G._caseScale = () => caseG.scale.x; G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
 
   // ---------- 動畫小工具 ----------
   const tweens = [];
@@ -1130,6 +1133,7 @@ export function start(canvas, opt) {
   function step(dt, rdt) {
     if (KT.cur() !== camKit) { camKit = KT.cur(); applyTune(); } // 換廚房時重新對鏡頭
     if (G.tut) tutTick();
+    room.step(16 + Math.min(1, G.t / DAY_LEN) * 8.5);
     physics(G.paused ? 0 : rdt);
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     tPulse += rdt;

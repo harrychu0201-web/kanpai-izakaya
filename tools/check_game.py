@@ -3508,6 +3508,12 @@ def sc_wagashi3d(b, base):
         m0, m1 = _re.search(r'(\d\d):(\d\d)', t0), _re.search(r'(\d\d):(\d\d)', t1)
         if not m0 or not m1 or m0.group(1) != '16' or not (int(m1.group(1)) * 60 + int(m1.group(2)) > 19 * 60):
             raise AssertionError('和果子屋 3D：時鐘不是 16:00 往後走的營業時間（%s → %s）' % (t0, t1))
+        # 窗外天色跟著營業時鐘（2026/12/05）：16:00 白天，過 17:30 傍晚，過 19:00 晚上
+        for gt, want in ((0, (0, 0)), (36, (1, 0)), (75, (1, 1))):
+            pg.evaluate("__wg3.t=%d" % gt); pg.wait_for_timeout(350)
+            sk = pg.evaluate("__wg3._sky()")
+            if abs(sk['dusk'] - want[0]) > .05 or abs(sk['night'] - want[1]) > .05:
+                raise AssertionError('和果子屋 3D：營業時間第 %d 秒的天色不對（%s，應該是 %s）' % (gt, sk, want))
         pg.evaluate("__wg3.t=0")
         # 客人走進來只能是側面走路圖，不能正面側面一直換
         pg.wait_for_function("__wg3.cust.some(c=>c&&c.st==='walk')", timeout=15000)
@@ -3795,7 +3801,7 @@ def sc_wagashi3dk(b, base):
         if 'sanshoku' not in cased(pg):
             raise AssertionError('和果子屋教學：沒有做出三色糰子（櫃：%s）' % cased(pg))
         pg.screenshot(path='/tmp/wg-tut4.png')
-        x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", ['case', pg.evaluate("__wg3._case().indexOf('sanshoku')")]); pg.mouse.click(x, y); pg.wait_for_timeout(900)
+        x, y = pg.evaluate("([k,i])=>__wg3pos(k,i)", ['case', pg.evaluate("__wg3._case().indexOf('sanshoku')")]); pg.mouse.click(x, y + 9); pg.wait_for_timeout(900)  # 點盤面：正中心剛好是糰子和盤子中間的空隙
         for _ in range(4):
             if pg.locator('.vn.vsay').count():
                 pg.click('.vn.vsay'); pg.wait_for_timeout(250)
