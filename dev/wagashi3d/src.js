@@ -387,7 +387,7 @@ export function start(canvas, opt) {
   pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tune" class="sub" style="display:none">🧩 介面編輯面板</button> <a class="sub" data-home href="../../index.html">${L('回到主頁')}</a></div>`;
   // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
   const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
-  let shopTab = 'menu', shopDirty = false;
+  let shopTab = 'menu', shopDirty = false, shopStill = 2; // shopStill：商店開著時還要補畫幾格
   function menuRows() {
     return BASE.concat(PRODUCTS.map(p => p.k)).map(k => {
       const p = PROD[k], base = !p, own = base || SV.own[k], off = !!SV.off[k], kit = p ? KITS.find(x => x.id === p.kit) : null;
@@ -1096,6 +1096,7 @@ export function start(canvas, opt) {
   let last = performance.now(), tPulse = 0, prevTargets = [];
   function resize() {
     { const cb = document.querySelector('.cback'); if (cb) hud.style.left = (cb.getBoundingClientRect().right + 8) + 'px'; }
+    shopStill = 2; // 改大小會清掉畫布，商店開著也要補畫
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     // 依畫面比例調鏡頭，讓工作台左右兩端都看得到
     // 電腦、平板（比手機橫向方、而且不是手機）另一組鏡頭：近一點、高一點、看低一點，上面少一片空牆（2026/12/05 使用者選「A」，手機不變）
@@ -1123,9 +1124,14 @@ export function start(canvas, opt) {
   if (Q.has('lowq') || (opt.test && !Q.has('hq'))) setTimeout(lowQuality, 0); // 自動檢查的無顯卡環境用低畫質跑玩法
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
-    renderer.render(scene, camera);
-    perfCheck(now);
+    // 商店開著時 3D 店停在當下那一格：後面一直重畫會讓手機滑清單卡頓（2026-12-05）
+    if (shopE.style.display === 'none') shopStill = 2;
+    if (shopStill > 0) {
+      shopStill--;
+      if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
+      renderer.render(scene, camera);
+      perfCheck(now);
+    }
     requestAnimationFrame(frame);
   }
   let camKit = 'main';
