@@ -82,13 +82,13 @@ export function createDishes(MD) {
     switch (kind) {
       case 'rice': add(g, dough(0.22, 0xfbf6ec, { sy: 0.6 }), 0, 0.2); add(g, mk(new THREE.CircleGeometry(0.24, 24), mat('dustm', () => std({ map: dustTex(), transparent: true, depthWrite: false, roughness: 1 }))), 0, 0.3).rotation.x = -Math.PI / 2; break;
       case 'flour': { const d = dough(0.22, 0xf0dcb0, { sy: 0.55, mat: mat('flourd', () => std({ color: 0xf0dcb0, map: powderTex('#f3e2bc'), roughness: 0.85 })) }); add(g, d, 0, 0.2); const st = mk(new THREE.SphereGeometry(0.12, 20, 10, 0, TAU, 0, Math.PI / 2), M.powder('#fbf5e8')); st.scale.y = 0.3; add(g, st, 0.07, 0.27, 0.04); break; }
-      case 'anko': case 'tanko': case 'an': add(g, ankoMound(0.29, 0.13, 50), 0, 0.17); { const s = spatula(0.42); s.rotation.set(-0.9, 0.5, 0); add(g, s, 0.1, 0.36, 0.08); } break;
+      case 'anko': case 'tanko': case 'an': add(g, ankoMound(0.29, 0.13, 50), 0, 0.17); { const s = spatula(0.42); s.rotation.set(-0.9, 0.5, 0); add(g, s, 0.1, 0.36, 0.08); s.userData.ut = 1; } break;
       case 'batter': case 'tbatter': case 'egg': case 'pmix': {
         const c = { batter: 0xd7a05a, tbatter: 0xe8bc70, egg: 0xf6d870, pmix: 0xf7e2a2 }[kind];
         add(g, surface(0.29, liquid(c, kind === 'egg' ? 0.5 : 0.15)), 0, 0.19);
         if (kind === 'pmix') { const fl = []; for (let i = 0; i < 40; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 0.25; fl.push(xf(new THREE.SphereGeometry(0.004, 4, 3), { p: [Math.cos(a) * d, 0.192, Math.sin(a) * d] })); } add(g, mk(merge(fl), mat('vanilla', () => std({ color: 0x1a0e08 }))), 0, 0); }
         // 勺子
-        const ld = G(); add(ld, mk(new THREE.SphereGeometry(0.07, 18, 10, 0, TAU, Math.PI / 2, Math.PI / 2), mat('ladle', () => std({ color: 0xd2d7dc, metalness: 0.92, roughness: 0.24, side: THREE.DoubleSide }))), 0, 0, 0); add(ld, mk(new THREE.CylinderGeometry(0.01, 0.012, 0.5, 8), M.steel()), 0.2, 0.18, 0).rotation.z = -1.0; add(g, ld, -0.1, 0.24, 0.04); ld.rotation.y = 0.5;
+        const ld = G(); add(ld, mk(new THREE.SphereGeometry(0.07, 18, 10, 0, TAU, Math.PI / 2, Math.PI / 2), mat('ladle', () => std({ color: 0xd2d7dc, metalness: 0.92, roughness: 0.24, side: THREE.DoubleSide }))), 0, 0, 0); add(ld, mk(new THREE.CylinderGeometry(0.01, 0.012, 0.5, 8), M.steel()), 0.2, 0.18, 0).rotation.z = -1.0; add(g, ld, -0.1, 0.24, 0.04); ld.rotation.y = 0.5; ld.userData.ut = 1;
         break;
       }
       case 'warabip': { const ps = []; for (let i = 0; i < 26; i++) { const c = new THREE.DodecahedronGeometry(0.035 + R() * 0.03, 0); const a = R() * TAU, d = Math.sqrt(R()) * 0.22; xf(c, { r: [R() * 3, R() * 3, 0], p: [Math.cos(a) * d, 0.18 + (0.22 - d) * 0.35 + R() * 0.02, Math.sin(a) * d] }); ps.push(c); } add(g, mk(merge(ps), mat('warabik', () => std({ color: 0xe6e1d6, roughness: 0.95, map: powderTex('#ece7dc') })))); break; }
@@ -124,14 +124,19 @@ export function createDishes(MD) {
   // 復古烤箱：琺瑯外殼、玻璃門裡紅通通的電熱管、旋鈕、門把
   function ovenP(g) {
     const enamel = mat('enamel', () => std({ color: 0xe9dcc2, roughness: 0.25, envMapIntensity: 1.2 }));
-    add(g, mk(rbox(1.3, 0.86, 0.72, 0.08), enamel), 0, 0.47);
-    { const fr = new THREE.Shape(); fr.moveTo(-0.5, -0.28); fr.lineTo(0.5, -0.28); fr.lineTo(0.5, 0.28); fr.lineTo(-0.5, 0.28); const ho = new THREE.Path(); ho.moveTo(-0.44, -0.22); ho.lineTo(-0.44, 0.22); ho.lineTo(0.44, 0.22); ho.lineTo(0.44, -0.22); fr.holes.push(ho); add(g, mk(new THREE.ExtrudeGeometry(fr, { depth: 0.03, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), mat('ovfr', () => std({ color: 0x3a3532, metalness: 0.5, roughness: 0.4 }))), -0.08, 0.47, 0.36); }
-    add(g, mk(new THREE.PlaneGeometry(0.88, 0.44), mat('ovin', () => std({ color: 0x3a1408, emissive: 0xff7a30, emissiveIntensity: 0.45, roughness: 1, map: tex('ovinT', 128, 64, (x, w, h) => { const r = x.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.6); r.addColorStop(0, '#ffcf8a'); r.addColorStop(1, '#5a1a08'); x.fillStyle = r; x.fillRect(0, 0, w, h); }) }))), -0.08, 0.47, 0.375);
-    add(g, mk(rbox(0.7, 0.012, 0.3, 0.004), M.steel()), -0.08, 0.36, 0.25);
-    for (let i = 0; i < 2; i++) add(g, mk(new THREE.CylinderGeometry(0.014, 0.014, 0.8, 8), mat('coil', () => std({ color: 0xff5a1a, emissive: 0xff4a10, emissiveIntensity: 1.6 }))), -0.08, 0.3 + i * 0.32, 0.36).rotation.z = Math.PI / 2;
-    add(g, mk(new THREE.PlaneGeometry(0.88, 0.44), mat('ovglass', () => phys({ color: 0xffd8b0, transparent: true, opacity: 0.14, roughness: 0.05, clearcoat: 1, depthWrite: false }))), -0.08, 0.47, 0.392);
-    add(g, mk(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 10), M.steel()), -0.08, 0.8, 0.45).rotation.z = Math.PI / 2;
-    for (const s of [-1, 1]) add(g, mk(rbox(0.04, 0.04, 0.08, 0.01), M.steel()), -0.08 + s * 0.38, 0.8, 0.41);
+    // 2026/12/06：箱體做成真的有爐腔（上下左右四片＋後板），門打開看得到裡面，東西放進去隔著玻璃看得到
+    add(g, mk(rbox(1.3, 0.22, 0.72, 0.08), enamel), 0, 0.79); add(g, mk(rbox(1.3, 0.22, 0.72, 0.08), enamel), 0, 0.15);
+    add(g, mk(rbox(0.29, 0.5, 0.72, 0.02), enamel), 0.505, 0.47); add(g, mk(rbox(0.14, 0.5, 0.72, 0.02), enamel), -0.585, 0.47);
+    add(g, mk(rbox(0.9, 0.46, 0.05, 0.01), enamel), -0.08, 0.47, -0.335);
+    // 門：鉸鍊在下緣，往前倒下打開（2026/12/06 使用者要烤箱門能開關）
+    const door = new THREE.Group(); door.position.set(-0.08, 0.19, 0.375); g.add(door); g.userData.door = door;
+    { const fr = new THREE.Shape(); fr.moveTo(-0.5, -0.28); fr.lineTo(0.5, -0.28); fr.lineTo(0.5, 0.28); fr.lineTo(-0.5, 0.28); const ho = new THREE.Path(); ho.moveTo(-0.44, -0.22); ho.lineTo(-0.44, 0.22); ho.lineTo(0.44, 0.22); ho.lineTo(0.44, -0.22); fr.holes.push(ho); door.add(at(mk(new THREE.ExtrudeGeometry(fr, { depth: 0.03, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), mat('ovfr', () => std({ color: 0x3a3532, metalness: 0.5, roughness: 0.4 }))), 0, 0.28, -0.015)); }
+    add(g, mk(new THREE.BoxGeometry(0.88, 0.44, 0.66), mat('ovin2', () => std({ color: 0x3a1408, emissive: 0xff7a30, emissiveIntensity: 0.45, roughness: 1, side: THREE.BackSide, map: tex('ovinT', 128, 64, (x, w, h) => { const r = x.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.6); r.addColorStop(0, '#ffcf8a'); r.addColorStop(1, '#5a1a08'); x.fillStyle = r; x.fillRect(0, 0, w, h); }) }))), -0.08, 0.47, 0.03);
+    add(g, mk(rbox(0.76, 0.012, 0.56, 0.004), M.steel()), -0.08, 0.3, 0.03); // 烤架
+    for (let i = 0; i < 2; i++) add(g, mk(new THREE.CylinderGeometry(0.014, 0.014, 0.8, 8), mat('coil', () => std({ color: 0xff5a1a, emissive: 0xff4a10, emissiveIntensity: 1.6 }))), -0.08, 0.27 + i * 0.4, -0.22).rotation.z = Math.PI / 2;
+    door.add(at(mk(new THREE.PlaneGeometry(0.88, 0.44), mat('ovglass', () => phys({ color: 0xffd8b0, transparent: true, opacity: 0.14, roughness: 0.05, clearcoat: 1, depthWrite: false }))), 0, 0.28, 0.017));
+    add(door, mk(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 10), M.steel()), 0, 0.53, 0.075).rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) door.add(at(mk(rbox(0.04, 0.04, 0.08, 0.01), M.steel()), s * 0.38, 0.53, 0.035));
     for (let i = 0; i < 3; i++) { const k = mk(new THREE.CylinderGeometry(0.05, 0.055, 0.05, 20), mat('knob', () => std({ color: 0x2b2826, roughness: 0.35 }))); k.rotation.x = Math.PI / 2; add(g, k, 0.53, 0.68 - i * 0.18, 0.37); add(g, mk(rbox(0.012, 0.05, 0.012, 0.004), M.brass()), 0.53, 0.68 - i * 0.18, 0.4); }
     add(g, mk(new THREE.SphereGeometry(0.02, 10, 8), mat('lamp', () => std({ color: 0xff6a3a, emissive: 0xff3a1a, emissiveIntensity: 1 }))), 0.53, 0.84, 0.37);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, mk(new THREE.CylinderGeometry(0.035, 0.03, 0.04, 10), M.steel()), sx * 0.55, 0.02, sz * 0.28);
@@ -185,10 +190,12 @@ export function createDishes(MD) {
   // 鍋子類
   function potP(g, kind) {
     if (kind === 'kuromitsu') { // 片口（有注口的小缽）裝黑蜜
+      const g0 = g; g = G(); g0.add(g); g.userData.ut = 1; // 整個片口拿起來倒（2026/12/06）
       const b = bowl(0x2f2a2a, 0.26); add(g, b, 0, 0.2); add(g, mk(new THREE.ConeGeometry(0.05, 0.12, 12, 1, true), mat('spout', () => phys({ color: 0x2f2a2a, roughness: 0.3, clearcoat: 0.6, side: THREE.DoubleSide }))), 0.28, 0.18, 0).rotation.z = Math.PI / 2 + 0.25;
       add(g, surface(0.23, M.syrup(0x1a0b05)), 0, 0.16); return;
     }
-    if (kind === 'caramel') { // 銅製單柄鍋
+    if (kind === 'caramel') { // 銅製單柄鍋（整鍋拿起來淋，2026/12/06）
+      const g0 = g; g = G(); g0.add(g); g.userData.ut = 1;
       add(g, mk(lathe([[0, 0], [0.24, 0], [0.27, 0.02], [0.28, 0.22], [0.295, 0.235], [0.27, 0.235], [0.26, 0.04], [0, 0.04]], 40), M.copper()));
       add(g, mk(rbox(0.42, 0.03, 0.05, 0.012), M.brass()), 0.47, 0.2, 0).rotation.z = 0.25;
       add(g, surface(0.255, M.syrup(0x7a3410)), 0, 0.16); add(g, surface(0.08, M.syrup(0xd98a3a, 0.5)), -0.08, 0.162, -0.06).scale.set(1.6, 1, 1); return;
@@ -196,8 +203,8 @@ export function createDishes(MD) {
     if (kind === 'warabi') { // 雪平鍋＋木杓
       add(g, mk(lathe([[0, 0], [0.27, 0], [0.3, 0.02], [0.31, 0.22], [0.325, 0.235], [0.3, 0.235], [0.29, 0.04], [0, 0.04]], 40), mat('yukihira', () => std({ color: 0xd8d0c4, metalness: 0.85, roughness: 0.3}))));
       add(g, mk(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 10), M.wood('#a8764a', '#5a3818')), 0.5, 0.2, 0).rotation.z = Math.PI / 2 + 0.25;
-      add(g, surface(0.28, liquid(0xd9cfb8, 0.3)), 0, 0.16);
-      const s = spatula(0.5); s.rotation.set(-1.0, -0.6, 0); add(g, s, -0.08, 0.38, 0.02); g.userData.spat = s; return;
+      g.userData.liq = add(g, surface(0.28, liquid(0xd9cfb8, 0.3).clone()), 0, 0.16);
+      const s = spatula(0.5); s.rotation.set(-1.0, -0.6, 0); add(g, s, -0.08, 0.38, 0.02); s.userData.ut = 1; g.userData.stir = s; g.userData.spat = s; return;
     }
     // 巧克力、糖漿：琺瑯鍋（兩耳）
     const c = kind === 'choco' ? 0x3a1a0e : 0xc8101c;
@@ -206,7 +213,7 @@ export function createDishes(MD) {
     for (const s of [-1, 1]) add(g, mk(new THREE.TorusGeometry(0.05, 0.015, 6, 14, Math.PI), mat('enrim', () => std({ color: 0x24324f, roughness: 0.3 }))), s * 0.32, 0.22, 0).rotation.set(0, s > 0 ? 0 : Math.PI, 0);
     add(g, surface(0.28, M.syrup(c)), 0, 0.22);
     add(g, surface(0.07, M.syrup(new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex(), 0.55)), -0.1, 0.223, -0.08).scale.set(1.8, 1, 1);
-    const sp = spatula(0.46); sp.rotation.set(-1.05, 0.7, 0); add(g, sp, 0.08, 0.4, 0.05);
+    const sp = spatula(0.46); sp.rotation.set(-1.05, 0.7, 0); add(g, sp, 0.08, 0.4, 0.05); sp.userData.ut = 1;
   }
   // 冷卻架：木台座＋一排插孔
   function rackP(g) { add(g, mk(rbox(1.5, 0.22, 0.5, 0.04), M.wood('#a8764a', '#6a4424', 'knot')), 0, 0.11); for (let i = 0; i < 3; i++) add(g, mk(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14), mat('hole', () => std({ color: 0x2a160a }))), (i - 1) * 0.6, 0.222); add(g, mk(new THREE.PlaneGeometry(1.4, 0.4), M.paper()), 0, 0.006).rotation.x = -Math.PI / 2; }

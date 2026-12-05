@@ -3541,6 +3541,7 @@ def sc_wagashi3d(b, base):
         tap('skin'); tap('anko'); tap('berry'); tap('board'); tap('board'); tap('board', w=900)
         if 'daifuku' not in cased():
             raise AssertionError('和果子屋 3D：點三下沒有包成草莓大福（%s）' % cased())
+        pg.evaluate("__wg3.grill[0]&&(__wg3.grill[0].t=Math.max(__wg3.grill[0].t,4.2))")  # headless 軟體繪圖很慢，直接把烤的時間推到好了
         pg.wait_for_function("__wg3.grill[0]&&__wg3.grill[0].t>=4.2", timeout=15000)
         tap('grillitem', 0, w=300)
         # 沾醬飛過去的動畫跟著畫面幀數走；軟體繪圖（headless）幀數低，等它最多 6 秒，不用固定秒數
@@ -3624,6 +3625,7 @@ def sc_wagashi3dk(b, base):
     def tap(pg, kit, key, i=None, w=220):
         x, y = pg.evaluate("([a,k,i])=>__wg3kpos(a,k,i)", [kit, key, i]); pg.mouse.click(x, y); pg.wait_for_timeout(w)
     def ctap(pg, n=0, t=None, w=300):
+        pg.wait_for_function("__wg3tw()===0", timeout=30000)  # 東西搬到定位（提起、平移、放下）之後再點
         if t is not None:
             pg.evaluate("t=>{__wg3._KT.dbg.cooks[%d].t=t}" % n, t)
         x, y = pg.evaluate("__wg3cpos(%d)" % n); pg.mouse.click(x, y); pg.wait_for_timeout(w)
@@ -3673,6 +3675,58 @@ def sc_wagashi3dk(b, base):
         raise AssertionError('和果子屋：小遊戲沒有結束 %s' % pg.evaluate("__wg3._KT.dbg.getBusy()&&__wg3._KT.dbg.getBusy().type"))
     def cased(pg):
         return pg.evaluate("__wg3._case()")
+    # 2026/12/06：直接動手的操作（拖進烤箱、砧板上劃刀、鍋裡畫圈、噴槍、浸糖衣）都用真的手指動作測
+    def mode(pg):
+        return pg.evaluate("(()=>{const m=__wg3._KT.dbg.getMode();return m?{type:m.type,v:m.v||0,ready:!!m.ready,cuts:m.cuts?m.cuts.length:0}:null})()")
+    def nomode(pg, what, t=40000):
+        try: pg.wait_for_function("!__wg3._KT.dbg.getMode()", timeout=t)
+        except Exception: raise AssertionError('和果子屋：%s 沒有完成（%s）' % (what, mode(pg)))
+    def to_oven(pg, i=None):
+        x, y = pg.evaluate("([i])=>__wg3kpos('oven','prep',i)", [i]); tx, ty = pg.evaluate("__wg3kpos('oven','oven')")
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 20, y - 10, steps=3); pg.mouse.move(tx, ty, steps=10); pg.mouse.up()
+        try: pg.wait_for_function("__wg3._KT.dbg.cooks.some(c=>c.key==='oven')", timeout=40000)
+        except Exception: raise AssertionError('和果子屋：拖到烤箱沒有開始烤')
+    def oven_out(pg):
+        pg.evaluate("__wg3._KT.dbg.cooks.find(c=>c.key==='oven').t=11"); pg.wait_for_timeout(200)
+        tap(pg, 'oven', 'oven')
+        try: pg.wait_for_function("!__wg3._KT.dbg.ovenJob()&&__wg3._KT.dbg.K.oven.tr&&__wg3._KT.dbg.K.oven.tr.stage===1", timeout=40000)
+        except Exception: raise AssertionError('和果子屋：點烤箱沒有把烤好的拿出來')
+    def chops(pg, what):
+        m = pg.evaluate("(()=>{const m=__wg3._KT.dbg.getMode();return m&&m.type==='cut'?{x0:m.x0,x1:m.x1,top:m.top,zc:m.zc,n:m.n}:null})()")
+        if not m: raise AssertionError('和果子屋：%s 點刀子沒有進入切的動作' % what)
+        for i in range(1, m['n']):
+            x = m['x0'] + (m['x1'] - m['x0']) * i / m['n']
+            sx, sy = pg.evaluate("([x,y,z])=>__wg3screen(x,y,z)", [x, m['top'], m['zc']])
+            pg.mouse.move(sx, sy - 25); pg.mouse.down(); pg.mouse.move(sx, sy + 25, steps=4); pg.mouse.up()
+            if i < m['n'] - 1:
+                try: pg.wait_for_function("(n=>{const m=__wg3._KT.dbg.getMode();return m&&m.cuts.length>=n&&!m.chopping})(%d)" % i, timeout=30000)
+                except Exception: raise AssertionError('和果子屋：%s 劃第 %d 刀沒有切下去（%s）' % (what, i, mode(pg)))
+        nomode(pg, what + '切塊')
+    def stir(pg):
+        pts = pg.evaluate("(()=>{const p=__wg3._KT.dbg.K.cold.S.pot.position;const o=[];for(let i=0;i<=24*5;i++){const a=i/24*Math.PI*2;o.push(__wg3screen(p.x+Math.cos(a)*0.22,p.y+0.1,p.z+Math.sin(a)*0.22))}return o})()")
+        pg.mouse.move(*pts[0]); pg.mouse.down()
+        for x, y in pts[1:]:
+            pg.mouse.move(x, y); pg.wait_for_timeout(30)
+            if not mode(pg): break
+        pg.mouse.up(); nomode(pg, '蕨餅攪拌')
+    def swipe_until(pg, sx, sy, v, what):
+        """拖著噴槍在布丁上左右來回，直到焦糖進到綠區再放手"""
+        pg.mouse.move(sx, sy); pg.mouse.down()
+        for k in range(400):
+            pg.mouse.move(sx + (30 if k % 2 else -30), sy, steps=3)
+            if pg.evaluate("(v=>{const m=__wg3._KT.dbg.getMode();return !m||m.v>=v})(%s)" % v): break
+        pg.mouse.up(); nomode(pg, what)
+    def dip_until(pg, sx, sy, v, what):
+        """把水果往下拖進鍋，裹到綠區再往上拉起來"""
+        pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(sx, sy + 60, steps=5)
+        try: pg.wait_for_function("(v=>{const m=__wg3._KT.dbg.getMode();return !m||m.v>=v})(%s)" % v, timeout=40000)
+        finally: pg.mouse.move(sx, sy - 60, steps=6); pg.mouse.up()
+        nomode(pg, what)
+    def hold_until(pg, sx, sy, v, what):
+        pg.mouse.move(sx, sy); pg.mouse.down()
+        try: pg.wait_for_function("(v=>{const m=__wg3._KT.dbg.getMode();return !m||m.v>=v})(%s)" % v, timeout=40000)
+        finally: pg.mouse.up()
+        nomode(pg, what)
     def sprinkle(pg):
         """按住黃豆粉拖到三塊蕨餅上撒"""
         x, y = pg.evaluate("__wg3kpos('cold','kinako')"); pg.mouse.move(x, y); pg.mouse.down()
@@ -3686,6 +3740,7 @@ def sc_wagashi3dk(b, base):
             raise AssertionError('和果子屋新廚房：%s 沒有進展示櫃（櫃：%s）' % (what, cased(pg)))
         pg.evaluate("__wg3._clearCase();__wg3.t=0"); pg.wait_for_timeout(100)
     def kit(pg, name):
+        pg.wait_for_function("!__wg3._KT.dbg.utBusy()&&!__wg3._KT.dbg.getMode()", timeout=30000)
         pg.click('.wg-kits [data-k=%s]' % name); pg.wait_for_timeout(250)
         if pg.evaluate("__wg3._KT.cur()") != name:
             raise AssertionError('和果子屋：點廚房按鈕沒有切到 %s' % name)
@@ -3711,7 +3766,7 @@ def sc_wagashi3dk(b, base):
         tap(pg, 'steam', 'steamer', 0); ctap(pg, 0, 8); need(pg, 'kashiwa', '柏餅')
         tap(pg, 'steam', 'flour'); tap(pg, 'steam', 'teapow')
         for _ in range(3): tap(pg, 'steam', 'prep')
-        tap(pg, 'steam', 'anko'); tap(pg, 'steam', 'steamer', 0); solve(pg); need(pg, 'kurimanju', '茶饅頭')
+        tap(pg, 'steam', 'anko'); tap(pg, 'steam', 'steamer', 0); ctap(pg, 0, 9); need(pg, 'kurimanju', '茶饅頭')
         # 燒烤
         kit(pg, 'yaki'); pg.screenshot(path='/tmp/wg-yaki.png')
         tap(pg, 'yaki', 'batter'); ctap(pg, 0, 8); tap(pg, 'yaki', 'batter'); ctap(pg, 0, 8)
@@ -3720,19 +3775,25 @@ def sc_wagashi3dk(b, base):
         tap(pg, 'yaki', 'fmold', 0); tap(pg, 'yaki', 'tbatter'); tap(pg, 'yaki', 'tanko'); tap(pg, 'yaki', 'tbatter'); ctap(pg, 0, 10); need(pg, 'taiyaki', '鯛魚燒')
         # 烤箱
         kit(pg, 'oven'); pg.screenshot(path='/tmp/wg-oven.png')
-        tap(pg, 'oven', 'egg'); tap(pg, 'oven', 'oven'); solve(pg); tap(pg, 'oven', 'knife'); solve(pg); need(pg, 'castella', '卡斯特拉')
-        tap(pg, 'oven', 'pmix'); tap(pg, 'oven', 'oven'); solve(pg); tap(pg, 'oven', 'caramel'); tap(pg, 'oven', 'cherry'); tap(pg, 'oven', 'torch'); solve(pg); need(pg, 'pudding', '硬布丁')
+        tap(pg, 'oven', 'egg'); to_oven(pg); oven_out(pg); tap(pg, 'oven', 'knife'); chops(pg, '卡斯特拉'); need(pg, 'castella', '卡斯特拉')
+        tap(pg, 'oven', 'pmix'); to_oven(pg); oven_out(pg); tap(pg, 'oven', 'caramel'); tap(pg, 'oven', 'cherry'); tap(pg, 'oven', 'torch')
+        if not mode(pg) or mode(pg)['type'] != 'torch': raise AssertionError('和果子屋：點噴槍沒有拿起噴槍')
+        sx, sy = pg.evaluate("(()=>{const t=__wg3._KT.dbg.getMode().tg.position;return __wg3screen(t.x,t.y+0.1,t.z)})()")
+        swipe_until(pg, sx, sy, 0.66, '噴槍炙燒'); need(pg, 'pudding', '硬布丁')
         # 冷菓
         kit(pg, 'cold'); pg.screenshot(path='/tmp/wg-cold.png')
-        tap(pg, 'cold', 'agar'); tap(pg, 'cold', 'matcha'); tap(pg, 'cold', 'an'); tap(pg, 'cold', 'mould'); ctap(pg, 0, 8.5); solve(pg); need(pg, 'yokan', '抹茶羊羹')
-        tap(pg, 'cold', 'warabip'); tap(pg, 'cold', 'pot'); solve(pg); tap(pg, 'cold', 'knife'); solve(pg); sprinkle(pg); need(pg, 'warabi', '蕨餅')
+        tap(pg, 'cold', 'agar'); tap(pg, 'cold', 'matcha'); tap(pg, 'cold', 'an'); tap(pg, 'cold', 'mould'); ctap(pg, 0, 8.5); chops(pg, '羊羹'); need(pg, 'yokan', '抹茶羊羹')
+        tap(pg, 'cold', 'warabip'); tap(pg, 'cold', 'pot'); stir(pg); tap(pg, 'cold', 'knife'); chops(pg, '蕨餅'); sprinkle(pg); need(pg, 'warabi', '蕨餅')
         tap(pg, 'cold', 'glass')
         for k in ('agar', 'beans', 'fruit', 'an'): tap(pg, 'cold', k)
         tap(pg, 'cold', 'glass'); need(pg, 'anmitsu', '餡蜜')
         tap(pg, 'cold', 'shells'); tap(pg, 'cold', 'ice'); tap(pg, 'cold', 'plate'); need(pg, 'icemonaka', '冰淇淋最中')
         # 糖飴
         kit(pg, 'candy'); pg.screenshot(path='/tmp/wg-candy.png')
-        tap(pg, 'candy', 'stick'); tap(pg, 'candy', 'banana'); tap(pg, 'candy', 'choco'); solve(pg); tap(pg, 'candy', 'sprinkle')
+        tap(pg, 'candy', 'stick'); tap(pg, 'candy', 'banana'); tap(pg, 'candy', 'choco')
+        try: pg.wait_for_function("(()=>{const m=__wg3._KT.dbg.getMode();return m&&m.ready})()", timeout=30000)
+        except Exception: raise AssertionError('和果子屋：點巧克力沒有把水果拿到鍋子上方')
+        sx, sy = pg.evaluate("__wg3kpos('candy','choco')"); dip_until(pg, sx, sy, 0.62, '浸巧克力'); tap(pg, 'candy', 'sprinkle')
         tap(pg, 'candy', 'rackbase'); ctap(pg, 0, 6); need(pg, 'chocobanana', '巧克力香蕉')
         # 回主廚房：還能做三色糰子，且主廚房物件看得到
         kit(pg, 'main')

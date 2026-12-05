@@ -320,16 +320,70 @@ export function start(canvas, opt) {
   const tweens = [];
   function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
   function pop(o) { const s0 = o.scale.clone(); tween(0.22, k => { const e = 1 + Math.sin(k * Math.PI) * 0.35; o.scale.set(s0.x * e, s0.y * (2 - e) * 1, s0.z * e); }, () => o.scale.copy(s0)); }
+  // 2026/12/06 使用者選 B：搬東西是「先往上提起、平移過去、再輕輕放下」（像手拿著），不要斜斜平移
+  const ease = t => t * t * (3 - 2 * t);
+  function liftAt(out, a, b, hi, k) {
+    if (k < 0.28) { const e = ease(k / 0.28); out.set(a.x, a.y + (hi - a.y) * e, a.z); }
+    else if (k < 0.72) { const e = ease((k - 0.28) / 0.44); out.set(a.x + (b.x - a.x) * e, hi, a.z + (b.z - a.z) * e); }
+    else { const e = ease((k - 0.72) / 0.28); out.set(b.x, hi + (b.y - hi) * e, b.z); }
+  }
+  const flyDur = d => Math.max(0.6, (d || 0.35) * 1.7);
   function flyTo(o, to, dur, done, arc) {
-    const from = o.position.clone(); const a = arc == null ? 0.8 : arc;
-    tween(dur || 0.35, k => { o.position.lerpVectors(from, to, k); o.position.y += Math.sin(k * Math.PI) * a; }, done);
+    const from = o.position.clone(), lift = arc == null ? 0.55 : Math.max(0.3, arc * 0.6), hi = Math.max(from.y, to.y) + lift;
+    tween(flyDur(dur), k => liftAt(o.position, from, to, hi, k), done);
+  }
+  // 湯匙、勺子、鍋鏟真的去舀：從碗裡提起 → 移到目標上方 → 傾斜倒下（pour 這時才讓東西出現）→ 放回碗裡（2026/12/06 使用者要求）
+  let utN = 0;
+  function utensilTo(stG, to, pour, done) {
+    let u = null; if (stG) stG.traverse(o => { if (!u && o.userData.ut) u = o; });
+    if (!u || u.userData.anim) { if (pour) pour(); if (done) done(); return false; }
+    u.userData.anim = true; utN++;
+    const par = u.parent, p0 = u.position.clone(), q0 = u.quaternion.clone();
+    scene.attach(u); const w0 = u.position.clone(), qw = u.quaternion.clone();
+    const tgt = to.clone().add(new THREE.Vector3(-0.1, 0.34, 0.02)), hi = Math.max(w0.y, tgt.y) + 0.4, tq = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+    let poured = false; const p = new THREE.Vector3();
+    tween(1.05, k => {
+      let tilt = 0;
+      if (k < 0.62) liftAt(p, w0, tgt, hi, k / 0.62);
+      else if (k < 0.78) { p.copy(tgt); tilt = Math.sin((k - 0.62) / 0.16 * Math.PI / 2); if (!poured && k > 0.7) { poured = true; if (pour) pour(); } }
+      else { const e = (k - 0.78) / 0.22; p.lerpVectors(tgt, w0, ease(e)); p.y += Math.sin(e * Math.PI) * 0.25; tilt = 1 - e; }
+      u.position.copy(p); u.quaternion.copy(qw).premultiply(tq.setFromAxisAngle(Z, -0.85 * tilt));
+    }, () => { if (!poured && pour) pour(); par.add(u); u.position.copy(p0); u.quaternion.copy(q0); u.userData.anim = false; utN--; if (done) done(); });
+    return true;
   }
   function shake(o) { const b = o.position.clone(); tween(0.3, k => { o.position.x = b.x + Math.sin(k * 30) * 0.06 * (1 - k); }, () => o.position.copy(b)); }
 
+  // ---------- 加熱進度條（2026/12/06：所有加熱的東西上方都有，跟居酒屋本店一樣看得出快好、剛好、快焦）----------
+  const cbars = [];
+  function cbar(o, dy) {
+    const e = el('div', 'cbar', barLayer); e.innerHTML = '<i class="z"></i><i class="pz"></i><i class="f"></i><i class="n"></i>';
+    const b = { o, e, dy: dy == null ? 0.55 : dy, z: e.children[0], pz: e.children[1], f: e.children[2], n: e.children[3], cls: '' };
+    const cls = c => { if (b.cls !== c) { b.cls = c; e.className = 'cbar ' + c; } };
+    // t：已加熱秒數；a～b：可以拿的時間（b 之後燒焦，b ≥ 900 表示不會焦）；per：完美時間
+    b.set = (t, a, bb, per) => {
+      const span = bb < 900 ? bb * 1.12 : a * 1.6, pc = v => Math.max(0, Math.min(100, v / span * 100)) + '%';
+      b.z.style.left = pc(a); b.z.style.width = 'calc(' + pc(Math.min(bb, span)) + ' - ' + pc(a) + ')';
+      if (per) { b.pz.style.display = 'block'; b.pz.style.left = pc(per[0]); b.pz.style.width = 'calc(' + pc(Math.min(per[1], span)) + ' - ' + pc(per[0]) + ')'; } else b.pz.style.display = 'none';
+      b.f.style.width = pc(t); b.n.style.left = pc(t); cls(t < a ? 'raw' : t <= bb ? 'ok' : 'burn');
+    };
+    // 手動進度（攪拌、炙燒、浸糖衣）：v 0～1，zone＝綠色範圍
+    b.setP = (v, zone) => { const pc = x => Math.max(0, Math.min(100, x * 100)) + '%'; if (zone) { b.z.style.left = pc(zone[0]); b.z.style.width = 'calc(' + pc(zone[1]) + ' - ' + pc(zone[0]) + ')'; } else b.z.style.width = '0'; b.pz.style.display = 'none'; b.f.style.width = pc(v); b.n.style.left = pc(v); cls(zone ? (v < zone[0] ? 'raw' : v <= zone[1] ? 'ok' : 'burn') : 'ok'); };
+    b.remove = () => { const i = cbars.indexOf(b); if (i >= 0) cbars.splice(i, 1); e.remove(); };
+    cbars.push(b); return b;
+  }
+  const shown = o => { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x === scene) return true; } return false; };
+  function placeBars() {
+    const w = new THREE.Vector3();
+    cbars.forEach(b => {
+      if (!shown(b.o)) { b.e.style.display = 'none'; return; }
+      b.o.getWorldPosition(w); w.y += b.dy; const [x, y] = screenOf(w); b.e.style.display = 'block'; b.e.style.left = x + 'px'; b.e.style.top = y + 'px';
+    });
+  }
   // ---------- HTML 介面 ----------
   const hud = el('div', 'wg-hud', root);
   hud.innerHTML = '<span class="pill" id="wgT"></span><span class="pill" id="wgM"></span><span class="pill" id="wgS"></span>';
   const bubLayer = el('div', 'wg-bubs', root);
+  const barLayer = el('div', 'wg-cbars', root);
   let obsC = null, obsT = 0; // 客人菜單要避開的上方按鈕位置（暫存）
   const fx = el('div', 'wg-fx', root);
   const hint = el('div', 'wg-hint', root);
@@ -527,7 +581,8 @@ export function start(canvas, opt) {
   //   疊：餅皮開頭會被包起來（剛好餅皮→紅豆→草莓＝草莓大福，其他＝神秘大福，裡面包了什麼客人咬了才知道），
   //       不是餅皮開頭＝創作塔。創作品給點「老闆隨便做」的客人；沒人點就當招待送給等最久的客人。
   const boardTop = () => S.board.position.clone().add(new THREE.Vector3(0, 0.11, 0));
-  const grillPos = k => S.grill.position.clone().add(new THREE.Vector3(GRILL_N === 3 ? -0.5 + k * 0.5 : -0.38 + k * 0.76, 0.48, 0));
+  // 2026/12/06：糰子串在炭火正中間（第一顆到最後一顆都在炭上），多串時前後排開，不再一串擠在左半邊、凸出炭火外
+  const grillPos = k => S.grill.position.clone().add(new THREE.Vector3(0.08, 0.48, GRILL_N === 3 ? -0.24 + k * 0.24 : -0.19 + k * 0.38));
   const PART_H = { pink: 0.27, white: 0.27, green: 0.27, anko: 0.3, berry: 0.3, skin: 0.05, skewer: 0.55 };
   const PART_NAME = { pink: '粉白玉', white: '白白玉', green: '綠白玉', anko: '紅豆餡', berry: '草莓', skin: '餅皮', skewer: '竹籤' };
   function mkPart(k) {
@@ -547,7 +602,7 @@ export function start(canvas, opt) {
     const sc0 = extra && extra.sc ? extra.sc : extra && extra.h ? Math.max(0.55, Math.min(1.18, 1.25 / extra.h)) : 1.18; s.item.sc0 = sc0; const sc = sc0 * TN.case.s;
     const s0 = o.scale.x;
     flyTo(o, to, 0.45, () => { pop(o); }, 1.1);
-    tween(0.45, k => o.scale.setScalar(s0 + (sc - s0) * k));
+    tween(flyDur(0.45), k => o.scale.setScalar(s0 + (sc - s0) * k));
     floatText('完成！{0}', to.clone().add(new THREE.Vector3(0, 0.6, 0)), 'ok', extra && extra.title ? L(...[].concat(extra.title)) : L(NAME[kind]));
     return true;
   }
@@ -693,9 +748,9 @@ export function start(canvas, opt) {
     if (gi < 0) gi = G.grill.findIndex(g => g && g.t >= 4 && !g.burnt); // 點到炭火本身：先拿可以起鍋的
     if (gi < 0) { if (G.grill.some(Boolean)) toast('還沒烤好，等它變金黃'); else nope(S.grill, '要先串三顆白糰子，再點作業板放上來'); return; }
     const g = G.grill[gi];
-    if (g.burnt) { G.grill[gi] = null; flyTo(g.o, S.trash.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.4, () => g.o.removeFromParent()); toast('烤焦了，丟掉～'); return; }
+    if (g.burnt) { G.grill[gi] = null; if (g.bar) g.bar.remove(); flyTo(g.o, S.trash.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0.4, () => g.o.removeFromParent()); toast('烤焦了，丟掉～'); return; }
     if (g.t < 4) { toast('還沒烤好，等它變金黃'); shake(g.o); return; }
-    G.grill[gi] = null; const o = g.o;
+    G.grill[gi] = null; if (g.bar) g.bar.remove(); const o = g.o;
     flyTo(o, S.sauce.position.clone().add(new THREE.Vector3(0, 0.35, 0)), 0.3, () => { glazeDango(o, 1, true); pop(o); const tryCase = () => { if (!toCase(o, 'mitarashi')) setTimeout(tryCase, 1500); }; setTimeout(tryCase, 250); }, 0.5);
   }
   function setTea(bw, stage, foam) {
@@ -856,6 +911,7 @@ export function start(canvas, opt) {
   function planePoint(e, y) { setRay(e); const t = (y - ray.ray.origin.y) / ray.ray.direction.y; const p = new THREE.Vector3(); if (t > 0) ray.ray.at(t, p); else p.set(0, y, 0.72); p.x = Math.max(-4.95, Math.min(4.95, p.x)); p.z = Math.max(0.72, Math.min(3.48, p.z)); return p; }
   const capture = id => { try { canvas.setPointerCapture(id); } catch (_) {} };
   const DRAGST = /^k:(oven\.torch|candy\.(choco|syrup)|cold\.pot)$/; // 這些站台可以直接按住拖，不用先點一下
+  function planeAt(e, y) { setRay(e); const t = (y - ray.ray.origin.y) / ray.ray.direction.y; const p = new THREE.Vector3(); if (t > 0) ray.ray.at(t, p); return p; } // 手指指到高度 y 的平面上哪一點
   function beanAt(e, cp, hit) { // 手指附近的掉落蜜豆；點在站台上時要很靠近才算，不搶食材的點擊
     const r = canvas.getBoundingClientRect(); let best = null, bd = hit ? 14 : 28;
     cp.beans().forEach(b => { const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); const d = Math.hypot(x + r.left - e.clientX, y + r.top - e.clientY); if (d < bd) { bd = d; best = b; } });
@@ -915,6 +971,8 @@ export function start(canvas, opt) {
     if (!G.started || G.paused || G.over || (down && down.ball)) return;
     if (KT.gesture() && !((q => q && q.act === 'case')(pick(e)))) { if (!down) { down = { p: null, id: e.pointerId, g: true, x: e.clientX, y: e.clientY, moved: 0 }; capture(e.pointerId); } return; }
     const main = KT.cur() === 'main' && !G.tut, lb = main && looseAt(e);
+    // 其他廚房直接動手的操作：拖進烤箱、砧板上劃刀、鍋裡畫圈攪拌、噴槍、浸糖衣（2026/12/06）
+    if (!G.tut && KT.cur() !== 'main' && KT.gDown(pick(e), worldPoint(e), e)) { down = { id: e.pointerId, gs: true, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
     const cp = !G.tut && !KT.busy() && KT.cold();
     if (cp) {
       const hit = pick(e), bean = !(hit && /^k:cold\.(syrup|kinako|beans)$/.test(hit.act)) && beanAt(e, cp, hit);
@@ -937,8 +995,9 @@ export function start(canvas, opt) {
     if (!down || down.id !== e.pointerId) return;
     if (down.whisk) return whiskMove(e.clientX);
     const far = down.x != null && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12;
-    if (down.direct && far) { const p = down.direct; down.direct = null; down.p = null; act(p); if (KT.gesture()) { down.g = true; down.moved = 0; } }
-    if (down.g) { if (far) down.moved = 1; if (!G.paused && !G.over) KT.gDrag(e, !!down.moved); return; }
+    // 直接按在噴槍、巧克力／糖漿、蕨餅鍋上拖：先拿起來，接著就是直接動手的操作
+    if (down.direct && far) { const p = down.direct; down.direct = null; down.p = null; act(p); if (KT.mode()) { down.gs = true; KT.gDown(null, worldPoint(e), e); } }
+    if (down.gs) return KT.gMove(worldPoint(e), Math.hypot(e.clientX - down.x, e.clientY - down.y), e);
     if (far) down.still = false;
     if (down.pull && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { if (!KT.busy() && down.cp.start(down.pull, worldPoint(e))) { down.cold = down.cp; down.p = null; } down.pull = null; }
     if (down.cold) return down.cold.move(worldPoint(e));
@@ -947,20 +1006,25 @@ export function start(canvas, opt) {
   });
   const endP = e => {
     if (!down || down.id !== e.pointerId) return; const d = down; down = null;
-    if (d.g) return KT.gUp(!!d.moved, e.type === 'pointercancel' || G.paused || G.over);
     if (d.still && e.type !== 'pointercancel') toast('用拖曳的喔');
     if (d.ball) return release(d, e);
+    if (d.gs) return KT.gUp(worldPoint(e), e.type === 'pointercancel' || G.paused || G.over, e);
     if (d.cold) { const t = KT.cold() === d.cold; return d.cold.end(t && overObj(e, KT.trashObj()), !t || e.type === 'pointercancel' || G.paused || G.over); }
     if (whisk) whisk.visible = false;
     if (d.whisk) { wLast = null; return; }
     const p = d.p; if (!p) return;
     act(p);
   };
-  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && (down.ball || down.cold || down.g)) return endP(e); down = null; if (whisk) whisk.visible = false; });
+  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && (down.ball || down.cold || down.gs)) return endP(e); down = null; if (whisk) whisk.visible = false; });
   function act(p) {
     if (typeof p.act === 'string' && p.act.slice(0, 2) === 'k:') return KT.tap(p.act.slice(2), p.o);
     switch (p.act) {
-      case 'skewer': case 'skin': case 'anko': case 'berry': addPart(p.act, p.o); break;
+      case 'anko': { // 紅豆餡用木鏟舀過去（2026/12/06）
+        const n0 = G.board ? G.board.parts.length : -1; addPart('anko', p.o); const b = G.board; if (!b || b.parts.length === n0) break;
+        const m = b.mode === 'skewer' ? b.d.userData.balls[b.d.userData.balls.length - 1] : b.o.children[b.o.children.length - 1]; if (!m) break;
+        m.visible = false; utensilTo(S.anko, m.getWorldPosition(new THREE.Vector3()), () => { m.visible = true; pop(m); }); break;
+      }
+      case 'skewer': case 'skin': case 'berry': addPart(p.act, p.o); break;
       case 'dough': addPart(p.o.userData.c, p.o);
         if (!G.tut && G.board && firstTime('dough')) { const o = p.o; finger.once('main', [() => ({ kind: 'slide', a: screenOf(o.getWorldPosition(new THREE.Vector3())), b: screenOf(boardTop()) })]); toast('也可以按住拖過去喔'); }
         break;
@@ -978,6 +1042,7 @@ export function start(canvas, opt) {
   window.__wg3act = (a, extra) => act(Object.assign({ act: a, o: S[a] || (a === 'dough' ? S[extra] : null) }, a === 'dough' ? { o: S[extra] } : {}, a === 'case' ? { i: extra } : {}));
   window.__wg3whisk = x => whiskMove(x);
   window.__wg3cpos = n => { const c = G._KT.dbg.cooks[n]; const w = new THREE.Vector3(); c.o.getWorldPosition(w); w.y += 0.03; const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(w); return [x + r.left, y + r.top]; };
+  window.__wg3tw = () => tweens.length;
   window.__wg3pk = (x, y) => { const r = pick({ clientX: x, clientY: y }); return r && { act: r.act, i: r.i }; };
   G._icons = () => icons;
   window.__wg3kpos = (kit, key, i) => { const p = G._KT.pos(kit, key, i); p.y += 0.08; const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(p); return [x + r.left, y + r.top]; };
@@ -1015,7 +1080,7 @@ export function start(canvas, opt) {
 
 
   // ---------- 主迴圈 ----------
-  const KT = createKitchens({ MD, lumpy, scene, BY, L, screenOf, planePoint, first: firstTime, once: (k, l) => finger.once(k, l), toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
+  const KT = createKitchens({ MD, lumpy, scene, BY, L, screenOf, planePoint, planeAt: (e, y) => planeAt(e, y), first: firstTime, once: (k, l) => finger.once(k, l), toast, floatText, tween, pop, flyTo, liftAt, flyDur, utensilTo, utBusy: () => utN > 0, cbar, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
     mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; loose.forEach(b => (b.m.visible = v)); G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
   KT.init(SV.own); G._KT = KT;
 
@@ -1180,6 +1245,7 @@ export function start(canvas, opt) {
     room.step(16 + Math.min(1, G.t / DAY_LEN) * 8.5);
     physics(G.paused ? 0 : rdt);
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
+    placeBars();
     tPulse += rdt;
     lans.forEach((l, i) => l.rotation.z = Math.sin(tPulse * 1.3 + i) * 0.04);
     S.grill.userData.coal.material.emissiveIntensity = 0.7 + Math.sin(tPulse * 5) * 0.2;
@@ -1210,6 +1276,7 @@ export function start(canvas, opt) {
     // 炭火
     G.grill.forEach(g => {
       if (!g) return; g.t += dt;
+      if (!g.bar) g.bar = cbar(g.o, 0.42 + G.grill.indexOf(g) * 0.2); g.bar.set(g.t, 4, 11); // 前後排的進度條上下錯開，不疊在一起
       const k = g.t / 4; glazeDango(g.o, k);
       if (g.t >= 11 && !g.burnt) { g.burnt = true; toast('醬油糰子烤焦了！'); }
       g.o.position.y = grillPos(0).y;

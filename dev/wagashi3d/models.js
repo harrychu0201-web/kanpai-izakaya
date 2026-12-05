@@ -190,7 +190,7 @@ export function createModels(ctx) {
   function ankoBowl(koshi) {
     const g = new THREE.Group(); const b = bowl(0x2f2a2a, 0.33); add(g, b, 0, 0.24);
     add(g, ankoMound(0.29, 0.13, koshi ? 0 : 60, koshi ? M.koshian() : null), 0, 0.17);
-    const s = spatula(0.42); s.rotation.set(-0.9, 0.5, 0); add(g, s, 0.1, 0.36, 0.08);
+    const s = spatula(0.42); s.rotation.set(-0.9, 0.5, 0); add(g, s, 0.1, 0.36, 0.08); s.userData.ut = 1;
     return g;
   }
 

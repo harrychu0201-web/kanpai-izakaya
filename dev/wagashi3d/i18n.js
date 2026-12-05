@@ -3529,3 +3529,366 @@ export const DICT = {
 "id": "<b>Pisang Cokelat / Apel Karamel</b> (Dapur Permen): tusuk → pisang atau apel → cokelat atau sirup (geser buah ke dalam panci) → (taburan gula) → rak pendingin; ketuk saat tidak lengket"
 }
 };
+
+// 2026/12/06：煎餅台改名、拖進烤箱、砧板上切、鍋裡攪拌、噴槍、浸糖衣、進度條
+Object.assign(DICT, {
+ "<b>卡斯特拉</b>（烤箱廚房）：蛋糕麵糊 → 把蛋糕框拖進烤箱 → 進度條變綠時點烤箱拿出來 → 點刀子，手指在蛋糕上劃 3 刀，越平均越高分": {
+  "zh-Hans": "<b>卡斯特拉</b>（烤箱厨房）：蛋糕面糊 → 把蛋糕框拖进烤箱 → 进度条变绿时点烤箱拿出来 → 点刀子，手指在蛋糕上划 3 刀，越平均越高分",
+  "en": "<b>Castella</b> (Oven Kitchen): cake batter → drag the cake frame into the oven → when the bar turns green, tap the oven to take it out → tap the knife and swipe across the cake 3 times; the more even, the higher the score",
+  "ja": "<b>カステラ</b>（オーブンキッチン）：生地 → 木枠をオーブンへドラッグ → バーが緑になったらオーブンをタップして取り出す → 包丁をタップし、ケーキの上を指で3回なぞって切る（均等なほど高得点）",
+  "ko": "<b>카스텔라</b>(오븐 주방): 반죽 → 케이크 틀을 오븐으로 끌어 넣기 → 막대가 초록색이 되면 오븐을 눌러 꺼내기 → 칼을 누르고 케이크 위를 손가락으로 3번 그어 자르기(고를수록 고득점)",
+  "id": "<b>Castella</b> (Dapur Oven): adonan → seret cetakan ke oven → saat bar hijau, ketuk oven untuk mengeluarkan → ketuk pisau, geser jari di atas kue 3 kali; makin rata makin tinggi skornya"
+ },
+ "<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 點巧克力或糖漿，按住把水果浸下去，裹到綠區放開 →（彩糖）→ 放冷卻架，進度條變綠時點它": {
+  "zh-Hans": "<b>巧克力香蕉／苹果糖</b>（糖饴厨房）：竹签 → 香蕉或苹果 → 点巧克力或糖浆，按住把水果浸下去，裹到绿区放开 →（彩糖）→ 放冷却架，进度条变绿时点它",
+  "en": "<b>Choco Banana / Candy Apple</b> (Candy Kitchen): skewer → banana or apple → tap chocolate or syrup, hold to dip the fruit, release in the green zone → (sprinkles) → cooling rack, tap when the bar turns green",
+  "ja": "<b>チョコバナナ／りんご飴</b>（飴キッチン）：竹串 → バナナかりんご → チョコかシロップをタップ、長押しで果物を浸け、緑の範囲で離す →（カラースプレー）→ 冷却台へ、バーが緑になったらタップ",
+  "ko": "<b>초코바나나／사과사탕</b>(사탕 주방): 꼬치 → 바나나 또는 사과 → 초콜릿이나 시럽을 누르고, 꾹 눌러 과일을 담갔다가 초록 구간에서 떼기 →(스프링클)→ 식힘대, 막대가 초록색이 되면 누르기",
+  "id": "<b>Pisang Cokelat / Apel Gula</b> (Dapur Permen): tusuk sate → pisang atau apel → ketuk cokelat atau sirup, tahan untuk mencelupkan buah, lepas di zona hijau → (taburan) → rak pendingin, ketuk saat bar hijau"
+ },
+ "<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 點噴槍，手指按在布丁上噴，焦糖變深到綠區放開": {
+  "zh-Hans": "<b>复古硬布丁</b>（烤箱厨房）：布丁液 → 把布丁杯拖进烤箱 → 烤好点烤箱拿出来 → 焦糖 →（樱桃）→ 点喷枪，手指按在布丁上喷，焦糖变深到绿区放开",
+  "en": "<b>Retro Pudding</b> (Oven Kitchen): pudding mix → drag the cup into the oven → when done, tap the oven to take it out → caramel → (cherry) → tap the torch, hold your finger on the pudding and release when the caramel darkens into the green zone",
+  "ja": "<b>昔ながらの固めプリン</b>（オーブンキッチン）：プリン液 → カップをオーブンへドラッグ → 焼けたらオーブンをタップして取り出す → カラメル →（さくらんぼ）→ バーナーをタップ、プリンを指で押さえて炙り、緑の範囲で離す",
+  "ko": "<b>레트로 단단한 푸딩</b>(오븐 주방): 푸딩액 → 컵을 오븐으로 끌어 넣기 → 다 구워지면 오븐을 눌러 꺼내기 → 캐러멜 →(체리)→ 토치를 누르고, 푸딩 위를 손가락으로 누르고 있다가 초록 구간에서 떼기",
+  "id": "<b>Puding Klasik</b> (Dapur Oven): adonan puding → seret cangkir ke oven → setelah matang, ketuk oven untuk mengeluarkan → karamel → (ceri) → ketuk obor, tahan jari di atas puding, lepas saat karamel menggelap di zona hijau"
+ },
+ "<b>最中</b>（煎餅台）：最中皮放烤皮台，烤到酥脆時點它 → 紅豆餡 → 點盛盤完成": {
+  "zh-Hans": "<b>最中</b>（煎饼台）：最中皮放烤皮台，烤到酥脆时点它 → 红豆馅 → 点盛盘完成",
+  "en": "<b>Monaka</b> (Griddle): put wafers on the toaster, tap when crisp → red bean paste → tap the plate to finish",
+  "ja": "<b>最中</b>（焼き台）：最中の皮を焼き台へ、パリッとしたらタップ → あんこ → 盛り皿をタップして完成",
+  "ko": "<b>모나카</b>(철판): 모나카 피를 굽는 판에 올리고 바삭해지면 누르기 → 팥소 → 접시를 눌러 완성",
+  "id": "<b>Monaka</b> (Wajan Datar): taruh kulit di pemanggang, ketuk saat renyah → pasta kacang merah → ketuk piring untuk selesai"
+ },
+ "<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 放進蒸籠，進度條變綠時點它（太久會蒸過頭）": {
+  "zh-Hans": "<b>栗子馒头／茶馒头</b>（蒸笼厨房）：小麦面团（想做茶馒头就先加抹茶粉）→ 作业台揉 3 下 → 红豆馅 →（栗子）→ 放进蒸笼，进度条变绿时点它（太久会蒸过头）",
+  "en": "<b>Chestnut / Tea Manju</b> (Steamer Kitchen): wheat dough (add matcha first for tea manju) → knead 3 times on the table → red bean paste → (chestnut) → into the steamer, tap when the bar turns green (too long overcooks it)",
+  "ja": "<b>栗饅頭／茶饅頭</b>（蒸籠キッチン）：小麦生地（茶饅頭は先に抹茶粉）→ 作業台で3回こねる → あんこ →（栗）→ 蒸籠へ、バーが緑になったらタップ（長すぎると蒸しすぎ）",
+  "ko": "<b>밤 만주／녹차 만주</b>(찜통 주방): 밀가루 반죽(녹차 만주는 먼저 말차 가루)→ 작업대에서 3번 반죽 → 팥소 →(밤)→ 찜통에 넣고 막대가 초록색이 되면 누르기(너무 오래 두면 과하게 쪄짐)",
+  "id": "<b>Manju Kastanye / Teh</b> (Dapur Kukusan): adonan terigu (untuk manju teh tambahkan matcha dulu) → uleni 3 kali di meja → pasta kacang merah → (kastanye) → masukkan kukusan, ketuk saat bar hijau (terlalu lama jadi terlalu matang)"
+ },
+ "<b>水羊羹／抹茶羊羹</b>（冷菓廚房）：寒天 →（抹茶粉）→ 紅豆餡 → 倒進羊羹模，進度條變綠時點它，手指在羊羹上劃 3 刀切成 4 塊": {
+  "zh-Hans": "<b>水羊羹／抹茶羊羹</b>（冷菓厨房）：寒天 →（抹茶粉）→ 红豆馅 → 倒进羊羹模，进度条变绿时点它，手指在羊羹上划 3 刀切成 4 块",
+  "en": "<b>Mizu Yokan / Matcha Yokan</b> (Chilled Kitchen): agar → (matcha) → red bean paste → pour into the yokan mold, tap when the bar turns green, then swipe across the yokan 3 times to cut 4 pieces",
+  "ja": "<b>水羊羹／抹茶羊羹</b>（冷菓キッチン）：寒天 →（抹茶粉）→ あんこ → 流し缶へ、バーが緑になったらタップし、羊羹の上を指で3回なぞって4つに切る",
+  "ko": "<b>미즈 양갱／말차 양갱</b>(냉과 주방): 우무 →(말차 가루)→ 팥소 → 양갱 틀에 붓고, 막대가 초록색이 되면 누른 뒤 양갱 위를 손가락으로 3번 그어 4조각으로 자르기",
+  "id": "<b>Mizu Yokan / Yokan Matcha</b> (Dapur Dingin): agar → (matcha) → pasta kacang merah → tuang ke cetakan, ketuk saat bar hijau, lalu geser jari di atas yokan 3 kali untuk memotong 4 bagian"
+ },
+ "<b>蕨餅</b>（冷菓廚房）：蕨粉倒進鍋 → 點鍋子，手指在鍋裡畫圈攪 4 圈 → 點刀子，在砧板上劃 2 刀切 3 塊 → 按住黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）": {
+  "zh-Hans": "<b>蕨饼</b>（冷菓厨房）：蕨粉倒进锅 → 点锅子，手指在锅里画圈搅 4 圈 → 点刀子，在砧板上划 2 刀切 3 块 → 按住黄豆粉拖到蕨饼上撒（三块都沾满就完成）",
+  "en": "<b>Warabi Mochi</b> (Chilled Kitchen): pour warabi starch into the pot → tap the pot and stir 4 circles with your finger → tap the knife and swipe 2 cuts on the board for 3 pieces → hold the kinako and drag it over to sprinkle (done when all 3 are coated)",
+  "ja": "<b>わらび餅</b>（冷菓キッチン）：わらび粉を鍋へ → 鍋をタップし、指で鍋の中を4周かき混ぜる → 包丁をタップし、まな板の上で2回なぞって3つに切る → きな粉を長押しでドラッグしてまぶす（3つ全部まぶしたら完成）",
+  "ko": "<b>와라비모치</b>(냉과 주방): 고사리 전분을 냄비에 → 냄비를 누르고 손가락으로 4바퀴 저어 주기 → 칼을 누르고 도마 위에서 2번 그어 3조각 → 콩가루를 꾹 눌러 끌어다 뿌리기(3조각 모두 묻으면 완성)",
+  "id": "<b>Warabi Mochi</b> (Dapur Dingin): tuang tepung warabi ke panci → ketuk panci, aduk 4 putaran dengan jari → ketuk pisau, geser 2 kali di talenan untuk 3 potong → tahan kinako dan seret untuk menabur (selesai jika ketiganya terlapisi)"
+ },
+ "<b>銅鑼燒</b>（煎餅台）：麵糊倒銅板，冒泡時點一下翻面，烤好再點拿起；做兩片 → 紅豆餡 → 盛盤": {
+  "zh-Hans": "<b>铜锣烧</b>（煎饼台）：面糊倒铜板，冒泡时点一下翻面，烤好再点拿起；做两片 → 红豆馅 → 盛盘",
+  "en": "<b>Dorayaki</b> (Griddle): pour batter on the copper plate, tap to flip when it bubbles, tap again when done; make two → red bean paste → plate",
+  "ja": "<b>どら焼き</b>（焼き台）：生地を銅板へ、泡が出たらタップして裏返し、焼けたらもう一度タップ；2枚焼く → あんこ → 盛り皿",
+  "ko": "<b>도라야키</b>(철판): 반죽을 구리판에 붓고, 거품이 나면 눌러 뒤집고 다 구워지면 다시 눌러 들기; 두 장 → 팥소 → 접시",
+  "id": "<b>Dorayaki</b> (Wajan Datar): tuang adonan di pelat tembaga, ketuk untuk membalik saat bergelembung, ketuk lagi saat matang; buat dua → pasta kacang merah → piring"
+ },
+ "<b>鯛魚燒／今川燒</b>（煎餅台）：先點烤模選形狀 → 麵糊 → 餡 → 麵糊蓋上，抓時機翻面、烤好再點它": {
+  "zh-Hans": "<b>鲷鱼烧／今川烧</b>（煎饼台）：先点烤模选形状 → 面糊 → 馅 → 面糊盖上，抓时机翻面、烤好再点它",
+  "en": "<b>Taiyaki / Imagawayaki</b> (Griddle): tap a mold to pick the shape → batter → filling → batter on top, flip at the right time, tap when done",
+  "ja": "<b>たい焼き／今川焼き</b>（焼き台）：型をタップして形を選ぶ → 生地 → あん → 生地でふた、タイミングよく裏返し、焼けたらタップ",
+  "ko": "<b>붕어빵／이마가와야키</b>(철판): 틀을 눌러 모양 고르기 → 반죽 → 소 → 반죽으로 덮고, 타이밍 맞춰 뒤집고 다 구워지면 누르기",
+  "id": "<b>Taiyaki / Imagawayaki</b> (Wajan Datar): ketuk cetakan untuk memilih bentuk → adonan → isian → tutup dengan adonan, balik tepat waktu, ketuk saat matang"
+ },
+ "⬇️ 按住把水果浸進鍋裡，裹到綠色範圍就放開（太厚會垮）": {
+  "zh-Hans": "⬇️ 按住把水果浸进锅里，裹到绿色范围就放开（太厚会垮）",
+  "en": "⬇️ Hold to dip the fruit into the pot, release in the green zone (too thick and it slides off)",
+  "ja": "⬇️ 長押しで果物を鍋に浸け、緑の範囲で離す（厚すぎると崩れる）",
+  "ko": "⬇️ 꾹 눌러 과일을 냄비에 담그고, 초록 구간에서 떼기(너무 두꺼우면 흘러내려요)",
+  "id": "⬇️ Tahan untuk mencelupkan buah ke panci, lepas di zona hijau (terlalu tebal akan meleleh)"
+ },
+ "作業台和冷卻台都有東西，先清出一個再拿出來": {
+  "zh-Hans": "作业台和冷却台都有东西，先清出一个再拿出来",
+  "en": "The prep table and cooling rack are both full; clear one first",
+  "ja": "作業台も冷却台もふさがっています。どちらかを空けてから取り出して",
+  "ko": "작업대와 식힘대가 모두 차 있어요. 하나를 비운 뒤 꺼내세요",
+  "id": "Meja kerja dan rak pendingin penuh; kosongkan salah satu dulu"
+ },
+ "先倒蕨粉進鍋": {
+  "zh-Hans": "先倒蕨粉进锅",
+  "en": "Pour warabi starch into the pot first",
+  "ja": "先にわらび粉を鍋へ",
+  "ko": "먼저 고사리 전분을 냄비에 넣으세요",
+  "id": "Tuang tepung warabi ke panci dulu"
+ },
+ "先倒蛋糕麵糊或布丁液，再拖進烤箱": {
+  "zh-Hans": "先倒蛋糕面糊或布丁液，再拖进烤箱",
+  "en": "Pour cake batter or pudding mix first, then drag it into the oven",
+  "ja": "先に生地かプリン液を入れてから、オーブンへドラッグ",
+  "ko": "먼저 케이크 반죽이나 푸딩액을 붓고 오븐으로 끌어 넣으세요",
+  "id": "Tuang adonan kue atau puding dulu, lalu seret ke oven"
+ },
+ "先在鍋裡煮好蕨餅": {
+  "zh-Hans": "先在锅里煮好蕨饼",
+  "en": "Cook the warabi mochi in the pot first",
+  "ja": "先に鍋でわらび餅を煮て",
+  "ko": "먼저 냄비에서 와라비모치를 익히세요",
+  "id": "Masak warabi mochi di panci dulu"
+ },
+ "刀子要對準東西再劃下去": {
+  "zh-Hans": "刀子要对准东西再划下去",
+  "en": "Line the knife up over the food before you swipe",
+  "ja": "包丁を食べ物に合わせてからなぞって",
+  "ko": "칼을 음식 위에 맞춘 뒤 그어 주세요",
+  "id": "Arahkan pisau ke makanan sebelum menggeser"
+ },
+ "拖到烤箱上放開，就會放進去烤": {
+  "zh-Hans": "拖到烤箱上放开，就会放进去烤",
+  "en": "Drag it onto the oven and let go to bake it",
+  "ja": "オーブンの上まで運んで離すと焼き始めます",
+  "ko": "오븐 위로 끌어다 놓으면 구워져요",
+  "id": "Seret ke atas oven lalu lepas untuk memanggang"
+ },
+ "放進烤箱": {
+  "zh-Hans": "放进烤箱",
+  "en": "Into the oven",
+  "ja": "オーブンへ",
+  "ko": "오븐에 넣기",
+  "id": "Masuk oven"
+ },
+ "放進烤箱隔水烤": {
+  "zh-Hans": "放进烤箱隔水烤",
+  "en": "Into the oven in a water bath",
+  "ja": "湯せん焼きでオーブンへ",
+  "ko": "중탕으로 오븐에 넣기",
+  "id": "Masuk oven dengan bain-marie"
+ },
+ "烤好了！拿刀子在砧板上切": {
+  "zh-Hans": "烤好了！拿刀子在砧板上切",
+  "en": "Baked! Cut it on the board with the knife",
+  "ja": "焼けた！包丁でまな板の上で切って",
+  "ko": "다 구워졌어요! 칼로 도마 위에서 자르세요",
+  "id": "Matang! Potong di talenan dengan pisau"
+ },
+ "烤好了！點烤箱拿出來": {
+  "zh-Hans": "烤好了！点烤箱拿出来",
+  "en": "Baked! Tap the oven to take it out",
+  "ja": "焼けた！オーブンをタップして取り出して",
+  "ko": "다 구워졌어요! 오븐을 눌러 꺼내세요",
+  "id": "Matang! Ketuk oven untuk mengeluarkan"
+ },
+ "烤焦了！點烤箱拿出來丟掉": {
+  "zh-Hans": "烤焦了！点烤箱拿出来丢掉",
+  "en": "Burnt! Tap the oven to take it out and toss it",
+  "ja": "焦げた！オーブンをタップして取り出して捨てて",
+  "ko": "탔어요! 오븐을 눌러 꺼내서 버리세요",
+  "id": "Gosong! Ketuk oven untuk mengeluarkan dan buang"
+ },
+ "烤箱裡已經有東西在烤了": {
+  "zh-Hans": "烤箱里已经有东西在烤了",
+  "en": "Something is already baking in the oven",
+  "ja": "オーブンでもう何か焼いています",
+  "ko": "오븐에서 이미 굽고 있어요",
+  "id": "Sudah ada yang dipanggang di oven"
+ },
+ "焦糖燒過頭了，有點苦…": {
+  "zh-Hans": "焦糖烧过头了，有点苦…",
+  "en": "The caramel is overdone, a bit bitter…",
+  "ja": "カラメルが焦げすぎて少し苦い…",
+  "ko": "캐러멜이 너무 탔어요, 좀 써요…",
+  "id": "Karamelnya terlalu gosong, agak pahit…"
+ },
+ "焦糖還沒上色，手指按在布丁上多噴一下": {
+  "zh-Hans": "焦糖还没上色，手指按在布丁上多喷一下",
+  "en": "The caramel hasn't browned yet; hold your finger on the pudding a bit longer",
+  "ja": "カラメルがまだ色づいていません。プリンを指で押さえてもう少し炙って",
+  "ko": "캐러멜이 아직 색이 안 났어요. 푸딩 위를 손가락으로 조금 더 눌러 주세요",
+  "id": "Karamel belum kecokelatan; tahan jari di atas puding sedikit lebih lama"
+ },
+ "煎餅台": {
+  "zh-Hans": "煎饼台",
+  "en": "Griddle",
+  "ja": "焼き台",
+  "ko": "철판",
+  "id": "Wajan Datar"
+ },
+ "煮好了！拿刀子在砧板上切": {
+  "zh-Hans": "煮好了！拿刀子在砧板上切",
+  "en": "Cooked! Cut it on the board with the knife",
+  "ja": "煮えた！包丁でまな板の上で切って",
+  "ko": "다 익었어요! 칼로 도마 위에서 자르세요",
+  "id": "Matang! Potong di talenan dengan pisau"
+ },
+ "蕨粉倒進鍋裡，點鍋子開始攪拌": {
+  "zh-Hans": "蕨粉倒进锅里，点锅子开始搅拌",
+  "en": "Warabi starch is in the pot; tap the pot to start stirring",
+  "ja": "わらび粉を鍋に入れた。鍋をタップしてかき混ぜよう",
+  "ko": "고사리 전분을 냄비에 넣었어요. 냄비를 눌러 젓기 시작하세요",
+  "id": "Tepung warabi sudah di panci; ketuk panci untuk mulai mengaduk"
+ },
+ "裹太厚了，糖衣會垮": {
+  "zh-Hans": "裹太厚了，糖衣会垮",
+  "en": "Too thick, the coating will slide off",
+  "ja": "厚すぎて衣が崩れる",
+  "ko": "너무 두꺼워서 코팅이 흘러내려요",
+  "id": "Terlalu tebal, lapisannya akan meleleh"
+ },
+ "還在烤，等進度條變綠": {
+  "zh-Hans": "还在烤，等进度条变绿",
+  "en": "Still baking; wait for the bar to turn green",
+  "ja": "まだ焼いています。バーが緑になるまで待って",
+  "ko": "아직 굽는 중이에요. 막대가 초록색이 될 때까지 기다리세요",
+  "id": "Masih dipanggang; tunggu bar menjadi hijau"
+ },
+ "還在蒸，再等一下": {
+  "zh-Hans": "还在蒸，再等一下",
+  "en": "Still steaming, wait a bit",
+  "ja": "まだ蒸しています、もう少し待って",
+  "ko": "아직 찌는 중이에요, 조금만 기다리세요",
+  "id": "Masih dikukus, tunggu sebentar"
+ },
+ "還沒烤，先拖進烤箱": {
+  "zh-Hans": "还没烤，先拖进烤箱",
+  "en": "Not baked yet; drag it into the oven first",
+  "ja": "まだ焼いていません。先にオーブンへドラッグ",
+  "ko": "아직 안 구웠어요. 먼저 오븐으로 끌어 넣으세요",
+  "id": "Belum dipanggang; seret ke oven dulu"
+ },
+ "🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠（進度條變綠時點它）": {
+  "zh-Hans": "🌰 面团→（抹茶粉）→作业台揉 3 下→红豆馅→（栗子）→蒸笼（进度条变绿时点它）",
+  "en": "🌰 Dough → (matcha) → knead 3× on the table → red bean → (chestnut) → steamer (tap when the bar turns green)",
+  "ja": "🌰 生地 →（抹茶粉）→ 作業台で3回こねる → あんこ →（栗）→ 蒸籠（バーが緑になったらタップ）",
+  "ko": "🌰 반죽 →(말차 가루)→ 작업대에서 3번 반죽 → 팥소 →(밤)→ 찜통(막대가 초록색이 되면 누르기)",
+  "id": "🌰 Adonan → (matcha) → uleni 3× di meja → kacang merah → (kastanye) → kukusan (ketuk saat bar hijau)"
+ },
+ "🍌 竹籤→香蕉或蘋果→點巧克力或糖漿，按住浸下去→（彩糖）→冷卻架": {
+  "zh-Hans": "🍌 竹签→香蕉或苹果→点巧克力或糖浆，按住浸下去→（彩糖）→冷却架",
+  "en": "🍌 Skewer → banana or apple → tap chocolate or syrup, hold to dip → (sprinkles) → cooling rack",
+  "ja": "🍌 竹串 → バナナかりんご → チョコかシロップをタップ、長押しで浸ける →（カラースプレー）→ 冷却台",
+  "ko": "🍌 꼬치 → 바나나 또는 사과 → 초콜릿이나 시럽을 누르고 꾹 눌러 담그기 →(스프링클)→ 식힘대",
+  "id": "🍌 Tusuk sate → pisang atau apel → ketuk cokelat atau sirup, tahan untuk mencelup → (taburan) → rak pendingin"
+ },
+ "🍮 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 噴槍炙燒": {
+  "zh-Hans": "🍮 把布丁杯拖进烤箱 → 烤好点烤箱拿出来 → 焦糖 →（樱桃）→ 喷枪炙烧",
+  "en": "🍮 Drag the pudding cup into the oven → tap the oven to take it out → caramel → (cherry) → torch",
+  "ja": "🍮 プリンカップをオーブンへドラッグ → 焼けたらオーブンをタップして取り出す → カラメル →（さくらんぼ）→ バーナーで炙る",
+  "ko": "🍮 푸딩 컵을 오븐으로 끌어 넣기 → 다 구워지면 오븐을 눌러 꺼내기 → 캐러멜 →(체리)→ 토치로 굽기",
+  "id": "🍮 Seret cangkir puding ke oven → ketuk oven untuk mengeluarkan → karamel → (ceri) → obor"
+ },
+ "🔥 手指按在布丁上噴火，焦糖變深到綠色範圍就放開（噴太久會苦）": {
+  "zh-Hans": "🔥 手指按在布丁上喷火，焦糖变深到绿色范围就放开（喷太久会苦）",
+  "en": "🔥 Hold your finger on the pudding to torch it; release when the caramel reaches the green zone (too long turns bitter)",
+  "ja": "🔥 プリンを指で押さえて炙り、カラメルが緑の範囲まで色づいたら離す（炙りすぎると苦い）",
+  "ko": "🔥 푸딩 위를 손가락으로 눌러 불을 쏘고, 캐러멜이 초록 구간까지 진해지면 떼기(너무 오래 하면 써요)",
+  "id": "🔥 Tahan jari di atas puding untuk membakar; lepas saat karamel mencapai zona hijau (terlalu lama jadi pahit)"
+ },
+ "🔪 手指在羊羹上由上往下劃，切 3 刀分成 4 塊": {
+  "zh-Hans": "🔪 手指在羊羹上由上往下划，切 3 刀分成 4 块",
+  "en": "🔪 Swipe down across the yokan to cut 3 times into 4 pieces",
+  "ja": "🔪 羊羹の上を指で上から下へなぞり、3回切って4つに",
+  "ko": "🔪 양갱 위를 손가락으로 위에서 아래로 그어 3번 잘라 4조각으로",
+  "id": "🔪 Geser ke bawah di atas yokan, potong 3 kali jadi 4 bagian"
+ },
+ "🔪 手指在蕨餅上由上往下劃，切 2 刀分成 3 塊": {
+  "zh-Hans": "🔪 手指在蕨饼上由上往下划，切 2 刀分成 3 块",
+  "en": "🔪 Swipe down across the warabi mochi to cut 2 times into 3 pieces",
+  "ja": "🔪 わらび餅の上を指で上から下へなぞり、2回切って3つに",
+  "ko": "🔪 와라비모치 위를 손가락으로 위에서 아래로 그어 2번 잘라 3조각으로",
+  "id": "🔪 Geser ke bawah di atas warabi mochi, potong 2 kali jadi 3 bagian"
+ },
+ "🔪 手指在蛋糕上由上往下劃，切 3 刀分成 4 片（越平均越高分）": {
+  "zh-Hans": "🔪 手指在蛋糕上由上往下划，切 3 刀分成 4 片（越平均越高分）",
+  "en": "🔪 Swipe down across the cake to cut 3 times into 4 slices (more even = higher score)",
+  "ja": "🔪 ケーキの上を指で上から下へなぞり、3回切って4切れに（均等なほど高得点）",
+  "ko": "🔪 케이크 위를 손가락으로 위에서 아래로 그어 3번 잘라 4조각으로(고를수록 고득점)",
+  "id": "🔪 Geser ke bawah di atas kue, potong 3 kali jadi 4 iris (makin rata makin tinggi skornya)"
+ },
+ "🥄 手指在鍋子裡畫圈攪拌（攪 4 圈）": {
+  "zh-Hans": "🥄 手指在锅子里画圈搅拌（搅 4 圈）",
+  "en": "🥄 Stir by drawing circles in the pot with your finger (4 circles)",
+  "ja": "🥄 指で鍋の中に円を描いてかき混ぜる（4周）",
+  "ko": "🥄 손가락으로 냄비 안에 원을 그리며 젓기(4바퀴)",
+  "id": "🥄 Aduk dengan menggambar lingkaran di panci (4 putaran)"
+ },
+ "🧈 把蛋糕框拖進烤箱 → 進度條變綠時點烤箱拿出來 → 刀子在砧板上切 4 片": {
+  "zh-Hans": "🧈 把蛋糕框拖进烤箱 → 进度条变绿时点烤箱拿出来 → 刀子在砧板上切 4 片",
+  "en": "🧈 Drag the cake frame into the oven → tap the oven when the bar turns green → cut 4 slices on the board",
+  "ja": "🧈 木枠をオーブンへドラッグ → バーが緑になったらオーブンをタップして取り出す → まな板で4切れに切る",
+  "ko": "🧈 케이크 틀을 오븐으로 끌어 넣기 → 막대가 초록색이 되면 오븐을 눌러 꺼내기 → 도마에서 4조각으로 자르기",
+  "id": "🧈 Seret cetakan ke oven → ketuk oven saat bar hijau → potong 4 iris di talenan"
+ },
+ "🫧 點蕨餅鍋，手指在鍋裡畫圈攪拌 → 刀子在砧板上切 3 塊 → 按住黃豆粉拖到蕨餅上撒": {
+  "zh-Hans": "🫧 点蕨饼锅，手指在锅里画圈搅拌 → 刀子在砧板上切 3 块 → 按住黄豆粉拖到蕨饼上撒",
+  "en": "🫧 Tap the warabi pot and stir in circles → cut 3 pieces on the board → hold the kinako and drag it over to sprinkle",
+  "ja": "🫧 わらび鍋をタップし、指で円を描いてかき混ぜる → まな板で3つに切る → きな粉を長押しでドラッグしてまぶす",
+  "ko": "🫧 와라비 냄비를 누르고 손가락으로 원을 그리며 젓기 → 도마에서 3조각으로 자르기 → 콩가루를 꾹 눌러 끌어다 뿌리기",
+  "id": "🫧 Ketuk panci warabi dan aduk melingkar → potong 3 bagian di talenan → tahan kinako dan seret untuk menabur"
+ }
+});
+Object.assign(DICT, {
+ "<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 點巧克力或糖漿，把水果往下拖進鍋裡，裹到綠區拉起來 →（彩糖）→ 放冷卻架，進度條變綠時點它": {
+  "zh-Hans": "<b>巧克力香蕉／苹果糖</b>（糖饴厨房）：竹签 → 香蕉或苹果 → 点巧克力或糖浆，把水果往下拖进锅里，裹到绿区拉起来 →（彩糖）→ 放冷却架，进度条变绿时点它",
+  "en": "<b>Choco Banana / Candy Apple</b> (Candy Kitchen): skewer → banana or apple → tap chocolate or syrup, drag the fruit down into the pot and pull it up in the green zone → (sprinkles) → cooling rack, tap when the bar turns green",
+  "ja": "<b>チョコバナナ／りんご飴</b>（飴キッチン）：竹串 → バナナかりんご → チョコかシロップをタップ、果物を下へドラッグして鍋に浸け、緑の範囲で引き上げる →（カラースプレー）→ 冷却台へ、バーが緑になったらタップ",
+  "ko": "<b>초코바나나／사과사탕</b>(사탕 주방): 꼬치 → 바나나 또는 사과 → 초콜릿이나 시럽을 누르고, 과일을 아래로 끌어 냄비에 담갔다가 초록 구간에서 끌어올리기 →(스프링클)→ 식힘대, 막대가 초록색이 되면 누르기",
+  "id": "<b>Pisang Cokelat / Apel Gula</b> (Dapur Permen): tusuk sate → pisang atau apel → ketuk cokelat atau sirup, seret buah ke bawah ke panci lalu tarik ke atas di zona hijau → (taburan) → rak pendingin, ketuk saat bar hijau"
+ },
+ "<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 點噴槍，拖著噴槍在布丁上來回烤，焦糖變深到綠區放手": {
+  "zh-Hans": "<b>复古硬布丁</b>（烤箱厨房）：布丁液 → 把布丁杯拖进烤箱 → 烤好点烤箱拿出来 → 焦糖 →（樱桃）→ 点喷枪，拖着喷枪在布丁上来回烤，焦糖变深到绿区放手",
+  "en": "<b>Retro Pudding</b> (Oven Kitchen): pudding mix → drag the cup into the oven → when done, tap the oven to take it out → caramel → (cherry) → tap the torch and drag it back and forth over the pudding; let go when the caramel darkens into the green zone",
+  "ja": "<b>昔ながらの固めプリン</b>（オーブンキッチン）：プリン液 → カップをオーブンへドラッグ → 焼けたらオーブンをタップして取り出す → カラメル →（さくらんぼ）→ バーナーをタップし、プリンの上で左右にドラッグして炙り、緑の範囲で離す",
+  "ko": "<b>레트로 단단한 푸딩</b>(오븐 주방): 푸딩액 → 컵을 오븐으로 끌어 넣기 → 다 구워지면 오븐을 눌러 꺼내기 → 캐러멜 →(체리)→ 토치를 누르고 푸딩 위에서 좌우로 끌며 굽다가 초록 구간에서 떼기",
+  "id": "<b>Puding Klasik</b> (Dapur Oven): adonan puding → seret cangkir ke oven → setelah matang, ketuk oven untuk mengeluarkan → karamel → (ceri) → ketuk obor, seret bolak-balik di atas puding, lepas saat karamel di zona hijau"
+ },
+ "<b>蕨餅</b>（冷菓廚房）：蕨粉倒進鍋 → 點鍋子，手指在鍋裡畫圈攪 4 圈 → 點刀子，在砧板上劃 2 刀切 3 塊 → 把黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）": {
+  "zh-Hans": "<b>蕨饼</b>（冷菓厨房）：蕨粉倒进锅 → 点锅子，手指在锅里画圈搅 4 圈 → 点刀子，在砧板上划 2 刀切 3 块 → 把黄豆粉拖到蕨饼上撒（三块都沾满就完成）",
+  "en": "<b>Warabi Mochi</b> (Chilled Kitchen): pour warabi starch into the pot → tap the pot and stir 4 circles with your finger → tap the knife and swipe 2 cuts on the board for 3 pieces → drag the kinako over to sprinkle (done when all 3 are coated)",
+  "ja": "<b>わらび餅</b>（冷菓キッチン）：わらび粉を鍋へ → 鍋をタップし、指で鍋の中を4周かき混ぜる → 包丁をタップし、まな板の上で2回なぞって3つに切る → きな粉をドラッグしてまぶす（3つ全部まぶしたら完成）",
+  "ko": "<b>와라비모치</b>(냉과 주방): 고사리 전분을 냄비에 → 냄비를 누르고 손가락으로 4바퀴 저어 주기 → 칼을 누르고 도마 위에서 2번 그어 3조각 → 콩가루를 끌어다 뿌리기(3조각 모두 묻으면 완성)",
+  "id": "<b>Warabi Mochi</b> (Dapur Dingin): tuang tepung warabi ke panci → ketuk panci, aduk 4 putaran dengan jari → ketuk pisau, geser 2 kali di talenan untuk 3 potong → seret kinako untuk menabur (selesai jika ketiganya terlapisi)"
+ },
+ "⬇️ 把水果往下拖進鍋裡，裹到綠色範圍就往上拉起來（太厚會垮）": {
+  "zh-Hans": "⬇️ 把水果往下拖进锅里，裹到绿色范围就往上拉起来（太厚会垮）",
+  "en": "⬇️ Drag the fruit down into the pot, pull it up in the green zone (too thick and it slides off)",
+  "ja": "⬇️ 果物を下へドラッグして鍋に浸け、緑の範囲で引き上げる（厚すぎると崩れる）",
+  "ko": "⬇️ 과일을 아래로 끌어 냄비에 담그고, 초록 구간에서 끌어올리기(너무 두꺼우면 흘러내려요)",
+  "id": "⬇️ Seret buah ke bawah ke panci, tarik ke atas di zona hijau (terlalu tebal akan meleleh)"
+ },
+ "把它拖進烤箱": {
+  "zh-Hans": "把它拖进烤箱",
+  "en": "Drag it into the oven",
+  "ja": "オーブンへドラッグして",
+  "ko": "오븐으로 끌어 넣으세요",
+  "id": "Seret ke oven"
+ },
+ "焦糖還沒上色，拖著噴槍在布丁上多烤一下": {
+  "zh-Hans": "焦糖还没上色，拖着喷枪在布丁上多烤一下",
+  "en": "The caramel hasn't browned yet; drag the torch over the pudding a bit longer",
+  "ja": "カラメルがまだ色づいていません。バーナーをプリンの上でもう少し動かして",
+  "ko": "캐러멜이 아직 색이 안 났어요. 토치를 푸딩 위에서 조금 더 움직여 주세요",
+  "id": "Karamel belum kecokelatan; seret obor di atas puding sedikit lebih lama"
+ },
+ "🍌 竹籤→香蕉或蘋果→點巧克力或糖漿，把水果往下拖進鍋→（彩糖）→冷卻架": {
+  "zh-Hans": "🍌 竹签→香蕉或苹果→点巧克力或糖浆，把水果往下拖进锅→（彩糖）→冷却架",
+  "en": "🍌 Skewer → banana or apple → tap chocolate or syrup, drag the fruit down into the pot → (sprinkles) → cooling rack",
+  "ja": "🍌 竹串 → バナナかりんご → チョコかシロップをタップ、果物を下へドラッグして浸ける →（カラースプレー）→ 冷却台",
+  "ko": "🍌 꼬치 → 바나나 또는 사과 → 초콜릿이나 시럽을 누르고 과일을 아래로 끌어 담그기 →(스프링클)→ 식힘대",
+  "id": "🍌 Tusuk sate → pisang atau apel → ketuk cokelat atau sirup, seret buah ke panci → (taburan) → rak pendingin"
+ },
+ "🍮 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 拖著噴槍來回烤": {
+  "zh-Hans": "🍮 把布丁杯拖进烤箱 → 烤好点烤箱拿出来 → 焦糖 →（樱桃）→ 拖着喷枪来回烤",
+  "en": "🍮 Drag the pudding cup into the oven → tap the oven to take it out → caramel → (cherry) → drag the torch back and forth",
+  "ja": "🍮 プリンカップをオーブンへドラッグ → 焼けたらオーブンをタップして取り出す → カラメル →（さくらんぼ）→ バーナーを左右にドラッグして炙る",
+  "ko": "🍮 푸딩 컵을 오븐으로 끌어 넣기 → 다 구워지면 오븐을 눌러 꺼내기 → 캐러멜 →(체리)→ 토치를 좌우로 끌며 굽기",
+  "id": "🍮 Seret cangkir puding ke oven → ketuk oven untuk mengeluarkan → karamel → (ceri) → seret obor bolak-balik"
+ },
+ "🔥 拖著噴槍在布丁上來回烤，焦糖變深到綠色範圍就放手（烤太久會苦）": {
+  "zh-Hans": "🔥 拖着喷枪在布丁上来回烤，焦糖变深到绿色范围就放手（烤太久会苦）",
+  "en": "🔥 Drag the torch back and forth over the pudding; let go when the caramel reaches the green zone (too long turns bitter)",
+  "ja": "🔥 バーナーをプリンの上で左右にドラッグして炙り、カラメルが緑の範囲まで色づいたら離す（炙りすぎると苦い）",
+  "ko": "🔥 토치를 푸딩 위에서 좌우로 끌며 굽고, 캐러멜이 초록 구간까지 진해지면 떼기(너무 오래 하면 써요)",
+  "id": "🔥 Seret obor bolak-balik di atas puding; lepas saat karamel mencapai zona hijau (terlalu lama jadi pahit)"
+ },
+ "🫧 點蕨餅鍋，手指在鍋裡畫圈攪拌 → 刀子在砧板上切 3 塊 → 把黃豆粉拖到蕨餅上撒": {
+  "zh-Hans": "🫧 点蕨饼锅，手指在锅里画圈搅拌 → 刀子在砧板上切 3 块 → 把黄豆粉拖到蕨饼上撒",
+  "en": "🫧 Tap the warabi pot and stir in circles → cut 3 pieces on the board → drag the kinako over to sprinkle",
+  "ja": "🫧 わらび鍋をタップし、指で円を描いてかき混ぜる → まな板で3つに切る → きな粉をドラッグしてまぶす",
+  "ko": "🫧 와라비 냄비를 누르고 손가락으로 원을 그리며 젓기 → 도마에서 3조각으로 자르기 → 콩가루를 끌어다 뿌리기",
+  "id": "🫧 Ketuk panci warabi dan aduk melingkar → potong 3 bagian di talenan → seret kinako untuk menabur"
+ }
+});
