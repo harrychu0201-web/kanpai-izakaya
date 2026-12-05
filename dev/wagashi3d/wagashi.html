@@ -60,6 +60,7 @@ html,body{margin:0;height:100%;background:#f3e3c8;overflow:hidden;font-family:"H
 .note{font-size:13px;color:#7a6250;text-align:center!important}
 #rot{display:none;position:fixed;inset:0;background:#2a1810;color:#fff6e0;z-index:9;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:800}
 @media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
+#ld{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#3a1e0c;text-align:center;padding:20px;pointer-events:none}
 #err{display:none;position:fixed;inset:0;align-items:center;justify-content:center;font-size:18px;color:#3a1e0c;text-align:center;padding:20px}
 
 .row .ont{font-size:12px;color:#5d8a3a;font-weight:900}.row .offt{font-size:12px;color:#c0503a;font-weight:900}
@@ -104,6 +105,8 @@ html,body{margin:0;height:100%;background:#f3e3c8;overflow:hidden;font-family:"H
   <a class="cback" href="../../index.html">← 回遊戲</a>
 </div>
 <div id="rot">📱 請把手機轉成橫向</div>
+<div id="ld">和果子屋準備中…</div>
+<script>(function(){var t={'zh-Hans':'和果子屋准备中…',en:'Preparing the wagashi shop…',ja:'和菓子屋を準備中…',ko:'화과자 가게 준비 중…',id:'Menyiapkan toko wagashi…'}[new URLSearchParams(location.search).get('lang')];if(t)document.getElementById('ld').textContent=t})();</script>
 <div id="err">這台裝置無法顯示 3D 畫面（需要支援 WebGL 的瀏覽器）</div>
 <script src="wagashi-783069ff.js"></script>
 <script>
@@ -113,9 +116,10 @@ html,body{margin:0;height:100%;background:#f3e3c8;overflow:hidden;font-family:"H
   // 在遊戲裡開（index.html 用 iframe 疊在最上層）：「回遊戲」通知外層關掉
   if(q.has('ingame')){document.addEventListener('click',function(e){var a=e.target.closest('a[href="../../index.html"]');if(!a)return;e.preventDefault();try{parent.postMessage({type:'wg3x',home:a.hasAttribute('data-home')},location.origin)}catch(_){}} ,true)}
   try{window.WG3=Wagashi3D.start(document.getElementById('cv'),{root:document.getElementById('wrap'),chars:CH,test:q.has('test'),tune:q.has('tune'),tutauto:q.has('tutauto'),lang:q.get('lang'),ingame:q.has('ingame')});
+    var ld=document.getElementById('ld');if(ld)ld.remove();
     /* 遊戲裡的「開店營業／商店／做法」按鈕已經在外層選過了，這裡直接照 go／shop／book 參數做，不再多一張開店卡 */
     var m=q.has('tune')?'':q.get('go')?'go':q.get('shop')?'shop':q.get('book')?'book2':q.get('tut')?'tut':'';if(m)document.querySelector('[data-x='+m+']').click()}
-  catch(e){console.error(e);document.getElementById('err').style.display='flex'}
+  catch(e){console.error(e);var ld=document.getElementById('ld');if(ld)ld.remove();document.getElementById('err').style.display='flex'}
 })();
 </script>
 </body>
