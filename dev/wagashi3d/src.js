@@ -396,6 +396,7 @@ export function start(canvas, opt) {
     shopE.innerHTML = shopHTML(); shopE.style.display = 'flex';
     const nl = shopE.querySelector('.card'); if (nl && keep) nl.scrollTop = keep;
   }
+  const entry = new URLSearchParams(location.search);
   const ctl = el('div', 'wg-ctl', root);
   ctl.innerHTML = '<button data-x="book">📖</button><button data-x="pause">⏸</button>';
   root.addEventListener('click', e => {
@@ -418,6 +419,8 @@ export function start(canvas, opt) {
       saveSV(); shopDirty = true; openShop();
     }
     if (x === 'book2') { book.style.display = 'flex'; }
+    // 從遊戲的開店前畫面直接開商店／做法（網址帶 shop=1／book=1）：關掉就整個回外層，不重新整理、不露出 3D 店自己的開店卡
+    if (opt.ingame && ((x === 'shopx' && entry.has('shop')) || (x === 'book' && entry.has('book') && book.style.display !== 'none'))) { try { parent.postMessage({ type: 'wg3x' }, location.origin); } catch (_) {} return; }
     if (x === 'book') { const on = book.style.display === 'none'; book.style.display = on ? 'flex' : 'none'; G.paused = on ? G.started : pauseE.style.display !== 'none'; }
     if (x === 'tune') { if (canTune()) editTune(); }
     if (x === 'pause') { if (!G.started || G.over || G.tut) return; G.paused = true; showPause(); }
