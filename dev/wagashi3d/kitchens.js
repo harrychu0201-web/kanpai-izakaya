@@ -96,7 +96,7 @@ export function createKitchens(C) {
   const STARTER = { steam: ['rice', 'flour'], oven: ['egg', 'pmix'], candy: ['stick'] };
   // 暫放架：展示櫃滿了，做好的先擺這裡（最多 3 個），一有空位自動補上，也可以點它立刻補
   const HOLDX = [-0.5, 0, 0.5];
-  function holdSt(kit, x) { const g = st(kit, 'hold', x, ZB, D.holdP, '暫放架'); K[kit].hold = { g, items: [] }; return g; }
+  function holdSt(kit, x, z) { const g = st(kit, 'hold', x, z || ZB, D.holdP, '暫放架'); K[kit].hold = { g, items: [] }; return g; }
   function layoutHold(kit) { const h = K[kit].hold; if (!h) return; h.items.forEach((p, j) => { const to = h.g.position.clone().add(new V3(HOLDX[j], 0.2, 0)); flyTo(p.o, to, 0.35, null, 0.5); const s0 = p.o.scale.x, s1 = 0.62 * (PROD[p.kind].sc || 1); tween(0.35, t => p.o.scale.setScalar(s0 + (s1 - s0) * t)); }); }
   function sendPending(p) {
     const j = pending.indexOf(p); if (j >= 0) pending.splice(j, 1);
@@ -249,7 +249,7 @@ export function createKitchens(C) {
   // ============ 蒸籠廚房 ============
   function buildSteam() {
     const k = newKit('steam'), id = 'steam'; k.trayPos = new V3(-1.45 * FX * SQ, BY + 0.1, ZF);
-    const xs = [-3.8, -2.85, -1.9, -0.95, 0, 0.95];
+    const xs = [-4.1, -3.26, -2.42, -1.58, -0.74, 0.1];
     st(id, 'rice', xs[0], ZB, g => bowlP(g, 'rice'), '米粉糰');
     st(id, 'flour', xs[1], ZB, g => bowlP(g, 'flour'), '小麥麵團');
     st(id, 'anko', xs[2], ZB, g => bowlP(g, 'anko'), '紅豆餡');
@@ -258,8 +258,8 @@ export function createKitchens(C) {
     st(id, 'teapow', xs[5], ZB, jarP, '抹茶粉');
     st(id, 'prep', -1.45, ZF, boardP, '作業台');
     board2(id, -2.95, ZF, g => g.add(MD.cuttingBoard(1.2, 0.85)), '作業台 2', 1.2, 0.85);
-    holdSt(id, 2.9);
-    for (let i = 0; i < 2; i++) st(id, 'steamer', 0.9 + i * 1.7, ZF, steamerP, i ? '' : '蒸籠', i);
+    holdSt(id, 1.7, ZF);
+    for (let i = 0; i < 2; i++) st(id, 'steamer', 1.6 + i * 1.45, ZB, steamerP, i ? '' : '蒸籠', i);
     st(id, 'trash', 3.9, ZF, trashP, '丟掉');
   }
   function tapSteam(key, o) {
@@ -567,6 +567,8 @@ export function createKitchens(C) {
   const BUILD = { steam: buildSteam, yaki: buildYaki, oven: buildOven, cold: buildCold, candy: buildCandy };
   const TAP = { steam: tapSteam, yaki: tapYaki, oven: tapOven, cold: tapCold, candy: tapCandy };
   const KT = {
+    // 牌子放大 k 倍（跟主廚房看起來一樣大）；燒烤廚房右邊兩個前排牌子靠太近，今川模往左讓一點
+    labelScale(k) { for (const id in K) { const S = K[id].S; for (const n in S) { const m = S[n].userData.lbl; if (!m) continue; m.scale.setScalar(k); if (id === 'yaki' && n === 'rmold0') { if (m.userData.x0 == null) m.userData.x0 = m.position.x; m.position.x = m.userData.x0 - (k > 1.05 ? 0.14 : 0); } } } },
     mk: mkDish,
     products: PRODUCTS,
     cur: () => cur,

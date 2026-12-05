@@ -314,6 +314,7 @@ export function start(canvas, opt) {
   const hud = el('div', 'wg-hud', root);
   hud.innerHTML = '<span class="pill" id="wgT"></span><span class="pill" id="wgM"></span><span class="pill" id="wgS"></span>';
   const bubLayer = el('div', 'wg-bubs', root);
+  let obsC = null, obsT = 0; // 客人菜單要避開的上方按鈕位置（暫存）
   const fx = el('div', 'wg-fx', root);
   const hint = el('div', 'wg-hint', root);
   const toastE = el('div', 'wg-toast', root);
@@ -485,6 +486,7 @@ export function start(canvas, opt) {
     G.cust[i] = c; drawBub(c);
   }
   function drawBub(c) {
+    c.sz = null;
     const old = c.b.querySelector('.pat i'); const w0 = old ? old.style.width : '100%', c0 = old ? old.style.background : '';
     c.b.innerHTML = `<div class="ord"><div class="row">${c.want.map((w, k) => `<span class="${c.got[k] ? 'done' : ''}"><img src="${icons[w]}" alt="${L(NAME[w])}"><em>${L(NAME[w])}</em></span>`).join('')}</div><div class="pat"><i style="width:${w0};background:${c0}"></i></div></div>`;
   }
@@ -974,7 +976,7 @@ export function start(canvas, opt) {
   function renderKits() {
     const ks = KT.kits(); if (!ks.length) { kitsE.style.display = 'none'; return; }
     kitsE.style.display = 'flex';
-    kitsE.innerHTML = [{ id: 'main', e: '🍡', s: '主廚房' }].concat(ks).map(k => `<button data-x="kit" data-k="${k.id}" class="${KT.cur() === k.id ? 'on' : ''}"><span>${k.e}</span><small>${L(k.s)}</small></button>`).join('');
+    kitsE.innerHTML = [{ id: 'main', e: '🍡', s: '主廚房' }].concat(ks).map(k => `<button data-x="kit" data-k="${k.id}" class="${KT.cur() === k.id ? 'on' : ''}"><small>${L(k.s)}</small></button>`).join('');
   }
   renderKits();
   { const nb = book.querySelector('#wgBookNew'); if (nb) nb.innerHTML = KT.bookHTML(SV.own, P); }
@@ -1076,11 +1078,16 @@ export function start(canvas, opt) {
     // 畫面比較方（平板、電腦視窗）時往上看一點，讓工作台貼齊下緣、不留一大片地板
     const ly = ly0 + Math.min(1.1, Math.max(0, 2.16 - camera.aspect));
     d *= TN.cam.d;
-    const put = () => { camera.position.set(0, P.h * TN.cam.h * d, P.z * d + P.lz); camera.lookAt(0, ly + TN.cam.l, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
-    put();
+    const put = () => { camera.position.set(0, P.h * TN.cam.h * d, P.z * d + P.lz); camera.lookAt(0, look + TN.cam.l, P.lz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
     // 最前排的標籤（炭火、作業板、醬汁、茶席、丟掉）下緣一定要在畫面裡，不夠就把鏡頭拉遠（畫面比較扁的手機會用到）
     const lb = new THREE.Vector3(0, BY, 3.3), lt = new THREE.Vector3();
-    for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.985) break; d *= 1.03; put(); }
+    const d0 = d; let look = ly;
+    const fit = l => { look = l; d = d0; put(); for (let i = 0; i < 40; i++) { lt.copy(lb).project(camera); if (lt.y > -0.985) break; d *= 1.03; put(); } return d; };
+    // 手機上主廚房看得比較低、鏡頭比較近，其他廚房的牌子按距離比例放大，看起來跟主廚房一樣大
+    const mainLy = !window.__wgcam && camera.aspect >= 2 ? 1.92 + (ly - ly0) : ly;
+    const dMain = fit(mainLy), dCur = fit(ly);
+    if (KT) KT.labelScale(KT.cur() === 'main' ? 1 : dCur / dMain);
+    bubDirty();
   }
   addEventListener('resize', resize); applyTune();
   if (opt.tune) startTune();
@@ -1159,9 +1166,48 @@ export function start(canvas, opt) {
     document.getElementById('wgM').textContent = '💰 ¥' + G.money.toLocaleString();
     document.getElementById('wgS').textContent = '😊 ' + G.served + (G.angry ? '　😠 ' + G.angry : '');
   }
+  // 客人菜單：跟其他店一樣放在自己頭上；太擠就左右挪開，頭上空間不夠就換緊湊版、再縮小，最後才往下壓到頭髮
+  function bubDirty() { obsC = null; }
+  function obstacles(r) {
+    const now = performance.now(); if (obsC && now - obsT < 400) return obsC;
+    obsT = now;
+    return (obsC = [...root.querySelectorAll('.wg-hud .pill, .wg-kits button, .wg-ctl button')].map(e => e.getBoundingClientRect()).filter(b => b.width).map(b => ({ l: b.left - r.left, r: b.right - r.left, b: b.bottom - r.top + 3 })));
+  }
+  function fitRow(a, s, W) {
+    const gap = 6, m = 4, n = a.length, w = a.map(o => o.w * s), l = a.map((o, i) => o.x - w[i] / 2);
+    for (let i = 0; i < n; i++) l[i] = Math.max(l[i], m, i ? l[i - 1] + w[i - 1] + gap : m);
+    if (n) l[n - 1] = Math.min(l[n - 1], W - m - w[n - 1]);
+    for (let i = n - 2; i >= 0; i--) l[i] = Math.min(l[i], l[i + 1] - w[i] - gap);
+    return l.map((v, i) => v + w[i] / 2);
+  }
+  function bubSize(c, cmp) {
+    const k = cmp ? 'c' : 'n'; c.sz = c.sz || {};
+    if (!c.sz[k]) { const had = c.b.classList.contains('cmp'); c.b.classList.toggle('cmp', cmp); const o = c.b.firstElementChild, v = [o.offsetWidth, o.offsetHeight]; c.b.classList.toggle('cmp', had); if (!v[0]) return [140, 90]; c.sz[k] = v; }
+    return c.sz[k];
+  }
+  const headV = new THREE.Vector3();
   function placeBubs() {
-    const r = canvas.getBoundingClientRect();
-    G.cust.forEach(c => { if (!c) return; const [x, y] = screenOf(c.m.position.clone().add(new THREE.Vector3(0.78, 0.55, 0))); c.b.style.transform = `translate(${x}px,${y}px)`; if (c.sy) { const [sx, sy] = screenOf(c.m.position.clone().add(new THREE.Vector3(0, 1.5, 0))); c.sy.style.transform = `translate(${sx}px,${sy}px)`; } c.b.style.setProperty('--s', Math.min(1.25, Math.max(0.7, r.height / 420))); });
+    const r = canvas.getBoundingClientRect(), s0 = Math.min(1.25, Math.max(0.7, r.height / 420));
+    const list = G.cust.filter(Boolean).map(c => { c.m.updateMatrixWorld(); const [x, y] = screenOf(c.m.localToWorld(headV.set(0, 1.196, 0))); return { c, x, y }; });
+    const on = list.filter(o => o.c.b.classList.contains('on') && !o.c.b.classList.contains('bye')).sort((p, q) => p.x - q.x);
+    const obs = obstacles(r);
+    let plan = null;
+    for (const [cmp, mul, ok] of [[false, 1, 4], [true, 1, 10], [true, 0.86, 1e9]]) {
+      const s = s0 * mul;
+      on.forEach(o => { [o.w, o.h] = bubSize(o.c, cmp); });
+      const xs = fitRow(on, s, r.width); let over = 0;
+      const ys = on.map((o, i) => { const hw = o.w * s / 2, lim = obs.reduce((t, b) => (b.r > xs[i] - hw && b.l < xs[i] + hw ? Math.max(t, b.b) : t), 2), want = o.y - 4, y = Math.max(want, lim + o.h * s); over = Math.max(over, y - want); return y; });
+      plan = { cmp, s, xs, ys };
+      if (over <= ok) break;
+    }
+    on.forEach((o, i) => { o.px = plan.xs[i]; o.py = plan.ys[i]; o.s = plan.s; o.cmp = plan.cmp; });
+    list.forEach(o => {
+      const c = o.c, shown = o.px != null;
+      if (shown) { c.b.classList.toggle('cmp', o.cmp); c.b.style.setProperty('--s', o.s); c.b.style.transform = `translate(${o.px}px,${o.py}px)`; }
+      else if (!c.b.classList.contains('bye')) { c.b.style.setProperty('--s', s0); c.b.style.transform = `translate(${o.x}px,${o.y - 4}px)`; }
+      // 客人講話的框放在胸口，不蓋住頭上的菜單
+      if (c.sy) { const [sx, sy] = screenOf(c.m.position.clone().add(new THREE.Vector3(0, 0.25, 0))); c.sy.style.transform = `translate(${sx}px,${sy}px)`; }
+    });
   }
   function endHTML() {
     const ex = [G.falls ? L('倒塌 {0} 次', G.falls) : '', G.kmade ? L('新廚房做出 {0} 道', G.kmade) : ''].filter(Boolean).join('・');
