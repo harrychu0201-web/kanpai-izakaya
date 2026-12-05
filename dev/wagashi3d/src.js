@@ -1170,8 +1170,19 @@ export function start(canvas, opt) {
   function bubDirty() { obsC = null; }
   function obstacles(r) {
     const now = performance.now(); if (obsC && now - obsT < 400) return obsC;
-    obsT = now;
+    obsT = now; placeKits(r);
     return (obsC = [...root.querySelectorAll('.wg-hud .pill, .wg-kits button, .wg-ctl button')].map(e => e.getBoundingClientRect()).filter(b => b.width).map(b => ({ l: b.left - r.left, r: b.right - r.left, b: b.bottom - r.top + 3 })));
+  }
+  // 廚房按鈕接在「天數／錢／心情」右邊；放不下（窄螢幕、字比較長的語言）就維持在第二排
+  function placeKits(r) {
+    const k = root.querySelector('.wg-kits'); if (!k || !k.children.length || !k.offsetWidth) return;
+    const pills = [...root.querySelectorAll('.wg-hud .pill')].map(e => e.getBoundingClientRect()).filter(b => b.width);
+    const ctl = root.querySelector('.wg-ctl').getBoundingClientRect(); if (!pills.length || !ctl.width) return;
+    const oneRow = pills.every(b => Math.abs(b.top - pills[0].top) < 4);
+    const left = Math.ceil((Math.max(...pills.map(b => b.right)) - r.left) / 24) * 24 + 8; // 取整數格，金額變長時按鈕不會一直微微移動
+    const need = [...k.children].reduce((w, b) => w + b.offsetWidth, 0) + (k.children.length - 1) * 6;
+    const top = oneRow && left + need + 8 <= ctl.left - r.left;
+    k.style.left = top ? left + 'px' : ''; k.style.top = top ? 'max(8px,env(safe-area-inset-top))' : '';
   }
   function fitRow(a, s, W) {
     const gap = 6, m = 4, n = a.length, w = a.map(o => o.w * s), l = a.map((o, i) => o.x - w[i] / 2);
