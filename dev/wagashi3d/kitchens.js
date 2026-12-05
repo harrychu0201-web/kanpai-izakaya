@@ -61,8 +61,10 @@ export function createKitchens(C) {
   // ---------- 一間廚房 ----------
   function newKit(id) {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
-    K[id] = { g, pick: [], S: {}, tr: null, tg: null, trayPos: new V3(0, BY + 0.1, ZF), cooks: [] };
-    return K[id];
+    // 2026/12/05：一間廚房可以有兩個作業台（boards），tr／tg／trayPos 都指向目前選的那一個（bi）
+    const k = K[id] = { g, pick: [], S: {}, boards: [{ tr: null, tg: null, trayPos: new V3(0, BY + 0.1, ZF) }], bi: 0, cooks: [], hold: null };
+    ['tr', 'tg', 'trayPos'].forEach(p => Object.defineProperty(k, p, { get: () => k.boards[k.bi][p], set: v => { k.boards[k.bi][p] = v; } }));
+    return k;
   }
   function klabel(text, x, z, w, back) {
     const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, (c.font = 'bold 44px "Noto Sans TC",sans-serif', c.measureText(tx).width)))) + 'px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tx, W / 2, H / 2 + 2); });
@@ -76,6 +78,31 @@ export function createKitchens(C) {
     g.userData.act = 'k:' + kit + '.' + key; g.userData.i = i; k.pick.push(g);
     if (lbl) { const m = klabel(lbl, x, z > 1.5 ? z + 0.56 : z - 0.47, z > 1.5 ? 0.86 : 0.74, z <= 1.5); k.g.add(m); g.userData.lbl = m; }
     g.userData.base = g.position.clone(); k.S[key + (i == null ? '' : i)] = g; return g;
+  }
+  // 第二個作業台：key 一樣是 prep（i=1），點它就切換到那一個；目前用的那個底下有一圈淡淡的亮框
+  const selTex = () => canvasTex(256, 192, (c, W, H) => { c.clearRect(0, 0, W, H); c.strokeStyle = 'rgba(255,214,120,.95)'; c.shadowColor = 'rgba(255,200,90,1)'; c.shadowBlur = 14; c.lineWidth = 7; rr(c, 14, 14, W - 28, H - 28, 26); c.stroke(); });
+  function board2(kit, x, z, build, lbl, w, d, h) {
+    const k = K[kit], g = st(kit, 'prep', x, z, build, lbl, 1);
+    k.boards.push({ tr: null, tg: null, trayPos: new V3(g.position.x, BY + (h || 0.1), z) });
+    const t = selTex();
+    k.boards.forEach((b, j) => { const s = k.S[j ? 'prep1' : 'prep']; if (!s || b.sel) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(j ? w : 1.5, j ? d : 0.95).scale(1.12, 1.18, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(s.position.x, BY + 0.012, s.position.z); m.raycast = () => {}; k.g.add(m); b.sel = m; });
+    markSel(kit); return g;
+  }
+  function markSel(kit) { const k = K[kit]; k.boards.forEach((b, j) => { if (b.sel) b.sel.visible = k.boards.length > 1 && j === k.bi; }); }
+  const STARTER = { steam: ['rice', 'flour'], oven: ['egg', 'pmix'], candy: ['stick'] };
+  // 暫放架：展示櫃滿了，做好的先擺這裡（最多 3 個），一有空位自動補上，也可以點它立刻補
+  const HOLDX = [-0.5, 0, 0.5];
+  function holdSt(kit, x) { const g = st(kit, 'hold', x, ZB, D.holdP, '暫放架'); K[kit].hold = { g, items: [] }; return g; }
+  function layoutHold(kit) { const h = K[kit].hold; if (!h) return; h.items.forEach((p, j) => { const to = h.g.position.clone().add(new V3(HOLDX[j], 0.2, 0)); flyTo(p.o, to, 0.35, null, 0.5); const s0 = p.o.scale.x, s1 = 0.62 * (PROD[p.kind].sc || 1); tween(0.35, t => p.o.scale.setScalar(s0 + (s1 - s0) * t)); }); }
+  function sendPending(p) {
+    const j = pending.indexOf(p); if (j >= 0) pending.splice(j, 1);
+    if (p.hold) { const h = p.hold, q = h.items.indexOf(p); if (q >= 0) h.items.splice(q, 1); p.extra.age = p.age; layoutHold(p.kit); }
+    C.toCase(p.o, p.kind, p.extra);
+  }
+  function tapHold(kit, o) {
+    const h = K[kit].hold; if (!h || !h.items.length) return nope(o, '暫放架：展示櫃滿的時候，做好的會先放這裡');
+    if (C.freeCase() < 0) return nope(o, '展示櫃還是滿的，先賣掉一些');
+    sendPending(h.items[0]);
   }
   const spos = (kit, key, i) => { const s = K[kit] && K[kit].S[key + (i == null ? '' : i)]; return s ? s.position.clone() : null; };
 
@@ -198,21 +225,26 @@ export function createKitchens(C) {
     o.userData = {}; K[kit].g.add(o);
     const sc = PROD[kind].sc || 1; extra.sc = sc;
     const w = new V3(); o.getWorldPosition(w);
-    if (!C.toCase(o, kind, extra)) { pending.push({ o, kind, extra, kit }); }
+    if (!C.toCase(o, kind, extra)) {
+      const p = { o, kind, extra, kit, age: 0 }, h = K[kit].hold;
+      if (h && h.items.length < 3) { p.hold = h; h.items.push(p); layoutHold(kit); floatText('先放到暫放架', h.g.position.clone().add(new V3(0, 0.8, 0)), 'ok'); }
+      pending.push(p);
+    }
     G_stat(kind);
   }
   function G_stat() { C.G.kmade = (C.G.kmade || 0) + 1; }
   function stepPending(dt) {
-    if (!pending.length) return; pendT -= dt; if (pendT > 0) return; pendT = 1.2;
+    if (!pending.length) return; pending.forEach(p => { if (p.hold) p.age += dt; }); // 放在暫放架上的也會慢慢不新鮮
+    pendT -= dt; if (pendT > 0) return; pendT = 1.2;
     const p = pending[0]; if (C.freeCase() < 0) return;
-    pending.shift(); C.toCase(p.o, p.kind, p.extra);
+    sendPending(p);
   }
   const qMix = (...a) => Math.max(0, Math.min(2, Math.round(a.reduce((s, v) => s + v, 0) / a.length)));
   const home = (kit) => K[kit].trayPos.clone();
 
   // ============ 蒸籠廚房 ============
   function buildSteam() {
-    const k = newKit('steam'), id = 'steam'; k.trayPos = new V3(-2.3 * FX, BY + 0.1, ZF);
+    const k = newKit('steam'), id = 'steam'; k.trayPos = new V3(-1.45 * FX, BY + 0.1, ZF);
     const xs = [-3.8, -2.85, -1.9, -0.95, 0, 0.95];
     st(id, 'rice', xs[0], ZB, g => bowlP(g, 'rice'), '米粉糰');
     st(id, 'flour', xs[1], ZB, g => bowlP(g, 'flour'), '小麥麵團');
@@ -220,7 +252,9 @@ export function createKitchens(C) {
     st(id, 'leaf', xs[3], ZB, D.leafStack, '柏葉');
     st(id, 'chestnut', xs[4], ZB, D.chestnutBowl, '栗子');
     st(id, 'teapow', xs[5], ZB, jarP, '抹茶粉');
-    st(id, 'prep', -2.3, ZF, boardP, '作業台');
+    st(id, 'prep', -1.45, ZF, boardP, '作業台');
+    board2(id, -2.95, ZF, g => g.add(MD.cuttingBoard(1.2, 0.85)), '作業台 2', 1.2, 0.85);
+    holdSt(id, 2.9);
     for (let i = 0; i < 2; i++) st(id, 'steamer', 0.9 + i * 1.7, ZF, steamerP, i ? '' : '蒸籠', i);
     st(id, 'trash', 3.9, ZF, trashP, '丟掉');
   }
@@ -271,6 +305,7 @@ export function createKitchens(C) {
     st(id, 'fmold', 1.25, ZF, g => moldP(g, false), '鯛魚模', 0); st(id, 'fmold', 2.15, ZF, g => moldP(g, false), '', 1);
     st(id, 'rmold', 3.05, ZF, g => moldP(g, true), '今川模', 0);
     st(id, 'trash', 3.98, ZF, trashP, '丟掉');
+    holdSt(id, 2.6);
     k.molds = [{ key: 'fmold', i: 0, stage: 0, v: 'fish' }, { key: 'fmold', i: 1, stage: 0, v: 'fish' }, { key: 'rmold', i: 0, stage: 0, v: 'imagawa' }];
     k.pl = { kind: null, q: [], anko: false }; k.sel = null;
   }
@@ -343,6 +378,7 @@ export function createKitchens(C) {
     st(id, 'knife', 0.7, ZF, knifeP, '刀子');
     st(id, 'torch', 2.1, ZF, torchP, '噴槍');
     st(id, 'trash', 3.6, ZF, trashP, '丟掉');
+    board2(id, 3.55, ZB, D.coolP, '冷卻台', 1.1, 0.8, 0.2);
   }
   function tapOven(key, o) {
     const id = 'oven', tr = trOf(id);
@@ -467,6 +503,8 @@ export function createKitchens(C) {
     // 冷卻架：一座架子、三個插孔
     st(id, 'rackbase', 2.3, ZF, rackP, '冷卻架');
     st(id, 'trash', 4.0, ZF, trashP, '丟掉');
+    board2(id, -2.7, ZF, boardP, '作業台 2', 1.5, 0.95);
+    holdSt(id, 3.3);
   }
   const RACKX = [-0.5, 0, 0.5];
   function tapCandy(key, o) {
@@ -515,6 +553,12 @@ export function createKitchens(C) {
       if (busy) return toast('先完成手上的動作');
       if (key === 'cook') { let ob = o; while (ob && !ob.userData.ck) ob = ob.parent; return ob && tapCook(ob.userData.ck); }
       { const ix = o && o.userData.i; const ck = cooks.find(c => c.kit === kit && c.key === key && (c.i == null ? ix == null : c.i === ix)); if (ck) return tapCook(ck); }
+      const k = K[kit];
+      if (key === 'hold') return tapHold(kit, o);
+      if (k.boards.length > 1) {
+        if (key === 'prep') { const ix = (o && o.userData.i) || 0; if (ix !== k.bi) { k.bi = ix; markSel(kit); } }
+        else if (STARTER[kit] && STARTER[kit].indexOf(key) >= 0 && k.tr && k.tr.dish) { const j = k.boards.findIndex(b => !b.tr || !b.tr.dish); if (j >= 0) { k.bi = j; markSel(kit); } }
+      }
       TAP[kit](key, o);
     },
     step(dt) { stepGame(dt); stepCooks(dt); stepPending(dt); },

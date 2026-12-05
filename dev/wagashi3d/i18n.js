@@ -1,5 +1,47 @@
 /* 和果子屋 3D 的翻譯：key 是繁體中文原句（src.js 裡 L() 用的字串），zh-Hans 由 opencc 轉、其他人工翻 */
 export const DICT = {
+"作業台 2": {
+"zh-Hans": "作业台 2",
+"en": "Prep Table 2",
+"ja": "作業台 2",
+"ko": "작업대 2",
+"id": "Meja Kerja 2"
+},
+"冷卻台": {
+"zh-Hans": "冷却台",
+"en": "Cooling Rack",
+"ja": "クーラー台",
+"ko": "식힘대",
+"id": "Meja Pendingin"
+},
+"暫放架": {
+"zh-Hans": "暂放架",
+"en": "Holding Shelf",
+"ja": "仮置き棚",
+"ko": "임시 선반",
+"id": "Rak Tunggu"
+},
+"先放到暫放架": {
+"zh-Hans": "先放到暂放架",
+"en": "Put on the holding shelf",
+"ja": "仮置き棚に置いたよ",
+"ko": "임시 선반에 올려 뒀어요",
+"id": "Ditaruh di rak tunggu"
+},
+"暫放架：展示櫃滿的時候，做好的會先放這裡": {
+"zh-Hans": "暂放架：展示柜满的时候，做好的会先放这里",
+"en": "Holding shelf: when the display case is full, finished sweets wait here",
+"ja": "仮置き棚：ショーケースが満杯のとき、できた品はここで待つよ",
+"ko": "임시 선반: 진열장이 꽉 차면 완성품이 여기서 기다려요",
+"id": "Rak tunggu: saat etalase penuh, kue yang jadi menunggu di sini"
+},
+"展示櫃還是滿的，先賣掉一些": {
+"zh-Hans": "展示柜还是满的，先卖掉一些",
+"en": "The display case is still full. Sell some first",
+"ja": "ショーケースはまだ満杯。先に売ってね",
+"ko": "진열장이 아직 꽉 찼어요. 먼저 좀 팔아요",
+"id": "Etalase masih penuh, jual dulu sebagian"
+},
 "三色糰子": {
 "zh-Hans": "三色团子",
 "en": "Tricolor Dango",

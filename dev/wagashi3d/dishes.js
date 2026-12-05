@@ -378,7 +378,28 @@ export function createDishes(MD) {
     return g;
   }
 
-  return { mkDish, bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP, iceP, bananaP, stickP,
+  // 暫放架：兩層木製番重，三張懷紙標出位置
+  function holdP(g) {
+    const w = M.wood('#c9a064', '#8a6034');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, mk(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 10), M.wood('#7a4a26', '#3a2010')), sx * 0.72, 0.08, sz * 0.24);
+    add(g, mk(rbox(1.6, 0.035, 0.6, 0.012), w), 0, 0.17);
+    for (const sz of [-1, 1]) add(g, mk(rbox(1.6, 0.07, 0.03, 0.01), w), 0, 0.2, sz * 0.29);
+    for (const sx of [-1, 1]) add(g, mk(rbox(0.03, 0.07, 0.6, 0.01), w), sx * 0.79, 0.2, 0);
+    const pap = mat('kaishi2', () => std({ color: 0xfbf6ea, roughness: 0.9, side: THREE.DoubleSide, map: tex('kaishiT', 128, 128, (x, W, H) => { x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(200,170,130,.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, H * 0.85); x.lineTo(W, H * 0.6); x.stroke(); x.fillStyle = 'rgba(214,92,110,.55)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(W * 0.78 + Math.cos(i * 1.26) * 9, H * 0.22 + Math.sin(i * 1.26) * 9, 6, 9, i * 1.26, 0, TAU); x.fill(); } }) }));
+    [-0.5, 0, 0.5].forEach((x, i) => { const p = mk(new THREE.PlaneGeometry(0.36, 0.36), pap, false); p.rotation.set(-Math.PI / 2, 0, (i - 1) * 0.12 + 0.785); add(g, p, x, 0.19, 0); });
+    ghost(g, new THREE.BoxGeometry(1.7, 0.6, 0.7)).position.y = 0.3;
+  }
+  // 冷卻台：木座上一個不鏽鋼網架
+  function coolP(g) {
+    add(g, mk(rbox(1.1, 0.06, 0.8, 0.02), M.wood('#a8764a', '#6a4424')), 0, 0.03);
+    const s = M.steel(), ws = [];
+    for (let i = 0; i < 11; i++) ws.push(xf(new THREE.CylinderGeometry(0.007, 0.007, 0.7, 5), { r: [Math.PI / 2, 0, 0], p: [-0.45 + i * 0.09, 0.17, 0] }));
+    for (const z of [-0.33, 0.33, 0]) ws.push(xf(new THREE.CylinderGeometry(0.009, 0.009, 0.96, 5), { r: [0, 0, Math.PI / 2], p: [0, 0.165, z] }));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) ws.push(xf(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 5), { p: [sx * 0.47, 0.11, sz * 0.33] }));
+    add(g, mk(merge(ws), s, false));
+    ghost(g, new THREE.BoxGeometry(1.1, 0.4, 0.8)).position.y = 0.2;
+  }
+  return { holdP, coolP, mkDish, bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP, iceP, bananaP, stickP,
     leafStack: g => { for (let i = 0; i < 5; i++) { const l = mk(leafGeo(0.62, 0.42, 0.5), kashiwaMat()); l.rotation.y = i * 0.55; add(g, l, 0, 0.03 + i * 0.03, 0); } },
     chestnutBowl: g => { add(g, bowl(0x2f4a5a, 0.3), 0, 0.22); add(g, surface(0.26, M.syrup(0xe8b850, 0.75)), 0, 0.15); for (let i = 0; i < 6; i++) { const k = kuri(1); k.rotation.set(R() * 0.5, i, R() * 0.5); add(g, k, Math.cos(i * 1.05) * 0.13 * (i ? 1 : 0), 0.13, Math.sin(i * 1.05) * 0.11 * (i ? 1 : 0)); } },
     plateP: (g, r) => add(g, plate(r || 0.45)),
