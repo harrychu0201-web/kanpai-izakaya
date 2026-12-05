@@ -1116,7 +1116,7 @@ const $=id=>document.getElementById(id);
 let ST=null,R=null,cache=new Map();
 let TEST=false,TSPD=1; /* author test mode, see tstPanel */
 const CHEAT=()=>TEST||isTester(); /* author tools (forced events / speed) run on the real save too */
-function fresh(){return {day:1,coins:3000,debt:0,loans:0,dues:[],dec:{},up:{seats:3,grill:3,fryer:2,warmN:3,tap:false,warm:false,decor:false,cat:false},stars:{}}}
+function fresh(){return {wg:{},day:1,coins:3000,debt:0,loans:0,dues:[],dec:{},up:{seats:3,grill:3,fryer:2,warmN:3,tap:false,warm:false,decor:false,cat:false},stars:{}}}
 const RPKEY='izakaya-replay-v1';
 const RP={on:false,k:0,mainDay:0};
 try{localStorage.removeItem(RPKEY)}catch(e){} /* an unfinished replay after a reload is dropped; the real save is untouched */
@@ -10097,14 +10097,33 @@ function wgClose(home){const o=document.getElementById('wg3');if(!o)return;if(P)
 window.wgClose=wgClose;
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3x')wgClose(e.data.home)});
 /* 選了和果子屋卡片 → 先出跟其他店一樣的「開店前」畫面（選店卡片、營業說明、開店營業／商店／做法／主頁），按「開店營業」才進 3D 店 */
-function wgSave(){try{return JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))||{}}catch(e){return {}}}
+/*WGSAVE-BEGIN*/
+/* 2026-12-05：和果子屋進度放在主存檔的 wg 欄位（跟著雲端、自動備份、開新的一局）。
+   舊的本機存檔 izakaya-wagashi3d-v1 只讀不刪；主存檔還沒有 wg 時搬過來。讀壞的那份另存 -bad，上一份好的存 -prev */
+const WGK='izakaya-wagashi3d-v1';
+function wgOK(v){return !!v&&typeof v==='object'&&!Array.isArray(v)}
+function wgRead(k){const raw=lsGet(k);if(!raw)return null;try{const v=JSON.parse(raw);if(wgOK(v))return v}catch(e){}if(k===WGK)lsSet(WGK+'-bad',raw);return null}
+function wgData(o){
+  if(o&&o.wg!==undefined){if(wgOK(o.wg))return o.wg;lsSet(WGK+'-bad',JSON.stringify(o.wg));return wgRead(WGK+'-prev')||{}}
+  const v=wgRead(WGK);if(v)return v;return lsGet(WGK)?wgRead(WGK+'-prev')||{}:{}}
+function wgSave(){return wgData(wgWallet._o())}
+window.wgStore={
+  get(){const o=wgWallet._o();return o?JSON.stringify(wgData(o)):null},
+  put(str){const o=wgWallet._o();if(!o)return false;let v=null;try{v=JSON.parse(str)}catch(e){}if(!wgOK(v))return false;
+    if(wgOK(o.wg)&&Object.keys(o.wg).length)lsSet(WGK+'-prev',JSON.stringify(o.wg));
+    o.wg=v;wgWallet._write(o);return true}
+};
+/* 進和果子屋時，主存檔還沒有 wg 就把本機舊進度搬進去 */
+function wgAdopt(){const o=wgWallet._o();if(!o||o.wg!==undefined)return;const v=wgData(o);if(Object.keys(v).length)window.wgStore.put(JSON.stringify(v))}
+/*WGSAVE-END*/
 /* 和果子屋跟其他店共用同一個錢包（居酒屋存檔的 coins）；3D 店在 iframe 裡用 parent.wgWallet 讀寫 */
 window.wgWallet={
   _o(){return (typeof ST!=='undefined'&&ST)?ST:(load()||null)},
   get(){const o=this._o();return o?Math.floor(o.coins||0):0},
   add(n){const o=this._o();if(!o)return;o.coins=(o.coins||0)+n;
     this._put(o)},
-  _put(o){if(o===ST){save();try{renderHUD()}catch(e){}try{cloudUpload(true)}catch(e){}}else{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}},
+  _write(o){if(o===ST)save();else{try{localStorage.setItem(KEY,JSON.stringify(o));touchLocal()}catch(e){}}},
+  _put(o){this._write(o);if(o===ST){try{renderHUD()}catch(e){}try{cloudUpload(true)}catch(e){}}},
   /* 和果子屋打烊：欠款跟其他店共用，這裡打烊一樣算一天；回傳要顯示在打烊卡上的還款訊息（沒有到期就空字串） */
   closeDay(){const o=this._o();if(!o)return '';o.dues=o.dues||(o.debt?[{amt:o.debt,left:3}]:[]);
     if(!o.dues.length)return '';
@@ -10152,6 +10171,7 @@ const wgMo=new MutationObserver(wgDress);
 document.addEventListener('click',e=>{if(!P||!e.target.classList||!e.target.classList.contains('modal'))return;e.stopPropagation();e.preventDefault();if(P.view==='pause')wgResume();else wgShowPause()},true);
 window.wgPause=function(api){P={api,view:'pause'};wgShowPause()};
 function wgIntro(){
+  wgAdopt();
   const sv=wgSave(),day=sv.day||1,o=(typeof ST!=='undefined'&&ST)||(typeof load==='function'&&load())||{};
   modal(`<h2>🍡 ${T('和果子屋')} <span style="font-size:16px;color:#7a4a2a">${T('第 {0} 天',day)}</span></h2>
   ${shopCards(o,'wg',back==='branch'?'pickbranch':'where',false)}

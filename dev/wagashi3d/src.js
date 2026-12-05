@@ -32,10 +32,22 @@ const NAME = { sanshoku: '三色糰子', mitarashi: '醬油糰子', daifuku: '�
 PRODUCTS.forEach(p => { PRICE[p.k] = p.sell; NAME[p.k] = p.n; });
 const BASE = ['sanshoku', 'mitarashi', 'daifuku', 'matcha'];
 const DAY_LEN = 150;
-// ---- 存檔（只存這台裝置 localStorage，不進雲端；舊版和果子屋的 izakaya-wagashi-v1 不動） ----
+// ---- 存檔：遊戲裡開＝主存檔的 wg 欄位（parent.wgStore，跟著雲端與備份）；單獨開頁面才用本機 localStorage。舊版的 izakaya-wagashi-v1 不動 ----
+// 刪商品要退款、商品代號（k）永遠不改名，見 CLAUDE.md
 const SKEY = 'izakaya-wagashi3d-v1';
-function loadSave() {
-  let v = null; try { v = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {}
+function readLocal(k) {
+  let raw = null; try { raw = localStorage.getItem(k); if (!raw) return null; const v = JSON.parse(raw); if (v && typeof v === 'object') return v; } catch (e) {}
+  if (raw && k === SKEY) { try { localStorage.setItem(SKEY + '-bad', raw); } catch (e) {} } // 讀壞的那份先留著
+  return null;
+}
+function writeLocal(str) {
+  try { if (readLocal(SKEY)) localStorage.setItem(SKEY + '-prev', localStorage.getItem(SKEY)); localStorage.setItem(SKEY, str); } catch (e) {}
+}
+function loadSave(store) {
+  let v = null;
+  const raw = store ? store.get() : null;
+  if (raw != null) { try { v = JSON.parse(raw); } catch (e) {} }
+  else v = readLocal(SKEY) || readLocal(SKEY + '-prev');
   v = v && typeof v === 'object' ? v : {};
   v.v = 1; v.day = Math.max(1, v.day | 0); v.wallet = Math.max(0, +v.wallet || 0);
   v.up = Object.assign({ case: 0, grill: 0, fresh: 0, seat: 0, sign: 0, maneki: 0 }, v.up || {});
@@ -71,7 +83,8 @@ export function start(canvas, opt) {
   const CH = opt.chars || {};
   const charNames = Object.keys(CH).filter(k => CH[k].ok && CH[k].walk);
   const rnd = opt.test ? mulberry(7) : Math.random;
-  const SV = loadSave(); const saveSV = () => { try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {} };
+  const store = () => { try { return opt.ingame && parent !== window && parent.wgStore ? parent.wgStore : null; } catch (e) { return null; } };
+  const SV = loadSave(store()); const saveSV = () => { const str = JSON.stringify(SV), h = store(); if (h && h.put(str)) return; writeLocal(str); };
   const U = SV.up;
   // 錢包跟遊戲其他店共用（遊戲裡開＝居酒屋存檔的 coins，由遊戲的 wgWallet 讀寫）；單獨開頁面測試時才用自己的 SV.wallet
   const WAL = {
@@ -344,7 +357,7 @@ export function start(canvas, opt) {
   startE.innerHTML = startHTML();
   const pauseE = el('div', 'wg-end', root); pauseE.style.display = 'none'; pauseE.style.zIndex = 7;
   pauseE.innerHTML = `<div class="card"><h2>⏸ ${L('暫停中')}</h2><button data-x="resume">${L('繼續')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tune" class="sub" style="display:none">🧩 介面編輯面板</button> <a class="sub" data-home href="../../index.html">${L('回到主頁')}</a></div>`;
-  // ---------- 商店：升級／店員（錢包存在這台裝置，買了下一次開店生效） ----------
+  // ---------- 商店：升級／店員（買了下一次開店生效） ----------
   const shopE = el('div', 'wg-end', root); shopE.style.display = 'none';
   let shopTab = 'menu', shopDirty = false, shopStill = 2; // shopStill：商店開著時還要補畫幾格
   function menuRows() {
