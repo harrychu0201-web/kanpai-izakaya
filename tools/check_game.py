@@ -3542,7 +3542,10 @@ def sc_wagashi3d(b, base):
         if 'daifuku' not in cased():
             raise AssertionError('和果子屋 3D：點三下沒有包成草莓大福（%s）' % cased())
         pg.wait_for_function("__wg3.grill[0]&&__wg3.grill[0].t>=4.2", timeout=15000)
-        tap('grillitem', 0, w=1100)
+        tap('grillitem', 0, w=300)
+        # 沾醬飛過去的動畫跟著畫面幀數走；軟體繪圖（headless）幀數低，等它最多 6 秒，不用固定秒數
+        try: pg.wait_for_function("__wg3._case().indexOf('mitarashi')>=0", timeout=6000)
+        except Exception: pass
         if 'mitarashi' not in cased():
             raise AssertionError('和果子屋 3D：烤好的醬油糰子點了沒有沾醬進展示櫃（%s）' % cased())
         tap('tea'); tap('tin', w=300)

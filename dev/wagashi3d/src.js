@@ -5,6 +5,7 @@
    客人是遊戲原本的 2D 動漫立繪（img/*-ok/happy/worry/angry/walk），和菓子與店面是 three.js。 */
 import * as THREE from 'three';
 import { makeArt } from './art.js';
+import { createModels } from './models.js';
 import { DICT } from './i18n.js';
 import { createKitchens, PRODUCTS, PROD, KITS } from './kitchens.js';
 
@@ -117,6 +118,8 @@ export function start(canvas, opt) {
   });
 
   const ART = makeArt(canvasTex);
+  // 2026/12/05：食材、用具、成品的精緻模型（models.js）
+  const MD = createModels({ mesh, canvasTex });
   // ---------- 店面 ----------
   const hemi = new THREE.HemisphereLight(0xffd9b8, 0x2c1a1a, 0.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffdcb4, 0.95); sun.position.set(-3, 9, 6); sun.castShadow = true;
@@ -213,10 +216,7 @@ export function start(canvas, opt) {
 
   // ---- 食材區（後排） ----
   const ZB = 1.32, ZF = 2.64;
-  function bowl(color, r) {
-    const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * (r || 0.34) + 0.02, -Math.cos(a) * (r || 0.34) * 0.7)); }
-    const g = mesh(new THREE.LatheGeometry(pts, 40), toon(color, { side: THREE.DoubleSide, roughness: 0.22 })); return ol(g, 1.05);
-  }
+  function bowl(color, r) { return MD.bowl(color, r); }
   function station(act, x, z, build, lbl) {
     const g = new THREE.Group(); g.position.set(x, BY, z); build(g); benchG.add(g);
     pickable(g, act); if (lbl) g.userData.lbl = z > 1.5 ? label(lbl, x, z + 0.56, 0.86) : label(lbl, x, z + 0.42, 0.66, true);
@@ -242,10 +242,7 @@ export function start(canvas, opt) {
   }
   const emberTex = () => canvasTex(512, 192, (x, w, h) => { x.fillStyle = '#2a0c04'; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { const px = Math.random() * w, py = Math.random() * h, R = 8 + Math.random() * 24; const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, Math.random() < 0.3 ? 'rgba(255,225,140,.95)' : 'rgba(255,120,40,.85)'); g.addColorStop(1, 'rgba(255,70,10,0)'); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2); } });
   const S = {};
-  S.skewer = station('skewer', -4.35, ZB, g => {
-    const cup = ol(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.4, 16), toon(0x6f8f5a)), 1.06); cup.position.y = 0.2; g.add(cup);
-    for (let i = 0; i < 6; i++) { const s = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), toon(0xe8cf9a)); s.position.set((i % 3 - 1) * 0.06, 0.4, (i / 3 | 0) * 0.06 - 0.03); s.rotation.z = (i - 2.5) * 0.06; g.add(s); }
-  }, '竹籤');
+  S.skewer = station('skewer', -4.35, ZB, g => g.add(MD.bambooCup(16)), '竹籤');
   for (const [k, x, lb] of [['pink', -3.62, '粉'], ['white', -2.92, '白'], ['green', -2.22, '綠']]) {
     S[k] = station('dough', x, ZB, g => {
       const b = bowl(0xd9cbb5, 0.33); b.position.y = 0.24; g.add(b);
@@ -253,54 +250,20 @@ export function start(canvas, opt) {
     }, lb + '白玉');
     S[k].userData.c = k;
   }
-  S.skin = station('skin', 0.3, ZB, g => {
-    for (let i = 0; i < 4; i++) { const d = ol(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.035, 26), toon(0xfdfbf6)), 1.05); d.position.y = 0.03 + i * 0.045; d.rotation.y = i; g.add(d); }
-  }, '餅皮');
-  S.anko = station('anko', 1.08, ZB, g => {
-    const b = bowl(0x2f2a2a, 0.32); b.position.y = 0.23; g.add(b);
-    const a = mesh(lumpy(new THREE.SphereGeometry(0.27, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2), 0.27, 0.05, 2), toon(0x6a2a24, { roughness: 0.36, bumpMap: beanTex, bumpScale: 3 })); a.scale.y = 0.4; a.position.y = 0.2; g.add(a);
-  }, '紅豆餡');
-  S.berry = station('berry', 1.86, ZB, g => {
-    const b = ol(mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.2, 8), toon(0xc9a467)), 1.05); b.position.y = 0.1; g.add(b);
-    for (let i = 0; i < 5; i++) { const s = mkBerry(); s.position.set(Math.cos(i * 1.3) * 0.15 * (i ? 1 : 0), 0.28, Math.sin(i * 1.3) * 0.12 * (i ? 1 : 0)); s.rotation.z = (i - 2) * 0.4; g.add(s); }
-  }, '草莓');
-  S.tin = station('tin', 3.05, ZB, g => {
-    const t = ol(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.44, 18), toon(0x3d6b3a)), 1.06); t.position.y = 0.22; g.add(t);
-    const lid = mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.07, 18), toon(0xc8a34f)); lid.position.y = 0.47; g.add(lid);
-  }, '抹茶粉');
-  S.kettle = station('kettle', 3.85, ZB, g => {
-    const k = ol(mesh(new THREE.SphereGeometry(0.3, 20, 14), toon(0x4a4440, { roughness: 0.35, metalness: 0.65 })), 1.05); k.scale.y = 0.8; k.position.y = 0.26; g.add(k);
-    const sp = mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.32, 8), toon(0x403a36)); sp.position.set(0.32, 0.36, 0); sp.rotation.z = -0.9; g.add(sp);
-    const hd = mesh(new THREE.TorusGeometry(0.18, 0.025, 6, 16, Math.PI), toon(0x8a6a3a)); hd.position.y = 0.5; g.add(hd);
-  }, '熱水');
+  S.skin = station('skin', 0.3, ZB, g => g.add(MD.wrapperStack()), '餅皮');
+  S.anko = station('anko', 1.08, ZB, g => g.add(MD.ankoBowl()), '紅豆餡');
+  S.berry = station('berry', 1.86, ZB, g => g.add(MD.berryBasket()), '草莓');
+  S.tin = station('tin', 3.05, ZB, g => g.add(MD.natsume()), '抹茶粉');
+  S.kettle = station('kettle', 3.85, ZB, g => g.add(MD.tetsubin()), '熱水');
   // ---- 工作區（前排） ----
-  S.grill = station('grill', -3.25, ZF, g => {
-    const box = ol(mesh(new THREE.BoxGeometry(1.55, 0.32, 0.7), toon(0x4a4542)), 1.03); box.position.y = 0.16; g.add(box);
-    const coal = mesh(new THREE.BoxGeometry(1.35, 0.04, 0.5), toon(0x3a1006, { emissive: 0xff4a10, emissiveIntensity: 0.9, emissiveMap: emberTex() }), false); coal.position.y = 0.31; g.add(coal); g.userData.coal = coal;
-    for (let i = 0; i < 7; i++) { const w = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 4), toon(0x2a2626), false); w.rotation.x = Math.PI / 2; w.position.set(-0.6 + i * 0.2, 0.36, 0); g.add(w); }
-  }, '炭火');
-  S.board = station('board', -0.95, ZF, g => {
-    const b = mesh(new THREE.BoxGeometry(1.9, 0.1, 0.95), new THREE.MeshStandardMaterial({ map: woodTex('#e0bd88', '#a47844', 40), roughness: 0.6 })); b.position.y = 0.05; g.add(b); ol(b, 1.02);
-  }, '作業板');
-  S.sauce = station('sauce', 0.75, ZF, g => {
-    const p = bowl(0x6b3a22, 0.3); p.position.y = 0.21; g.add(p);
-    const s = mesh(new THREE.CircleGeometry(0.28, 24), toon(0xb8742e)); s.rotation.x = -Math.PI / 2; s.position.y = 0.17; g.add(s);
-  }, '醬汁');
-  S.tea = station('tea', 2.2, ZF, g => {
-    const mat = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.02, 30), toon(0x8a3a3a)); mat.position.y = 0.01; g.add(mat);
-  }, '茶席');
-  S.trash = station('trash', 3.5, ZF, g => {
-    const t = ol(mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 16, 1, true), toon(0x8a7a6a, { side: THREE.DoubleSide })), 1.05); t.position.y = 0.25; g.add(t);
-  }, '丟掉');
+  S.grill = station('grill', -3.25, ZF, g => { const k = MD.konro(); g.add(k); g.userData.coal = k.userData.coal; }, '炭火');
+  S.board = station('board', -0.95, ZF, g => g.add(MD.cuttingBoard(1.9, 0.95)), '作業板');
+  S.sauce = station('sauce', 0.75, ZF, g => g.add(MD.sauceBowl()), '醬汁');
+  S.tea = station('tea', 2.2, ZF, g => g.add(MD.teaMat()), '茶席');
+  S.trash = station('trash', 3.5, ZF, g => g.add(MD.oke()), '丟掉');
 
   // ---------- 和菓子模型 ----------
-  function mkBerry() {
-    const g = new THREE.Group();
-    const b = mesh(new THREE.SphereGeometry(0.1, 24, 18), toon(0xd8222f, { roughness: 0.26, bumpMap: grainTex, bumpScale: 1.4 })); b.scale.set(1, 1.25, 1); g.add(b);
-    const geo = b.geometry; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) { p.setX(i, p.getX(i) * (1 + y * 4)); p.setZ(i, p.getZ(i) * (1 + y * 4)); } } p.needsUpdate = true; geo.computeVertexNormals();
-    const lf = mesh(new THREE.ConeGeometry(0.09, 0.06, 6), toon(0x4f9a3c)); lf.position.y = 0.13; lf.rotation.x = Math.PI; g.add(lf);
-    return g;
-  }
+  const mkBerry = () => MD.mkBerry();
   let ballN = 0;
   function mkBall(c) { const m = mesh(lumpy(new THREE.SphereGeometry(0.15, 40, 28), 0.15, 0.03, ++ballN * 1.9), mochi(COL[c])); m.rotation.y = ballN * 2.1; m.scale.set(1, 0.92, 1); return m; }
   function mkDango(cols) {
@@ -318,21 +281,14 @@ export function start(canvas, opt) {
     for (let i = 0; i < 9; i++) { const d = mesh(new THREE.SphereGeometry(0.018, 5, 4), toon(0xffffff), false); const a = i * 0.7; d.position.set(Math.cos(a) * 0.22, 0.34 + (i % 3) * 0.02, Math.sin(a) * 0.2); g.add(d); }
     return g;
   }
-  function mkBowl() {
-    const g = new THREE.Group();
-    const b = bowl(0x2f4a3a, 0.36); b.position.y = 0.26; g.add(b);
-    const foot = mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.06, 18), toon(0x2f4a3a)); foot.position.y = 0.03; g.add(foot);
-    const surf = mesh(new THREE.CircleGeometry(0.33, 28), toon(0x9b7a50)); surf.rotation.x = -Math.PI / 2; surf.position.y = 0.2; surf.visible = false; g.add(surf); g.userData.surf = surf;
-    const foam = new THREE.Group(); g.add(foam); g.userData.foam = foam;
-    for (let i = 0; i < 26; i++) { const f = mesh(new THREE.SphereGeometry(0.03 + (i % 3) * 0.008, 6, 5), toon(0xd9eaa8), false); const a = i * 2.4, r = Math.sqrt(i / 26) * 0.28; f.position.set(Math.cos(a) * r, 0.21, Math.sin(a) * r); f.scale.y = 0.5; f.visible = false; foam.add(f); }
+  function mkBowl() { // 茶碗（樂燒風）＋抹茶液面＋泡沫
+    const g = new THREE.Group(); g.add(MD.chawan());
+    const surf = mesh(new THREE.CircleGeometry(0.31, 40), new THREE.MeshPhysicalMaterial({ color: 0x9b7a50, roughness: 0.35, clearcoat: 0.6, bumpMap: MD.bubbleBump(), bumpScale: 0.4 }), false); surf.rotation.x = -Math.PI / 2; surf.position.y = 0.2; surf.visible = false; g.add(surf); g.userData.surf = surf;
+    const foam = new THREE.Group(); g.add(foam); g.userData.foam = foam; const fm = new THREE.MeshPhysicalMaterial({ color: 0xd4e6a2, roughness: 0.7, sheen: 0.6, sheenColor: new THREE.Color(0xffffff) });
+    for (let i = 0; i < 26; i++) { const f = mesh(new THREE.SphereGeometry(0.03 + (i % 3) * 0.008, 8, 6), fm, false); const a = i * 2.4, r = Math.sqrt(i / 26) * 0.27; f.position.set(Math.cos(a) * r, 0.205, Math.sin(a) * r); f.scale.y = 0.35; f.visible = false; foam.add(f); }
     return g;
   }
-  function mkWhisk() {
-    const g = new THREE.Group();
-    const h = ol(mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.45, 10), toon(0xd8c08a)), 1.08); h.position.y = 0.42; g.add(h);
-    const t = mesh(new THREE.CylinderGeometry(0.13, 0.05, 0.22, 14, 1, true), toon(0xeedcb0, { side: THREE.DoubleSide })); t.position.y = 0.1; g.add(t);
-    return g;
-  }
+  const mkWhisk = () => MD.chasen();
 
   // ---------- 遊戲狀態 ----------
   const G = {
@@ -343,7 +299,7 @@ export function start(canvas, opt) {
     cust: [null, null, null], nextCust: 2, combo: 0,
     maxTower: 0, falls: 0, made: 0, treats: 0, kmade: 0,
   };
-  window.__wg3 = G; G._sky = () => room.mix(); G._resize = () => resize(); G._caseScale = () => caseG.scale.x; G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } });
+  window.__wg3 = G; G._sky = () => room.mix(); G._resize = () => resize(); G._caseScale = () => caseG.scale.x; G._lblMinY = () => Math.min(...frontLabels.map(m => new THREE.Box3().setFromObject(m).min.y)); G._lblN = () => frontLabels.length; G._sv = SV; G._nslots = () => caseSlots.length; G._end = () => { G.t = DAY_LEN; G.cust.forEach(c => { if (c) c.st = 'done'; }); }; G._case = () => caseSlots.filter(c => c.item).map(c => c.item.kind); G._clearCase = () => caseSlots.forEach(c => { if (c.item) { scene.remove(c.item.o); c.item = null; } }); G._toCase = (o, k, e) => toCase(o, k, e); G._MD = MD; G._scene = scene; G._ri = () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles });
 
   // ---------- 動畫小工具 ----------
   const tweens = [];
@@ -549,15 +505,10 @@ export function start(canvas, opt) {
   const PART_NAME = { pink: '粉白玉', white: '白白玉', green: '綠白玉', anko: '紅豆餡', berry: '草莓', skin: '餅皮', skewer: '竹籤' };
   function mkPart(k) {
     if (COL[k]) return mkBall(k);
-    if (k === 'anko') { const a = ol(mesh(new THREE.SphereGeometry(0.19, 18, 12), toon(0x5a2622)), 1.06); a.scale.y = 0.82; return a; }
+    if (k === 'anko') return MD.ankoLump(0.19);
     if (k === 'berry') { const b = mkBerry(); b.scale.setScalar(1.3); return b; }
-    if (k === 'skin') return ol(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 30), toon(0xfdfbf6)), 1.04);
-    if (k === 'skewer') { // 插在塔頂的竹籤小旗子
-      const g = new THREE.Group(); const st = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.62, 6), toon(0xe8cf9a)); st.position.y = 0.2; g.add(st);
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); f.position.set(0.12, 0.44, 0); g.add(f);
-      const d = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({ color: 0xd8343a, side: THREE.DoubleSide })); d.position.set(0.12, 0.44, 0.002); g.add(d);
-      return g;
-    }
+    if (k === 'skin') return MD.wrapper(0.42);
+    if (k === 'skewer') return MD.flagPick(); // 插在塔頂的竹籤小旗子
   }
   function freeCase() { return caseSlots.findIndex(s => !s.item); }
   function toCase(o, kind, extra) {
@@ -660,15 +611,8 @@ export function start(canvas, opt) {
     G.board = null; const pos = b.o.position.clone(); b.o.removeFromParent();
     if (inner.join() === 'anko,berry') { const o = mkDaifuku(); o.position.copy(pos); benchG.add(o); pop(o); setTimeout(() => toCase(o, 'daifuku'), 300); return; }
     G.made++;
-    const o = mkNazo(inner.length); o.position.copy(pos); benchG.add(o); pop(o);
+    const o = MD.mkNazo(inner); o.position.copy(pos); benchG.add(o); pop(o);
     setTimeout(() => toCase(o, 'nazo', { parts: inner, h: 0.35 + inner.length * 0.08, title: inner.length >= 5 ? '巨無霸神秘大福！' : '神秘大福' }), 300);
-  }
-  function mkNazo(n) {
-    const g = new THREE.Group(); const s = 1 + Math.min(0.9, n * 0.09);
-    const body = ol(mesh(new THREE.SphereGeometry(0.33, 28, 18), toon(0xfdfaf4)), 1.05); body.scale.set(s, 0.72 * s, s); body.position.y = 0.2 * s; g.add(body);
-    const t = canvasTex(64, 64, (c) => { c.fillStyle = '#e46b8a'; c.font = 'bold 52px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 32, 36); });
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true })); q.position.set(0, 0.2 * s + 0.12, 0.33 * s + 0.01); q.raycast = () => {}; g.add(q);
-    return g;
   }
   // ---------- 客人的反應台詞 ----------
   const pick1 = a => a[Math.floor(rnd() * a.length)];
@@ -728,7 +672,7 @@ export function start(canvas, opt) {
     const s = bw.userData.surf; s.visible = stage >= 1;
     s.material = s.material.clone();
     s.material.color.set(stage === 1 ? 0x7aa34a : stage >= 2 ? new THREE.Color(0x5f8a33).lerp(new THREE.Color(0xb9d77a), foam || 0) : 0x9b7a50);
-    s.position.y = stage === 1 ? 0.09 : 0.2; s.scale.setScalar(stage === 1 ? 0.74 : 1);
+    s.position.y = stage === 1 ? 0.1 : 0.2; s.scale.setScalar(stage === 1 ? 0.55 : 1); // 粉要在碗裡面
     bw.userData.foam.children.forEach((f, i) => f.visible = stage >= 2 && i < (foam || 0) * 26);
   }
   function tapTea(act) {
@@ -998,7 +942,7 @@ export function start(canvas, opt) {
 
 
   // ---------- 主迴圈 ----------
-  const KT = createKitchens({ lumpy, scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
+  const KT = createKitchens({ MD, lumpy, scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
     mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; loose.forEach(b => (b.m.visible = v)); G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
   KT.init(SV.own); G._KT = KT;
 
