@@ -104,6 +104,7 @@ export function start(canvas, opt) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // 只有會投影的東西動了才重算陰影（見 shadowCheck，2026-12-05 走路卡頓）
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // 2026/12/05 使用者選定「C 暖燈夜攤」
   renderer.toneMappingExposure = 1.08;
   const scene = new THREE.Scene();
@@ -479,7 +480,7 @@ export function start(canvas, opt) {
 
   // ---------- 客人 ----------
   const texCache = {}; const tl = new THREE.TextureLoader();
-  function tex(u) { if (!texCache[u]) { texCache[u] = tl.load(u); texCache[u].colorSpace = THREE.SRGBColorSpace; } return texCache[u]; }
+  function tex(u) { if (!texCache[u]) { texCache[u] = tl.load(u, t => renderer.initTexture(t)); texCache[u].colorSpace = THREE.SRGBColorSpace; } return texCache[u]; }
   charNames.forEach(n => ['ok', 'walk', 'happy', 'worry', 'angry'].forEach(f => CH[n][f] && tex(CH[n][f])));
   // 客人點的菜：主廚房四道（依時間慢慢出現）＋ 已買而且上架中的新商品；下架的不會被點
   function orderPool() {
@@ -499,6 +500,8 @@ export function start(canvas, opt) {
     const c = { name, i, m, b, want, got: [], pat: PATIENCE, st: 'walk', face: 'walk', anim: 0 };
     G.cust[i] = c; drawBub(c);
   }
+  // 客人離場：模型的形狀與材質清掉（立繪貼圖留著重複用）
+  function dropCust(c) { scene.remove(c.m); c.m.geometry.dispose(); c.m.material.dispose(); c.b.remove(); if (c.sy) c.sy.remove(); }
   function drawBub(c) {
     c.sz = null;
     const old = c.b.querySelector('.pat i'); const w0 = old ? old.style.width : '100%', c0 = old ? old.style.background : '';
@@ -508,7 +511,7 @@ export function start(canvas, opt) {
   function custLeave(c, happy) {
     c.st = 'leave'; setFace(c, happy ? 'happy' : 'angry'); c.b.classList.add('bye');
     setTimeout(() => { setFace(c, 'walk'); c.m.scale.x = TN.cust.s; }, 900);
-    setTimeout(() => { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); if (G.cust[c.i] === c) G.cust[c.i] = null; }, 2600);
+    setTimeout(() => { if (c.gone) return; c.gone = true; dropCust(c); if (G.cust[c.i] === c) G.cust[c.i] = null; }, 2600);
   }
 
   // ---------- 製作邏輯：作業板是自由的 ----------
@@ -1068,8 +1071,8 @@ export function start(canvas, opt) {
   function tutEnd(skipped) {
     if (!TU) return; const replay = TU.replay; TU = null; G.tut = false; tutE.style.display = 'none'; tutE.innerHTML = ''; tKey = '';
     // 教學用的客人、作業板、展示櫃全部清掉，營業從頭開始
-    const c = G.cust[1]; if (c && c.tutor) { scene.remove(c.m); c.b.remove(); if (c.sy) c.sy.remove(); G.cust[1] = null; }
-    G.cust.forEach((x, i) => { if (x) { scene.remove(x.m); x.b.remove(); if (x.sy) x.sy.remove(); G.cust[i] = null; } });
+    const c = G.cust[1]; if (c && c.tutor) { c.gone = true; dropCust(c); G.cust[1] = null; }
+    G.cust.forEach((x, i) => { if (x) { x.gone = true; dropCust(x); G.cust[i] = null; } });
     if (G.board) { G.board.o.removeFromParent(); G.board = null; }
     G._clearCase();
     G.money = 0; G.served = 0; G.angry = 0; G.combo = 0; G.made = 0; G.t = 0; G.nextCust = 2;
@@ -1079,7 +1082,7 @@ export function start(canvas, opt) {
   }
   G._tut = () => TU;
   makeIcons();
-  let last = performance.now(), tPulse = 0, prevTargets = [];
+  let last = performance.now(), nextAt = 0, tPulse = 0, prevTargets = [];
   function resize() {
     { const cb = document.querySelector('.cback'); if (cb) hud.style.left = (cb.getBoundingClientRect().right + 8) + 'px'; }
     shopStill = 2; // 改大小會清掉畫布，商店開著也要補畫
@@ -1113,13 +1116,30 @@ export function start(canvas, opt) {
   function lowQuality() { perfDone = true; extraLights.forEach(l => scene.remove(l)); sun.castShadow = false; hemi.intensity = 0.95; sun.intensity = 1.5; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); resize(); }
   function perfCheck(now) { const d = now - perfPrev; perfPrev = now; if (perfDone || !G.started || G.paused || document.hidden || d > 500) return; perfT += d; perfN++; if (perfT > 4000) { perfDone = true; if (perfT / perfN > 42) lowQuality(); } }
   if (Q.has('lowq') || (opt.test && !Q.has('hq'))) setTimeout(lowQuality, 0); // 自動檢查的無顯卡環境用低畫質跑玩法
+  // 每 3 格看一次會投影的東西有沒有移動／出現／消失，有才重算陰影（最多每秒 20 次）。燈籠一直輕晃，不算在內
+  let shSig = NaN, shTick = 0;
+  function shadowCheck() {
+    if (shTick++ % 3) return;
+    let sig = sun.castShadow ? 1 : 2, n = 0;
+    const walk = o => {
+      if (!o.visible || lans.indexOf(o) >= 0) return;
+      if (o.isMesh && o.castShadow) { const e = o.matrixWorld.elements, g = o.geometry, a = g.attributes.position; n++; sig += n * (g.id * 7 + (a ? a.version : 0)) + e[0] * 1.3 + e[1] * 2.9 + e[5] * 3.7 + e[6] * 4.3 + e[10] * 5.1 + e[12] * (11 + n % 13) + e[13] * (17 + n % 7) + e[14] * (23 + n % 5); }
+      for (let i = 0; i < o.children.length; i++) walk(o.children[i]);
+    };
+    scene.updateMatrixWorld(); walk(scene);
+    if (sig !== shSig) { shSig = sig; renderer.shadowMap.needsUpdate = true; }
+  }
   function frame(now) {
+    // 最高每秒 60 張：90／120Hz 的手機拚命畫會發熱降速，忽快忽慢
+    if (now < nextAt - 2) { requestAnimationFrame(frame); return; }
+    nextAt = Math.max(nextAt + 1000 / 60, now);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // 商店開著時 3D 店停在當下那一格：後面一直重畫會讓手機滑清單卡頓（2026-12-05）
     if (shopE.style.display === 'none') shopStill = 2;
     if (shopStill > 0) {
       shopStill--;
       if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
+      shadowCheck();
       renderer.render(scene, camera);
       perfCheck(now);
     }
