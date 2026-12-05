@@ -1267,6 +1267,27 @@ export const DICT = {
 "ko": "계속",
 "id": "Lanjut"
 },
+"主頁": {
+"zh-Hans": "主页",
+"en": "Home",
+"ja": "ホーム",
+"ko": "홈",
+"id": "Beranda"
+},
+"← 主頁": {
+"zh-Hans": "← 主页",
+"en": "← Home",
+"ja": "← ホーム",
+"ko": "← 홈",
+"id": "← Beranda"
+},
+"點空白處關閉": {
+"zh-Hans": "点空白处关闭",
+"en": "Tap outside to close",
+"ja": "余白をタップで閉じる",
+"ko": "빈 곳을 눌러 닫기",
+"id": "Ketuk area kosong untuk menutup"
+},
 "回遊戲": {
 "zh-Hans": "回游戏",
 "en": "Back to game",

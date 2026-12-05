@@ -65,7 +65,7 @@ import { setupTune, loadTune } from './tune.js';
 export function start(canvas, opt) {
   opt = opt || {};
   LANG = pickLang(opt.lang); document.documentElement.lang = LANG;
-  { const cb = document.querySelector('.cback'); if (cb) cb.textContent = L('← 回遊戲'); const rt = document.getElementById('rot'); if (rt) rt.textContent = L('📱 請把手機轉成橫向'); document.title = L('和果子屋') + '｜' + L('乾杯！居酒屋'); }
+  { const cb = document.querySelector('.cback'); if (cb) cb.textContent = L('← 主頁'); const rt = document.getElementById('rot'); if (rt) rt.textContent = L('📱 請把手機轉成橫向'); document.title = L('和果子屋') + '｜' + L('乾杯！居酒屋'); }
   const root = opt.root || document.body;
   { const cb = document.querySelector('.cback'); if (cb) cb.style.display = 'none'; }
   const CH = opt.chars || {};
@@ -328,6 +328,9 @@ export function start(canvas, opt) {
     ${P('<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。')}
     <div id="wgBookNew"></div>
     <button data-x="book">${L('知道了')}</button></div>`;
+  // 點做法卡片外面的空白處＝按「知道了」
+  book.setAttribute('data-close', L('點空白處關閉'));
+  book.addEventListener('click', e => { if (e.target === book) book.querySelector('button[data-x=book]').click(); });
   const endE = el('div', 'wg-end', root); endE.style.display = 'none';
   const startE = el('div', 'wg-end', root);
   function startHTML() {
@@ -335,7 +338,7 @@ export function start(canvas, opt) {
       ${P('客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。')}
       ${P('作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～')}
       ${P('商店可以買新的和菓子，每種新商品都會多出一間新廚房（左邊按鈕切換），也能自己決定上架或下架～')}
-      <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tut" class="sub">🎓 ${L('新手教學')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
+      <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tut" class="sub">🎓 ${L('新手教學')}</button> <a class="sub" href="../../index.html" data-home>${L('主頁')}</a></div>`;
   }
   startE.innerHTML = startHTML();
   const pauseE = el('div', 'wg-end', root); pauseE.style.display = 'none'; pauseE.style.zIndex = 7;
@@ -1145,7 +1148,7 @@ export function start(canvas, opt) {
       ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), WAL.get().toLocaleString())}
       ${P('開心的客人 {0} 位・氣走 {1} 位', G.served, G.angry)}
       ${P('創作 {0} 件・最高疊了 {1} 層', G.made, G.maxTower)}${ex ? '<p>' + ex + '</p>' : ''}${G.bank ? '<p><b>' + G.bank + '</b></p>' : ''}
-      <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html">${L('回遊戲')}</a></div>`;
+      <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html" data-home>${L('主頁')}</a></div>`;
   }
   function endDay() {
     G.over = true;
