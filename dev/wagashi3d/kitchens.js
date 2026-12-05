@@ -71,7 +71,7 @@ export function createKitchens(C) {
   function klabel(text, x, z, w, back) {
     const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, (c.font = 'bold 44px "Noto Sans TC",sans-serif', c.measureText(tx).width)))) + 'px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tx, W / 2, H / 2 + 2); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true }));
-    if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.62, z); } else { m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); }
+    if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); }
     m.raycast = () => {}; return m;
   }
   function st(kit, key, x, z, build, lbl, i) {
@@ -79,7 +79,7 @@ export function createKitchens(C) {
     x *= SQ;
     const k = K[kit], g = new THREE.Group(); g.position.set(x, BY, z); build(g); k.g.add(g);
     g.userData.act = 'k:' + kit + '.' + key; g.userData.i = i; k.pick.push(g);
-    if (lbl) { const m = klabel(lbl, x, z > 1.5 ? z + 0.56 : z - 0.47, z > 1.5 ? 0.86 : 0.74, z <= 1.5); k.g.add(m); g.userData.lbl = m; }
+    if (lbl) { const m = klabel(lbl, x, z > 1.5 ? z + 0.56 : z + 0.42, z > 1.5 ? 0.86 : 0.66, z <= 1.5); k.g.add(m); g.userData.lbl = m; }
     g.userData.base = g.position.clone(); k.S[key + (i == null ? '' : i)] = g; return g;
   }
   // 第二個作業台：key 一樣是 prep（i=1），點它就切換到那一個；目前用的那個底下有一圈淡淡的亮框
