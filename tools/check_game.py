@@ -3659,6 +3659,13 @@ def sc_wagashi3dk(b, base):
         raise AssertionError('和果子屋：小遊戲沒有結束 %s' % pg.evaluate("__wg3._KT.dbg.getBusy()&&__wg3._KT.dbg.getBusy().type"))
     def cased(pg):
         return pg.evaluate("__wg3._case()")
+    def sprinkle(pg):
+        """按住黃豆粉拖到三塊蕨餅上撒"""
+        x, y = pg.evaluate("__wg3kpos('cold','kinako')"); pg.mouse.move(x, y); pg.mouse.down()
+        for dx in (-0.3, 0, 0.3):
+            px, py = pg.evaluate("d=>{const t=__wg3._KT.dbg.K.cold.trayPos;return __wg3screen(t.x+d,1.1,t.z)}", dx)
+            pg.mouse.move(px, py, steps=8); pg.wait_for_timeout(1300)
+        pg.mouse.up(); pg.wait_for_timeout(300)
     def need(pg, kind, what):
         pg.wait_for_timeout(500)
         if kind not in cased(pg):
@@ -3704,7 +3711,7 @@ def sc_wagashi3dk(b, base):
         # 冷菓
         kit(pg, 'cold'); pg.screenshot(path='/tmp/wg-cold.png')
         tap(pg, 'cold', 'agar'); tap(pg, 'cold', 'matcha'); tap(pg, 'cold', 'an'); tap(pg, 'cold', 'mould'); ctap(pg, 0, 8.5); solve(pg); need(pg, 'yokan', '抹茶羊羹')
-        tap(pg, 'cold', 'warabip'); tap(pg, 'cold', 'pot'); solve(pg); tap(pg, 'cold', 'knife'); solve(pg); tap(pg, 'cold', 'kinako'); solve(pg); need(pg, 'warabi', '蕨餅')
+        tap(pg, 'cold', 'warabip'); tap(pg, 'cold', 'pot'); solve(pg); tap(pg, 'cold', 'knife'); solve(pg); sprinkle(pg); need(pg, 'warabi', '蕨餅')
         tap(pg, 'cold', 'glass')
         for k in ('agar', 'beans', 'fruit', 'an'): tap(pg, 'cold', k)
         tap(pg, 'cold', 'glass'); need(pg, 'anmitsu', '餡蜜')

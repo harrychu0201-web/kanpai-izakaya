@@ -796,7 +796,7 @@ export function start(canvas, opt) {
     while (o && !o.userData.act) o = o.parent;
     return o ? { act: o.userData.act, o, i: o.userData.i } : null;
   }
-  // ---------- 白玉可以拖：放到作業板就串／疊，放偏了掉在桌上彈一下、滾一段；可以撿起來或拖去丟（2026/12/05 先只做白玉試手感） ----------
+  // ---------- 白玉（粉、白、綠）可以拖：放到作業板就串／疊，放偏了掉在桌上彈一下、滾一段；可以撿起來或拖去丟（2026/12/05） ----------
   const LR = 0.14, LMAX = 30, loose = []; // 座標一律用工作台（benchG）自己的
   const SOLID = []; // 桌上的東西：球不能穿過去 [x, z, 半寬, 半深, 高]
   [[-4.2, ZB, .24, .24, .5], [-3.35, ZB, .36, .36, .34], [-2.55, ZB, .36, .36, .34], [-1.75, ZB, .36, .36, .34], [-0.5, ZB, .33, .33, .2], [0.4, ZB, .35, .35, .34], [1.3, ZB, .36, .36, .34], [2.7, ZB, .23, .23, .52], [3.65, ZB, .36, .34, .6],
@@ -820,8 +820,18 @@ export function start(canvas, opt) {
     loose.forEach(b => { if (!b.m.visible) return; const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); const d = Math.hypot(x + r.left - e.clientX, y + r.top - e.clientY); if (d < bd) { bd = d; best = b; } });
     return best;
   }
+  function worldPoint(e) { // 其他廚房的桌面位置（世界座標）
+    setRay(e); const t = (BY + 0.1 - ray.ray.origin.y) / ray.ray.direction.y; const p = new THREE.Vector3();
+    if (t > 0) ray.ray.at(t, p); else p.set(0, BY, 0.72);
+    p.x = Math.max(-4.95, Math.min(4.95, p.x)); p.z = Math.max(0.72, Math.min(3.48, p.z)); return p;
+  }
+  function beanAt(e, cp, hit) { // 手指附近的掉落蜜豆；點在站台上時要很靠近才算，不搶食材的點擊
+    const r = canvas.getBoundingClientRect(); let best = null, bd = hit ? 14 : 28;
+    cp.beans().forEach(b => { const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); const d = Math.hypot(x + r.left - e.clientX, y + r.top - e.clientY); if (d < bd) { bd = d; best = b; } });
+    return best;
+  }
   function dropBall(b, v) { b.held = false; b.v.set(v ? v.x : 0, 0, v ? v.z : 0); if (v && v.length() > 2.6) b.v.setLength(2.6); b.still = 0; }
-  function newBall(p) { const m = mkBall('white'); m.position.copy(p); benchG.add(m); const b = { m, v: new THREE.Vector3(), held: true, still: 0 }; loose.push(b); while (loose.length > LMAX) loose.shift().m.removeFromParent(); return b; }
+  function newBall(p, c) { const m = mkBall(c); m.position.copy(p); benchG.add(m); const b = { m, c, v: new THREE.Vector3(), held: true, still: 0 }; loose.push(b); while (loose.length > LMAX) loose.shift().m.removeFromParent(); return b; }
   function removeBall(b) { const i = loose.indexOf(b); if (i >= 0) loose.splice(i, 1); }
   function clearLoose() { loose.splice(0).forEach(b => b.m.removeFromParent()); }
   function dragMove(e) {
@@ -832,7 +842,7 @@ export function start(canvas, opt) {
   function release(d, e) {
     const b = d.ball, p = tablePoint(e);
     if (e.type !== 'pointercancel' && !G.paused && !G.over) {
-      if ((overObj(e, S.board) || (G.board && overObj(e, G.board.o)) || onBoard(p.x, p.z)) && !(G.board && G.board.wrap)) { removeBall(b); b.m.removeFromParent(); addPart('white', S.board); return; }
+      if ((overObj(e, S.board) || (G.board && overObj(e, G.board.o)) || onBoard(p.x, p.z)) && !(G.board && G.board.wrap)) { removeBall(b); b.m.removeFromParent(); addPart(b.c, S.board); return; }
       if (overObj(e, S.trash)) { removeBall(b); flyTo(b.m, S.trash.position.clone().add(new THREE.Vector3(0, 0.45, 0)), 0.25, () => b.m.removeFromParent(), 0.3); return; }
     }
     dropBall(b, performance.now() - d.t < 90 ? d.vel : null); // 停住才放開就直直掉下去
@@ -867,31 +877,42 @@ export function start(canvas, opt) {
     }
   }
   window.__wg3loose = () => loose.map(b => { const r = canvas.getBoundingClientRect(); const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); return { x: b.m.position.x, y: b.m.position.y, z: b.m.position.z, sx: x + r.left, sy: y + r.top, held: b.held }; });
+  window.__wg3screen = (x, y, z) => { const r = canvas.getBoundingClientRect(); const [sx, sy] = screenOf(new THREE.Vector3(x, y, z)); return [sx + r.left, sy + r.top]; };
   window.__wg3stickMin = () => { if (!G.board || !G.board.d) return null; benchG.updateMatrixWorld(); const bx = new THREE.Box3().setFromObject(G.board.d); return bx.min.y - boardTop().y * benchG.scale.y - benchG.position.y; };
   let down = null;
   canvas.addEventListener('pointerdown', e => {
     if (!G.started || G.paused || G.over || (down && down.ball)) return;
     const main = KT.cur() === 'main' && !G.tut, lb = main && looseAt(e);
+    const cp = !G.tut && !KT.busy() && KT.cold();
+    if (cp) {
+      const hit = pick(e), bean = !(hit && /^k:cold\.(syrup|kinako|beans)$/.test(hit.act)) && beanAt(e, cp, hit);
+      if (bean) { down = { p: null, id: e.pointerId, cold: cp }; cp.pickBean(bean, worldPoint(e)); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
+      const m = hit && typeof hit.act === 'string' && hit.act.match(/^k:cold\.(syrup|kinako|beans)$/);
+      if (m) { down = { p: hit, x: e.clientX, y: e.clientY, id: e.pointerId, pull: m[1], cp }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
+    }
     if (lb) { lb.held = true; down = { p: null, id: e.pointerId, ball: lb, vel: new THREE.Vector3(), t: 0 }; dragMove(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
     const p = pick(e); down = { p, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 };
-    if (main && p && p.act === 'dough' && p.o.userData.c === 'white') { down.dough = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (main && p && p.act === 'dough') { down.dough = p.o; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
     if (p && p.act === 'tea' && G.tea && G.tea.stage >= 2 && G.tea.foam < 1) { wLast = e.clientX; wDir = 0; wAcc = 0; down.whisk = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
   });
   canvas.addEventListener('pointermove', e => {
     if (!down || down.id !== e.pointerId) return;
     if (down.whisk) return whiskMove(e.clientX);
-    if (down.dough && !down.ball && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down.ball = newBall(S.white.position.clone().add(new THREE.Vector3(0, 0.5, 0))); down.vel = new THREE.Vector3(); down.t = 0; down.p = null; }
+    if (down.pull && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { if (!KT.busy() && down.cp.start(down.pull, worldPoint(e))) { down.cold = down.cp; down.p = null; } down.pull = null; }
+    if (down.cold) return down.cold.move(worldPoint(e));
+    if (down.dough && !down.ball && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down.ball = newBall(down.dough.position.clone().add(new THREE.Vector3(0, 0.5, 0)), down.dough.userData.c); down.vel = new THREE.Vector3(); down.t = 0; down.p = null; }
     if (down.ball) dragMove(e);
   });
   const endP = e => {
     if (!down || down.id !== e.pointerId) return; const d = down; down = null;
     if (d.ball) return release(d, e);
+    if (d.cold) { const t = KT.cold() === d.cold; return d.cold.end(t && overObj(e, KT.trashObj()), !t || e.type === 'pointercancel' || G.paused || G.over); }
     if (whisk) whisk.visible = false;
     if (d.whisk) { wLast = null; return; }
     const p = d.p; if (!p) return;
     act(p);
   };
-  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && down.ball) return endP(e); down = null; if (whisk) whisk.visible = false; });
+  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && (down.ball || down.cold)) return endP(e); down = null; if (whisk) whisk.visible = false; });
   function act(p) {
     if (typeof p.act === 'string' && p.act.slice(0, 2) === 'k:') return KT.tap(p.act.slice(2), p.o);
     switch (p.act) {
@@ -994,7 +1015,7 @@ export function start(canvas, opt) {
     G.cust[i] = c; drawBub(c);
   }
   function startTut(replay) {
-    KT.set('main'); renderKits(); clearLoose();
+    KT.set('main'); renderKits(); clearLoose(); KT.clearSpills();
     TU = { i: 0, replay }; G.tut = true; tutCust(); tutE.style.display = 'block'; tutShow();
   }
   function tutShow() { tKey = ''; tutTick(); }
@@ -1152,6 +1173,7 @@ export function start(canvas, opt) {
   }
   function endDay() {
     G.over = true;
+    down = null; clearLoose(); KT.clearSpills(); // 打烊：桌上的白玉、蜜豆、黑蜜、黃豆粉清掉
     WAL.add(G.money); SV.day += 1;
     try { const h = WAL.host && WAL.host(); G.bank = h && h.closeDay ? h.closeDay() : ''; } catch (e) { G.bank = ''; }
     SV.best.tower = Math.max(SV.best.tower, G.maxTower); SV.best.money = Math.max(SV.best.money, G.money);

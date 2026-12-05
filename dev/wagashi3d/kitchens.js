@@ -7,6 +7,7 @@
    計時烹調（cook）是背景進行：放進去之後可以去做別的，時間到點它。 */
 import * as THREE from 'three';
 import { createDishes } from './dishes.js';
+import { createColdPlay } from './cold.js';
 
 export const KITS = [
   { id: 'steam', e: '🧺', n: '蒸籠廚房', s: '蒸籠' },
@@ -462,12 +463,15 @@ export function createKitchens(C) {
         break;
       case 'knife':
         if (tr.dish !== 'warabi' || tr.stage !== 1) return nope(o, tr.dish === 'warabi' ? '先煮好蕨餅' : '刀子是切蕨餅用的');
-        startCut({ title: '🔪 切成 3 塊：刀子掃到等分線時按「切！」', n: 3, onDone: q => { tr.stage = 2; tr.q2 = q; floatText('接著沾黃豆粉', trayWorld(id), 'ok'); } });
+        startCut({ title: '🔪 切成 3 塊：刀子掃到等分線時按「切！」', n: 3, onDone: q => { tr.stage = 2; tr.q2 = q; const tg = tray(id); tg.children.slice().forEach(c => tg.remove(c)); tr.cut = D.piece.warabiCut(); tr.cov = [0, 0, 0]; wasted = 0; placeOn(tg, tr.cut); floatText('接著撒黃豆粉', trayWorld(id), 'ok'); } });
         break;
       case 'kinako':
         if (tr.dish !== 'warabi' || tr.stage !== 2) return nope(o, tr.dish === 'warabi' ? '先煮好、切塊' : '黃豆粉是蕨餅用的');
-        startRush({ title: '🥣 連點！讓每一塊都沾滿黃豆粉', need: 12, secs: 4, onDone: (q, cov) => { const q3 = qMix(tr.q1, tr.q2, q, q); clearTray(id); const m = mkDish('warabi', { coat: cov }); m.position.copy(home(id)); finish('warabi', m, { q: q3 }, id); } });
-        break;
+        return nope(o, '按住黃豆粉，拖到蕨餅上面撒');
+      case 'prep':
+        if (tr.dish !== 'warabi' || tr.stage !== 2) break;
+        if (covOf(tr) < 0.3) return nope(null, '黃豆粉還太少，再多撒一點');
+        finishWarabi(false); break;
       case 'glass':
         if (!tr.dish) { tr.dish = 'anmitsu'; tr.parts = []; floatText('玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺', trayWorld(id), 'ok'); break; }
         if (tr.dish === 'anmitsu') return finishAnmitsu(o);
@@ -484,6 +488,31 @@ export function createKitchens(C) {
         return nope(o, '作業台是空的或還沒做完');
       case 'trash': return trashTray(id, o);
     }
+  }
+  // 黃豆粉沾了多少（三塊的平均，0～1）
+  const covOf = tr => tr.cov ? tr.cov.reduce((a, v) => a + Math.min(1, v), 0) / 3 : 0;
+  function coatAt(p, dt) { // 撒粉的位置在蕨餅上嗎；在的話那一塊多沾一點
+    const tr = K.cold && K.cold.tr; if (!tr || tr.dish !== 'warabi' || tr.stage !== 2 || !tr.cut) return false;
+    if (Math.abs(p.x - K.cold.trayPos.x) > 0.52 || Math.abs(p.z - K.cold.trayPos.z) > 0.3) return false;
+    let best = 0, bd = 9; tr.cut.userData.cubes.forEach((c, i) => { const d = Math.abs(p.x - (K.cold.trayPos.x + c.position.x)); if (d < bd) { bd = d; best = i; } });
+    tr.cov[best] = Math.min(1, tr.cov[best] + dt / cold.NEED);
+    const cv = tr.cut.userData.cubes[best].userData.cv; cv.visible = true; cv.material.opacity = tr.cov[best];
+    if (tr.cov.every(v => v >= 1)) tr.full = true;
+    return true;
+  }
+  let wasted = 0;
+  function finishWarabi(full) {
+    const id = 'cold', tr = trOf(id), cov = covOf(tr), q = full ? (wasted < 1.5 ? 2 : 1) : cov >= 0.6 ? 1 : 0, q3 = qMix(tr.q1, tr.q2, q, q);
+    wasted = 0; clearTray(id); const m = mkDish('warabi', { coat: cov }); m.position.copy(home(id)); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); finish('warabi', m, { q: q3 }, id);
+  }
+  let cold = null;
+  function makeCold() {
+    cold = createColdPlay({ MD, D, BY, L, toast, floatText, flyTo, kit: () => K.cold, trOf: () => trOf('cold'), tray: () => tray('cold'), trayWorld: () => trayWorld('cold'),
+      addPart: key => tapCold(key, null), coat: (p, dt) => { const on = coatAt(p, dt); if (!on) wasted += dt; return on; } });
+  }
+  function stepCold(dt) {
+    if (!cold) return; cold.step(dt);
+    const tr = K.cold.tr; if (tr && tr.full) { tr.full = false; if (cold.holding() === 'kinako') cold.cancel(); finishWarabi(true); }
   }
   function finishAnmitsu(o) {
     const id = 'cold', tr = trOf(id), p = tr.parts.slice(), has = x => p.indexOf(x) >= 0;
@@ -542,14 +571,18 @@ export function createKitchens(C) {
     products: PRODUCTS,
     cur: () => cur,
     busy: () => !!busy,
-    init(owned) { KITS.forEach(kt => { if (PRODUCTS.some(p => p.kit === kt.id && owned[p.k])) BUILD[kt.id](); }); },
+    init(owned) { KITS.forEach(kt => { if (PRODUCTS.some(p => p.kit === kt.id && owned[p.k])) BUILD[kt.id](); }); if (K.cold) makeCold(); },
+    cold: () => (cur === 'cold' ? cold : null),
+    clearSpills() { if (cold) { cold.clear(); wasted = 0; } },
     kits: () => KITS.filter(k => K[k.id]),
     set(id) {
       if (busy) { toast('先完成手上的動作'); return false; }
       if (id !== 'main' && !K[id]) return false;
+      if (cold) cold.cancel();
       cur = id; for (const k in K) K[k].g.visible = k === id; C.mainVis(id === 'main'); return true;
     },
     pickObjs() { return cur === 'main' ? [] : K[cur].pick.slice(); },
+    trashObj: () => K[cur].S.trash,
     tap(act, o) {
       const m = act.match(/^([a-z]+)\.(.+)$/); if (!m) return;
       const kit = m[1], key = m[2]; if (kit !== cur) return;
@@ -564,7 +597,7 @@ export function createKitchens(C) {
       }
       TAP[kit](key, o);
     },
-    step(dt) { stepGame(dt); stepCooks(dt); stepPending(dt); },
+    step(dt) { stepGame(dt); stepCooks(dt); stepPending(dt); stepCold(dt); },
     shelf: k => PROD[k] ? PROD[k].shelf : 0,
     stale: k => PROD[k] ? PROD[k].stale : '',
     pos(kit, key, i) { return spos(kit, key, i); },
@@ -572,7 +605,7 @@ export function createKitchens(C) {
       if (busy) return null;
       if (cur === 'main' || !K[cur]) return null;
       const tr = K[cur].tr; if (!tr || !tr.dish) return null;
-      const h = { kashiwa: ['🍃 米粉糰→紅豆餡→作業台折→柏葉→蒸籠（蒸到透亮時點它）'], kurimanju: ['🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠控溫'], castella: ['🧈 烤箱控溫 → 刀子切 4 片'], pudding: ['🍮 烤箱 → 焦糖 →（櫻桃）→ 噴槍炙燒'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 蕨餅鍋攪拌 → 刀子切 3 塊 → 黃豆粉'], anmitsu: ['🍨 玻璃盅自由擺：種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→巧克力或糖漿→（彩糖）→冷卻架'] }[tr.dish];
+      const h = { kashiwa: ['🍃 米粉糰→紅豆餡→作業台折→柏葉→蒸籠（蒸到透亮時點它）'], kurimanju: ['🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠控溫'], castella: ['🧈 烤箱控溫 → 刀子切 4 片'], pudding: ['🍮 烤箱 → 焦糖 →（櫻桃）→ 噴槍炙燒'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 蕨餅鍋攪拌 → 刀子切 3 塊 → 按住黃豆粉拖到蕨餅上撒'], anmitsu: ['🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→巧克力或糖漿→（彩糖）→冷卻架'] }[tr.dish];
       return h || null;
     },
     bookHTML(owned, P) {
@@ -585,8 +618,8 @@ export function createKitchens(C) {
         castella: '<b>卡斯特拉</b>（烤箱廚房）：蛋糕麵糊 → 烤箱控溫 → 刀子切 3 刀，越平均越高分',
         pudding: '<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 烤箱隔水控溫 → 焦糖 →（櫻桃）→ 噴槍炙燒，在綠區放開',
         yokan: '<b>水羊羹／抹茶羊羹</b>（冷菓廚房）：寒天 →（抹茶粉）→ 紅豆餡 → 倒進羊羹模，凝固剛好時取出，再切成 4 塊',
-        warabi: '<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 一邊煮一邊攪拌顧火候 → 刀子切 3 塊 → 連點黃豆粉',
-        anmitsu: '<b>餡蜜／蜜豆</b>（冷菓廚房）：點玻璃盅，再自由擺寒天、蜜豆、水果、紅豆餡、冰淇淋、黑蜜；種類越多越高分',
+        warabi: '<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 一邊煮一邊攪拌顧火候 → 刀子切 3 塊 → 按住黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）',
+        anmitsu: '<b>餡蜜／蜜豆</b>（冷菓廚房）：點玻璃盅，再自由擺寒天、蜜豆、水果、紅豆餡、冰淇淋、黑蜜（黑蜜、蜜豆也可以按住拖過去淋、倒）；種類越多越高分',
         icemonaka: '<b>冰淇淋最中</b>（冷菓廚房）：最中皮 → 冰淇淋（抹茶粉＝抹茶口味、水果＝草莓口味）→（紅豆餡）→ 點「完成」盤；馬上交給客人，不然會融化',
         chocobanana: '<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 巧克力或糖漿（按住浸入）→（彩糖）→ 放冷卻架，不黏手時點它',
       };

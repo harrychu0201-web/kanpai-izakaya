@@ -3359,5 +3359,68 @@ export const DICT = {
 "ja": "<b>チョコバナナ／りんご飴</b>（飴キッチン）：竹串 → バナナかりんご → チョコか飴（押して浸す）→（カラースプレー）→ 冷却ラック。べたつかなくなったらタップ",
 "ko": "<b>초코바나나／사과 사탕</b>(사탕 주방): 꼬치 → 바나나나 사과 → 초콜릿이나 시럽(눌러서 담그기) → (색색 설탕) → 식힘대. 끈적임이 없어지면 누르기",
 "id": "<b>Pisang Cokelat / Apel Karamel</b> (Dapur Permen): tusuk → pisang atau apel → cokelat atau sirup (tahan untuk mencelup) → (taburan gula) → rak pendingin; ketuk saat tidak lengket lagi"
+},
+"接著撒黃豆粉": {
+"zh-Hans": "接着撒黄豆粉",
+"en": "Now sprinkle the kinako",
+"ja": "次はきな粉をふりかけよう",
+"ko": "이제 콩가루를 뿌려요",
+"id": "Sekarang taburkan tepung kedelai"
+},
+"按住黃豆粉，拖到蕨餅上面撒": {
+"zh-Hans": "按住黄豆粉，拖到蕨饼上面撒",
+"en": "Hold the kinako and drag it over the warabimochi to sprinkle",
+"ja": "きな粉を押したまま、わらび餅の上へドラッグしてふりかけます",
+"ko": "콩가루를 누른 채 와라비모치 위로 끌어 뿌리세요",
+"id": "Tahan tepung kedelai lalu seret ke atas warabimochi untuk menaburkan"
+},
+"黃豆粉還太少，再多撒一點": {
+"zh-Hans": "黄豆粉还太少，再多撒一点",
+"en": "Not enough kinako yet, sprinkle a bit more",
+"ja": "きな粉がまだ少ないです。もう少しふりかけて",
+"ko": "콩가루가 아직 적어요. 조금 더 뿌려요",
+"id": "Tepung kedelai masih kurang, taburkan lagi"
+},
+"黑蜜淋好了": {
+"zh-Hans": "黑蜜淋好了",
+"en": "Kuromitsu drizzled",
+"ja": "黒蜜をかけました",
+"ko": "흑밀을 뿌렸어요",
+"id": "Kuromitsu sudah disiram"
+},
+"蜜豆倒進去了": {
+"zh-Hans": "蜜豆倒进去了",
+"en": "Sweet beans added",
+"ja": "みつ豆を入れました",
+"ko": "단콩을 넣었어요",
+"id": "Kacang manis sudah masuk"
+},
+"🫧 蕨餅鍋攪拌 → 刀子切 3 塊 → 按住黃豆粉拖到蕨餅上撒": {
+"zh-Hans": "🫧 蕨饼锅搅拌 → 刀子切 3 块 → 按住黄豆粉拖到蕨饼上撒",
+"en": "🫧 Stir in the warabi pot → knife cuts 3 pieces → hold kinako and drag it over to sprinkle",
+"ja": "🫧 わらび餅鍋で混ぜる → ナイフで3つに切る → きな粉を押したままドラッグしてふりかける",
+"ko": "🫧 와라비모치 냄비로 젓기 → 칼로 3조각 → 콩가루를 누른 채 끌어 뿌리기",
+"id": "🫧 Aduk di panci warabi → potong 3 → tahan tepung kedelai lalu seret untuk menaburkan"
+},
+"🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成": {
+"zh-Hans": "🍨 玻璃盅自由摆：黑蜜、蜜豆可以按住拖过去；种类越多越高分，点玻璃盅完成",
+"en": "🍨 Arrange freely: you can drag kuromitsu and beans over. More variety, higher score. Tap the glass bowl to finish",
+"ja": "🍨 自由に盛る：黒蜜と豆はドラッグしてもOK。種類が多いほど高得点、器をタップして完成",
+"ko": "🍨 자유롭게 담기: 흑밀과 콩은 끌어다 놓아도 돼요. 종류가 많을수록 고득점, 그릇을 눌러 완성",
+"id": "🍨 Tata bebas: kuromitsu dan kacang bisa diseret. Makin beragam makin tinggi nilainya. Ketuk mangkuk untuk selesai"
+},
+"<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 一邊煮一邊攪拌顧火候 → 刀子切 3 塊 → 按住黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）": {
+"zh-Hans": "<b>蕨饼</b>（冷菓厨房）：蕨粉进锅 → 一边煮一边搅拌顾火候 → 刀子切 3 块 → 按住黄豆粉拖到蕨饼上撒（三块都沾满就完成）",
+"en": "<b>Warabimochi</b> (Chilled Kitchen): warabi starch into the pot → stir while cooking and watch the heat → knife cuts 3 pieces → hold kinako and drag it over to sprinkle (done when all 3 are coated)",
+"ja": "<b>わらび餅</b>（冷菓キッチン）：わらび粉を鍋へ → 煮ながら混ぜて火加減を見る → ナイフで3つに切る → きな粉を押したままドラッグしてふりかける（3つ全部につくと完成）",
+"ko": "<b>와라비모치</b>(냉과 주방): 고사리 전분을 냄비에 → 저으며 불 조절 → 칼로 3조각 → 콩가루를 누른 채 끌어 뿌리기(3조각 모두 묻으면 완성)",
+"id": "<b>Warabimochi</b> (Dapur Dingin): pati warabi ke panci → aduk sambil jaga api → potong 3 → tahan tepung kedelai lalu seret untuk menaburkan (selesai saat ketiganya terlapisi)"
+},
+"<b>餡蜜／蜜豆</b>（冷菓廚房）：點玻璃盅，再自由擺寒天、蜜豆、水果、紅豆餡、冰淇淋、黑蜜（黑蜜、蜜豆也可以按住拖過去淋、倒）；種類越多越高分": {
+"zh-Hans": "<b>馅蜜／蜜豆</b>（冷菓厨房）：点玻璃盅，再自由摆寒天、蜜豆、水果、红豆馅、冰淇淋、黑蜜（黑蜜、蜜豆也可以按住拖过去淋、倒）；种类越多越高分",
+"en": "<b>Anmitsu / Mitsumame</b> (Chilled Kitchen): tap the glass bowl, then freely arrange agar, sweet beans, fruit, red bean, ice cream and kuromitsu (you can also drag kuromitsu and beans over); more variety scores higher",
+"ja": "<b>あんみつ／みつ豆</b>（冷菓キッチン）：ガラスの器をタップし、寒天・豆・フルーツ・あんこ・アイス・黒蜜を自由に盛る（黒蜜と豆はドラッグしてもOK）。種類が多いほど高得点",
+"ko": "<b>안미츠／미츠마메</b>(냉과 주방): 유리 그릇을 누른 뒤 우무·콩·과일·팥소·아이스크림·흑밀을 자유롭게 담기(흑밀과 콩은 끌어다 놓아도 돼요). 종류가 많을수록 고득점",
+"id": "<b>Anmitsu / Mitsumame</b> (Dapur Dingin): ketuk mangkuk kaca, lalu tata agar, kacang manis, buah, pasta kacang merah, es krim, kuromitsu (kuromitsu dan kacang bisa diseret); makin beragam makin tinggi nilainya"
 }
 };
