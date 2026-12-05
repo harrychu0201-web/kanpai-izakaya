@@ -6395,7 +6395,7 @@ function endDay(){if(CHG)return;sfx('end');$('game').classList.remove('aim');
   ${bank}
   <p>${passed?T(e<0?'雖然拿到星星，但今天是虧錢的，已經從錢包扣掉了。':'賺到的錢已經放進錢包，可以去商店升級店裡。'):T('淨利要 {0} 才有一顆星。',yen(R.goals[0]))+T(e<0?'今天虧的錢已經從錢包扣掉了。':'賺到的錢還是會放進錢包。')+T('買點布置讓客人更有耐心，再挑戰一次吧。')}</p>
   ${canExt?`<p>${T('你有 {0} 張延長營業券，可以把今天再營業 1 小時，這次的收支會收回重算。',extN)}</p>`:''}
-  <div class="btns">${passed?`<button class="btn" data-act="next">${T('前往第 {0} 天',ST.day+1)}</button>`:''}<button class="btn alt" data-act="extend">${T('🎒 延長營業券 ×{0}',extN)}</button><button class="btn ${passed?'alt':''}" data-act="retry">${T('再玩一次第 {0} 天',ST.day)}</button><button class="btn alt" data-act="${shopAct()}">${T('商店')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`);
+  <div class="btns">${passed?`<button class="btn" data-act="next">${T('前往第 {0} 天',ST.day+1)}</button>`:''}<button class="btn alt" data-act="extend">${T('🎒 延長營業券 ×{0}',extN)}</button><button class="btn ${passed?'alt':''}" data-act="retry">${T('再玩一次')}</button><button class="btn alt" data-act="${shopAct()}">${T('商店')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`);
 }
 /* 打烊後的「商店」要開當前這家店（海風壽司就開壽司店），不能一律開居酒屋本店 */
 function shopAct(){return CUR==='bar'?'barhome':CUR==='oko'?'okohome':CUR==='tep'?'tephome':CUR==='sushi'?'sushishop':'dayshop'}
@@ -8375,7 +8375,7 @@ function replayEnd(e,stars){
   modal(`<h2>${T('重玩結束')}</h2><div class="stars">${[0,1,2].map(i=>`<span class="${i<stars?'on':''}">★</span>`).join('')}</div>
   <div class="goalrow"><span>${T('營收 {0}',yen(R.earned))}</span><span>${T('淨利 {0}',yen(e))}</span></div>
   <p>${T('這次的錢已經放進錢包，星星只會往上更新。你的進度還是第 {0} 天。',ST.day)}</p>
-  <div class="btns"><button class="btn" data-act="rpagain" data-id="${k}">${T('再玩一次第 {0} 天',k)}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`)}
+  <div class="btns"><button class="btn" data-act="rpagain" data-id="${k}">${T('再玩一次')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`)}
 function showSlots(){
   if(TEST){modal(`<h2>${T('存檔欄位')}</h2><p>${T('測試模式下無法使用存檔欄位。')}</p><div class="btns"><button class="btn" data-act="closem">${T('知道了')}</button></div>`);return}
   const o=slLoad(),cur=lsGet(KEY);
