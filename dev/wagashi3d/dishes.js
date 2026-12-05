@@ -389,7 +389,7 @@ export function createDishes(MD) {
     for (const sx of [-1, 1]) add(g, mk(rbox(0.03, 0.07, 0.6, 0.01), w), sx * 0.79, 0.2, 0);
     const pap = mat('kaishi2', () => std({ color: 0xfbf6ea, roughness: 0.9, side: THREE.DoubleSide, map: tex('kaishiT', 128, 128, (x, W, H) => { x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(200,170,130,.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, H * 0.85); x.lineTo(W, H * 0.6); x.stroke(); x.fillStyle = 'rgba(214,92,110,.55)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(W * 0.78 + Math.cos(i * 1.26) * 9, H * 0.22 + Math.sin(i * 1.26) * 9, 6, 9, i * 1.26, 0, TAU); x.fill(); } }) }));
     [-0.5, 0, 0.5].forEach((x, i) => { const p = mk(new THREE.PlaneGeometry(0.36, 0.36), pap, false); p.rotation.set(-Math.PI / 2, 0, (i - 1) * 0.12 + 0.785); add(g, p, x, 0.19, 0); });
-    ghost(g, new THREE.BoxGeometry(1.7, 0.6, 0.7)).position.y = 0.3;
+    ghost(g, new THREE.BoxGeometry(1.7, 0.3, 0.7)).position.y = 0.15; // 2026/12/05：矮一點，不要蓋住後排蒸籠的點擊範圍
   }
   // 冷卻台：木座上一個不鏽鋼網架
   function coolP(g) {

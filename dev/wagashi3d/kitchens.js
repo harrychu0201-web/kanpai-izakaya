@@ -59,7 +59,8 @@ export function createKitchens(C) {
   const mkDish = D.mkDish;
   const { bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP } = D;
   // 半成品放到作業台上：底部貼齊台面
-  function placeOn(tg, o, x, z) { tg.add(o); o.position.set(x || 0, 0, z || 0); o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o), base = tg.getWorldPosition(new V3()).y; o.position.y += base - bb.min.y; pop(o); return o; }
+  // 2026/12/05：作業台第一次放東西時托盤剛建立、世界座標還沒算，要先更新，否則東西會被抬到半空中
+  function placeOn(tg, o, x, z) { tg.add(o); o.position.set(x || 0, 0, z || 0); tg.updateWorldMatrix(true, false); o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o), base = tg.getWorldPosition(new V3()).y; o.position.y += base - bb.min.y; pop(o); return o; }
 
   // ---------- 一間廚房 ----------
   function newKit(id) {
