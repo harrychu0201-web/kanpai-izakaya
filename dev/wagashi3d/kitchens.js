@@ -42,8 +42,8 @@ export function createKitchens(C) {
   const { scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat } = C;
   const V3 = THREE.Vector3;
   const ZB = 1.32, ZF = 2.64, FX = 0.94; // FX：前排往中間收一點，靠近鏡頭後左右兩端的標籤才不會被切
-  // 電腦、平板的鏡頭比較近：其他廚房左右往中間收一點，兩端的標籤才不會被切（手機不變）
-  const SQ = Math.min(screen.width, screen.height) > 500 ? 0.965 : 1;
+  // 其他廚房跟主廚房同一組鏡頭：左右往中間收一點，兩端的標籤才不會被切
+  const SQ = Math.min(screen.width, screen.height) > 500 ? 0.965 : 0.95; // 手機也跟主廚房同一組鏡頭（2026/12/05），左右收 5% 兩端才不會被切
   const K = {};          // 廚房 id → { g, pick, S, tr, tg, trayPos }
   const cooks = [];      // 背景計時烹調
   const pending = [];    // 展示櫃滿了，先放著的完成品
