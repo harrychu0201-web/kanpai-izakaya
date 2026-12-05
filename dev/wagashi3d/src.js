@@ -1043,10 +1043,10 @@ export function start(canvas, opt) {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     // 依畫面比例調鏡頭，讓工作台左右兩端都看得到
     // 電腦、平板（比手機橫向方、而且不是手機）另一組鏡頭：近一點、高一點、看低一點，上面少一片空牆（2026/12/05 使用者選「A」，手機不變）
-    const big = h > 500 && Math.min(screen.width, screen.height) > 500 && camera.aspect < 2;
-    const P = window.__wgcam || (big ? { need: KT.cur() === 'main' ? 11.15 : 11.55, /* 其他廚房東西擺得比較開，拉近會切到左右兩端的標籤 */ min: 8, h: 0.52, z: 0.85, ly: 2.12, lz: 1.1 } : { need: 11.55, min: 8, h: 0.47, z: 0.85, ly: 2.48, lz: 1.1 });
-    // 手機橫向的主廚房鏡頭看低一點，人物和工作台才不會太小（其他廚房和較方的畫面用上面的值，套 1.92 會切到標籤或露出底部空帶）
-    const ly0 = !window.__wgcam && KT.cur() === 'main' && camera.aspect >= 2 ? 1.92 : P.ly;
+    const pc = h > 500 && Math.min(screen.width, screen.height) > 500, big = pc && camera.aspect < 2;
+    const P = window.__wgcam || (big ? { need: 11.15, /* 六間廚房同一組鏡頭；其他廚房在 kitchens.js 用 SQ 往中間收 */ min: 8, h: 0.52, z: 0.85, ly: 2.12, lz: 1.1 } : { need: 11.55, min: 8, h: 0.47, z: 0.85, ly: 2.48, lz: 1.1 });
+    // 扁的畫面看低一點，人物和工作台才不會太小：手機只有主廚房，電腦、平板六間廚房都套（2026/12/05 使用者指出其他廚房沒改到）
+    const ly0 = !window.__wgcam && (pc || KT.cur() === 'main') && camera.aspect >= 2 ? 1.92 : P.ly;
     const dist = P.need / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.aspect;
     let d = Math.max(P.min, dist);
     // 畫面比較方（平板、電腦視窗）時往上看一點，讓工作台貼齊下緣、不留一大片地板
