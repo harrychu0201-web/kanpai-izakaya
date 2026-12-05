@@ -87,7 +87,7 @@ export function start(canvas, opt) {
   const canTune = () => { try { return !!(opt.ingame && parent !== window && parent.lyCan && parent.lyCan()); } catch (e) { return false; } };
   const TN = loadTune(opt.tune || canTune());
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -203,7 +203,7 @@ export function start(canvas, opt) {
   caseSlots.forEach(s => pickables.push(s.plate));
   const frontLabels = [];
   function label(text, x, z, w, back) {
-    const t = canvasTex(256, 64, (c, W, H) => { c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, c.measureText(tx).width))) + 'px "Noto Sans TC",sans-serif'; c.fillText(tx, W / 2, H / 2 + 2); });
+    const t = canvasTex(512, 128, (c) => { const W = 256, H = 64; c.scale(2, 2); c.fillStyle = '#fff8ea'; rr(c, 4, 4, W - 8, H - 8, 18); c.fill(); c.lineWidth = 5; c.strokeStyle = '#3a2416'; c.stroke(); c.fillStyle = '#3a2416'; c.font = 'bold 44px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tx = L(text); c.font = 'bold ' + Math.min(44, Math.floor(44 * (W - 30) / Math.max(1, c.measureText(tx).width))) + 'px "Noto Sans TC",sans-serif'; c.fillText(tx, W / 2, H / 2 + 2); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 0.8, (w || 0.8) / 4), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true }));
     if (back) { m.rotation.x = -0.35; m.position.set(x, BY + 0.2, z); m.material.depthTest = false; m.renderOrder = 5; } else { frontLabels.push(m); m.rotation.x = -1.05; m.position.set(x, BY + 0.14, z); } m.raycast = () => {}; benchG.add(m); return m;
   }
@@ -236,19 +236,19 @@ export function start(canvas, opt) {
   }
   const emberTex = () => canvasTex(512, 192, (x, w, h) => { x.fillStyle = '#2a0c04'; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { const px = Math.random() * w, py = Math.random() * h, R = 8 + Math.random() * 24; const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, Math.random() < 0.3 ? 'rgba(255,225,140,.95)' : 'rgba(255,120,40,.85)'); g.addColorStop(1, 'rgba(255,70,10,0)'); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2); } });
   const S = {};
-  S.skewer = station('skewer', -4.35, ZB, g => g.add(MD.bambooCup(16)), '竹籤');
-  for (const [k, x, lb] of [['pink', -3.62, '粉'], ['white', -2.92, '白'], ['green', -2.22, '綠']]) {
+  S.skewer = station('skewer', -4.2, ZB, g => g.add(MD.bambooCup(16)), '竹籤');
+  for (const [k, x, lb] of [['pink', -3.35, '粉'], ['white', -2.55, '白'], ['green', -1.75, '綠']]) {
     S[k] = station('dough', x, ZB, g => {
       const b = bowl(0xd9cbb5, 0.33); b.position.y = 0.24; g.add(b);
       for (let i = 0; i < 5; i++) { const d = mesh(lumpy(new THREE.SphereGeometry(0.11, 28, 20), 0.11, 0.045, i * 1.7), mochi(COL[k])); const a = i * 1.3; d.position.set(Math.cos(a) * 0.14 * (i ? 1 : 0), 0.2 + (i ? 0 : 0.06), Math.sin(a) * 0.12 * (i ? 1 : 0)); d.scale.y = 0.85; g.add(d); }
     }, lb + '白玉');
     S[k].userData.c = k;
   }
-  S.skin = station('skin', 0.3, ZB, g => g.add(MD.wrapperStack()), '餅皮');
-  S.anko = station('anko', 1.08, ZB, g => g.add(MD.ankoBowl()), '紅豆餡');
-  S.berry = station('berry', 1.86, ZB, g => g.add(MD.berryBasket()), '草莓');
-  S.tin = station('tin', 3.05, ZB, g => g.add(MD.natsume()), '抹茶粉');
-  S.kettle = station('kettle', 3.85, ZB, g => g.add(MD.tetsubin()), '熱水');
+  S.skin = station('skin', -0.5, ZB, g => g.add(MD.wrapperStack()), '餅皮');
+  S.anko = station('anko', 0.4, ZB, g => g.add(MD.ankoBowl()), '紅豆餡');
+  S.berry = station('berry', 1.3, ZB, g => g.add(MD.berryBasket()), '草莓');
+  S.tin = station('tin', 2.7, ZB, g => g.add(MD.natsume()), '抹茶粉');
+  S.kettle = station('kettle', 3.65, ZB, g => g.add(MD.tetsubin()), '熱水');
   // ---- 工作區（前排） ----
   S.grill = station('grill', -3.25, ZF, g => { const k = MD.konro(); g.add(k); g.userData.coal = k.userData.coal; }, '炭火');
   S.board = station('board', -0.95, ZF, g => {
@@ -799,7 +799,7 @@ export function start(canvas, opt) {
   // ---------- 白玉可以拖：放到作業板就串／疊，放偏了掉在桌上彈一下、滾一段；可以撿起來或拖去丟（2026/12/05 先只做白玉試手感） ----------
   const LR = 0.14, LMAX = 30, loose = []; // 座標一律用工作台（benchG）自己的
   const SOLID = []; // 桌上的東西：球不能穿過去 [x, z, 半寬, 半深, 高]
-  [[-4.35, ZB, .24, .24, .5], [-3.62, ZB, .36, .36, .34], [-2.92, ZB, .36, .36, .34], [-2.22, ZB, .36, .36, .34], [0.3, ZB, .33, .33, .2], [1.08, ZB, .35, .35, .34], [1.86, ZB, .36, .36, .34], [3.05, ZB, .23, .23, .52], [3.85, ZB, .36, .34, .6],
+  [[-4.2, ZB, .24, .24, .5], [-3.35, ZB, .36, .36, .34], [-2.55, ZB, .36, .36, .34], [-1.75, ZB, .36, .36, .34], [-0.5, ZB, .33, .33, .2], [0.4, ZB, .35, .35, .34], [1.3, ZB, .36, .36, .34], [2.7, ZB, .23, .23, .52], [3.65, ZB, .36, .34, .6],
     [-3.25, ZF, .8, .38, .4], [0.75, ZF, .33, .33, .26], [3.5, ZF, .33, .33, .52], [-3.25, ZF + .56, .45, .1, .26], [-.95, ZF + .56, .45, .1, .26], [.75, ZF + .56, .45, .1, .26], [2.2, ZF + .56, .45, .1, .26], [3.5, ZF + .56, .45, .1, .26]].forEach(a => SOLID.push(a));
   const XM = 4.95, Z0 = 0.72, Z1 = 3.48;
   const onBoard = (x, z) => Math.abs(x - S.board.position.x) < 0.97 && Math.abs(z - ZF) < 0.5;
@@ -1065,7 +1065,7 @@ export function start(canvas, opt) {
   if (opt.tune) startTune();
   // 低畫質退路：開店後量 4 秒，平均低於約 24 張／秒就關掉聚光燈、陰影並降解析度（網址加 ?hq 不降、?lowq 直接用低畫質）
   const Q = new URLSearchParams(location.search); let perfT = 0, perfN = 0, perfPrev = 0, perfDone = Q.has('hq') || !!opt.test;
-  function lowQuality() { perfDone = true; extraLights.forEach(l => scene.remove(l)); sun.castShadow = false; hemi.intensity = 0.95; sun.intensity = 1.5; renderer.setPixelRatio(1); resize(); }
+  function lowQuality() { perfDone = true; extraLights.forEach(l => scene.remove(l)); sun.castShadow = false; hemi.intensity = 0.95; sun.intensity = 1.5; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); resize(); }
   function perfCheck(now) { const d = now - perfPrev; perfPrev = now; if (perfDone || !G.started || G.paused || document.hidden || d > 500) return; perfT += d; perfN++; if (perfT > 4000) { perfDone = true; if (perfT / perfN > 42) lowQuality(); } }
   if (Q.has('lowq') || (opt.test && !Q.has('hq'))) setTimeout(lowQuality, 0); // 自動檢查的無顯卡環境用低畫質跑玩法
   function frame(now) {
