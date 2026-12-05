@@ -87,7 +87,7 @@ export function start(canvas, opt) {
   const canTune = () => { try { return !!(opt.ingame && parent !== window && parent.lyCan && parent.lyCan()); } catch (e) { return false; } };
   const TN = loadTune(opt.tune || canTune());
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
