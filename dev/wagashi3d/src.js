@@ -278,14 +278,15 @@ export function start(canvas, opt) {
   const mkBerry = () => MD.mkBerry();
   let ballN = 0;
   function mkBall(c) { const m = mesh(lumpy(new THREE.SphereGeometry(0.15, 40, 28), 0.15, 0.03, ++ballN * 1.9), mochi(COL[c])); m.rotation.y = ballN * 2.1; m.scale.set(1, 0.92, 1); return m; }
+  const ballX = i => 0.22 - i * 0.3; // 籤上第 i 個食材的位置：由右往左串，右邊露一小截籤尖
   function mkDango(cols) {
     const g = new THREE.Group();
-    const st = mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.25, 6), toon(0xe8cf9a)); st.rotation.z = Math.PI / 2; st.position.x = 0.1; g.add(st);
+    const st = mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.25, 6), toon(0xe8cf9a)); st.rotation.z = Math.PI / 2; st.position.x = -0.1; g.add(st); // 手把朝左，第一顆串在最右邊（2026/12/05 使用者指定）
     g.userData.balls = [];
     (cols || []).forEach((c, i) => addBall(g, c, i));
     return g;
   }
-  function addBall(g, c, i) { const b = mkBall(c); b.position.set(-0.32 + i * 0.3, 0, 0); g.add(b); g.userData.balls.push(b); pop(b); return b; }
+  function addBall(g, c, i) { const b = mkBall(c); b.position.set(ballX(i), 0, 0); g.add(b); g.userData.balls.push(b); pop(b); return b; }
   function mkDaifuku() {
     const g = new THREE.Group();
     const body = mesh(lumpy(new THREE.SphereGeometry(0.33, 48, 32), 0.33, 0.018, 1.3), mochi(0xfdfaf4)); body.scale.set(1, 0.72, 1); body.position.y = 0.2; g.add(body);
@@ -454,7 +455,7 @@ export function start(canvas, opt) {
     const rt = new THREE.WebGLRenderTarget(128, 128); const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x9a7458, 1.6));
     const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, 4, 3); sc.add(dl); sc.environment = envTex; sc.environmentIntensity = 0.9; rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-    const mk = { sanshoku: () => { const d = mkDango(['pink', 'white', 'green']); d.rotation.z = 0.5; return d; }, mitarashi: () => { const d = mkDango(['white', 'white', 'white']); glazeDango(d, 1, true); d.rotation.z = 0.5; return d; }, daifuku: () => mkDaifuku(), matcha: () => { const b = mkBowl(); setTea(b, 3, 1); return b; } };
+    const mk = { sanshoku: () => { const d = mkDango(['pink', 'white', 'green']); d.rotation.z = -0.5; return d; }, mitarashi: () => { const d = mkDango(['white', 'white', 'white']); glazeDango(d, 1, true); d.rotation.z = -0.5; return d; }, daifuku: () => mkDaifuku(), matcha: () => { const b = mkBowl(); setTea(b, 3, 1); return b; } };
     PRODUCTS.forEach(p => { mk[p.k] = () => KT.mk(p.k, p.k === 'chocobanana' ? { fruit: 'banana', coat: 'choco', sprinkle: true } : { v: p.k === 'kurimanju' ? 'c' : undefined }); });
     const px = new Uint8Array(128 * 128 * 4);
     for (const k in mk) {
@@ -547,8 +548,11 @@ export function start(canvas, opt) {
     if (mode === 'skewer') { const d = mkDango([]); o.add(d); b.d = d; b.stick = d.children[0]; layStick(b); }
     G.board = b; return b;
   }
-  // 作業板上的竹籤橫放（2026/12/05 使用者指定，不要改成直放）；串越長整串往左挪一點
-  function layStick(b) { const d = b.d, n = b.parts.length; d.position.set(-Math.max(0, n - 2) * 0.15, 0.15, 0); }
+  // 作業板上的竹籤橫放（2026/12/05 使用者指定，不要改成直放）。位置是使用者看對照圖選的：
+  // 靠近玩家 0.3；空籤和一兩顆時籤的中心在板子正中間，串到三顆以上中心固定在右邊 0.03
+  function layStick(b) { const n = b.parts.length; b.d.position.set((n < 3 ? 0 : 0.03) - b.stick.position.x, 0.15, 0.3); }
+  // 離開作業板進展示櫃前，把籤擺回盤子中央（外層反向補償，畫面上不會跳一下）
+  function seatStick(b) { const x = Math.max(0, b.parts.length - 2) * 0.15, p = b.d.position; b.o.position.x += p.x - x; b.o.position.z += p.z; p.set(x, p.y, 0); }
   function addPart(k, st) {
     let b = G.board;
     if (!b) b = newBoard(k === 'skewer' ? 'skewer' : 'tower');
@@ -558,9 +562,9 @@ export function start(canvas, opt) {
       if (k === 'skin') return nope(st, '餅皮串不上去啦（´・ω・`）');
       const n = b.parts.length; b.parts.push(k);
       const m = mkPart(k); if (k === 'berry') { m.rotation.z = Math.PI / 2; m.scale.setScalar(1.15); } if (k === 'anko') m.scale.set(0.8, 0.75, 0.8);
-      m.position.set(-0.32 + n * 0.3, 0, 0); b.d.add(m); b.d.userData.balls.push(m); pop(m);
+      m.position.set(ballX(n), 0, 0); b.d.add(m); b.d.userData.balls.push(m); pop(m);
       // 竹籤跟著變長（球一定串在籤上，不下垂：2026/12/05 使用者指定）
-      const len = Math.max(1.25, n * 0.3 + 0.75); b.stick.scale.y = len / 1.25; b.stick.position.x = -0.47 + len / 2;
+      const len = Math.max(1.25, n * 0.3 + 0.75); b.stick.scale.y = len / 1.25; b.stick.position.x = 0.47 - len / 2;
       layStick(b);
       if (n + 1 === 6) say1('串好長！');
       if (n + 1 === 10) toast('這串已經比作業板長了（笑）');
@@ -601,12 +605,12 @@ export function start(canvas, opt) {
     if (b.mode === 'skewer') {
       if (!b.parts.length) return nope(S.board, '竹籤上還沒有東西');
       const k = b.parts.join();
-      if (k === 'pink,white,green') { G.board = null; toCase(b.o, 'sanshoku'); return; }
+      if (k === 'pink,white,green') { G.board = null; seatStick(b); toCase(b.o, 'sanshoku'); return; }
       if (k === 'white,white,white') {
         const gi = G.grill.findIndex(x => !x); if (gi < 0) return nope(S.grill, '炭火上滿了，先把烤好的拿起來');
         G.board = null; const d = b.d; benchG.attach(d); b.o.removeFromParent(); flyTo(d, grillPos(gi), 0.4, null, 0.6); G.grill[gi] = { o: d, t: 0, burnt: false }; return;
       }
-      G.board = null; G.made++;
+      G.board = null; G.made++; seatStick(b);
       toCase(b.o, 'sozo', { parts: b.parts.slice(), mode: 'skewer', h: 0.5, title: b.parts.length >= 6 ? '超長串！' : '創作串' });
       return;
     }
