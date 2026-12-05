@@ -257,7 +257,12 @@ export function start(canvas, opt) {
   S.kettle = station('kettle', 3.85, ZB, g => g.add(MD.tetsubin()), '熱水');
   // ---- 工作區（前排） ----
   S.grill = station('grill', -3.25, ZF, g => { const k = MD.konro(); g.add(k); g.userData.coal = k.userData.coal; }, '炭火');
-  S.board = station('board', -0.95, ZF, g => g.add(MD.cuttingBoard(1.9, 0.95)), '作業板');
+  S.board = station('board', -0.95, ZF, g => {
+    g.add(MD.cuttingBoard(1.9, 0.95));
+    // 藍染布墊：淺色竹籤在原木板上看不清楚（2026/12/05 使用者選的）
+    const ct = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#2f4468'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(190,210,240,' + (0.04 + (i % 7) * 0.012) + ')'; x.fillRect((i * 197) % w, (i * 89) % h, i % 2 ? 14 : 2, i % 2 ? 2 : 11); } x.strokeStyle = 'rgba(240,232,214,.85)'; x.lineWidth = 4; x.setLineDash([14, 10]); x.strokeRect(16, 16, w - 32, h - 32); });
+    const cl = mesh(new THREE.BoxGeometry(1.78, 0.014, 0.88), new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95 })); cl.position.set(0, 0.104, 0); g.add(cl);
+  }, '作業板');
   S.sauce = station('sauce', 0.75, ZF, g => g.add(MD.sauceBowl()), '醬汁');
   S.tea = station('tea', 2.2, ZF, g => g.add(MD.teaMat()), '茶席');
   S.trash = station('trash', 3.5, ZF, g => g.add(MD.oke()), '丟掉');
