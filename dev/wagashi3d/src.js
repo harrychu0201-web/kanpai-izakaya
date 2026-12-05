@@ -9,6 +9,7 @@ import { createModels } from './models.js';
 import { makeNoren } from './noren.js';
 import { DICT } from './i18n.js';
 import { createKitchens, PRODUCTS, PROD, KITS } from './kitchens.js';
+import { createFinger, firstTime } from './finger.js';
 
 // ---- 多國語言：原文是繁體中文，DICT 以繁中原句當 key（{0}{1} 是要填進去的數字／名字） ----
 export const LANGS = ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko', 'id'];
@@ -333,6 +334,7 @@ export function start(canvas, opt) {
   const fx = el('div', 'wg-fx', root);
   const hint = el('div', 'wg-hint', root);
   const toastE = el('div', 'wg-toast', root);
+  const finger = createFinger(root, el);
   const book = el('div', 'wg-book', root); book.style.display = 'none';
   const P = (t, ...x) => '<p>' + L(t, ...x) + '</p>';
   book.innerHTML = `<div class="card"><h3>📖 ${L('做法')}</h3>
@@ -451,6 +453,7 @@ export function start(canvas, opt) {
   function toast(t, ...a) { toastE.textContent = L(t, ...a); toastE.classList.remove('on'); void toastE.offsetWidth; toastE.classList.add('on'); }
   const v3 = new THREE.Vector3();
   function screenOf(p) { v3.copy(p).project(camera); const r = canvas.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width, (1 - v3.y) / 2 * r.height]; }
+  screenOf.event = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function floatText(t, p, cls, ...a) { const [x, y] = screenOf(p); const d = el('div', 'ft ' + (cls || ''), fx); d.textContent = L(t, ...a); d.style.left = x + 'px'; d.style.top = y + 'px'; setTimeout(() => d.remove(), 1100); }
 
   // 和菓子小圖（點單泡泡用）：用同一個 renderer 先算好四張
@@ -720,7 +723,7 @@ export function start(canvas, opt) {
   function whiskMove(px) {
     const t = G.tea; if (!t || t.stage < 2 || t.foam >= 1) return;
     if (!whisk) { whisk = mkWhisk(); benchG.add(whisk); }
-    whisk.visible = true;
+    whisk.visible = true; t.brushed = true;
     const r = canvas.getBoundingClientRect(); const dx = wLast == null ? 0 : (px - wLast) / r.width; wLast = px;
     const dir = Math.sign(dx);
     if (Math.abs(dx) > 0.002) { wAcc += Math.abs(dx); if (dir && dir !== wDir) { if (wAcc > 0.02) { t.foam = Math.min(1, t.foam + 0.09); setTea(t.o, 2, t.foam); } wDir = dir; wAcc = 0; } }
@@ -850,6 +853,9 @@ export function start(canvas, opt) {
     if (t > 0) ray.ray.at(t, p); else p.set(0, BY, 0.72);
     p.x = Math.max(-4.95, Math.min(4.95, p.x)); p.z = Math.max(0.72, Math.min(3.48, p.z)); return p;
   }
+  function planePoint(e, y) { setRay(e); const t = (y - ray.ray.origin.y) / ray.ray.direction.y; const p = new THREE.Vector3(); if (t > 0) ray.ray.at(t, p); else p.set(0, y, 0.72); p.x = Math.max(-4.95, Math.min(4.95, p.x)); p.z = Math.max(0.72, Math.min(3.48, p.z)); return p; }
+  const capture = id => { try { canvas.setPointerCapture(id); } catch (_) {} };
+  const DRAGST = /^k:(oven\.torch|candy\.(choco|syrup)|cold\.pot)$/; // 這些站台可以直接按住拖，不用先點一下
   function beanAt(e, cp, hit) { // 手指附近的掉落蜜豆；點在站台上時要很靠近才算，不搶食材的點擊
     const r = canvas.getBoundingClientRect(); let best = null, bd = hit ? 14 : 28;
     cp.beans().forEach(b => { const [x, y] = screenOf(b.m.getWorldPosition(new THREE.Vector3())); const d = Math.hypot(x + r.left - e.clientX, y + r.top - e.clientY); if (d < bd) { bd = d; best = b; } });
@@ -907,22 +913,33 @@ export function start(canvas, opt) {
   let down = null;
   canvas.addEventListener('pointerdown', e => {
     if (!G.started || G.paused || G.over || (down && down.ball)) return;
+    if (KT.gesture() && !((q => q && q.act === 'case')(pick(e)))) { if (!down) { down = { p: null, id: e.pointerId, g: true, x: e.clientX, y: e.clientY, moved: 0 }; capture(e.pointerId); } return; }
     const main = KT.cur() === 'main' && !G.tut, lb = main && looseAt(e);
     const cp = !G.tut && !KT.busy() && KT.cold();
     if (cp) {
       const hit = pick(e), bean = !(hit && /^k:cold\.(syrup|kinako|beans)$/.test(hit.act)) && beanAt(e, cp, hit);
       if (bean) { down = { p: null, id: e.pointerId, cold: cp }; cp.pickBean(bean, worldPoint(e)); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
       const m = hit && typeof hit.act === 'string' && hit.act.match(/^k:cold\.(syrup|kinako|beans)$/);
-      if (m) { down = { p: hit, x: e.clientX, y: e.clientY, id: e.pointerId, pull: m[1], cp }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
+      if (m) {
+        const d = down = { p: hit, x: e.clientX, y: e.clientY, id: e.pointerId, pull: m[1], cp }, at = { clientX: e.clientX, clientY: e.clientY }; capture(e.pointerId);
+        // 黃豆粉：按住 0.3 秒不用移動也會拿起粉罐
+        if (m[1] === 'kinako' && KT.canSprinkle()) setTimeout(() => { if (down !== d || !d.pull || G.paused || G.over || KT.busy() || !d.cp.start(d.pull, worldPoint(at))) return; d.cold = d.cp; d.p = null; d.pull = null; d.still = true; }, 300);
+        return;
+      }
     }
     if (lb) { lb.held = true; down = { p: null, id: e.pointerId, ball: lb, vel: new THREE.Vector3(), t: 0 }; dragMove(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
     const p = pick(e); down = { p, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0 };
+    if (p && DRAGST.test(p.act) && !KT.busy() && !G.tut) { down.direct = p; capture(e.pointerId); }
     if (main && p && p.act === 'dough') { down.dough = p.o; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
     if (p && p.act === 'tea' && G.tea && G.tea.stage >= 2 && G.tea.foam < 1) { wLast = e.clientX; wDir = 0; wAcc = 0; down.whisk = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
   });
   canvas.addEventListener('pointermove', e => {
     if (!down || down.id !== e.pointerId) return;
     if (down.whisk) return whiskMove(e.clientX);
+    const far = down.x != null && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12;
+    if (down.direct && far) { const p = down.direct; down.direct = null; down.p = null; act(p); if (KT.gesture()) { down.g = true; down.moved = 0; } }
+    if (down.g) { if (far) down.moved = 1; if (!G.paused && !G.over) KT.gDrag(e, !!down.moved); return; }
+    if (far) down.still = false;
     if (down.pull && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { if (!KT.busy() && down.cp.start(down.pull, worldPoint(e))) { down.cold = down.cp; down.p = null; } down.pull = null; }
     if (down.cold) return down.cold.move(worldPoint(e));
     if (down.dough && !down.ball && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down.ball = newBall(down.dough.position.clone().add(new THREE.Vector3(0, 0.5, 0)), down.dough.userData.c); down.vel = new THREE.Vector3(); down.t = 0; down.p = null; }
@@ -930,6 +947,8 @@ export function start(canvas, opt) {
   });
   const endP = e => {
     if (!down || down.id !== e.pointerId) return; const d = down; down = null;
+    if (d.g) return KT.gUp(!!d.moved, e.type === 'pointercancel' || G.paused || G.over);
+    if (d.still && e.type !== 'pointercancel') toast('用拖曳的喔');
     if (d.ball) return release(d, e);
     if (d.cold) { const t = KT.cold() === d.cold; return d.cold.end(t && overObj(e, KT.trashObj()), !t || e.type === 'pointercancel' || G.paused || G.over); }
     if (whisk) whisk.visible = false;
@@ -937,12 +956,14 @@ export function start(canvas, opt) {
     const p = d.p; if (!p) return;
     act(p);
   };
-  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && (down.ball || down.cold)) return endP(e); down = null; if (whisk) whisk.visible = false; });
+  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', e => { if (down && (down.ball || down.cold || down.g)) return endP(e); down = null; if (whisk) whisk.visible = false; });
   function act(p) {
     if (typeof p.act === 'string' && p.act.slice(0, 2) === 'k:') return KT.tap(p.act.slice(2), p.o);
     switch (p.act) {
       case 'skewer': case 'skin': case 'anko': case 'berry': addPart(p.act, p.o); break;
-      case 'dough': addPart(p.o.userData.c, p.o); break;
+      case 'dough': addPart(p.o.userData.c, p.o);
+        if (!G.tut && G.board && firstTime('dough')) { const o = p.o; finger.once('main', [() => ({ kind: 'slide', a: screenOf(o.getWorldPosition(new THREE.Vector3())), b: screenOf(boardTop()) })]); toast('也可以按住拖過去喔'); }
+        break;
       case 'board': tapBoard(); break;
       case 'grill': tapGrill(p.o); break;
       case 'sauce': toast('烤好的醬油糰子點一下，會自己沾醬'); break;
@@ -979,6 +1000,10 @@ export function start(canvas, opt) {
     G.grill.forEach(g => g && g.t >= 4 && !g.burnt && out.push(g.o));
     return out;
   }
+  function mainDemo() {
+    const t = G.tea; if (!t || t.stage < 2 || t.foam >= 1 || t.brushed || G.tut) return null;
+    return { id: 'tea', kind: 'swipe', a: screenOf(t.o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.2, 0))), r: 48 };
+  }
   function hintText() {
     const b = G.board;
     if (G.tea && G.tea.stage >= 2 && G.tea.foam < 1) return ['🍵 手指在茶碗上左右來回刷，刷到起泡'];
@@ -990,7 +1015,7 @@ export function start(canvas, opt) {
 
 
   // ---------- 主迴圈 ----------
-  const KT = createKitchens({ MD, lumpy, scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
+  const KT = createKitchens({ MD, lumpy, scene, BY, L, screenOf, planePoint, first: firstTime, once: (k, l) => finger.once(k, l), toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
     mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; loose.forEach(b => (b.m.visible = v)); G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
   KT.init(SV.own); G._KT = KT;
 
@@ -1162,6 +1187,7 @@ export function start(canvas, opt) {
     prevTargets.forEach(o => { if (o.userData.base) o.position.y = o.userData.base.y; });
     prevTargets = []; // 2026-12-02 使用者要求：做菜時下一步的東西不要一直跳
     hint.textContent = (h => h ? L(...h) : '')(KT.cur() === 'main' ? hintText() : KT.hint()); hint.style.display = hint.textContent && !KT.busy() && !G.tut ? 'block' : 'none';
+    finger.step(rdt, KT.cur() === 'main' ? mainDemo() : KT.demo(), KT.cur(), !G.started || G.paused || G.over || book.style.display !== 'none');
     if (!dt) { placeBubs(); return; }
     G.t += dt;
     KT.step(dt);

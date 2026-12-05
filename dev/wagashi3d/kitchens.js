@@ -3,7 +3,7 @@
    蒸籠廚房（柏餅、栗子／茶饅頭）、燒烤廚房（最中、銅鑼燒、鯛魚燒／今川燒）、烤箱廚房（卡斯特拉、復古硬布丁）、
    冷菓廚房（水羊羹／抹茶羊羹、蕨餅、餡蜜／蜜豆、冰淇淋最中）、糖飴廚房（巧克力香蕉／蘋果糖）。
    做好的東西放進跟主廚房共用的展示櫃（src.js 的 toCase），客人點單、收錢、上架／下架都跟原本的四道菜一樣。
-   小遊戲有四種：停格（gauge，在綠區停下）、控溫（heat，按住加熱／攪拌，讓溫度待在綠帶）、切塊（cut，刀子來回掃，對準等分線）、連點（rush）。
+   小遊戲有四種：停格（gauge，在綠區停下）、控溫（heat，拖火力桿／畫圈攪拌，讓溫度待在綠帶）、切塊（cut，刀子來回掃，對準等分線）、連點（rush）。
    計時烹調（cook）是背景進行：放進去之後可以去做別的，時間到點它。 */
 import * as THREE from 'three';
 import { createDishes } from './dishes.js';
@@ -39,7 +39,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const RAW = new THREE.Color(0xf4e7c4), BURN = new THREE.Color(0x2a1a12);
 
 export function createKitchens(C) {
-  const { scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat } = C;
+  const { scene, BY, L, toast, floatText, tween, pop, flyTo, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, screenOf, planePoint } = C;
   const V3 = THREE.Vector3;
   const ZB = 1.32, ZF = 2.64, FX = 0.94; // FX：前排往中間收一點，靠近鏡頭後左右兩端的標籤才不會被切
   // 其他廚房跟主廚房同一組鏡頭：左右往中間收一點，兩端的標籤才不會被切
@@ -122,22 +122,92 @@ export function createKitchens(C) {
   // ---------- 小遊戲面板（DOM） ----------
   const box0 = el('div', 'wg-game', root); box0.style.display = 'none';
   const setHTML = h => { box0.innerHTML = h; box0.style.display = 'flex'; };
-  const hideGame = () => { box0.style.display = 'none'; box0.innerHTML = ''; busy = null; };
+  const hideGame = () => { if (busy && busy.clean) busy.clean(); box0.style.display = 'none'; box0.innerHTML = ''; box0.classList.remove('top'); busy = null; };
   const qTxt = q => q === 2 ? '✨ 完美！' : q === 1 ? '👍 不錯！' : '😅 有點失敗…';
   function startGauge(o) {
-    busy = { type: 'gauge', o, v: 0, dir: 1, hold: false, mode: o.mode || 'pingpong', speed: o.speed || 0.9, zone: o.zone };
+    busy = { type: 'gauge', o, v: 0, dir: 1, mode: o.drag ? 'drag' : o.mode || 'pingpong', speed: o.speed || 0.9, zone: o.zone };
     const z = o.zone;
-    setHTML(`<div class="gt">${L(o.title)}</div><div class="gbar"><i class="gz" style="left:${z[0] * 100}%;width:${(z[1] - z[0]) * 100}%"></i><i class="gm"></i></div><button class="gbtn" data-g="btn">${L(o.btn || '停！')}</button>`);
+    setHTML(`<div class="gt">${L(o.title)}</div><div class="gbar"><i class="gz" style="left:${z[0] * 100}%;width:${(z[1] - z[0]) * 100}%"></i><i class="gm"></i></div>` + (o.drag ? '' : `<button class="gbtn" data-g="btn">${L(o.btn || '停！')}</button>`));
+    if (o.drag) { box0.classList.add('top'); busy.input = o.drag; (o.drag === 'torch' ? torchRig : dipRig)(busy); }
   }
   function endGauge() {
     const g = busy, z = g.zone, mid = (z[0] + z[1]) / 2, half = (z[1] - z[0]) / 2, d = Math.abs(g.v - mid);
     const q = g.v > 0.995 && g.mode !== 'pingpong' ? 0 : g.v >= z[0] && g.v <= z[1] ? (d <= half * 0.5 ? 2 : 1) : 0;
     const cb = g.o.onDone; hideGame(); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); cb(q);
   }
+  // 控溫：lever＝上下拖火力桿；stir＝手指在鍋裡畫圈（2026/12/06 取代按住按鈕）
   function startHeat(o) {
-    busy = { type: 'heat', o, t: o.t0 == null ? 0.25 : o.t0, p: 0, out: 0, tot: 0, hold: false, warn: 0 };
-    const b = o.band;
-    setHTML(`<div class="gt">${L(o.title)}</div><div class="gbar"><i class="gz" style="left:${b[0] * 100}%;width:${(b[1] - b[0]) * 100}%"></i><i class="gm"></i></div><div class="gbar gprog"><i class="gp"></i></div><button class="gbtn hold" data-g="hold">${L(o.btn || '🔥 按住加熱')}</button>`);
+    busy = { type: 'heat', o, input: o.stir ? 'stir' : 'lever', t: o.t0 == null ? 0.25 : o.t0, p: 0, out: 0, tot: 0, L: 0, sp: 0, acc: 0, tt: 0, warn: 0, touched: false };
+    const b = o.band, bars = `<div class="gbar"><i class="gz" style="left:${b[0] * 100}%;width:${(b[1] - b[0]) * 100}%"></i><i class="gm" style="left:${busy.t * 100}%"></i></div><div class="gbar gprog"><i class="gp"></i></div>`;
+    setHTML(`<div class="gt">${L(o.title)}</div>` + (o.stir ? bars : `<div class="grow"><div class="gcol">${bars}</div><div class="glever"><i class="gfill"></i><b class="gknob">🔥</b></div></div>`));
+    if (o.stir) { box0.classList.add('top'); stirRig(busy); }
+  }
+  // ---------- 拖曳手勢（噴槍、浸入、攪拌） ----------
+  const sdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function torchRig(g) {
+    const id = 'oven', k = K[id], st0 = k.S.torch, top = k.trayPos.clone().add(new V3(0, 0.3, 0));
+    const rig = new THREE.Group(), turn = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group(); D.torchP(body);
+    body.position.set(0, -0.46, -0.27); tilt.add(body); tilt.rotation.x = 0.75; turn.add(tilt); turn.rotation.y = -Math.PI / 2; rig.add(turn);
+    const flame = new THREE.Group(); flame.rotation.x = Math.PI / 2; tilt.add(flame);
+    [[0.05, 0.24, 0x3c8cff, 0.85], [0.085, 0.3, 0xff9a2e, 0.55]].forEach(([r, h, c, op]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 18, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.position.y = h / 2; m.raycast = () => {}; flame.add(m); });
+    flame.visible = false; rig.traverse(m => { if (m.isMesh) m.raycast = () => {}; });
+    const rest = top.clone().add(new V3(0.55, 0.45, 0)); rig.position.copy(rest); k.g.add(rig);
+    const char = new THREE.Mesh(new THREE.CircleGeometry(0.2, 36), new THREE.MeshStandardMaterial({ color: 0x2a0f04, transparent: true, opacity: 0, roughness: 0.25, depthWrite: false })); char.rotation.x = -Math.PI / 2; char.position.copy(k.trayPos).y += 0.272; char.raycast = () => {}; k.g.add(char);
+    st0.visible = false;
+    g.target = () => screenOf(top);
+    g.drag = e => { const p = planePoint(e, top.y); rig.position.set(p.x + 0.18, top.y + 0.21, p.z); g.on = sdist(screenOf.event(e), g.target()) < 75; flame.visible = true; };
+    g.lift = () => { g.on = false; flame.visible = false; rig.position.copy(rest); };
+    g.tick = () => { char.material.opacity = Math.min(0.85, g.v * 0.9) * (g.v > 0.12 ? 1 : 0); if (flame.visible) flame.scale.set(1, 0.9 + Math.random() * 0.25, 1); };
+    g.demo = () => ({ id: 'torch', kind: 'swipe', a: g.target(), r: 46 });
+    g.clean = () => { k.g.remove(rig); k.g.remove(char); st0.visible = true; };
+  }
+  function dipRig(g) {
+    const id = 'candy', k = K[id], tr = trOf(id), key = g.o.pot, pot = k.S[key], tg = tray(id);
+    const surf = pot.position.clone().add(new V3(0, 0.24, 0)), hover = surf.clone().add(new V3(0, 0.62, 0.12));
+    const coat0 = tr.fm.userData.coat; delete tr.fm.userData.coat; // clone 會把 userData 轉成 JSON，先拿掉
+    const rig = new THREE.Group(), body = tg.clone(); tr.fm.userData.coat = coat0; body.position.set(0, 0, 0); body.scale.set(1, 1, 1); rig.add(body);
+    body.position.y = -tr.fm.position.y; rig.rotation.z = Math.PI;
+    const fruit = body.children[tg.children.indexOf(tr.fm)], coat = fruit && fruit.children[tr.fm.children.indexOf(coat0)];
+    if (coat) coat.material = MD.M.syrup(key === 'choco' ? 0x3a1a0e : 0xc8101c, key === 'choco' ? null : 0.82);
+    rig.traverse(m => { if (m.isMesh) m.raycast = () => {}; }); rig.position.copy(hover); k.g.add(rig); tg.visible = false;
+    const goal = hover.clone();
+    g.target = () => screenOf(surf);
+    g.drag = e => {
+      const f = screenOf.event(e), c = g.target(), dx = Math.abs(f[0] - c[0]), dy = f[1] - c[1];
+      if (!g.on && dx < 75 && dy > -45 && dy < 130) g.on = true;
+      else if (g.on && (dy < -80 || dx > 120)) { g.on = false; if (g.v >= 0.12) return endGauge(); }
+      if (g.on) goal.copy(surf).y += 0.07; else { const p = planePoint(e, hover.y); goal.set(p.x, hover.y, p.z); }
+    };
+    g.lift = () => { g.on = false; goal.copy(hover); };
+    g.tick = dt => { rig.position.lerp(goal, Math.min(1, dt * 14)); if (coat) coat.visible = g.v > 0.04; };
+    g.demo = () => { const c = g.target(); return { id: 'dip', kind: 'slide', a: [c[0], c[1] - 90], b: [c[0], c[1] + 6] }; };
+    g.clean = () => { k.g.remove(rig); tg.visible = true; };
+  }
+  function stirRig(g) {
+    const pot = K.cold.S.pot, sp = pot.userData.spat, base = sp && sp.position.clone();
+    const mid = pot.position.clone().add(new V3(0, 0.22, 0));
+    g.target = () => screenOf(mid);
+    g.drag = e => {
+      const f = screenOf.event(e), c = g.target(), d = sdist(f, c);
+      if (d > 140 || d < 6) { g.ang = null; return; }
+      const a = Math.atan2(f[1] - c[1], f[0] - c[0]);
+      if (g.ang != null) { let da = a - g.ang; da -= Math.round(da / (Math.PI * 2)) * Math.PI * 2; g.acc += Math.min(0.8, Math.abs(da)); if (Math.abs(da) > 0.02) g.touched = true; }
+      g.ang = a;
+      if (sp) sp.position.set(base.x + 0.08 + Math.cos(a) * 0.13, base.y, base.z - 0.02 + Math.sin(a) * 0.11);
+    };
+    g.lift = () => { g.ang = null; };
+    g.demo = () => ({ id: 'stir', kind: 'circle', a: g.target(), r: 34 });
+    g.clean = () => { if (sp) sp.position.copy(base); };
+  }
+  // 手指放開：還沒做到什麼程度就不算失敗，歸位、閃一下提示，可以重來
+  function gestureUp(moved, cancelled) {
+    const g = busy; if (!g || !g.drag) return;
+    g.lift();
+    if (g.type === 'gauge') {
+      if (g.v >= 0.12) return cancelled ? undefined : endGauge();
+      g.v = 0; g.touched = false; const m = box0.querySelector('.gm'); if (m) m.style.left = '0%';
+      if (!cancelled) toast('用拖曳的喔');
+    } else if (!moved && !cancelled) toast('用拖曳的喔');
   }
   function startCut(o) {
     busy = { type: 'cut', o, v: 0, dir: 1, cuts: [] };
@@ -155,15 +225,18 @@ export function createKitchens(C) {
     if (g.type === 'gauge') {
       if (g.mode === 'pingpong') { g.v += g.dir * g.speed * dt; if (g.v >= 1) { g.v = 1; g.dir = -1; } if (g.v <= 0) { g.v = 0; g.dir = 1; } }
       else if (g.mode === 'fill') g.v += g.speed * dt;
-      else if (g.hold) g.v += g.speed * dt;
+      else { if (g.on) g.v += g.speed * dt; g.tick(dt); }
       if (m) m.style.left = clamp(g.v, 0, 1) * 100 + '%';
       if (g.mode !== 'pingpong' && g.v >= 1) { g.v = 1; endGauge(); }
     } else if (g.type === 'heat') {
-      const o = g.o, up = (o.invert ? -1 : 1) * (g.hold ? o.rise || 0.5 : -(o.fall || 0.26));
-      g.t = clamp(g.t + up * dt, 0, 1);
+      const o = g.o;
+      if (!g.touched || dt <= 0) return; // 還沒動手之前不扣分
+      g.tt += dt;
+      if (g.input === 'stir') { g.sp += (Math.min(1, g.acc / dt / 7) - g.sp) * Math.min(1, dt * 4); g.acc = 0; g.t = clamp(g.t + ((o.fall || 0.3) - g.sp * ((o.rise || 0.5) + (o.fall || 0.3))) * dt, 0, 1); }
+      else { const aim = g.L + 0.16 * Math.sin(g.tt * 1.1) + 0.08 * Math.sin(g.tt * 2.7 + 1); g.t = clamp(g.t + (aim - g.t) * Math.min(1, dt * 1.4), 0, 1); } // 爐火會自己飄，要跟著調
       const b = o.band, inb = g.t >= b[0] && g.t <= b[1]; g.tot += dt;
       if (inb) g.p += dt / o.need; else { g.out += dt; g.p = Math.max(0, g.p - dt / o.need * 0.25); }
-      if (g.t > 0.97) { g.p = Math.max(0, g.p - dt / o.need * 0.6); g.warn -= dt; if (g.warn <= 0) { toast(o.invert ? '鍋底都要焦了！快攪拌' : '太燙了！快放開'); g.warn = 1.6; } }
+      if (g.t > 0.97) { g.p = Math.max(0, g.p - dt / o.need * 0.6); g.warn -= dt; if (g.warn <= 0) { toast(o.invert ? '鍋底都要焦了！快攪拌' : '太燙了！把火拉小'); g.warn = 1.6; } }
       if (m) m.style.left = g.t * 100 + '%';
       const pe = box0.querySelector('.gp'); if (pe) pe.style.width = clamp(g.p, 0, 1) * 100 + '%';
       if (g.p >= 1) { const r = g.out / Math.max(0.1, g.tot), q = r < 0.2 ? 2 : r < 0.5 ? 1 : 0, cb = o.onDone; hideGame(); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); cb(q); }
@@ -175,11 +248,13 @@ export function createKitchens(C) {
       if (g.n >= g.o.need || g.t >= g.o.secs) { const cov = clamp(g.n / g.o.need, 0, 1), q = cov >= 1 ? (g.t < g.o.secs * 0.65 ? 2 : 1) : cov >= 0.6 ? 1 : 0, cb = g.o.onDone; hideGame(); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); cb(q, cov); }
     }
   }
+  let lv = null; // 正在拖的火力桿
+  function setLever(v) { const g = busy; g.L = clamp(v, 0, 1); const f = box0.querySelector('.gfill'), k = box0.querySelector('.gknob'); if (f) f.style.height = g.L * 100 + '%'; if (k) k.style.bottom = g.L * 100 + '%'; }
   box0.addEventListener('pointerdown', e => {
+    const le = busy && busy.input === 'lever' && e.target.closest('.glever');
+    if (le) { e.stopPropagation(); lv = { id: e.pointerId, y: e.clientY, from: busy.L, h: le.getBoundingClientRect().height, moved: false }; try { le.setPointerCapture(e.pointerId); } catch (_) {} return; }
     const b = e.target.closest('[data-g]'); if (!b || !busy) return; e.stopPropagation();
     const g = busy;
-    if (b.dataset.g === 'hold') { g.hold = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} return; }
-    if (g.type === 'gauge' && g.mode === 'hold') { g.hold = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} return; }
     if (g.type === 'gauge') return endGauge();
     if (g.type === 'rush') { g.n++; return; }
     if (g.type === 'cut') {
@@ -191,8 +266,25 @@ export function createKitchens(C) {
       }
     }
   });
-  const release = () => { const g = busy; if (!g || !g.hold) return; g.hold = false; box0.querySelectorAll('.on').forEach(b => b.classList.remove('on')); if (g.type === 'gauge' && g.mode === 'hold') endGauge(); };
-  box0.addEventListener('pointerup', release); box0.addEventListener('pointercancel', release);
+  box0.addEventListener('pointermove', e => {
+    if (!lv || lv.id !== e.pointerId || !busy || busy.input !== 'lever') return;
+    const d = lv.y - e.clientY; if (Math.abs(d) > 6) { lv.moved = true; busy.touched = true; }
+    if (lv.moved) setLever(lv.from + d / lv.h);
+  });
+  const lvEnd = e => { if (!lv || lv.id !== e.pointerId) return; const m = lv.moved; lv = null; if (!m && busy && e.type === 'pointerup') toast('用拖曳的喔'); };
+  box0.addEventListener('pointerup', lvEnd); box0.addEventListener('pointercancel', lvEnd);
+  // 手指示範：小遊戲還沒動手時、蕨餅切好還沒沾粉時
+  function demo() {
+    if (busy) {
+      if (!busy.input || busy.touched) return null;
+      if (busy.input !== 'lever') return busy.demo();
+      const e = box0.querySelector('.glever'); if (!e) return null; const r = e.getBoundingClientRect(), o = root.getBoundingClientRect(), x = r.left - o.left + r.width / 2;
+      return { id: 'lever', kind: 'slide', a: [x, r.bottom - o.top - 12], b: [x, r.top - o.top + r.height * 0.45] };
+    }
+    const tr = cur === 'cold' && K.cold && K.cold.tr;
+    if (!tr || tr.dish !== 'warabi' || tr.stage !== 2 || covOf(tr) > 0 || (cold && cold.holding())) return null;
+    return { id: 'kinako', kind: 'slide', a: screenOf(spos('cold', 'kinako').add(new V3(0, 0.2, 0))), b: screenOf(K.cold.trayPos.clone().add(new V3(0, 0.12, 0))) };
+  }
 
   // ---------- 計時烹調（背景進行） ----------
   // cfg: ready=[a,b] 到 a 秒可以拿、超過 b 秒燒焦；flip=[a,b] 需要翻面的時間窗；perfect=[a,b] 完美窗
@@ -286,7 +378,7 @@ export function createKitchens(C) {
           addCook(id, m, spos(id, 'steamer', free).add(new V3(0, 0.52, 0)), { ready: [6, 13], rawMsg: '還在蒸，等它變得透亮', burnMsg: '蒸過頭了！點它丟掉', readyMsg: '蒸好了！', noTint: true }, (c, q) => { finish('kashiwa', c.o, { q }, id); }, 'steamer', free);
         } else if (tr.dish === 'kurimanju' && has('anko')) {
           const v = tr.tea ? 'tea' : has('chestnut') ? 'chestnut' : 'plain'; clearTray(id);
-          startHeat({ title: '🌡️ 控制蒸籠的火候，把溫度維持在綠色範圍', band: [0.4, 0.62], need: 6, rise: 0.5, fall: 0.25, onDone: q => { const m = mkDish('kurimanju', { v: v === 'tea' ? 'tea' : 'c' }); m.position.copy(home(id)); finish('kurimanju', m, { q, title: v === 'tea' ? '茶饅頭' : v === 'chestnut' ? '栗子饅頭' : '饅頭' }, id); } });
+          startHeat({ title: '🌡️ 上下拖火力桿，把蒸籠溫度維持在綠色範圍', band: [0.4, 0.62], need: 6, rise: 0.5, fall: 0.25, onDone: q => { const m = mkDish('kurimanju', { v: v === 'tea' ? 'tea' : 'c' }); m.position.copy(home(id)); finish('kurimanju', m, { q, title: v === 'tea' ? '茶饅頭' : v === 'chestnut' ? '栗子饅頭' : '饅頭' }, id); } });
         } else return nope(o, '先把東西準備好再放蒸籠');
         break;
       }
@@ -394,7 +486,7 @@ export function createKitchens(C) {
         if (!tr.dish) return nope(o, '先倒麵糊或布丁液');
         if (tr.stage > 0) return nope(o, '已經烤過了');
         const cas = tr.dish === 'castella';
-        startHeat({ title: cas ? '🌡️ 烤箱控溫：維持在綠色範圍，烤出蓬鬆蛋糕' : '🌡️ 隔水加熱：溫度要穩，布丁才不會有蜂窩', band: cas ? [0.5, 0.7] : [0.32, 0.5], need: cas ? 7 : 6, rise: 0.45, fall: 0.22, onDone: q => { tr.stage = 1; tr.q1 = q; D.bake(tray(id), 0.75); floatText(cas ? '烤好了！接著用刀子切' : '烤好了！淋焦糖再炙燒', trayWorld(id), 'ok'); } });
+        startHeat({ title: cas ? '🌡️ 上下拖火力桿控溫，烤出蓬鬆蛋糕' : '🌡️ 隔水加熱：上下拖火力桿，溫度要穩', band: cas ? [0.5, 0.7] : [0.32, 0.5], need: cas ? 7 : 6, rise: 0.45, fall: 0.22, onDone: q => { tr.stage = 1; tr.q1 = q; D.bake(tray(id), 0.75); floatText(cas ? '烤好了！接著用刀子切' : '烤好了！淋焦糖再炙燒', trayWorld(id), 'ok'); } });
         break;
       }
       case 'knife':
@@ -405,7 +497,7 @@ export function createKitchens(C) {
       case 'cherry': if (tr.dish !== 'pudding' || tr.stage !== 1 || tr.cherry) return nope(o, tr.cherry ? '櫻桃放了' : '櫻桃是裝飾布丁用的'); tr.cherry = true; { const c = D.piece.cherry(); at(c, 0, 0.27, 0); tray(id).add(c); pop(c); } floatText('🍒', trayWorld(id), 'ok'); break;
       case 'torch':
         if (tr.dish !== 'pudding' || !tr.car) return nope(o, tr.dish === 'pudding' ? '先淋焦糖' : '噴槍是炙燒布丁焦糖用的');
-        startGauge({ title: '🔥 按住噴槍炙燒焦糖，在綠色範圍放開（燒過頭會苦）', mode: 'hold', zone: [0.55, 0.82], speed: 0.4, btn: '🔥 按住炙燒', onDone: q => { const q2 = qMix(tr.q1, q, q); const ch = tr.cherry; clearTray(id); const m = mkDish('pudding', { torch: true, cherry: ch }); m.position.copy(home(id)); finish('pudding', m, { q: q2 }, id); } });
+        startGauge({ title: '🔥 拖著噴槍在布丁上來回烤，到綠色範圍就放手', drag: 'torch', zone: [0.55, 0.82], speed: 0.4, onDone: q => { const q2 = qMix(tr.q1, q, q); const ch = tr.cherry; clearTray(id); const m = mkDish('pudding', { torch: true, cherry: ch }); m.position.copy(home(id)); finish('pudding', m, { q: q2 }, id); } });
         break;
       case 'trash': return trashTray(id, o);
     }
@@ -460,7 +552,7 @@ export function createKitchens(C) {
         if (tr.dish) return nope(o, '作業台上已經有東西了'); tr.dish = 'warabi'; tr.parts = ['warabip']; blob(id, 'warabi'); floatText('放進鍋裡', trayWorld(id), 'ok'); break;
       case 'pot':
         if (tr.dish !== 'warabi' || tr.stage) return nope(o, tr.dish === 'warabi' ? '已經煮好了' : '先放蕨粉');
-        startHeat({ title: '🥄 一邊煮一邊攪拌：按住＝攪拌（降溫），放開＝升溫，維持在綠色範圍', band: [0.4, 0.62], need: 6, invert: true, rise: 0.5, fall: 0.3, t0: 0.5, btn: '🥄 按住攪拌', onDone: q => { tr.stage = 1; tr.q1 = q; floatText('煮好了！點刀子切塊', trayWorld(id), 'ok'); } });
+        startHeat({ title: '🥄 手指在鍋裡畫圈攪拌，維持在綠色範圍（停下來會升溫）', stir: true, band: [0.4, 0.62], need: 6, invert: true, rise: 0.5, fall: 0.3, t0: 0.5, onDone: q => { tr.stage = 1; tr.q1 = q; floatText('煮好了！點刀子切塊', trayWorld(id), 'ok'); } });
         break;
       case 'knife':
         if (tr.dish !== 'warabi' || tr.stage !== 1) return nope(o, tr.dish === 'warabi' ? '先煮好蕨餅' : '刀子是切蕨餅用的');
@@ -468,13 +560,15 @@ export function createKitchens(C) {
         break;
       case 'kinako':
         if (tr.dish !== 'warabi' || tr.stage !== 2) return nope(o, tr.dish === 'warabi' ? '先煮好、切塊' : '黃豆粉是蕨餅用的');
-        return nope(o, '按住黃豆粉，拖到蕨餅上面撒');
+        return toast('用拖曳的喔');
       case 'prep':
         if (tr.dish !== 'warabi' || tr.stage !== 2) break;
         if (covOf(tr) < 0.3) return nope(null, '黃豆粉還太少，再多撒一點');
         finishWarabi(false); break;
       case 'glass':
-        if (!tr.dish) { tr.dish = 'anmitsu'; tr.parts = []; floatText('玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺', trayWorld(id), 'ok'); break; }
+        if (!tr.dish) { tr.dish = 'anmitsu'; tr.parts = []; floatText('玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺', trayWorld(id), 'ok');
+          if (C.first('anmitsu')) { const to = () => screenOf(spos(id, 'glass').add(new V3(0, 0.3, 0))); C.once(id, ['beans', 'syrup'].map(n => () => ({ kind: 'slide', a: screenOf(spos(id, n).add(new V3(0, 0.2, 0))), b: to() }))); toast('也可以按住拖過去喔'); }
+          break; }
         if (tr.dish === 'anmitsu') return finishAnmitsu(o);
         return nope(o, '作業台上已經有東西了');
       case 'beans': case 'fruit': case 'ice': case 'syrup':
@@ -549,7 +643,7 @@ export function createKitchens(C) {
         tr.fruit = key; tr.parts.push(key); { const f = D.piece.fruitOnStick(key); at(f, 0, key === 'apple' ? 0.62 : 0.64); tray(id).add(f); pop(f); tr.fm = f; } break;
       case 'choco': case 'syrup':
         if (tr.dish !== 'candy' || !tr.fruit || tr.coat) return nope(o, tr.coat ? '已經裹好了' : '先把水果串到竹籤上');
-        startGauge({ title: '🍫 按住把水果浸進去，在綠色範圍放開（太厚會垮）', mode: 'hold', zone: [0.5, 0.8], speed: 0.45, btn: '⬇️ 按住浸入', onDone: q => { tr.coat = key; tr.cq = q; tr.parts.push(key); if (tr.fm && tr.fm.userData.coat) { const c = tr.fm.userData.coat; c.visible = true; c.material = MD.M.syrup(key === 'choco' ? 0x3a1a0e : 0xc8101c, key === 'choco' ? null : 0.82); } floatText(key === 'choco' ? '裹好巧克力' : '裹好糖衣', trayWorld(id), 'ok'); } });
+        startGauge({ title: '🍫 把水果往下拖進鍋裡，到綠色範圍就拉起來', drag: 'dip', pot: key, zone: [0.5, 0.8], speed: 0.45, onDone: q => { tr.coat = key; tr.cq = q; tr.parts.push(key); if (tr.fm && tr.fm.userData.coat) { const c = tr.fm.userData.coat; c.visible = true; c.material = MD.M.syrup(key === 'choco' ? 0x3a1a0e : 0xc8101c, key === 'choco' ? null : 0.82); } floatText(key === 'choco' ? '裹好巧克力' : '裹好糖衣', trayWorld(id), 'ok'); } });
         break;
       case 'sprinkle': if (tr.dish !== 'candy' || !tr.coat || tr.sp) return nope(o, tr.sp ? '彩糖撒過了' : '先裹糖'); tr.sp = true; floatText('撒上彩糖', trayWorld(id), 'ok'); break;
       case 'rackbase': {
@@ -574,9 +668,14 @@ export function createKitchens(C) {
     products: PRODUCTS,
     cur: () => cur,
     busy: () => !!busy,
+    demo,
+    gesture: () => !!(busy && busy.drag),
+    gDrag(e, moved) { const g = busy; if (!g || !g.drag) return; if (moved && g.input !== 'stir') g.touched = true; if (moved) g.drag(e); },
+    gUp: gestureUp,
+    canSprinkle: () => { const tr = cur === 'cold' && K.cold && K.cold.tr; return !!(tr && tr.dish === 'warabi' && tr.stage === 2); },
     init(owned) { KITS.forEach(kt => { if (PRODUCTS.some(p => p.kit === kt.id && owned[p.k])) BUILD[kt.id](); }); if (K.cold) makeCold(); },
     cold: () => (cur === 'cold' ? cold : null),
-    clearSpills() { if (cold) { cold.clear(); wasted = 0; } },
+    clearSpills() { if (busy && busy.input) hideGame(); if (cold) { cold.clear(); wasted = 0; } },
     kits: () => KITS.filter(k => K[k.id]),
     set(id) {
       if (busy) { toast('先完成手上的動作'); return false; }
@@ -608,23 +707,23 @@ export function createKitchens(C) {
       if (busy) return null;
       if (cur === 'main' || !K[cur]) return null;
       const tr = K[cur].tr; if (!tr || !tr.dish) return null;
-      const h = { kashiwa: ['🍃 米粉糰→紅豆餡→作業台折→柏葉→蒸籠（蒸到透亮時點它）'], kurimanju: ['🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠控溫'], castella: ['🧈 烤箱控溫 → 刀子切 4 片'], pudding: ['🍮 烤箱 → 焦糖 →（櫻桃）→ 噴槍炙燒'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 蕨餅鍋攪拌 → 刀子切 3 塊 → 按住黃豆粉拖到蕨餅上撒'], anmitsu: ['🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→巧克力或糖漿→（彩糖）→冷卻架'] }[tr.dish];
+      const h = { kashiwa: ['🍃 米粉糰→紅豆餡→作業台折→柏葉→蒸籠（蒸到透亮時點它）'], kurimanju: ['🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠控溫'], castella: ['🧈 烤箱控溫 → 刀子切 4 片'], pudding: ['🍮 烤箱 → 焦糖 →（櫻桃）→ 噴槍炙燒'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 蕨餅鍋畫圈攪拌 → 刀子切 3 塊 → 黃豆粉拖到蕨餅上撒'], anmitsu: ['🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→巧克力或糖漿→（彩糖）→冷卻架'] }[tr.dish];
       return h || null;
     },
     bookHTML(owned, P) {
       const rows = {
         kashiwa: '<b>柏餅</b>（蒸籠廚房）：米粉糰 → 紅豆餡 → 點作業台折起來 → 柏葉包起來 → 放進蒸籠，蒸到亮光時點它（蒸太久會變糊）',
-        kurimanju: '<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 蒸籠：按住加熱，溫度維持在綠帶',
+        kurimanju: '<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 蒸籠：上下拖火力桿，溫度維持在綠帶',
         monaka: '<b>最中</b>（燒烤廚房）：最中皮放烤皮台，烤到酥脆時點它 → 紅豆餡 → 點盛盤完成',
         dorayaki: '<b>銅鑼燒</b>（燒烤廚房）：麵糊倒銅板，冒泡時點一下翻面，烤好再點拿起；做兩片 → 紅豆餡 → 盛盤',
         taiyaki: '<b>鯛魚燒／今川燒</b>（燒烤廚房）：先點烤模選形狀 → 麵糊 → 餡 → 麵糊蓋上，抓時機翻面、烤好再點它',
-        castella: '<b>卡斯特拉</b>（烤箱廚房）：蛋糕麵糊 → 烤箱控溫 → 刀子切 3 刀，越平均越高分',
-        pudding: '<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 烤箱隔水控溫 → 焦糖 →（櫻桃）→ 噴槍炙燒，在綠區放開',
+        castella: '<b>卡斯特拉</b>（烤箱廚房）：蛋糕麵糊 → 烤箱拖火力桿控溫 → 刀子切 3 刀，越平均越高分',
+        pudding: '<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 烤箱隔水控溫 → 焦糖 →（櫻桃）→ 拖著噴槍在布丁上來回烤，到綠區放手',
         yokan: '<b>水羊羹／抹茶羊羹</b>（冷菓廚房）：寒天 →（抹茶粉）→ 紅豆餡 → 倒進羊羹模，凝固剛好時取出，再切成 4 塊',
-        warabi: '<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 一邊煮一邊攪拌顧火候 → 刀子切 3 塊 → 按住黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）',
+        warabi: '<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 手指在鍋裡畫圈攪拌顧火候 → 刀子切 3 塊 → 把黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）',
         anmitsu: '<b>餡蜜／蜜豆</b>（冷菓廚房）：點玻璃盅，再自由擺寒天、蜜豆、水果、紅豆餡、冰淇淋、黑蜜（黑蜜、蜜豆也可以按住拖過去淋、倒）；種類越多越高分',
         icemonaka: '<b>冰淇淋最中</b>（冷菓廚房）：最中皮 → 冰淇淋（抹茶粉＝抹茶口味、水果＝草莓口味）→（紅豆餡）→ 點「完成」盤；馬上交給客人，不然會融化',
-        chocobanana: '<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 巧克力或糖漿（按住浸入）→（彩糖）→ 放冷卻架，不黏手時點它',
+        chocobanana: '<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 巧克力或糖漿（把水果往下拖進鍋裡）→（彩糖）→ 放冷卻架，不黏手時點它',
       };
       return PRODUCTS.filter(p => owned[p.k]).map(p => P(rows[p.k])).join('');
     },

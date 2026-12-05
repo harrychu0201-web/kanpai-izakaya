@@ -3422,5 +3422,110 @@ export const DICT = {
 "ja": "<b>あんみつ／みつ豆</b>（冷菓キッチン）：ガラスの器をタップし、寒天・豆・フルーツ・あんこ・アイス・黒蜜を自由に盛る（黒蜜と豆はドラッグしてもOK）。種類が多いほど高得点",
 "ko": "<b>안미츠／미츠마메</b>(냉과 주방): 유리 그릇을 누른 뒤 우무·콩·과일·팥소·아이스크림·흑밀을 자유롭게 담기(흑밀과 콩은 끌어다 놓아도 돼요). 종류가 많을수록 고득점",
 "id": "<b>Anmitsu / Mitsumame</b> (Dapur Dingin): ketuk mangkuk kaca, lalu tata agar, kacang manis, buah, pasta kacang merah, es krim, kuromitsu (kuromitsu dan kacang bisa diseret); makin beragam makin tinggi nilainya"
+},
+"用拖曳的喔": {
+"zh-Hans": "用拖的哦",
+"en": "Drag it!",
+"ja": "ドラッグしてね",
+"ko": "드래그해 주세요",
+"id": "Geser, ya!"
+},
+"也可以按住拖過去喔": {
+"zh-Hans": "也可以按住拖过去哦",
+"en": "You can also press and drag it over",
+"ja": "押したままドラッグしてもOK",
+"ko": "누른 채로 끌어도 돼요",
+"id": "Bisa juga ditahan lalu digeser"
+},
+"太燙了！把火拉小": {
+"zh-Hans": "太烫了！把火拉小",
+"en": "Too hot! Turn the heat down",
+"ja": "熱すぎ！火を弱めて",
+"ko": "너무 뜨거워요! 불을 줄이세요",
+"id": "Terlalu panas! Kecilkan apinya"
+},
+"🌡️ 上下拖火力桿，把蒸籠溫度維持在綠色範圍": {
+"zh-Hans": "🌡️ 上下拖火力杆，把蒸笼温度维持在绿色范围",
+"en": "🌡️ Drag the heat lever up/down to keep the steamer in the green zone",
+"ja": "🌡️ 火力レバーを上下にドラッグして、蒸籠を緑の範囲に保とう",
+"ko": "🌡️ 화력 레버를 위아래로 끌어 찜기 온도를 초록 범위로 유지하세요",
+"id": "🌡️ Geser tuas api naik-turun agar kukusan tetap di zona hijau"
+},
+"🌡️ 上下拖火力桿控溫，烤出蓬鬆蛋糕": {
+"zh-Hans": "🌡️ 上下拖火力杆控温，烤出蓬松蛋糕",
+"en": "🌡️ Drag the heat lever to bake a fluffy cake",
+"ja": "🌡️ 火力レバーを上下にドラッグして、ふわふわに焼こう",
+"ko": "🌡️ 화력 레버를 위아래로 끌어 폭신하게 구우세요",
+"id": "🌡️ Geser tuas api untuk memanggang kue yang lembut"
+},
+"🌡️ 隔水加熱：上下拖火力桿，溫度要穩": {
+"zh-Hans": "🌡️ 隔水加热：上下拖火力杆，温度要稳",
+"en": "🌡️ Water bath: drag the heat lever and keep it steady",
+"ja": "🌡️ 湯煎焼き：火力レバーを上下にドラッグして温度を安定させよう",
+"ko": "🌡️ 중탕: 화력 레버를 위아래로 끌어 온도를 안정시키세요",
+"id": "🌡️ Au bain-marie: geser tuas api, jaga suhunya stabil"
+},
+"🔥 拖著噴槍在布丁上來回烤，到綠色範圍就放手": {
+"zh-Hans": "🔥 拖着喷枪在布丁上来回烤，到绿色范围就放手",
+"en": "🔥 Drag the torch back and forth over the pudding; let go in the green zone",
+"ja": "🔥 バーナーをプリンの上で往復させ、緑の範囲で指を離そう",
+"ko": "🔥 토치를 푸딩 위에서 왔다 갔다 끌고, 초록 범위에서 손을 떼세요",
+"id": "🔥 Geser torch bolak-balik di atas puding, lepas di zona hijau"
+},
+"🥄 手指在鍋裡畫圈攪拌，維持在綠色範圍（停下來會升溫）": {
+"zh-Hans": "🥄 手指在锅里画圈搅拌，维持在绿色范围（停下来会升温）",
+"en": "🥄 Draw circles in the pot to stir; stay in the green zone (it heats up if you stop)",
+"ja": "🥄 鍋の中で指をくるくる回して混ぜ、緑の範囲を保とう（止めると温度が上がる）",
+"ko": "🥄 냄비 안에서 손가락으로 원을 그려 저어 초록 범위를 유지하세요 (멈추면 온도가 올라가요)",
+"id": "🥄 Putar jari di panci untuk mengaduk, jaga di zona hijau (kalau berhenti makin panas)"
+},
+"🍫 把水果往下拖進鍋裡，到綠色範圍就拉起來": {
+"zh-Hans": "🍫 把水果往下拖进锅里，到绿色范围就拉起来",
+"en": "🍫 Drag the fruit down into the pot; pull it up in the green zone",
+"ja": "🍫 果物を下にドラッグして鍋に浸し、緑の範囲で引き上げよう",
+"ko": "🍫 과일을 아래로 끌어 냄비에 담그고, 초록 범위에서 끌어올리세요",
+"id": "🍫 Geser buah ke dalam panci, angkat di zona hijau"
+},
+"🫧 蕨餅鍋畫圈攪拌 → 刀子切 3 塊 → 黃豆粉拖到蕨餅上撒": {
+"zh-Hans": "🫧 蕨饼锅画圈搅拌 → 刀子切 3 块 → 黄豆粉拖到蕨饼上撒",
+"en": "🫧 Stir the warabi pot in circles → cut into 3 → drag kinako over the mochi",
+"ja": "🫧 鍋をくるくる混ぜる → 包丁で3つに切る → きな粉をドラッグしてふる",
+"ko": "🫧 냄비를 원을 그려 젓기 → 칼로 3조각 → 콩가루를 끌어다 뿌리기",
+"id": "🫧 Aduk panci memutar → potong 3 → geser kinako ke atas mochi"
+},
+"<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 蒸籠：上下拖火力桿，溫度維持在綠帶": {
+"zh-Hans": "<b>栗子馒头／茶馒头</b>（蒸笼厨房）：小麦面团（想做茶馒头就先加抹茶粉）→ 作业台揉 3 下 → 红豆馅 →（栗子）→ 蒸笼：上下拖火力杆，温度维持在绿带",
+"en": "<b>Chestnut / Tea Manju</b> (Steam kitchen): wheat dough (add matcha first for tea manju) → knead 3 times on the prep table → red bean paste → (chestnut) → steamer: drag the heat lever to stay in the green band",
+"ja": "<b>栗まんじゅう／茶まんじゅう</b>（蒸し場）：小麦の生地（茶まんじゅうは先に抹茶）→ 作業台で3回こねる → あんこ →（栗）→ 蒸籠：火力レバーを上下にドラッグして緑を保つ",
+"ko": "<b>밤 만주／녹차 만주</b> (찜 주방): 밀 반죽 (녹차 만주는 먼저 말차) → 작업대에서 3번 치대기 → 팥소 → (밤) → 찜기: 화력 레버를 끌어 초록 구간 유지",
+"id": "<b>Manju Kastanye / Teh</b> (dapur kukus): adonan terigu (untuk manju teh tambah matcha dulu) → uleni 3 kali → pasta kacang merah → (kastanye) → kukusan: geser tuas api agar tetap di pita hijau"
+},
+"<b>卡斯特拉</b>（烤箱廚房）：蛋糕麵糊 → 烤箱拖火力桿控溫 → 刀子切 3 刀，越平均越高分": {
+"zh-Hans": "<b>卡斯特拉</b>（烤箱厨房）：蛋糕面糊 → 烤箱拖火力杆控温 → 刀子切 3 刀，越平均越高分",
+"en": "<b>Castella</b> (Oven Kitchen): cake batter → drag the oven heat lever → cut 3 times with the knife; the more even, the higher the score",
+"ja": "<b>カステラ</b>（オーブンキッチン）：カステラの生地 → オーブンの火力レバーをドラッグ → ナイフで3回切る。均等なほど高得点",
+"ko": "<b>카스텔라</b>(오븐 주방): 케이크 반죽 → 오븐 화력 레버 끌기 → 칼로 3번 자르기. 고를수록 점수가 높아요",
+"id": "<b>Castella</b> (Dapur Oven): adonan kue → geser tuas api oven → potong 3 kali; makin rata makin tinggi nilainya"
+},
+"<b>復古硬布丁</b>（烤箱廚房）：布丁液 → 烤箱隔水控溫 → 焦糖 →（櫻桃）→ 拖著噴槍在布丁上來回烤，到綠區放手": {
+"zh-Hans": "<b>复古硬布丁</b>（烤箱厨房）：布丁液 → 烤箱隔水控温 → 焦糖 →（樱桃）→ 拖着喷枪在布丁上来回烤，到绿区放手",
+"en": "<b>Retro Hard Pudding</b> (Oven Kitchen): pudding mix → water-bath heat control → caramel → (cherry) → drag the torch back and forth over the pudding; let go in the green zone",
+"ja": "<b>昔ながらの固めプリン</b>（オーブンキッチン）：プリン液 → 湯煎の温度管理 → カラメル →（さくらんぼ）→ バーナーをプリンの上で往復させ、緑の範囲で離す",
+"ko": "<b>복고풍 딱딱 푸딩</b>(오븐 주방): 푸딩 액 → 중탕 온도 조절 → 캐러멜 → (체리) → 토치를 푸딩 위에서 왔다 갔다 끌고 초록 범위에서 떼기",
+"id": "<b>Puding Padat Retro</b> (Dapur Oven): cairan puding → kontrol suhu au bain-marie → karamel → (ceri) → geser torch bolak-balik di atas puding; lepas di zona hijau"
+},
+"<b>蕨餅</b>（冷菓廚房）：蕨粉進鍋 → 手指在鍋裡畫圈攪拌顧火候 → 刀子切 3 塊 → 把黃豆粉拖到蕨餅上撒（三塊都沾滿就完成）": {
+"zh-Hans": "<b>蕨饼</b>（冷菓厨房）：蕨粉进锅 → 手指在锅里画圈搅拌顾火候 → 刀子切 3 块 → 把黄豆粉拖到蕨饼上撒（三块都沾满就完成）",
+"en": "<b>Warabimochi</b> (Chilled Kitchen): starch into the pot → draw circles to stir and watch the heat → cut into 3 → drag kinako over the mochi (done when all three are coated)",
+"ja": "<b>わらび餅</b>（冷菓キッチン）：わらび粉を鍋へ → 指でくるくる混ぜて火加減を見る → 3つに切る → きな粉をドラッグしてふる（3つ全部まぶせたら完成）",
+"ko": "<b>와라비모치</b>(냉과 주방): 전분을 냄비에 → 원을 그려 저으며 불 조절 → 3조각 자르기 → 콩가루를 끌어다 뿌리기(세 조각 모두 묻으면 완성)",
+"id": "<b>Warabimochi</b> (Dapur Dingin): tepung ke panci → aduk memutar dan jaga api → potong 3 → geser kinako ke atas mochi (selesai kalau ketiganya terbalut)"
+},
+"<b>巧克力香蕉／蘋果糖</b>（糖飴廚房）：竹籤 → 香蕉或蘋果 → 巧克力或糖漿（把水果往下拖進鍋裡）→（彩糖）→ 放冷卻架，不黏手時點它": {
+"zh-Hans": "<b>巧克力香蕉／苹果糖</b>（糖饴厨房）：竹签 → 香蕉或苹果 → 巧克力或糖浆（把水果往下拖进锅里）→（彩糖）→ 放冷却架，不黏手时点它",
+"en": "<b>Chocolate Banana / Candy Apple</b> (Candy Kitchen): skewer → banana or apple → chocolate or syrup (drag the fruit down into the pot) → (sprinkles) → cooling rack; tap it when no longer sticky",
+"ja": "<b>チョコバナナ／りんご飴</b>（飴キッチン）：竹串 → バナナかりんご → チョコか飴（果物を下にドラッグして浸す）→（カラースプレー）→ 冷却ラック。べたつかなくなったらタップ",
+"ko": "<b>초코바나나／사과 사탕</b>(사탕 주방): 꼬치 → 바나나나 사과 → 초콜릿이나 시럽(과일을 아래로 끌어 담그기) → (색색 설탕) → 식힘대. 끈적임이 없어지면 누르기",
+"id": "<b>Pisang Cokelat / Apel Karamel</b> (Dapur Permen): tusuk → pisang atau apel → cokelat atau sirup (geser buah ke dalam panci) → (taburan gula) → rak pendingin; ketuk saat tidak lengket"
 }
 };

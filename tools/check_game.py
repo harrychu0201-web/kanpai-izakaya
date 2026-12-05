@@ -3628,26 +3628,40 @@ def sc_wagashi3dk(b, base):
             pg.evaluate("t=>{__wg3._KT.dbg.cooks[%d].t=t}" % n, t)
         x, y = pg.evaluate("__wg3cpos(%d)" % n); pg.mouse.click(x, y); pg.wait_for_timeout(w)
     def solve(pg):
-        """把正在跑的小遊戲真實按完（控溫用按住／放開維持在綠帶）"""
+        """把正在跑的小遊戲真實做完（控溫拖火力桿／畫圈，噴槍、浸入用拖曳）"""
+        lever = 0.5
         for _ in range(400):
-            g = pg.evaluate("(()=>{const g=__wg3._KT.dbg.getBusy();return g?{type:g.type,t:g.t,band:g.o.band,inv:!!g.o.invert,mode:g.mode,n:g.o.n,need:g.o.need}:null})()")
+            g = pg.evaluate("(()=>{const g=__wg3._KT.dbg.getBusy();return g?{type:g.type,input:g.input,t:g.t,v:g.v,L:g.L,band:g.o.band,zone:g.zone,n:g.o.n,need:g.o.need}:null})()")
             if not g:
-                return
+                pg.mouse.up(); return
+            if g.get('input') in ('torch', 'dip', 'stir'):
+                c = pg.evaluate("(()=>{const g=__wg3._KT.dbg.getBusy(),p=g.target(),r=document.querySelector('canvas').getBoundingClientRect();return[p[0]+r.left,p[1]+r.top]})()")
+                pg.mouse.move(c[0] + 34, c[1]); pg.mouse.down()
+                for i in range(600):
+                    if g['input'] == 'stir':
+                        t = pg.evaluate("(__wg3._KT.dbg.getBusy()||{}).t")
+                        if t is None: break
+                        step = 0.55 if t > 0.51 else 0.2
+                        ang = (ang + step) if i else 0.0
+                        pg.mouse.move(c[0] + 34 * math.cos(ang), c[1] + 22 * math.sin(ang))
+                    else:
+                        v = pg.evaluate("(__wg3._KT.dbg.getBusy()||{}).v")
+                        if v is None or v >= (g['zone'][0] + g['zone'][1]) / 2: break
+                        pg.mouse.move(c[0] + (20 if i % 2 else -20), c[1])
+                    pg.wait_for_timeout(50)
+                pg.mouse.up(); pg.wait_for_timeout(300); continue
+            if g.get('input') == 'lever':
+                r = pg.evaluate("(()=>{const r=document.querySelector('.wg-game .glever').getBoundingClientRect();return[r.x+r.width/2,r.y,r.height]})()")
+                mid = (g['band'][0] + g['band'][1]) / 2
+                lever = max(0.0, min(1.0, mid + (mid - g['t']) * 1.5))
+                y0 = r[1] + r[2] / 2
+                pg.mouse.move(r[0], y0); pg.mouse.down(); pg.mouse.move(r[0], y0 - 10); pg.mouse.move(r[0], y0 - (lever - g['L']) * r[2], steps=2); pg.mouse.up()
+                pg.wait_for_timeout(120); continue
             bb = pg.evaluate("(()=>{const e=document.querySelector('.wg-game .gbtn');if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}})()")
             if not bb:
                 pg.mouse.up(); continue
             cx, cy = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
-            if g['type'] == 'heat':
-                mid = (g['band'][0] + g['band'][1]) / 2
-                want = (g['t'] > mid) if g['inv'] else (g['t'] < mid)
-                if want:
-                    pg.mouse.move(cx, cy); pg.mouse.down()
-                else:
-                    pg.mouse.up()
-                pg.wait_for_timeout(60)
-            elif g['type'] == 'gauge' and g['mode'] == 'hold':
-                pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(1500); pg.mouse.up(); pg.wait_for_timeout(200)
-            elif g['type'] == 'gauge':
+            if g['type'] == 'gauge':
                 pg.mouse.click(cx, cy); pg.wait_for_timeout(200)
             elif g['type'] == 'cut':
                 for _k in range(g['n'] - 1):

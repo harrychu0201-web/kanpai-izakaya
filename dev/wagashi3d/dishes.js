@@ -197,7 +197,7 @@ export function createDishes(MD) {
       add(g, mk(lathe([[0, 0], [0.27, 0], [0.3, 0.02], [0.31, 0.22], [0.325, 0.235], [0.3, 0.235], [0.29, 0.04], [0, 0.04]], 40), mat('yukihira', () => std({ color: 0xd8d0c4, metalness: 0.85, roughness: 0.3}))));
       add(g, mk(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 10), M.wood('#a8764a', '#5a3818')), 0.5, 0.2, 0).rotation.z = Math.PI / 2 + 0.25;
       add(g, surface(0.28, liquid(0xd9cfb8, 0.3)), 0, 0.16);
-      const s = spatula(0.5); s.rotation.set(-1.0, -0.6, 0); add(g, s, -0.08, 0.38, 0.02); return;
+      const s = spatula(0.5); s.rotation.set(-1.0, -0.6, 0); add(g, s, -0.08, 0.38, 0.02); g.userData.spat = s; return;
     }
     // 巧克力、糖漿：琺瑯鍋（兩耳）
     const c = kind === 'choco' ? 0x3a1a0e : 0xc8101c;
