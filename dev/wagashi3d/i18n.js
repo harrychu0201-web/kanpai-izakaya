@@ -2072,6 +2072,11 @@ export const DICT = {
 "ko": "먼저 팥소를 넣어요",
 "id": "Tambahkan pasta kacang merah dulu"
 },
+"接著放紅豆餡": {"zh-Hans": "接着放红豆馅", "en": "Next add the red bean paste", "ja": "次はあんこを入れよう", "ko": "다음은 팥소를 넣어요", "id": "Lalu tambahkan pasta kacang merah"},
+"點作業台折起來": {"zh-Hans": "点作业台折起来", "en": "Tap the prep table to fold", "ja": "作業台をタップして折ろう", "ko": "작업대를 눌러 접어요", "id": "Ketuk meja kerja untuk melipat"},
+"包好了，點蒸籠拿去蒸": {"zh-Hans": "包好了，点蒸笼拿去蒸", "en": "Wrapped! Tap a steamer to steam it", "ja": "包めたよ、蒸籠をタップして蒸そう", "ko": "다 쌌어요, 찜기를 눌러 쪄요", "id": "Sudah dibungkus! Ketuk kukusan"},
+"點作業台揉麵團": {"zh-Hans": "点作业台揉面团", "en": "Tap the prep table to knead", "ja": "作業台をタップしてこねよう", "ko": "작업대를 눌러 반죽해요", "id": "Ketuk meja kerja untuk menguleni"},
+"包好餡了，點蒸籠拿去蒸": {"zh-Hans": "包好馅了，点蒸笼拿去蒸", "en": "Filled! Tap a steamer to steam it", "ja": "あんこが入ったよ、蒸籠をタップして蒸そう", "ko": "소를 넣었어요, 찜기를 눌러 쪄요", "id": "Sudah diisi! Ketuk kukusan"},
 "接著點柏葉包起來": {
 "zh-Hans": "接着点柏叶包起来",
 "en": "Next tap the oak leaf to wrap it",

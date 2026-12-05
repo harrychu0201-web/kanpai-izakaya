@@ -362,10 +362,16 @@ export function createKitchens(C) {
     st(id, 'chestnut', xs[4], ZB, D.chestnutBowl, '栗子');
     st(id, 'teapow', xs[5], ZB, jarP, '抹茶粉');
     st(id, 'prep', -1.45, ZF, boardP, '作業台');
-    board2(id, -2.95, ZF, g => g.add(MD.cuttingBoard(1.2, 0.85)), '作業台 2', 1.2, 0.85);
+    board2(id, -3.12, ZF, boardP, '作業台', 1.5, 0.95); // 2026/12/06：兩塊作業台同名、同大小
     holdSt(id, 1.7, ZF);
     for (let i = 0; i < 2; i++) st(id, 'steamer', 1.6 + i * 1.45, ZB, steamerP, i ? '' : '蒸籠', i);
     st(id, 'trash', 3.9, ZF, trashP, '丟掉');
+  }
+  // 蒸籠廚房「真正的下一步」：任何點錯的地方都只講這一句，避免提示互相指來指去（2026/12/06 玩家卡死）
+  function steamNext(tr) {
+    if (tr.dish === 'kashiwa') return tr.parts.length < 2 ? '接著放紅豆餡' : tr.stage === 0 ? '點作業台折起來' : tr.stage === 1 ? '接著點柏葉包起來' : '包好了，點蒸籠拿去蒸';
+    if (tr.dish === 'kurimanju') return tr.n < 3 ? '點作業台揉麵團' : tr.parts.indexOf('anko') < 0 ? '麵團揉好了，放紅豆餡' : '包好餡了，點蒸籠拿去蒸';
+    return '先放米粉糰或小麥麵團';
   }
   function tapSteam(key, o) {
     const id = 'steam', tr = trOf(id), has = x => tr.parts.indexOf(x) >= 0;
@@ -376,13 +382,13 @@ export function createKitchens(C) {
       case 'anko':
         if (tr.dish === 'kashiwa' && tr.parts.length === 1) { tr.parts.push('anko'); blob(id, 'anko'); }
         else if (tr.dish === 'kurimanju' && tr.n >= 3 && !has('anko')) { tr.parts.push('anko'); blob(id, 'anko'); }
-        else return nope(o, tr.dish === 'kurimanju' ? '麵團先揉好（點作業台 3 下）' : tr.dish ? '紅豆餡已經放了' : '先放米粉糰或小麥麵團'); break;
+        else return nope(o, steamNext(tr)); break;
       case 'prep':
         if (tr.dish === 'kashiwa' && tr.parts.length === 2 && tr.stage === 0) { tr.stage = 1; floatText('折起來！', trayWorld(id), 'ok'); pop(tray(id)); }
         else if (tr.dish === 'kurimanju' && tr.parts.length && tr.n < 3) { tr.n++; floatText(['揉！', '再揉！', '揉好了！'][tr.n - 1], trayWorld(id), 'ok'); pop(tray(id)); }
-        else return toast(tr.dish === 'kashiwa' ? (tr.parts.length < 2 ? '先放紅豆餡' : tr.stage ? '接著點柏葉包起來' : '') : tr.dish === 'kurimanju' ? '麵團揉好了，放紅豆餡（還可以加栗子）' : '先放米粉糰或小麥麵團'); break;
-      case 'leaf': if (tr.dish === 'kashiwa' && tr.stage === 1) { tr.stage = 2; blob(id, 'leaf'); floatText('包上柏葉', trayWorld(id), 'ok'); } else return nope(o, tr.dish === 'kashiwa' ? '先放紅豆餡、點作業台折起來' : '柏葉是包柏餅用的'); break;
-      case 'chestnut': if (tr.dish === 'kurimanju' && has('anko') && !tr.tea && !has('chestnut')) { tr.parts.push('chestnut'); blob(id, 'chestnut'); } else return nope(o, tr.tea ? '茶饅頭不加栗子' : '先把麵團揉好、包紅豆餡'); break;
+        else return toast(steamNext(tr)); break;
+      case 'leaf': if (tr.dish === 'kashiwa' && tr.stage === 1) { tr.stage = 2; blob(id, 'leaf'); floatText('包上柏葉', trayWorld(id), 'ok'); } else return nope(o, tr.dish ? steamNext(tr) : '柏葉是包柏餅用的'); break;
+      case 'chestnut': if (tr.dish === 'kurimanju' && has('anko') && !tr.tea && !has('chestnut')) { tr.parts.push('chestnut'); blob(id, 'chestnut'); } else return nope(o, tr.tea ? '茶饅頭不加栗子' : steamNext(tr)); break;
       case 'steamer': {
         if (tr.dish === 'kashiwa' && tr.stage === 2) {
           const free = [0, 1].find(j => !cooks.some(c => c.key === 'steamer' && c.i === j)); if (free == null) return nope(o, '蒸籠滿了');
@@ -393,7 +399,7 @@ export function createKitchens(C) {
           const free = [0, 1].find(j => !cooks.some(c => c.key === 'steamer' && c.i === j)); if (free == null) return nope(o, '蒸籠滿了');
           const v = tr.tea ? 'tea' : has('chestnut') ? 'chestnut' : 'plain'; clearTray(id); const m = mkDish('kurimanju', { v: v === 'tea' ? 'tea' : 'c' }); m.scale.setScalar(0.9);
           addCook(id, m, spos(id, 'steamer', free).add(new V3(0, 0.52, 0)), { ready: [7, 13], rawMsg: '還在蒸，再等一下', burnMsg: '蒸過頭了！點它丟掉', readyMsg: '蒸好了！', noTint: true }, (c, q) => { finish('kurimanju', c.o, { q, title: v === 'tea' ? '茶饅頭' : v === 'chestnut' ? '栗子饅頭' : '饅頭' }, id); }, 'steamer', free);
-        } else return nope(o, '先把東西準備好再放蒸籠');
+        } else return nope(o, steamNext(tr));
         break;
       }
       case 'trash': return trashTray(id, o);
@@ -691,7 +697,7 @@ export function createKitchens(C) {
     // 冷卻架：一座架子、三個插孔
     st(id, 'rackbase', 2.3, ZF, rackP, '冷卻架');
     st(id, 'trash', 4.0, ZF, trashP, '丟掉');
-    board2(id, -2.7, ZF, boardP, '作業台 2', 1.5, 0.95);
+    board2(id, -2.7, ZF, boardP, '作業台', 1.5, 0.95);
     holdSt(id, 3.3);
   }
   const RACKX = [-0.5, 0, 0.5];
