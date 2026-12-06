@@ -3146,22 +3146,36 @@ def sc_homekeep(b, base):
 
 
 def sc_wagashi(b, base):
-    """和果子屋（2026-12-06 開放給所有玩家）：一般玩家看得到入口、能進開店前畫面；
+    """和果子屋（2026-12-06 開放給所有玩家）：一般玩家花 500 萬解鎖後進開店前畫面；
     作者點卡片會疊出全螢幕 iframe（dev/wagashi3d/wagashi.html?ingame），裡面真實點擊做一串三色糰子進展示櫃；
     暫停選單按「回到主頁」要關掉 iframe、回到主頁；居酒屋存檔不能被動到。3D 店本身的玩法由 wagashi3d 情境測。"""
     c = Ctx(b, base).open()
     try:
         c.dismiss_modals()
         c.click('[data-act=cont]', wait=900)
-        if not c.has('.modal [data-act=wg]'):
-            raise AssertionError('和果子屋：一般玩家的選店卡片沒有和果子屋入口')
-        card = c.page.locator('.modal [data-act=wg]').inner_text()
-        if '管理員' in card or '測試' in card or '試營業' in card:
-            raise AssertionError('和果子屋：卡片不該寫測試字樣（%s）' % card)
-        c.click('.modal [data-act=wg]', wait=600)
-        if not c.has('.modal [data-act=wgopen]') or '管理員' in c.page.locator('.modal').inner_text():
-            raise AssertionError('和果子屋：一般玩家點卡片沒有正常進到開店前畫面')
+        # 2026-12-06 500 萬解鎖：沒買＝上鎖；錢不夠不能買；買了扣剛好 500 萬；玩過的免費保留；開新的一局要重買
+        if c.has('.modal [data-act=wg]') or not c.has('.modal [data-act=wghome]'):
+            raise AssertionError('和果子屋：沒買的玩家卡片應該是上鎖的')
+        card = c.page.locator('.modal [data-act=wghome]').inner_text()
+        if '花錢解鎖' not in card or '測試' in card or '試營業' in card:
+            raise AssertionError('和果子屋：上鎖卡片文字不對（%s）' % card)
+        c.page.evaluate("ST.coins=4999999;save()")
+        c.click('.modal [data-act=wghome]', wait=600)
+        if not c.page.locator('.modal [data-act=wgbuy]').is_disabled() or c.has('.modal [data-act=wgopen]'):
+            raise AssertionError('和果子屋：錢不夠時應該不能買、也不能開店')
+        c.page.evaluate("ST.coins=5000001;save()")
+        c.click('.modal [data-act=back]', wait=900)
+        c.click('.modal [data-act=wghome]', wait=600)
+        c.page.screenshot(path='/tmp/wg-buy.png')
+        c.click('.modal [data-act=wgbuy]', wait=900)
+        o = c.page.evaluate("({c:ST.coins,w:ST.wgown,s:JSON.parse(localStorage.getItem('%s'))})" % SAVE_KEY)
+        if o['c'] != 1 or o['w'] != 1 or o['s'].get('wgown') != 1 or not c.has('.modal [data-act=wgopen]'):
+            raise AssertionError('和果子屋：購買結果不對（%s %s）' % (o['c'], o['w']))
         c.page.screenshot(path='/tmp/wg-player.png')
+        r = c.page.evaluate("[wgOwned({wg:{v:1,day:2,tut:1}}),wgOwned(fresh()),wgOwned({wg:{},wgown:1})]")
+        if r != [True, False, True]:
+            raise AssertionError('和果子屋：已玩過保留／開新局重買的判斷不對 %s' % r)
+        c.page.evaluate("ST.coins=%d;save()" % SEED_SAVE['coins'])
         c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};showHome()")
         c.page.wait_for_timeout(500)
         c.dismiss_modals()
