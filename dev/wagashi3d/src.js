@@ -619,10 +619,11 @@ export function start(canvas, opt) {
   function seatStick(b) { const x = Math.max(0, b.parts.length - 2) * 0.15, p = b.d.position; b.o.position.x += p.x - x; b.o.position.z += p.z; p.set(x, p.y, 0); }
   function addPart(k, st) {
     let b = G.board;
-    if (!b) b = newBoard(k === 'skewer' ? 'skewer' : 'tower');
+    // 第一次點竹籤：newBoard 已經把籤放上板子，到這裡就結束（往下走會誤判成「點第二次」）
+    if (!b) { b = newBoard(k === 'skewer' ? 'skewer' : 'tower'); if (k === 'skewer') return; }
     if (b.wrap) return nope(st, '正在包大福，先包完（點作業板）');
     if (b.mode === 'skewer') {
-      if (k === 'skewer') return nope(st, '已經有竹籤了，再點白玉、紅豆或草莓串上去');
+      if (k === 'skewer') return toast('已經有竹籤了，再點白玉、紅豆或草莓串上去'); // 竹籤筒不晃（2026/12/06 使用者指定）
       if (k === 'skin') return nope(st, '餅皮串不上去啦（´・ω・`）');
       const n = b.parts.length; b.parts.push(k);
       const m = mkPart(k); if (k === 'berry') { m.rotation.z = Math.PI / 2; m.scale.setScalar(1.15); } if (k === 'anko') m.scale.set(0.8, 0.75, 0.8);

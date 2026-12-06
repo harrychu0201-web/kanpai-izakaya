@@ -704,7 +704,7 @@ export function createKitchens(C) {
   function tapCandy(key, o) {
     const id = 'candy', tr = trOf(id), has = x => tr.parts.indexOf(x) >= 0;
     switch (key) {
-      case 'stick': if (tr.dish) return nope(o, '作業台上已經有東西了'); tr.dish = 'candy'; tr.parts = ['stick']; tray(id).add(at(D.piece.stick(), 0, 0.4)); pop(tray(id)); break;
+      case 'stick': if (tr.dish) return toast('作業台上已經有東西了'); tr.dish = 'candy'; tr.parts = ['stick']; tray(id).add(at(D.piece.stick(), 0, 0.4)); pop(tray(id)); break;
       case 'banana': case 'apple':
         if (tr.dish !== 'candy' || tr.fruit) return nope(o, tr.fruit ? '水果已經串好了' : '先拿竹籤');
         tr.fruit = key; tr.parts.push(key); { const f = D.piece.fruitOnStick(key); at(f, 0, key === 'apple' ? 0.62 : 0.64); tray(id).add(f); pop(f); tr.fm = f; } break;
