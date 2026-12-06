@@ -781,7 +781,7 @@ export function createKitchens(C) {
         finishWarabi(false); break;
       case 'glass':
         if (!tr.dish) { tr.dish = 'anmitsu'; tr.parts = []; anmitsuStart(tr, o); floatText('玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺', trayWorld(id), 'ok');
-          if (C.first('anmitsu')) { const to = () => screenOf(spos(id, 'glass').add(new V3(0, 0.3, 0))); C.once(id, ['beans', 'syrup'].map(n => () => ({ kind: 'slide', a: screenOf(spos(id, n).add(new V3(0, 0.2, 0))), b: to() }))); toast('也可以按住拖過去喔'); }
+          if (C.first('anmitsu')) { const to = () => screenOf(K[id].trayPos.clone().add(new V3(0, 0.3, 0.2))); C.once(id, ['beans', 'syrup'].map(n => () => ({ kind: 'slide', a: screenOf(spos(id, n).add(new V3(0, 0.2, 0))), b: to() }))); toast('也可以按住拖過去喔'); }
           break; }
         if (tr.dish === 'anmitsu') return finishAnmitsu(o);
         return nope(o, coldNext(tr));
