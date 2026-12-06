@@ -115,9 +115,11 @@ export function createDishes(MD) {
     const side = mat('seirom', () => std({ map: seiroTex(), roughness: 0.55, side: THREE.DoubleSide }));
     const inner = mat('seiroin', () => std({ color: 0x8a6438, roughness: 0.8, side: THREE.BackSide }));
     for (let k = 0; k < 2; k++) { const y = 0.185 + k * 0.165; add(g, mk(new THREE.CylinderGeometry(0.47, 0.47, 0.155, 48, 1, true), side), 0, y + 0.078); add(g, mk(new THREE.CylinderGeometry(0.455, 0.455, 0.15, 32, 1, true), inner), 0, y + 0.078); const sh = mk(new THREE.TorusGeometry(0.468, 0.006, 4, 48), mat('gap', () => std({ color: 0x3a220e, roughness: 1 }))); sh.rotation.x = Math.PI / 2; add(g, sh, 0, y + 0.158); }
-    add(g, mk(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 48, 1, true), side), 0, 0.545);
-    add(g, mk(new THREE.CylinderGeometry(0.47, 0.47, 0.015, 48), mat('ajirom', () => std({ map: ajiroTex(), bumpMap: ajiroTex(), bumpScale: 2, roughness: 0.7 }))), 0, 0.56);
-    for (const s of [-1, 1]) { add(g, mk(rbox(0.07, 0.05, 0.82, 0.015), M.wood('#c9a064', '#8a6034')), s * 0.17, 0.6); for (const z of [-0.33, 0.33]) add(g, mk(rbox(0.07, 0.03, 0.06, 0.01), M.wood('#a8763c', '#6a4424')), s * 0.17, 0.575, z); }
+    const lid = G(); g.add(lid); g.userData.lid = lid;
+    add(lid, mk(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 48, 1, true), side), 0, 0.545);
+    add(lid, mk(new THREE.CylinderGeometry(0.47, 0.47, 0.015, 48), mat('ajirom', () => std({ map: ajiroTex(), bumpMap: ajiroTex(), bumpScale: 2, roughness: 0.7 }))), 0, 0.56);
+    for (const s of [-1, 1]) { add(lid, mk(rbox(0.07, 0.05, 0.82, 0.015), M.wood('#c9a064', '#8a6034')), s * 0.17, 0.6); for (const z of [-0.33, 0.33]) add(lid, mk(rbox(0.07, 0.03, 0.06, 0.01), M.wood('#a8763c', '#6a4424')), s * 0.17, 0.575, z); }
+    lid.children.forEach(c => { c.position.y -= 0.57; }); lid.position.y = 0.57;
     const stm = tex('steam', 128, 128, (x, w) => { const r = x.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, w); });
     for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: stm, transparent: true, depthWrite: false })); s.scale.set(0.45, 0.65, 1); s.position.set(-0.28 + i * 0.28, 0.95 + (i % 2) * 0.12, -0.12); s.raycast = () => {}; g.add(s); }
   }
@@ -256,7 +258,7 @@ export function createDishes(MD) {
   // ================= 作業台上的半成品 =================
   const piece = {
     riceDough: () => dough(0.14, 0xfbf6ec, { sy: 0.62 }),
-    flourDough: () => { const m = dough(0.14, 0xf0dcb0, { sy: 0.55 }); m.material = M.mochi(0xf0dcb0).clone(); m.userData.recolor = 1; return m; },
+    flourDough: () => { const m = dough(0.19, 0xf0dcb0, { sy: 0.55 }); m.material = M.mochi(0xf0dcb0).clone(); m.userData.recolor = 1; return m; },
     anko: (r) => ankoLump(r || 0.1),
     leaf: () => { const m = mk(leafGeo(0.46, 0.26, 1.4), kashiwaMat()); return m; },
     chestnut: () => kuri(0.9),
@@ -287,11 +289,8 @@ export function createDishes(MD) {
   function mkDish(k, o) {
     o = o || {}; const g = G();
     switch (k) {
-      case 'kashiwa': { // 柏餅：半月形麻糬，柏葉從底下包上來
-        const lf = mk(leafGeo(0.74, 0.62, 1.7, 0.06), kashiwaMat()); lf.rotation.y = 0.2; add(g, lf, 0, 0.03, 0);
-        const geo = new THREE.SphereGeometry(0.25, 48, 28); wobble(geo, 0.03, 2.5, sd++); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -0.08) p.setY(i, -0.08 - (y + 0.08) * 0.2); } geo.scale(1.15, 0.7, 0.66); geo.computeVertexNormals();
-        add(g, mk(geo, M.mochi(o.pink ? 0xf6c9d4 : 0xfdf8ee)), 0, 0.15, 0).rotation.y = 0.2;
-        const seam = mk(new THREE.TorusGeometry(0.27, 0.012, 6, 40, Math.PI), M.mochi(o.pink ? 0xf3bccb : 0xf6efe2)); seam.scale.set(1.05, 0.62, 1); seam.rotation.y = 0.2; add(g, seam, 0, 0.12, 0);
+      case 'kashiwa': { // 柏餅：對折成半月形的麻糬，柏葉從底下往上包（跟作業台上包好的同一個造型）
+        const q = G(); q.add(kmochi(o.pink ? 0xf6c9d4 : 0xfbf4e6)); const lf = kleaf(); lf.userData.set(1); q.add(lf); q.scale.setScalar(0.7); q.position.z = 0.04; g.add(q);
         break;
       }
       case 'kurimanju': {
@@ -408,7 +407,87 @@ export function createDishes(MD) {
     add(g, mk(merge(ws), s, false));
     ghost(g, new THREE.BoxGeometry(1.1, 0.4, 0.8)).position.y = 0.2;
   }
-  return { holdP, coolP, mkDish, bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP, iceP, bananaP, stickP,
+  // ================= 包的動作（2026/12/06 使用者看四格樣圖後同意）：柏餅壓皮→放餡→對折→包葉；饅頭放餡→收口 =================
+  function surf(nu, nv, f, m) { const g = new THREE.PlaneGeometry(1, 1, nu, nv); g.userData.f = f; reshape(g, f); return mk(g, m); }
+  function reshape(g, f) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const q = f(uv.getX(i), uv.getY(i)); p.setXYZ(i, q[0], q[1], q[2]); } p.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); }
+  const skin = c => mat('skin' + c, () => { const m = M.mochi(c).clone(); m.side = THREE.DoubleSide; m.map = powderTex('#ffffff'); m.bumpScale = 1.4; return m; });
+  const KR = 0.46, KZ = 0.38, KH = 0.2;
+  const knz = (a, b) => 0.007 * Math.sin(a * 17 + b * 9) + 0.004 * Math.sin(a * 31 - b * 23);
+  const kwob = a => 1 + 0.025 * Math.sin(a * 5) + 0.015 * Math.sin(a * 11);
+  const kth = t => 0.062 * Math.sqrt(Math.max(0, 1 - Math.pow(t, 4))) + 0.016;
+  function ksoft(w, h, z, a) {
+    const m = mat('kso' + a, () => new THREE.MeshBasicMaterial({ map: tex('kso', 128, 128, x => { const r = x.createRadialGradient(64, 64, 30, 64, 64, 63); r.addColorStop(0, 'rgba(70,32,12,1)'); r.addColorStop(1, 'rgba(70,32,12,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); }), transparent: true, opacity: a, depthWrite: false }));
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.rotation.x = -Math.PI / 2; q.position.set(0, 0.001, z); q.raycast = () => {}; return q;
+  }
+  // 圓皮：有厚度、邊緣圓潤、微不規則；half＝只留後半片
+  function kdisk(half, c) {
+    const g = G(), m = skin(c);
+    for (const top of [1, 0]) { const x = surf(72, 14, (u, t) => { const a = half ? Math.PI + u * Math.PI : u * Math.PI * 2, k = kwob(a), px = Math.cos(a) * KR * t * k, z = Math.sin(a) * KZ * t * k; return [px, top ? kth(t) + knz(px, z) : 0.003, z]; }, m); x.userData.recolor = 1; g.add(x); }
+    const rim = new THREE.CatmullRomCurve3(Array.from({ length: 49 }, (_, i) => { const a = (half ? Math.PI : 0) + i / 48 * Math.PI * (half ? 1 : 2), k = kwob(a); return new V3(Math.cos(a) * KR * k * 0.992, 0.012, Math.sin(a) * KZ * k * 0.992); }), !half);
+    const r = mk(new THREE.TubeGeometry(rim, 96, 0.012, 8, !half), m); r.userData.recolor = 1; g.add(r); g.add(half ? ksoft(1.16, 0.66, -0.13, 0.5) : ksoft(1.14, 0.98, 0.03, 0.45)); return g;
+  }
+  // 上半片：th＝翻過去的角度 0～PI；翻到底是半月形、邊緣捏合
+  function kflapF(th, thick) {
+    return (u, s) => {
+      const x = (u * 2 - 1) * KR * 0.995, w = Math.sqrt(Math.max(0, 1 - Math.pow((u * 2 - 1) * 0.995, 2))), a0 = Math.atan2(w, u * 2 - 1), L = KZ * w * kwob(a0);
+      const n = 24; let z = 0, y = 0.062;
+      for (let i = 0; i < Math.round(s * n); i++) { const a = th * (0.55 + 0.65 * i / n); z += Math.cos(a) * L / n; y += Math.sin(a) * L / n; }
+      const close = Math.max(0, (th / Math.PI - 0.55) / 0.45), al = s * Math.PI;
+      const cz = -L * 0.5 * (1 - Math.cos(al)) + 0.085 * Math.sin(al) * Math.pow(1 - s, 1.2) * Math.sqrt(w);
+      const cy = 0.004 + 0.02 * s + (KH + 0.012 - thick) * Math.pow(w, 0.65) * Math.pow(Math.max(0, Math.sin(al)), 0.62);
+      z += (cz - z) * close; y += (cy - y) * close;
+      return [x, Math.max(0.004, y - thick * (1 - close) + knz(x, z)), z];
+    };
+  }
+  function kflap(c) { const g = G(), m = surf(60, 28, kflapF(0.001, 0), skin(c)); m.userData.recolor = 1; g.add(m); g.userData.set = th => reshape(m.geometry, kflapF(Math.max(0.001, th), 0)); return g; }
+  // 捏合的邊：圓圓的一道收口，蓋住上下兩片的交界
+  function kseam(c) {
+    const pts = Array.from({ length: 33 }, (_, i) => { const a = Math.PI + i / 32 * Math.PI, k = kwob(a); return new V3(Math.cos(a) * KR * k * 0.985, 0.024, Math.sin(a) * KZ * k * 0.985); });
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.024, 10, false), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, 0.024 + (p.getY(i) - 0.024) * (0.8 + 0.3 * Math.abs(Math.sin(p.getX(i) * 52))));
+    geo.computeVertexNormals(); const m = mk(geo, skin(c)); m.userData.recolor = 1; return m;
+  }
+  // 紅豆餡球（圓頂、看得到豆粒、底下一圈接觸陰影）
+  function kanko(s) {
+    const g = G(), geo = new THREE.SphereGeometry(0.14, 40, 26), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.05 * Math.sin(x * 47 + z * 31) * Math.sin(y * 41 + x * 19); p.setXYZ(i, x * k * 1.28, Math.max(-0.012, y * k * 0.78), z * k * 0.9); }
+    geo.computeVertexNormals(); add(g, mk(geo, M.anko()), 0, 0.012);
+    const bs = []; for (let i = 0; i < 30; i++) { const u = i * 2.4, v = Math.sqrt((i + 0.5) / 30) * 1.3; bs.push(xf(new THREE.SphereGeometry(0.017, 8, 6), { s: [1.35, 0.8, 0.9], r: [i % 3, i % 7, 0], p: [Math.sin(v) * Math.cos(u) * 0.172, 0.012 + Math.cos(v) * 0.108, Math.sin(v) * Math.sin(u) * 0.121] })); }
+    add(g, mk(merge(bs), M.bean()));
+    const sh = mat('ksh', () => new THREE.MeshBasicMaterial({ map: tex('ksh', 128, 128, x => { const r = x.createRadialGradient(64, 64, 22, 64, 64, 63); r.addColorStop(0, 'rgba(60,25,10,.55)'); r.addColorStop(1, 'rgba(60,25,10,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); }), transparent: true, depthWrite: false }));
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.34), sh); q.rotation.x = -Math.PI / 2; q.position.y = 0.004; q.raycast = () => {}; g.add(q);
+    g.scale.setScalar(s || 1); return g;
+  }
+  // 柏葉：w＝0 平鋪（墊在底下，前段朝玩家），w＝1 往上包住麻糬
+  const LF = new THREE.CatmullRomCurve3([[0, 0.05, -0.55], [0, 0.012, -0.39], [0, 0.012, -0.13], [0, 0.02, 0.07], [0, 0.11, 0.115], [0, 0.23, 0.055], [0, 0.285, -0.09], [0, 0.29, -0.19], [0, 0.268, -0.26]].map(a => new V3(...a)), false, 'centripetal');
+  const LFL = LF.getLength();
+  function kleafF(w) {
+    return (t, v) => {
+      const p = LF.getPointAt(Math.min(1, Math.max(0, t))), s = (v - 0.5) * 2;
+      const hw = 0.3 * Math.pow(Math.sin(Math.PI * (t * 0.95 + 0.025)), 0.65) * (1 + 0.11 * Math.abs(Math.sin(t * Math.PI * 9)) - 0.05), x = s * hw;
+      const up = Math.min(1, Math.max(0, (t - 0.5) / 0.25)), q = x / 0.46;
+      let y = p.y + 0.35 * x * x * (1 - up) - up * 0.22 * q * q, z = p.z - up * 0.06 * q * q;
+      const fz = -0.55 + t * LFL, fy = 0.008 + 0.3 * x * x, front = Math.max(0, t - 0.4);
+      y = fy + (y - fy) * w + Math.sin(Math.PI * w) * front * 0.22; z = fz + (z - fz) * w;
+      return [x, Math.max(0.005, y + 0.006 * Math.sin(t * 38) * Math.abs(s)), z];
+    };
+  }
+  function kleaf() { const g = G(), m = surf(60, 22, kleafF(0), kashiwaMat()); g.add(m); g.userData.set = w => reshape(m.geometry, kleafF(w)); return g; }
+  // 包好的柏餅（作業台、蒸籠、展示櫃、點單小圖都用這一個）
+  function kmochi(c) { const g = G(); g.add(kdisk(true, c)); const f = kflap(c); f.userData.set(Math.PI); g.add(f); g.add(kseam(c)); return g; }
+  // 饅頭收口：w＝0 攤開的圓皮，w＝1 皮從四周往上收、在頂端捏起來
+  function mwrapF(w) {
+    return (u, t) => {
+      const a = u * Math.PI * 2, k = kwob(a), fr = 0.34 * t * k, fy = 0.008 + 0.045 * Math.sqrt(Math.max(0, 1 - t * t * t));
+      const ph = t * Math.PI, pleat = 1 + 0.07 * Math.sin(a * 11) * Math.pow(t, 3);
+      const cr = (0.255 * Math.pow(Math.max(0, Math.sin(ph)), 0.75) + 0.014 * t) * pleat * k, cy = 0.012 + 0.125 * (1 - Math.cos(ph)) + (t > 0.93 ? (t - 0.93) * 0.35 : 0);
+      const e = Math.min(1, Math.max(0, w * 1.6 - (1 - t) * 0.6)), r = fr + (cr - fr) * e, y = fy + (cy - fy) * e + Math.sin(Math.PI * w) * t * t * 0.07;
+      return [Math.cos(a) * r, y, Math.sin(a) * r];
+    };
+  }
+  function mwrap(c) { const g = G(), m = surf(88, 30, mwrapF(0), skin(c)); m.userData.recolor = 1; g.add(m); g.userData.set = w => reshape(m.geometry, mwrapF(w)); return g; }
+
+  return { kdisk, kflap, kseam, kanko, kleaf, mwrap, holdP, coolP, mkDish, bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP, iceP, bananaP, stickP,
     leafStack: g => { for (let i = 0; i < 5; i++) { const l = mk(leafGeo(0.62, 0.42, 0.5), kashiwaMat()); l.rotation.y = i * 0.55; add(g, l, 0, 0.03 + i * 0.03, 0); } },
     chestnutBowl: g => { add(g, bowl(0x2f4a5a, 0.3), 0, 0.22); add(g, surface(0.26, M.syrup(0xe8b850, 0.75)), 0, 0.15); for (let i = 0; i < 6; i++) { const k = kuri(1); k.rotation.set(R() * 0.5, i, R() * 0.5); add(g, k, Math.cos(i * 1.05) * 0.13 * (i ? 1 : 0), 0.13, Math.sin(i * 1.05) * 0.11 * (i ? 1 : 0)); } },
     plateP: (g, r) => add(g, plate(r || 0.45)),

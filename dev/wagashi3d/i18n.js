@@ -3897,3 +3897,19 @@ Object.assign(DICT, {
   "id": "🫧 Ketuk panci warabi dan aduk melingkar → potong 3 bagian di talenan → seret kinako untuk menabur"
  }
 });
+
+// 2026/12/06：蒸籠廚房改成手指滑動包起來
+Object.assign(DICT, {
+ "在作業台上由下往上滑，把皮蓋過去": {"zh-Hans": "在作业台上由下往上滑，把皮盖过去", "en": "Swipe up on the prep table to fold the dough over", "ja": "作業台の上を下から上へスワイプして皮をかぶせよう", "ko": "작업대에서 아래에서 위로 밀어 피를 덮어요", "id": "Geser ke atas di meja untuk melipat kulitnya"},
+ "接著點柏葉": {"zh-Hans": "接着点柏叶", "en": "Next tap the oak leaf", "ja": "次は柏の葉をタップ", "ko": "다음은 떡갈나무 잎을 눌러요", "id": "Lalu ketuk daun ek"},
+ "在作業台上由下往上滑，包上柏葉": {"zh-Hans": "在作业台上由下往上滑，包上柏叶", "en": "Swipe up on the prep table to wrap the leaf", "ja": "作業台の上を下から上へスワイプして葉で包もう", "ko": "작업대에서 위로 밀어 잎으로 감싸요", "id": "Geser ke atas di meja untuk membungkus dengan daun"},
+ "在作業台上由下往上滑，把皮收口": {"zh-Hans": "在作业台上由下往上滑，把皮收口", "en": "Swipe up on the prep table to close the dough", "ja": "作業台の上を下から上へスワイプして皮を閉じよう", "ko": "작업대에서 위로 밀어 피를 오므려요", "id": "Geser ke atas di meja untuk menutup kulitnya"},
+ "捏合！": {"zh-Hans": "捏合！", "en": "Sealed!", "ja": "とじた！", "ko": "봉했어요!", "id": "Terkatup!"},
+ "包好了！": {"zh-Hans": "包好了！", "en": "Wrapped!", "ja": "包めた！", "ko": "다 쌌어요!", "id": "Terbungkus!"},
+ "收口包好了！": {"zh-Hans": "收口包好了！", "en": "All closed up!", "ja": "きれいに閉じた！", "ko": "잘 오므렸어요!", "id": "Sudah tertutup rapi!"},
+ "墊上柏葉": {"zh-Hans": "垫上柏叶", "en": "Leaf in place", "ja": "葉を敷いた", "ko": "잎을 깔았어요", "id": "Daun dipasang"},
+ "🍃 米粉糰→紅豆餡→往上滑對折→柏葉→往上滑包起來→蒸籠": {"zh-Hans": "🍃 米粉团→红豆馅→往上滑对折→柏叶→往上滑包起来→蒸笼", "en": "🍃 Rice dough → red bean → swipe up to fold → leaf → swipe up to wrap → steamer", "ja": "🍃 米粉の生地→あんこ→上へスワイプで折る→柏の葉→上へスワイプで包む→蒸籠", "ko": "🍃 쌀 반죽→팥소→위로 밀어 접기→잎→위로 밀어 감싸기→찜통", "id": "🍃 Adonan beras → kacang merah → geser ke atas melipat → daun → geser ke atas membungkus → kukusan"},
+ "🌰 麵團→揉 3 下→紅豆餡→（栗子）→往上滑收口→蒸籠": {"zh-Hans": "🌰 面团→揉 3 下→红豆馅→（栗子）→往上滑收口→蒸笼", "en": "🌰 Dough → knead 3× → red bean → (chestnut) → swipe up to close → steamer", "ja": "🌰 生地→3回こねる→あんこ→（栗）→上へスワイプで閉じる→蒸籠", "ko": "🌰 반죽→3번 반죽→팥소→(밤)→위로 밀어 오므리기→찜통", "id": "🌰 Adonan → uleni 3× → kacang merah → (kastanye) → geser ke atas menutup → kukusan"},
+ "<b>柏餅</b>（蒸籠廚房）：米粉糰 → 紅豆餡 → 在作業台上由下往上滑對折 → 點柏葉 → 再往上滑包起來 → 點蒸籠，掀蓋時點它拿出來（蒸太久會變糊）": {"zh-Hans": "<b>柏饼</b>（蒸笼厨房）：米粉团 → 红豆馅 → 在作业台上由下往上滑对折 → 点柏叶 → 再往上滑包起来 → 点蒸笼，掀盖时点它拿出来（蒸太久会变糊）", "en": "<b>Kashiwa Mochi</b> (Steamer Kitchen): rice dough → red bean → swipe up on the table to fold → tap the oak leaf → swipe up again to wrap → tap a steamer; when the lid opens, tap to take it out (too long and it turns mushy)", "ja": "<b>柏餅</b>（蒸籠キッチン）：米粉の生地 → あんこ → 作業台で上へスワイプして折る → 柏の葉をタップ → もう一度上へスワイプして包む → 蒸籠をタップ。蓋が開いたらタップして取り出す（蒸しすぎるとべちゃっとなるよ）", "ko": "<b>가시와모치</b>(찜통 주방): 쌀가루 반죽 → 팥소 → 작업대에서 위로 밀어 접기 → 떡갈나무 잎 누르기 → 다시 위로 밀어 감싸기 → 찜통 누르기, 뚜껑이 열리면 눌러 꺼내기 (너무 오래 찌면 흐물해져요)", "id": "<b>Kashiwa Mochi</b> (Dapur Kukusan): adonan beras → kacang merah → geser ke atas di meja untuk melipat → ketuk daun ek → geser lagi untuk membungkus → ketuk kukusan; saat tutup terbuka, ketuk untuk mengambil (terlalu lama jadi lembek)"},
+ "<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 由下往上滑收口 → 點蒸籠，進度條變綠時點它（太久會蒸過頭）": {"zh-Hans": "<b>栗子馒头／茶馒头</b>（蒸笼厨房）：小麦面团（想做茶馒头就先加抹茶粉）→ 作业台揉 3 下 → 红豆馅 →（栗子）→ 由下往上滑收口 → 点蒸笼，进度条变绿时点它（太久会蒸过头）", "en": "<b>Chestnut / Tea Manju</b> (Steamer Kitchen): wheat dough (matcha first for tea manju) → knead 3× on the table → red bean → (chestnut) → swipe up to close → tap a steamer, tap it when the bar turns green (too long over-steams)", "ja": "<b>栗饅頭／茶饅頭</b>（蒸籠キッチン）：小麦生地（茶饅頭は先に抹茶粉）→ 作業台で3回こねる → あんこ →（栗）→ 上へスワイプして閉じる → 蒸籠をタップ、バーが緑になったらタップ（蒸しすぎ注意）", "ko": "<b>밤 만주／녹차 만주</b>(찜통 주방): 밀 반죽(녹차 만주는 먼저 말차) → 작업대에서 3번 반죽 → 팥소 →(밤)→ 위로 밀어 오므리기 → 찜통 누르기, 막대가 초록일 때 누르기 (너무 오래 찌면 안 돼요)", "id": "<b>Manju Kastanye / Teh</b> (Dapur Kukusan): adonan terigu (manju teh: matcha dulu) → uleni 3× → kacang merah → (kastanye) → geser ke atas menutup → ketuk kukusan, ketuk saat bar hijau (terlalu lama kematangan)"}
+});

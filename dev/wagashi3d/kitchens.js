@@ -290,6 +290,10 @@ export function createKitchens(C) {
       const e = box0.querySelector('.glever'); if (!e) return null; const r = e.getBoundingClientRect(), o = root.getBoundingClientRect(), x = r.left - o.left + r.width / 2;
       return { id: 'lever', kind: 'slide', a: [x, r.bottom - o.top - 12], b: [x, r.top - o.top + r.height * 0.45] };
     }
+    if (cur === 'steam' && !drag) {
+      const k = K.steam, b = needSwipe(k.tr) ? k.boards[k.bi] : k.boards.find(x => needSwipe(x.tr));
+      if (b) { const v = b.trayPos; return { id: 'wrap' + b.tr.dish + b.tr.stage, kind: 'slide', a: screenOf(new V3(v.x + 0.25, v.y + 0.05, v.z + 0.32)), b: screenOf(new V3(v.x + 0.25, v.y + 0.2, v.z - 0.38)) }; }
+    }
     const tr = cur === 'cold' && K.cold && K.cold.tr;
     if (!tr || tr.dish !== 'warabi' || tr.stage !== 2 || covOf(tr) > 0 || (cold && cold.holding())) return null;
     return { id: 'kinako', kind: 'slide', a: screenOf(spos('cold', 'kinako').add(new V3(0, 0.2, 0))), b: screenOf(K.cold.trayPos.clone().add(new V3(0, 0.12, 0))) };
@@ -306,9 +310,9 @@ export function createKitchens(C) {
   function tapCook(c) {
     const f = c.cfg, t = c.t;
     if (c.burnt && f.onBurn) { dropCook(c); return f.onBurn(c); }
-    if (c.burnt) { if (c.mold) { c.mold.stage = 0; c.mold.cook = false; } dropCook(c); flyTo(c.o, K[c.kit].S.trash ? K[c.kit].S.trash.position.clone().add(new V3(0, 0.6, 0)) : c.o.position, 0.35, () => c.o.parent && c.o.parent.remove(c.o)); toast(f.burnMsg || '燒焦了，丟掉～'); return; }
+    if (c.burnt) { if (c.steam != null) lidTo(c.steam, false); if (c.mold) { c.mold.stage = 0; c.mold.cook = false; } dropCook(c); flyTo(c.o, K[c.kit].S.trash ? K[c.kit].S.trash.position.clone().add(new V3(0, 0.6, 0)) : c.o.position, 0.35, () => c.o.parent && c.o.parent.remove(c.o)); toast(f.burnMsg || '燒焦了，丟掉～'); return; }
     if (f.flip && !c.flipped && t >= f.flip[0] && t < f.ready[0]) { c.flipped = true; tween(0.3, k => { c.o.rotation.x = k * Math.PI; }); floatText('翻面！', c.o.position.clone().add(new V3(0, 0.6, 0)), 'ok'); return; }
-    if (t < f.ready[0]) { shake(c.o); return toast(f.rawMsg || '還沒好，再等一下'); }
+    if (t < f.ready[0]) { shake(c.steam != null ? K.steam.S['steamer' + c.steam] : c.o); return toast(f.rawMsg || '還沒好，再等一下'); }
     if (f.guard && !f.guard()) { shake(c.o); return toast(f.guardMsg || '盛盤上已經有別的東西了，先處理它'); }
     let q = f.perfect ? (t >= f.perfect[0] && t <= f.perfect[1] ? 2 : 1) : (t >= f.ready[0] + (f.ready[1] - f.ready[0]) * 0.1 && t <= f.ready[0] + (f.ready[1] - f.ready[0]) * 0.65 ? 2 : 1);
     if (f.flip && !c.flipped) q = Math.max(0, q - 1);
@@ -322,7 +326,7 @@ export function createKitchens(C) {
       const a = f.ready[0], b = f.ready[1];
       tint(c.o, f.noTint ? 1 : t < a ? t / a : t <= b ? 1 : 1 + Math.min(1, (t - b) / 3));
       if (f.flip && !c.flipped && t >= f.flip[0] && c.flag < 1) { c.flag = 1; floatText('翻面！', c.o.position.clone().add(new V3(0, 0.7, 0)), 'ok'); }
-      if (t >= a && c.flag < 2) { c.flag = 2; floatText(f.readyMsg || '好了！', c.o.position.clone().add(new V3(0, 0.7, 0)), 'ok'); }
+      if (t >= a && c.flag < 2) { if (c.steam != null) lidTo(c.steam, true); c.flag = 2; if (f.onReady) f.onReady(c); floatText(f.readyMsg || '好了！', c.o.position.clone().add(new V3(0, 0.7, 0)), 'ok'); }
       if (c.flag >= 2) c.o.scale.setScalar(1 + Math.sin(t * 6) * 0.025);
       if (t > b && b < 900) { c.burnt = true; tint(c.o, 2); c.o.scale.setScalar(1); toast(f.burnMsg || '燒焦了！點它丟掉'); }
     });
@@ -368,37 +372,85 @@ export function createKitchens(C) {
     st(id, 'trash', 3.9, ZF, trashP, '丟掉');
   }
   // 蒸籠廚房「真正的下一步」：任何點錯的地方都只講這一句，避免提示互相指來指去（2026/12/06 玩家卡死）
+  // 柏餅 stage：0 還沒對折、1 折好、2 葉子墊好、3 包好。饅頭 stage：0 還沒收口、1 收好
   function steamNext(tr) {
-    if (tr.dish === 'kashiwa') return tr.parts.length < 2 ? '接著放紅豆餡' : tr.stage === 0 ? '點作業台折起來' : tr.stage === 1 ? '接著點柏葉包起來' : '包好了，點蒸籠拿去蒸';
-    if (tr.dish === 'kurimanju') return tr.n < 3 ? '點作業台揉麵團' : tr.parts.indexOf('anko') < 0 ? '麵團揉好了，放紅豆餡' : '包好餡了，點蒸籠拿去蒸';
+    if (tr.dish === 'kashiwa') return tr.parts.length < 2 ? '接著放紅豆餡' : tr.stage === 0 ? '在作業台上由下往上滑，把皮蓋過去' : tr.stage === 1 ? '接著點柏葉' : tr.stage === 2 ? '在作業台上由下往上滑，包上柏葉' : '包好了，點蒸籠拿去蒸';
+    if (tr.dish === 'kurimanju') return tr.n < 3 ? '點作業台揉麵團' : tr.parts.indexOf('anko') < 0 ? '麵團揉好了，放紅豆餡' : tr.stage === 0 ? '在作業台上由下往上滑，把皮收口' : '包好了，點蒸籠拿去蒸';
     return '先放米粉糰或小麥麵團';
+  }
+  // ---------- 包的動作 ----------
+  const KS = 0.86, DOUGH = { kashiwa: 0xfbf4e6, flour: 0xf0dcb0, tea: 0x93a866 };
+  const quiet = o => { o.userData.noAnim = true; return o; };
+  // 麵團球壓扁成圓皮
+  function press(g, delay) { g.scale.set(KS * 0.4, KS * 2.6, KS * 0.4); tween(delay, () => {}, () => tween(0.45, k => { const e = 1 - Math.pow(1 - k, 3), s = 0.4 + 0.6 * e + Math.sin(k * Math.PI) * 0.06; g.scale.set(KS * s, KS * (2.6 - 1.6 * e), KS * s); })); }
+  function kashiwaStart(tr) { const g = D.kdisk(false, DOUGH.kashiwa); tray('steam').add(g); tr.m = { disk: g }; press(g, 0.5); }
+  function kashiwaFill(tr) { const a = D.kanko(KS); a.position.set(0, 0.062 * KS, -0.1 * KS); tray('steam').add(a); tr.m.anko = a; }
+  function manjuFill(tr) {
+    const tg = tray('steam'); tg.children.slice().forEach(c => tg.remove(c));
+    const g = quiet(D.mwrap(tr.tea ? DOUGH.tea : DOUGH.flour)); tg.add(g); tr.m = { wrap: g }; g.scale.set(KS * 0.55, KS * 1.8, KS * 0.55); tween(0.4, k => g.scale.set(KS * (0.55 + 0.45 * k), KS * (1.8 - 0.8 * k), KS * (0.55 + 0.45 * k)));
+    const a = D.kanko(KS * 0.82); a.position.set(0, 0.05 * KS, 0); tg.add(a); tr.m.anko = a;
+  }
+  const needSwipe = tr => !!tr && ((tr.dish === 'kashiwa' && ((tr.stage === 0 && tr.parts.length === 2) || tr.stage === 2)) || (tr.dish === 'kurimanju' && tr.stage === 0 && tr.n >= 3 && tr.parts.indexOf('anko') >= 0));
+  // 手指滑到哪、皮／葉子就蓋到哪
+  function wrapSet(tr, v) {
+    const m = tr.m; tr.v = v;
+    if (tr.dish === 'kurimanju') { m.wrap.userData.set(v); const k = 1 - Math.max(0, v - 0.7) * 1.2; [m.anko, m.kuri].forEach(o => { if (o) { o.visible = v < 0.88; o.scale.setScalar((o === m.anko ? KS * 0.82 : KS * 0.8) * k); } }); return; }
+    if (tr.stage === 0) { if (!m.flap) { m.half = D.kdisk(true, DOUGH.kashiwa); m.flap = D.kflap(DOUGH.kashiwa); [m.half, m.flap].forEach(o => { o.scale.setScalar(KS); tray('steam').add(o); }); } const on = v > 0.001; m.disk.visible = !on; m.half.visible = m.flap.visible = on; m.flap.userData.set(Math.PI * v); if (m.anko) m.anko.visible = v < 0.86; }
+    else m.leaf.userData.set(v);
+  }
+  function wrapDone(tr) {
+    wrapSet(tr, 1); const tg = tray('steam');
+    if (tr.dish === 'kurimanju') {
+      [tr.m.anko, tr.m.kuri].forEach(o => o && tg.remove(o)); tr.stage = 1; tr.m = { wrap: tr.m.wrap }; pop(tg); floatText('收口包好了！', trayWorld('steam'), 'ok');
+    } else if (tr.stage === 0) {
+      const seam = D.kseam(DOUGH.kashiwa); seam.scale.setScalar(KS); tg.add(seam); tr.m.seam = seam; if (tr.m.anko) tg.remove(tr.m.anko); tg.remove(tr.m.disk); tr.stage = 1; floatText('捏合！', trayWorld('steam'), 'ok'); pop(tg);
+    } else { tr.stage = 3; floatText('包好了！', trayWorld('steam'), 'ok'); pop(tg); }
+    tr.v = 0;
+  }
+  function leafUnder(tr) {
+    const tg = tray('steam'), l = D.kleaf(); l.scale.setScalar(KS); tg.add(l); tr.m.leaf = l; tr.stage = 2;
+    [tr.m.half, tr.m.flap, tr.m.seam].forEach(o => { if (!o) return; const y = o.position.y; tween(0.35, k => { o.position.y = y + (0.016 - y) * k + Math.sin(k * Math.PI) * 0.22; }); });
+  }
+  // 蒸籠：蓋子掀開 → 東西移進去 → 蓋回去；蒸好了蓋子再掀開讓人看到
+  function lidTo(i, open) {
+    const s = K.steam.S['steamer' + i], lid = s && s.userData.lid; if (!lid || !!lid.userData.open === open) return; lid.userData.open = open;
+    const a = lid.userData.k || 0, b = open ? 1 : 0, j = (lid.userData.j = (lid.userData.j || 0) + 1);
+    tween(0.32, k => { if (lid.userData.j !== j) return; const v = lid.userData.k = a + (b - a) * k; lid.position.set(0, 0.57 - v * 0.17 + Math.sin(v * Math.PI) * 0.42, -v * 0.78); lid.rotation.x = -v * 0.95; });
+  }
+  function intoSteamer(kind, free, m, cfg, done) {
+    const from = K.steam.trayPos.clone(), top = spos('steam', 'steamer', free).add(new V3(0, 0.5, 0)), low = spos('steam', 'steamer', free).add(new V3(0, 0.31, 0));
+    lidTo(free, true);
+    const c = addCook('steam', m, low, Object.assign({ barY: 0.92 }, cfg), (c, q) => { lidTo(free, true); const p0 = c.o.position.clone(), p1 = top.clone().add(new V3(0, 0.25, 0)); tween(0.35, k => c.o.position.lerpVectors(p0, p1, k), () => { done(c, q); lidTo(free, false); }); }, 'steamer', free);
+    c.steam = free; m.position.copy(from);
+    tween(0.6, k => liftAt(m.position, from, top, top.y + 0.45, k), () => tween(0.25, k => m.position.lerpVectors(top, low, k), () => { if (cooks.indexOf(c) >= 0 && c.flag < 2) lidTo(free, false); }));
   }
   function tapSteam(key, o) {
     const id = 'steam', tr = trOf(id), has = x => tr.parts.indexOf(x) >= 0;
     switch (key) {
-      case 'rice': if (tr.dish) return nope(o, '作業台上已經有東西了，先做完或丟掉'); tr.dish = 'kashiwa'; tr.parts = ['rice']; blob(id, 'riceDough'); break;
+      case 'rice': if (tr.dish) return nope(o, '作業台上已經有東西了，先做完或丟掉'); tr.dish = 'kashiwa'; tr.parts = ['rice']; kashiwaStart(tr); break;
       case 'flour': if (tr.dish) return nope(o, '作業台上已經有東西了，先做完或丟掉'); tr.dish = 'kurimanju'; tr.parts = ['flour']; blob(id, 'flourDough'); break;
       case 'teapow': if (tr.dish !== 'kurimanju' || tr.n > 0 || tr.tea) return nope(o, '抹茶粉要在揉麵之前，加進小麥麵團'); tr.tea = true; D.recolor(tray(id), 0x93a866); floatText('抹茶粉拌進麵團', trayWorld(id), 'ok'); break;
       case 'anko':
-        if (tr.dish === 'kashiwa' && tr.parts.length === 1) { tr.parts.push('anko'); blob(id, 'anko'); }
-        else if (tr.dish === 'kurimanju' && tr.n >= 3 && !has('anko')) { tr.parts.push('anko'); blob(id, 'anko'); }
+        if (tr.dish === 'kashiwa' && tr.parts.length === 1) { tr.parts.push('anko'); kashiwaFill(tr); }
+        else if (tr.dish === 'kurimanju' && tr.n >= 3 && !has('anko')) { tr.parts.push('anko'); manjuFill(tr); }
         else return nope(o, steamNext(tr)); break;
       case 'prep':
-        if (tr.dish === 'kashiwa' && tr.parts.length === 2 && tr.stage === 0) { tr.stage = 1; floatText('折起來！', trayWorld(id), 'ok'); pop(tray(id)); }
-        else if (tr.dish === 'kurimanju' && tr.parts.length && tr.n < 3) { tr.n++; floatText(['揉！', '再揉！', '揉好了！'][tr.n - 1], trayWorld(id), 'ok'); pop(tray(id)); }
+        if (tr.dish === 'kurimanju' && tr.parts.length && tr.n < 3) { tr.n++; floatText(['揉！', '再揉！', '揉好了！'][tr.n - 1], trayWorld(id), 'ok'); const tg = tray(id), j = (tg.userData.j = (tg.userData.j || 0) + 1); tween(0.28, k => { if (tg.userData.j !== j) return; const e = Math.sin(k * Math.PI); tg.scale.set(1 + e * 0.32, 1 - e * 0.45, 1 + e * 0.22); }); }
         else return toast(steamNext(tr)); break;
-      case 'leaf': if (tr.dish === 'kashiwa' && tr.stage === 1) { tr.stage = 2; blob(id, 'leaf'); floatText('包上柏葉', trayWorld(id), 'ok'); } else return nope(o, tr.dish ? steamNext(tr) : '柏葉是包柏餅用的'); break;
-      case 'chestnut': if (tr.dish === 'kurimanju' && has('anko') && !tr.tea && !has('chestnut')) { tr.parts.push('chestnut'); blob(id, 'chestnut'); } else return nope(o, tr.tea ? '茶饅頭不加栗子' : steamNext(tr)); break;
+      case 'leaf': if (tr.dish === 'kashiwa' && tr.stage === 1) { leafUnder(tr); floatText('墊上柏葉', trayWorld(id), 'ok'); } else return nope(o, tr.dish ? steamNext(tr) : '柏葉是包柏餅用的'); break;
+      case 'chestnut': if (tr.dish === 'kurimanju' && has('anko') && !tr.stage && !tr.tea && !has('chestnut')) { tr.parts.push('chestnut'); const c = D.piece.chestnut(); c.scale.setScalar(KS * 0.8); c.position.set(0, 0.13, 0.01); tray(id).add(c); tr.m.kuri = c; } else return nope(o, tr.tea ? '茶饅頭不加栗子' : steamNext(tr)); break;
       case 'steamer': {
-        if (tr.dish === 'kashiwa' && tr.stage === 2) {
+        if (tr.dish === 'kashiwa' && tr.stage === 3) {
           const free = [0, 1].find(j => !cooks.some(c => c.key === 'steamer' && c.i === j)); if (free == null) return nope(o, '蒸籠滿了');
           clearTray(id); const m = mkDish('kashiwa'); m.scale.setScalar(0.9);
-          addCook(id, m, spos(id, 'steamer', free).add(new V3(0, 0.52, 0)), { ready: [6, 13], rawMsg: '還在蒸，等它變得透亮', burnMsg: '蒸過頭了！點它丟掉', readyMsg: '蒸好了！', noTint: true }, (c, q) => { finish('kashiwa', c.o, { q }, id); }, 'steamer', free);
-        } else if (tr.dish === 'kurimanju' && has('anko')) {
+          intoSteamer('kashiwa', free, m, { ready: [6, 13], rawMsg: '還在蒸，等它變得透亮', burnMsg: '蒸過頭了！點它丟掉', readyMsg: '蒸好了！', noTint: true }, (c, q) => { finish('kashiwa', c.o, { q }, id); });
+        } else if (tr.dish === 'kurimanju' && tr.stage === 1) {
           // 2026/12/06：饅頭也跟柏餅一樣放進蒸籠計時蒸，上方有進度條（拿掉控溫小遊戲）
           const free = [0, 1].find(j => !cooks.some(c => c.key === 'steamer' && c.i === j)); if (free == null) return nope(o, '蒸籠滿了');
-          const v = tr.tea ? 'tea' : has('chestnut') ? 'chestnut' : 'plain'; clearTray(id); const m = mkDish('kurimanju', { v: v === 'tea' ? 'tea' : 'c' }); m.scale.setScalar(0.9);
-          addCook(id, m, spos(id, 'steamer', free).add(new V3(0, 0.52, 0)), { ready: [7, 13], rawMsg: '還在蒸，再等一下', burnMsg: '蒸過頭了！點它丟掉', readyMsg: '蒸好了！', noTint: true }, (c, q) => { finish('kurimanju', c.o, { q, title: v === 'tea' ? '茶饅頭' : v === 'chestnut' ? '栗子饅頭' : '饅頭' }, id); }, 'steamer', free);
+          const v = tr.tea ? 'tea' : has('chestnut') ? 'chestnut' : 'plain'; clearTray(id); // 進蒸籠的是生的白麵皮，蒸好才變成成品的顏色
+          const m = new THREE.Group(), raw = D.mwrap(tr.tea ? DOUGH.tea : DOUGH.flour); raw.userData.set(1); raw.scale.setScalar(0.92); m.add(raw);
+          const cooked = c => { const d = mkDish('kurimanju', { v: v === 'tea' ? 'tea' : 'c' }); d.scale.setScalar(0.9); prep(d); c.o.remove(raw); c.o.add(d); };
+          intoSteamer('kurimanju', free, m, { onReady: cooked, ready: [7, 13], rawMsg: '還在蒸，再等一下', burnMsg: '蒸過頭了！點它丟掉', readyMsg: '蒸好了！', noTint: true }, (c, q) => { finish('kurimanju', c.o, { q, title: v === 'tea' ? '茶饅頭' : v === 'chestnut' ? '栗子饅頭' : '饅頭' }, id); });
         } else return nope(o, steamNext(tr));
         break;
       }
@@ -838,6 +890,10 @@ export function createKitchens(C) {
       if (m.type === 'torch') m.tool.position.set(p.x + 0.3, BY + 0.62, p.z - 0.15);
       return true;
     }
+    if (cur === 'steam') {
+      const k = K.steam, on = hit && hit.act === 'k:steam.prep' ? hit.o.userData.i || 0 : -1, j = k.boards.findIndex((b, i) => needSwipe(b.tr) && (i === on || (p && Math.abs(p.x - b.trayPos.x) < 0.75 && Math.abs(p.z - b.trayPos.z) < 0.62)));
+      if (j >= 0 && e && !C.utBusy()) { k.bi = j; markSel('steam'); drag = { type: 'wrap', tr: k.boards[j].tr, y0: e.clientY, moved: false }; return true; }
+    }
     if (cur === 'oven' && hit && hit.act === 'k:oven.prep') {
       const k = K.oven, j = hit.i || 0, b = k.boards[j];
       if (b && b.tr && b.tr.dish && !b.tr.stage && b.tg) { drag = { j, hit, moved: false, tg: b.tg }; return true; }
@@ -853,6 +909,7 @@ export function createKitchens(C) {
       if (m.type === 'dip' && e) { m.ymax = Math.max(m.ymax, e.clientY); const dy = e.clientY - m.y0; if (dy > 30) { m.dipping = true; m.mv = true; } if (m.dipping && m.ymax - e.clientY > 60 && m.ready && !m.done) { m.dipping = false; m.y0 = e.clientY; m.ymax = e.clientY; if (m.v >= 0.15) dipEnd(m, zoneQ(m.v, m.zone)); } }
       return;
     }
+    if (drag && drag.type === 'wrap') { if (px > 10) drag.moved = true; if (e) wrapSet(drag.tr, Math.max(0, Math.min(1, (drag.y0 - e.clientY) / 80))); return; }
     if (drag) { if (!drag.moved && px > 12) { drag.moved = true; } if (drag.moved) drag.tg.position.set(p.x, BY + 0.55, p.z); }
   }
   function gUp(p, cancel, e) {
@@ -864,6 +921,12 @@ export function createKitchens(C) {
       return;
     }
     const d = drag; if (!d) return; drag = null;
+    if (d.type === 'wrap') {
+      const tr = d.tr, v = tr.v || 0; if (K.steam.boards.every(b => b.tr !== tr)) return;
+      if (!cancel && v >= 0.55) { drag = { type: 'busy' }; tween(0.2, k => wrapSet(tr, v + (1 - v) * k), () => { drag = null; if (K.steam.boards.some(b => b.tr === tr)) { const bi = K.steam.bi; K.steam.bi = K.steam.boards.findIndex(b => b.tr === tr); wrapDone(tr); K.steam.bi = bi; } }); }
+      else { tween(0.25, k => { if (K.steam.boards.some(b => b.tr === tr)) wrapSet(tr, v * (1 - k)); }); if (!cancel) toast(steamNext(tr)); }
+      return;
+    }
     const k = K.oven, b = k.boards[d.j];
     if (!d.moved) { if (!cancel) KT.tap('oven.prep', d.hit.o); return; }
     const ov = k.S.oven.position;
@@ -884,7 +947,7 @@ export function createKitchens(C) {
   }
   function cancelAll() {
     const m = endMode(); if (m && m.type === 'dip') { const t = tray(m.kit); }
-    if (drag) { drag.tg.position.copy(K.oven.boards[drag.j].trayPos); drag = null; }
+    if (drag) { if (drag.type === 'wrap') wrapSet(drag.tr, 0); else if (drag.tg) drag.tg.position.copy(K.oven.boards[drag.j].trayPos); drag = null; }
   }
 
   // ---------- 對外 ----------
@@ -936,13 +999,13 @@ export function createKitchens(C) {
       if (mode) return [mode.hint];
       if (cur === 'main' || !K[cur]) return null;
       const tr = K[cur].tr; if (!tr || !tr.dish) return null;
-      const h = { kashiwa: ['🍃 米粉糰→紅豆餡→作業台折→柏葉→蒸籠（蒸到透亮時點它）'], kurimanju: ['🌰 麵團→（抹茶粉）→作業台揉 3 下→紅豆餡→（栗子）→蒸籠（進度條變綠時點它）'], castella: ['🧈 把蛋糕框拖進烤箱 → 進度條變綠時點烤箱拿出來 → 刀子在砧板上切 4 片'], pudding: ['🍮 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 拖著噴槍來回烤'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 點蕨餅鍋，手指在鍋裡畫圈攪拌 → 刀子在砧板上切 3 塊 → 把黃豆粉拖到蕨餅上撒'], anmitsu: ['🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→點巧克力或糖漿，把水果往下拖進鍋→（彩糖）→冷卻架'] }[tr.dish];
+      const h = { kashiwa: ['🍃 米粉糰→紅豆餡→往上滑對折→柏葉→往上滑包起來→蒸籠'], kurimanju: ['🌰 麵團→揉 3 下→紅豆餡→（栗子）→往上滑收口→蒸籠'], castella: ['🧈 把蛋糕框拖進烤箱 → 進度條變綠時點烤箱拿出來 → 刀子在砧板上切 4 片'], pudding: ['🍮 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 拖著噴槍來回烤'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 點蕨餅鍋，手指在鍋裡畫圈攪拌 → 刀子在砧板上切 3 塊 → 把黃豆粉拖到蕨餅上撒'], anmitsu: ['🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→點巧克力或糖漿，把水果往下拖進鍋→（彩糖）→冷卻架'] }[tr.dish];
       return h || null;
     },
     bookHTML(owned, P) {
       const rows = {
-        kashiwa: '<b>柏餅</b>（蒸籠廚房）：米粉糰 → 紅豆餡 → 點作業台折起來 → 柏葉包起來 → 放進蒸籠，蒸到亮光時點它（蒸太久會變糊）',
-        kurimanju: '<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 放進蒸籠，進度條變綠時點它（太久會蒸過頭）',
+        kashiwa: '<b>柏餅</b>（蒸籠廚房）：米粉糰 → 紅豆餡 → 在作業台上由下往上滑對折 → 點柏葉 → 再往上滑包起來 → 點蒸籠，掀蓋時點它拿出來（蒸太久會變糊）',
+        kurimanju: '<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 由下往上滑收口 → 點蒸籠，進度條變綠時點它（太久會蒸過頭）',
         monaka: '<b>最中</b>（煎餅台）：最中皮放烤皮台，烤到酥脆時點它 → 紅豆餡 → 點盛盤完成',
         dorayaki: '<b>銅鑼燒</b>（煎餅台）：麵糊倒銅板，冒泡時點一下翻面，烤好再點拿起；做兩片 → 紅豆餡 → 盛盤',
         taiyaki: '<b>鯛魚燒／今川燒</b>（煎餅台）：先點烤模選形狀 → 麵糊 → 餡 → 麵糊蓋上，抓時機翻面、烤好再點它',

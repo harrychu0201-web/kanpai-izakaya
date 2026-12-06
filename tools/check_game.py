@@ -3736,6 +3736,8 @@ def sc_wagashi3dk(b, base):
         pg.mouse.up(); pg.wait_for_timeout(300)
     def need(pg, kind, what):
         pg.wait_for_timeout(500)
+        try: pg.wait_for_function("k=>__wg3._case().includes(k)", arg=kind, timeout=30000)  # 蒸籠是掀蓋、拿起、再搬進櫃
+        except Exception: pass
         if kind not in cased(pg):
             raise AssertionError('和果子屋新廚房：%s 沒有進展示櫃（櫃：%s）' % (what, cased(pg)))
         pg.evaluate("__wg3._clearCase();__wg3.t=0"); pg.wait_for_timeout(100)
@@ -3761,12 +3763,20 @@ def sc_wagashi3dk(b, base):
         pg.screenshot(path='/tmp/wg-main.png')
         # 蒸籠
         kit(pg, 'steam'); pg.screenshot(path='/tmp/wg-steam.png')
-        for k in ('rice', 'anko', 'prep', 'leaf'):
-            tap(pg, 'steam', k)
+        def wrap(want):  # 2026/12/06：對折、包葉、收口＝在作業台上由下往上滑
+            pg.wait_for_function("__wg3tw()===0&&!__wg3._KT.dbg.utBusy()", timeout=40000)
+            x, y = pg.evaluate("__wg3kpos('steam','prep')")
+            pg.mouse.move(x, y + 22); pg.mouse.down(); pg.mouse.move(x, y - 90, steps=8); pg.mouse.up()
+            try: pg.wait_for_function("s=>{const t=__wg3._KT.dbg.K.steam.tr;return t&&t.stage===s}", arg=want, timeout=40000)
+            except Exception: raise AssertionError('和果子屋：蒸籠往上滑沒有包起來（要到第 %d 步）' % want)
+        tap(pg, 'steam', 'rice'); tap(pg, 'steam', 'anko'); wrap(1)
+        tap(pg, 'steam', 'steamer', 0)  # 還沒包葉就點蒸籠：只提示下一步，不能進蒸籠
+        if pg.evaluate("__wg3._KT.dbg.cooks.length"): raise AssertionError('和果子屋：柏餅還沒包好就進了蒸籠')
+        tap(pg, 'steam', 'leaf'); wrap(3)
         tap(pg, 'steam', 'steamer', 0); ctap(pg, 0, 8); need(pg, 'kashiwa', '柏餅')
         tap(pg, 'steam', 'flour'); tap(pg, 'steam', 'teapow')
         for _ in range(3): tap(pg, 'steam', 'prep')
-        tap(pg, 'steam', 'anko'); tap(pg, 'steam', 'steamer', 0); ctap(pg, 0, 9); need(pg, 'kurimanju', '茶饅頭')
+        tap(pg, 'steam', 'anko'); wrap(1); tap(pg, 'steam', 'steamer', 0); ctap(pg, 0, 9); need(pg, 'kurimanju', '茶饅頭')
         # 燒烤
         kit(pg, 'yaki'); pg.screenshot(path='/tmp/wg-yaki.png')
         tap(pg, 'yaki', 'batter'); ctap(pg, 0, 8); tap(pg, 'yaki', 'batter'); ctap(pg, 0, 8)
