@@ -279,6 +279,41 @@ export function createDishes(MD) {
     syrup: () => pool(0.1, 0x1a0b05, 0.9),
     fruitOnStick: (kind) => { const g = G(); let f; if (kind === 'apple') { f = mk(appleGeo(1), mat('applem', () => phys({ map: appleTex(), roughness: 0.25, clearcoat: 0.6 }))); add(g, f, 0, -0.14); const coat = mk(appleGeo(1.05), M.syrup(0xc8101c, 0.82)); coat.visible = false; add(g, coat, 0, -0.147); g.userData.coat = coat; } else { f = mk(bananaGeo(0.46, 0.058, 0.45), bananaMat()); add(g, f, 0, 0.0); const coat = mk(bananaGeo(0.46, 0.065, 0.45), M.syrup(0x3a1a0e)); const cp = coat.geometry.attributes.position; for (let i = 0; i < cp.count; i++) if (cp.getY(i) < -0.07) cp.setY(i, -0.07 + (cp.getY(i) + 0.07) * 0.02); coat.geometry.computeVertexNormals(); coat.visible = false; add(g, coat, 0, 0.0); g.userData.coat = coat; } return g; },
   };
+  // ---------- 2026/12/06：調理缽、玻璃盅裡的料、羊羹液（作業台上看得到一步步做出來）----------
+  function mixBowl() {
+    const g = G(), m = mat('mixb', () => std({ color: 0xe9e0cc, roughness: 0.28, side: THREE.DoubleSide, map: M.ceramic().map }));
+    add(g, mk(lathe([[0, 0], [0.19, 0], [0.22, 0.015], [0.3, 0.09], [0.34, 0.19], [0.355, 0.205], [0.34, 0.215], [0.322, 0.195], [0.285, 0.1], [0.2, 0.035], [0, 0.032]], 48), m));
+    add(g, mk(new THREE.TorusGeometry(0.343, 0.011, 8, 48), mat('mixr', () => std({ color: 0x35598a, roughness: 0.25 }))), 0, 0.208).rotation.x = Math.PI / 2;
+    const lm = phys({ color: 0xb9d8d4, roughness: 0.1, clearcoat: 0.9, transparent: true, opacity: 0.88, bumpMap: bubbleBump(), bumpScale: 0.4 });
+    const l = mk(new THREE.CircleGeometry(0.285, 48), lm, false); l.rotation.x = -Math.PI / 2; add(g, l, 0, 0.1); l.visible = false;
+    const sw = tex('swirl', 256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineCap = 'round'; for (let k = 0; k < 3; k++) { x.lineWidth = 12 - k * 3; x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 4.2 + k * 2.1, r = 14 + i * 1.6; x[i ? 'lineTo' : 'moveTo'](128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } x.stroke(); } });
+    const s = mk(new THREE.CircleGeometry(0.27, 48), new THREE.MeshBasicMaterial({ map: sw, transparent: true, opacity: 0, depthWrite: false }), false); s.rotation.x = -Math.PI / 2; add(g, s, 0, 0.102);
+    const sp = spatula(0.42); sp.rotation.set(-0.75, 0, -0.35); add(g, sp, 0.1, 0.22, 0.05); sp.visible = false;
+    Object.assign(g.userData, { liq: l, swirl: s, spat: sp });
+    return g;
+  }
+  const yokanMat = c => mat('yok' + c, () => phys({ color: c, roughness: 0.18, clearcoat: 0.9, clearcoatRoughness: 0.1, sheen: 0.3 }));
+  function yokanBlock(matcha) { const g = G(); add(g, mk(rbox(0.84, 0.12, 0.44, 0.016, 3), yokanMat(matcha ? 0x5e7f2e : 0x3d1512)), 0, 0.06); return g; }
+  function glassBowl() { const g = G(); add(g, mk(glassBowlGeo(0.38, 0.42), M.glass(), false)); add(g, mk(new THREE.TorusGeometry(0.378, 0.008, 8, 56), mat('gbrim', () => std({ color: 0xe8f6ff, roughness: 0.12, emissive: 0x5c7480, transparent: true, opacity: 0.8 })), false), 0, 0.42).rotation.x = Math.PI / 2; return g; }
+  // 餡蜜一樣料（位置＝成品裡的位置，作業台上裝到哪、成品就長那樣）
+  function anmitsuPart(key) {
+    const g = G(), Y = 0.24;
+    if (key === 'syrup') add(g, pool(0.25, 0x4a2208, 0.8), 0, Y - 0.04);
+    if (key === 'agar') for (let i = 0; i < 7; i++) add(g, agarCube(1), Math.cos(i * 0.9) * 0.18, Y + (i % 2) * 0.04, Math.sin(i * 0.9) * 0.16).rotation.set(R(), R(), 0);
+    if (key === 'beans') add(g, beanPile(26, 0.12), 0.14, Y + 0.03, 0.12);
+    if (key === 'an') add(g, ankoLump(0.1), -0.13, Y + 0.08, 0.06);
+    if (key === 'fruit') { for (let i = 0; i < 3; i++) { const m = mikan(); m.rotation.set(-Math.PI / 2, 0.4 + i * 0.5, 0); add(g, m, 0.15 + i * 0.03, Y + 0.08, -0.1 + i * 0.05); } const kw = kiwi(); kw.rotation.set(0.5, 0, 0.3); add(g, kw, -0.12, Y + 0.08, -0.14); }
+    if (key === 'ice') add(g, scoop(0.13, 0xfbf0d2), 0, Y + 0.14, 0);
+    if (key === 'cherry') add(g, cherry(1), 0.02, Y + 0.25, 0.02);
+    return g;
+  }
+  // 口味配料：抹茶粉一小撮／草莓丁
+  function flavorBits(kind) {
+    const g = G(), bs = [];
+    for (let i = 0; i < (kind === 'matcha' ? 70 : 14); i++) { const a = R() * TAU, d = Math.sqrt(R()) * (kind === 'matcha' ? 0.1 : 0.09); bs.push(xf(kind === 'matcha' ? new THREE.SphereGeometry(0.011, 5, 4) : new THREE.IcosahedronGeometry(0.024, 0), { r: [R() * 3, R() * 3, 0], p: [Math.cos(a) * d, 0.012 + (0.1 - d) * 0.25 * R(), Math.sin(a) * d] })); }
+    add(g, mk(merge(bs), kind === 'matcha' ? mat('fbm', () => std({ color: 0x7d9c3c, roughness: 0.95 })) : mat('fbb', () => phys({ color: 0xd4324a, roughness: 0.3, clearcoat: 0.7 })))); return g;
+  }
+
   // 給半成品換顏色（抹茶粉拌進麵團等）
   function recolor(o, hex) { o.traverse(m => { if (m.isMesh && (m.userData.recolor || o.userData.recolor)) { m.material = m.material.clone(); m.material.color.set(hex); } }); }
   function bake(o, k) { o.traverse(m => { if (m.isMesh && m.userData.bake) m.material.color.lerp(new THREE.Color(m.userData.bake), k); }); }
@@ -307,7 +342,7 @@ export function createDishes(MD) {
       case 'monaka': { add(g, shell(0.3, false), 0, 0.045); const a = ankoMound(0.24, 0.05, 30); a.rotation.x = 0; add(g, a, 0, 0.08); add(g, shell(0.3, true), 0.01, 0.16, 0).rotation.z = 0.04; break; }
       case 'icemonaka': {
         const c = o.v === 'matcha' ? 0xb3cf7c : o.v === 'berry' ? 0xf4b3c2 : 0xfbf0d2;
-        add(g, shell(0.3, false), 0, 0.045); add(g, scoop(0.19, c), -0.03, 0.22, 0); if (o.two) add(g, scoop(0.16, o.v2 || 0xfbf0d2), 0.12, 0.33, 0.02);
+        add(g, shell(0.3, false), 0, 0.045); if (o.an) add(g, ankoMound(0.23, 0.05, 30), 0, 0.08).rotation.x = 0; add(g, scoop(0.19, c), -0.03, 0.22, 0); if (o.two) add(g, scoop(0.16, o.v2 || 0xfbf0d2), 0.12, 0.33, 0.02);
         const t = shell(0.3, true); t.rotation.set(0.15, 0, 0.32); add(g, t, 0.12, 0.38, 0.02); break;
       }
       case 'dorayaki': {
@@ -355,15 +390,10 @@ export function createDishes(MD) {
         break;
       }
       case 'anmitsu': {
-        add(g, mk(glassBowlGeo(0.38, 0.42), M.glass(), false), 0, 0);
-        const p = o.parts || ['agar', 'beans', 'fruit', 'an', 'ice', 'syrup'], has = x => p.indexOf(x) >= 0; const Y = 0.24;
-        if (has('syrup')) add(g, pool(0.26, 0x1a0b05, 0.85), 0, Y - 0.04);
-        if (has('agar')) for (let i = 0; i < 7; i++) add(g, agarCube(1), Math.cos(i * 0.9) * 0.18, Y + (i % 2) * 0.04, Math.sin(i * 0.9) * 0.16).rotation.set(R(), R(), 0);
-        if (has('beans')) add(g, beanPile(26, 0.12), 0.14, Y + 0.03, 0.12);
-        if (has('an')) add(g, ankoLump(0.1), -0.13, Y + 0.08, 0.06);
-        if (has('fruit')) { for (let i = 0; i < 3; i++) { const m = mikan(); m.rotation.set(-Math.PI / 2, 0.4 + i * 0.5, 0); add(g, m, 0.15 + i * 0.03, Y + 0.08, -0.1 + i * 0.05); } const kw = kiwi(); kw.rotation.set(0.5, 0, 0.3); add(g, kw, -0.12, Y + 0.08, -0.14); }
-        if (has('ice')) add(g, scoop(0.13, 0xfbf0d2), 0, Y + 0.14, 0);
-        if (has('ice') || has('an')) add(g, cherry(1), 0.02, Y + 0.25, 0.02);
+        add(g, glassBowl(), 0, 0);
+        const p = o.parts || ['agar', 'beans', 'fruit', 'an', 'ice', 'syrup'], has = x => p.indexOf(x) >= 0;
+        ['syrup', 'agar', 'beans', 'an', 'fruit', 'ice'].forEach(k => { if (has(k)) g.add(anmitsuPart(k)); });
+        if (has('ice') || has('an')) g.add(anmitsuPart('cherry'));
         break;
       }
       case 'chocobanana': {
@@ -487,7 +517,7 @@ export function createDishes(MD) {
   }
   function mwrap(c) { const g = G(), m = surf(88, 30, mwrapF(0), skin(c)); m.userData.recolor = 1; g.add(m); g.userData.set = w => reshape(m.geometry, mwrapF(w)); return g; }
 
-  return { kdisk, kflap, kseam, kanko, kleaf, mwrap, holdP, coolP, mkDish, bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP, iceP, bananaP, stickP,
+  return { mixBowl, yokanBlock, glassBowl, anmitsuPart, flavorBits, agarCube, kdisk, kflap, kseam, kanko, kleaf, mwrap, holdP, coolP, mkDish, bowlP, jarP, boardP, trashP, steamerP, ovenP, panP, moldP, toasterP, knifeP, potP, rackP, glassP, torchP, mouldP, shellP, fruitP, iceP, bananaP, stickP,
     leafStack: g => { for (let i = 0; i < 5; i++) { const l = mk(leafGeo(0.62, 0.42, 0.5), kashiwaMat()); l.rotation.y = i * 0.55; add(g, l, 0, 0.03 + i * 0.03, 0); } },
     chestnutBowl: g => { add(g, bowl(0x2f4a5a, 0.3), 0, 0.22); add(g, surface(0.26, M.syrup(0xe8b850, 0.75)), 0, 0.15); for (let i = 0; i < 6; i++) { const k = kuri(1); k.rotation.set(R() * 0.5, i, R() * 0.5); add(g, k, Math.cos(i * 1.05) * 0.13 * (i ? 1 : 0), 0.13, Math.sin(i * 1.05) * 0.11 * (i ? 1 : 0)); } },
     plateP: (g, r) => add(g, plate(r || 0.45)),

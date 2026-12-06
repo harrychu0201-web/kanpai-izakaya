@@ -3913,3 +3913,22 @@ Object.assign(DICT, {
  "<b>柏餅</b>（蒸籠廚房）：米粉糰 → 紅豆餡 → 在作業台上由下往上滑對折 → 點柏葉 → 再往上滑包起來 → 點蒸籠，掀蓋時點它拿出來（蒸太久會變糊）": {"zh-Hans": "<b>柏饼</b>（蒸笼厨房）：米粉团 → 红豆馅 → 在作业台上由下往上滑对折 → 点柏叶 → 再往上滑包起来 → 点蒸笼，掀盖时点它拿出来（蒸太久会变糊）", "en": "<b>Kashiwa Mochi</b> (Steamer Kitchen): rice dough → red bean → swipe up on the table to fold → tap the oak leaf → swipe up again to wrap → tap a steamer; when the lid opens, tap to take it out (too long and it turns mushy)", "ja": "<b>柏餅</b>（蒸籠キッチン）：米粉の生地 → あんこ → 作業台で上へスワイプして折る → 柏の葉をタップ → もう一度上へスワイプして包む → 蒸籠をタップ。蓋が開いたらタップして取り出す（蒸しすぎるとべちゃっとなるよ）", "ko": "<b>가시와모치</b>(찜통 주방): 쌀가루 반죽 → 팥소 → 작업대에서 위로 밀어 접기 → 떡갈나무 잎 누르기 → 다시 위로 밀어 감싸기 → 찜통 누르기, 뚜껑이 열리면 눌러 꺼내기 (너무 오래 찌면 흐물해져요)", "id": "<b>Kashiwa Mochi</b> (Dapur Kukusan): adonan beras → kacang merah → geser ke atas di meja untuk melipat → ketuk daun ek → geser lagi untuk membungkus → ketuk kukusan; saat tutup terbuka, ketuk untuk mengambil (terlalu lama jadi lembek)"},
  "<b>栗子饅頭／茶饅頭</b>（蒸籠廚房）：小麥麵團（想做茶饅頭就先加抹茶粉）→ 作業台揉 3 下 → 紅豆餡 →（栗子）→ 由下往上滑收口 → 點蒸籠，進度條變綠時點它（太久會蒸過頭）": {"zh-Hans": "<b>栗子馒头／茶馒头</b>（蒸笼厨房）：小麦面团（想做茶馒头就先加抹茶粉）→ 作业台揉 3 下 → 红豆馅 →（栗子）→ 由下往上滑收口 → 点蒸笼，进度条变绿时点它（太久会蒸过头）", "en": "<b>Chestnut / Tea Manju</b> (Steamer Kitchen): wheat dough (matcha first for tea manju) → knead 3× on the table → red bean → (chestnut) → swipe up to close → tap a steamer, tap it when the bar turns green (too long over-steams)", "ja": "<b>栗饅頭／茶饅頭</b>（蒸籠キッチン）：小麦生地（茶饅頭は先に抹茶粉）→ 作業台で3回こねる → あんこ →（栗）→ 上へスワイプして閉じる → 蒸籠をタップ、バーが緑になったらタップ（蒸しすぎ注意）", "ko": "<b>밤 만주／녹차 만주</b>(찜통 주방): 밀 반죽(녹차 만주는 먼저 말차) → 작업대에서 3번 반죽 → 팥소 →(밤)→ 위로 밀어 오므리기 → 찜통 누르기, 막대가 초록일 때 누르기 (너무 오래 찌면 안 돼요)", "id": "<b>Manju Kastanye / Teh</b> (Dapur Kukusan): adonan terigu (manju teh: matcha dulu) → uleni 3× → kacang merah → (kastanye) → geser ke atas menutup → ketuk kukusan, ketuk saat bar hijau (terlalu lama kematangan)"}
 });
+
+// 2026/12/06：冷菓廚房、煎餅台看得到一步步做出來
+Object.assign(DICT, {
+ "料調好了，點羊羹模倒進去": {"zh-Hans": "料调好了，点羊羹模倒进去", "en": "Mixed! Tap the yokan mold to pour", "ja": "混ざった！流し缶をタップして流そう", "ko": "다 섞었어요, 양갱 틀을 눌러 부어요", "id": "Sudah tercampur, ketuk cetakan untuk menuang"},
+ "接著放寒天": {"zh-Hans": "接着放寒天", "en": "Next add the agar", "ja": "次は寒天を入れよう", "ko": "다음은 우무를 넣어요", "id": "Lalu tambahkan agar"},
+ "接著放蜜豆": {"zh-Hans": "接着放蜜豆", "en": "Next add the sweet beans", "ja": "次は蜜豆を入れよう", "ko": "다음은 단콩을 넣어요", "id": "Lalu tambahkan kacang manis"},
+ "再加一種料：紅豆餡、水果、冰淇淋或黑蜜": {"zh-Hans": "再加一种料：红豆馅、水果、冰淇淋或黑蜜", "en": "Add one more: red bean, fruit, ice cream or syrup", "ja": "もう一品：あんこ・果物・アイス・黒蜜", "ko": "하나 더: 팥소, 과일, 아이스크림, 흑밀", "id": "Tambah satu lagi: kacang merah, buah, es krim, atau sirup"},
+ "點「完成」盛起來（也可以再加料）": {"zh-Hans": "点「完成」盛起来（也可以再加料）", "en": "Tap “Done” to serve (or add more)", "ja": "「完成」をタップして盛り付け（追加もOK）", "ko": "'완성'을 눌러 담아요 (더 넣어도 돼요)", "id": "Ketuk “Selesai” untuk menyajikan (boleh tambah lagi)"},
+ "接著放冰淇淋": {"zh-Hans": "接着放冰淇淋", "en": "Next add the ice cream", "ja": "次はアイスをのせよう", "ko": "다음은 아이스크림을 올려요", "id": "Lalu tambahkan es krim"},
+ "點「完成」蓋上餅皮": {"zh-Hans": "点「完成」盖上饼皮", "en": "Tap “Done” to put the wafer lid on", "ja": "「完成」をタップして皮をかぶせよう", "ko": "'완성'을 눌러 뚜껑 피를 덮어요", "id": "Ketuk “Selesai” untuk menutup kulitnya"},
+ "點蕨餅鍋攪拌": {"zh-Hans": "点蕨饼锅搅拌", "en": "Tap the warabi pot to stir", "ja": "わらび鍋をタップして混ぜよう", "ko": "와라비 냄비를 눌러 저어요", "id": "Ketuk panci warabi untuk mengaduk"},
+ "點刀子切塊": {"zh-Hans": "点刀子切块", "en": "Tap the knife to cut", "ja": "包丁をタップして切ろう", "ko": "칼을 눌러 잘라요", "id": "Ketuk pisau untuk memotong"},
+ "把黃豆粉拖到蕨餅上撒": {"zh-Hans": "把黄豆粉拖到蕨饼上撒", "en": "Drag the kinako over the mochi", "ja": "きな粉をドラッグしてふろう", "ko": "콩가루를 끌어다 뿌려요", "id": "Seret kinako ke atas mochi"},
+ "寒天倒進調理缽": {"zh-Hans": "寒天倒进调理钵", "en": "Agar goes into the mixing bowl", "ja": "寒天をボウルへ", "ko": "우무를 볼에 담았어요", "id": "Agar masuk ke mangkuk"},
+ "拌入紅豆餡": {"zh-Hans": "拌入红豆馅", "en": "Folding in red bean", "ja": "あんこを混ぜる", "ko": "팥소를 섞어요", "id": "Mengaduk kacang merah"},
+ "倒進模具": {"zh-Hans": "倒进模具", "en": "Pouring into the mold", "ja": "型に流す", "ko": "틀에 부어요", "id": "Menuang ke cetakan"},
+ "蓋上！": {"zh-Hans": "盖上！", "en": "Lid on!", "ja": "ふたをした！", "ko": "덮었어요!", "id": "Ditutup!"}
+});
+Object.assign(DICT, { "點盛盤把它蓋起來": { "zh-Hans": "点盛盘把它盖起来", "en": "Tap the plate to close it up", "ja": "皿をタップしてはさもう", "ko": "접시를 눌러 덮어요", "id": "Ketuk piring untuk menutupnya" } });

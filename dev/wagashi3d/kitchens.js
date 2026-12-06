@@ -332,6 +332,92 @@ export function createKitchens(C) {
     });
   }
 
+  // ---------- 2026/12/06：看得到一步步疊上去、裝進去（不要把材料並排放著）----------
+  // m 已經加在容器裡、放在最後的位置；從食材站拿過去（有湯匙勺子的用它舀），手指拖過來的（st 沒給）就從上面落下
+  function bring(st, m, done) {
+    quiet(m); const par = m.parent, to = m.position.clone(), s0 = m.scale.clone(); par.updateWorldMatrix(true, false);
+    const land = () => tween(0.22, k => { const e = Math.sin(k * Math.PI); m.scale.set(s0.x * (1 + e * 0.12), s0.y * (1 - e * 0.22), s0.z * (1 + e * 0.12)); }, () => { m.scale.copy(s0); if (done) done(); });
+    const fall = h => { const from = to.clone(); from.y += h; m.position.copy(from); tween(0.24, k => m.position.lerpVectors(from, to, k * k), land); };
+    if (st && st.userData.hasUt) { m.visible = false; utensilTo(st, par.localToWorld(to.clone()), () => { m.visible = true; fall(0.22); }); return; }
+    if (!st) return fall(0.45);
+    const from = par.worldToLocal(st.position.clone().add(new V3(0, 0.35, 0))), hi = Math.max(from.y, to.y) + 0.4; m.position.copy(from); tween(0.55, k => liftAt(m.position, from, to, hi, k), land);
+  }
+  // 冷菓作業台上的容器（調理缽、玻璃盅、最中皮）
+  function coldBox(scale) { const tg = quiet(tray('cold')), box = quiet(new THREE.Group()); box.scale.setScalar(scale || 1); box.position.z = 0.2; tg.add(box); return box; }
+  // 冷菓廚房「真正的下一步」
+  function coldNext(tr) {
+    const has = x => tr.parts.indexOf(x) >= 0;
+    if (tr.dish === 'yokan') return !has('an') ? '接著放紅豆餡' : '料調好了，點羊羹模倒進去';
+    if (tr.dish === 'anmitsu') return !has('agar') ? '接著放寒天' : !has('beans') ? '接著放蜜豆' : tr.parts.length < 3 ? '再加一種料：紅豆餡、水果、冰淇淋或黑蜜' : '點「完成」盛起來（也可以再加料）';
+    if (tr.dish === 'icemonaka') return !has('ice') ? '接著放冰淇淋' : '點「完成」蓋上餅皮';
+    if (tr.dish === 'warabi') return !tr.stage ? '點蕨餅鍋攪拌' : tr.stage === 1 ? '點刀子切塊' : '把黃豆粉拖到蕨餅上撒';
+    return '先放寒天（水羊羹）、開玻璃盅（餡蜜）或最中皮';
+  }
+  // 羊羹：料倒進調理缽、攪開、顏色跟著變
+  function stirBowl(tr, color, opacity) {
+    const u = tr.m.bowl.userData, lm = u.liq.material, c0 = lm.color.clone(), c1 = new THREE.Color(color), o0 = lm.opacity, sp = u.spat, p0 = tr.m.sp0 || (tr.m.sp0 = sp.position.clone());
+    (tr.m.cubes || []).splice(0).forEach(c => tween(0.6, k => c.scale.setScalar(Math.max(0.01, 1 - k)), () => c.parent && c.parent.remove(c)));
+    sp.visible = true; u.swirl.material.color.copy(c1).lerp(new THREE.Color(0xffffff), 0.45);
+    tween(0.9, k => { const a = k * Math.PI * 5; sp.position.set(Math.cos(a) * 0.12, p0.y, Math.sin(a) * 0.09); u.swirl.rotation.z = -a * 0.8; u.swirl.material.opacity = Math.sin(k * Math.PI) * 0.8; lm.color.copy(c0).lerp(c1, k); lm.opacity = o0 + (opacity - o0) * k; }, () => { sp.visible = false; sp.position.copy(p0); });
+  }
+  function yokanStart(tr, o) {
+    const box = coldBox(1), bowl = D.mixBowl(); box.add(bowl); tr.m = { box, bowl }; pop(bowl);
+    const l = bowl.userData.liq;
+    [0, 1, 2, 3].forEach(i => { const c = D.agarCube(0.95); c.position.set((i % 2 - 0.5) * 0.17, 0.14, ((i / 2 | 0) - 0.5) * 0.13); c.rotation.y = i * 0.7; bowl.add(c);
+      // 前兩塊化開，後兩塊還浮著，下一樣料倒進來才化掉
+      const melt = () => { if (i > 1) tween(0.5, k => { c.position.y = 0.14 - k * 0.025; }, () => { (tr.m.cubes = tr.m.cubes || []).push(c); }); else tween(0.8, k => { c.scale.set(1 + k * 0.5, Math.max(0.01, 1 - k), 1 + k * 0.5); c.position.y = 0.14 - k * 0.05; }, () => bowl.remove(c)); };
+      bring(o && K.cold.S.agar, c, () => { if (!l.visible) { l.visible = true; tween(0.7, k => l.scale.setScalar(0.35 + 0.65 * k)); } melt(); }); });
+  }
+  function yokanAdd(tr, key, o) {
+    const bowl = tr.m.bowl, an = key === 'an';
+    const m = an ? D.piece.anko(0.11) : D.flavorBits('matcha'); m.position.set(0, 0.13, 0); bowl.add(m);
+    bring(o && K.cold.S[key], m, () => { tween(0.5, k => { m.scale.set(1 + k * 0.5, Math.max(0.01, 1 - k), 1 + k * 0.5); m.position.y = 0.13 - k * 0.04; }, () => bowl.remove(m)); stirBowl(tr, an ? (tr.tea ? 0x5e7f2e : 0x4a1812) : 0xa8c670, an ? 1 : 0.94); });
+  }
+  // 端起調理缽、傾倒，模具裡的羊羹液跟著漲起來
+  function yokanPour(tr) {
+    const bowl = tr.m.bowl, k0 = K.cold, v = !!tr.tea; k0.g.attach(bowl); clearTray('cold');
+    const block = D.yokanBlock(v), wrap = new THREE.Group(); wrap.add(block); block.scale.y = 0.02; block.visible = false;
+    quiet(wrap); const mp = spos('cold', 'mould'), from = bowl.position.clone(), over = mp.clone().add(new V3(0.52, 0.5, 0.02));
+    addCook('cold', wrap, mp.clone().add(new V3(0, 0.02, 0)), { ready: [7, 12], perfect: [8, 10], barY: 0.36, rawMsg: '還沒凝固，太早取出會散掉', burnMsg: '放太久，羊羹變得太硬了', readyMsg: '凝固了！', noTint: true }, (c, q) => { cutMode('cold', c.o, 4, '🔪 手指在羊羹上由上往下劃，切 3 刀分成 4 塊', (q2, w) => { const p0 = c.o.position.clone(); c.o.parent && c.o.parent.remove(c.o); const m2 = mkDish('yokan', { v: v ? 'matcha' : 'p', w }); m2.position.copy(p0).add(new V3(0, 0.1, 0)); finish('yokan', m2, { q: qMix(q, q2), title: v ? '抹茶羊羹' : '水羊羹' }, 'cold'); }); }, 'mould', 0);
+    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 1, 12), bowl.userData.liq.material); stream.raycast = () => {}; quiet(stream); stream.visible = false; k0.g.add(stream);
+    tween(0.6, k => liftAt(bowl.position, from, over, over.y + 0.2, k), () => tween(1.2, k => {
+      const t = Math.min(1, k / 0.25); bowl.rotation.z = 0.85 * t;
+      if (k > 0.22) { const lip = bowl.localToWorld(new V3(-0.34, 0.2, 0)), y0 = mp.y + 0.06, len = Math.max(0.05, lip.y - y0); stream.visible = k < 0.94; stream.position.set(lip.x - 0.01, y0 + len / 2, lip.z); stream.scale.set(1 + Math.sin(k * 60) * 0.14, len, 1); block.visible = true; const f = Math.min(1, (k - 0.22) / 0.7); block.scale.set(0.45 + 0.55 * Math.min(1, f * 2), 0.04 + 0.96 * f, 0.6 + 0.4 * Math.min(1, f * 2)); bowl.userData.liq.scale.setScalar(Math.max(0.05, 1 - f)); }
+    }, () => { k0.g.remove(stream); const p1 = bowl.position.clone(), p2 = p1.clone().add(new V3(0.3, 0.35, 0.3)); tween(0.35, k => { bowl.position.lerpVectors(p1, p2, k); bowl.rotation.z = 0.85 * (1 - k); bowl.scale.setScalar(Math.max(0.01, 1 - k)); }, () => k0.g.remove(bowl)); }));
+    floatText('倒進模具', mp.clone().add(new V3(0, 0.95, 0)), 'ok');
+  }
+  // 餡蜜：玻璃盅放上作業台，一樣一樣裝進去
+  function anmitsuStart(tr, o) { const box = coldBox(0.76), bowl = D.glassBowl(); box.add(bowl); tr.m = { box }; bring(o && K.cold.S.glass, bowl); }
+  function anmitsuAdd(tr, key, o) { const g = D.anmitsuPart(key); tr.m.box.add(g); bring(o && K.cold.S[key], g); }
+  // 冰淇淋最中：餅皮 → 抹餡 → 冰淇淋球（口味看得出顏色）→ 蓋上餅皮
+  const ICEC = { vanilla: 0xfbf0d2, matcha: 0xb3cf7c, berry: 0xf4b3c2 };
+  function monakaStart(tr, o) { const box = coldBox(0.92), s = D.shell(0.3, false); s.position.y = 0.045; box.add(s); tr.m = { box }; bring(o && K.cold.S.shells, s); }
+  function monakaAn(tr, o) { const a = MD.ankoMound(0.23, 0.05, 30); a.rotation.x = 0; a.position.y = 0.08; tr.m.box.add(a); a.scale.set(0.45, 2, 0.45); bring(o && K.cold.S.an, a, () => tween(0.4, k => a.scale.set(0.45 + 0.55 * k, 2 - k, 0.45 + 0.55 * k))); }
+  function monakaIce(tr, o) { const s = D.scoop(0.19, ICEC[tr.flavor || 'vanilla']); s.position.set(-0.03, 0.22, 0); tr.m.box.add(s); tr.m.ice = s; if (tr.m.bits) { tr.m.box.remove(tr.m.bits); tr.m.bits = null; } bring(o && K.cold.S.ice, s, () => { if (tr.flavor) flavorTop(tr); }); }
+  function flavorTop(tr) { const b = D.flavorBits(tr.flavor === 'matcha' ? 'matcha' : 'berry'); b.position.set(-0.03, 0.39, 0.01); if (tr.m.top) tr.m.box.remove(tr.m.top); tr.m.top = b; tr.m.box.add(b); quiet(b); pop(b); }
+  function monakaFlavor(tr, v, key, o) {
+    tr.flavor = v;
+    const b = D.flavorBits(v === 'matcha' ? 'matcha' : 'berry'); b.position.set(tr.m.ice ? -0.03 : 0.2, tr.m.ice ? 0.39 : 0.1, tr.m.ice ? 0.01 : 0.12); tr.m.box.add(b);
+    const slot = tr.m.ice ? 'top' : 'bits'; if (tr.m[slot]) tr.m.box.remove(tr.m[slot]); tr.m[slot] = b;
+    bring(o && K.cold.S[key], b, () => { if (!tr.m.ice) return; const ms = []; tr.m.ice.traverse(x => { if (x.isMesh && x.material.color) { x.material = x.material.clone(); ms.push([x.material, x.material.color.clone()]); } }); const c = new THREE.Color(ICEC[v]); tween(0.5, k => ms.forEach(p => p[0].color.copy(p[1]).lerp(c, k))); });
+  }
+  // 蓋上第二片、輕壓一下，整份端到盤子上才變成品
+  function closeUp(kit, box, lid, top, rot, dest, done) {
+    const from = lid.position.clone(), r0 = lid.rotation.clone();
+    tween(0.6, k => { liftAt(lid.position, from, top, Math.max(from.y, top.y) + 0.32, k); lid.rotation.set(r0.x + (rot[0] - r0.x) * k, r0.y + (rot[1] - r0.y) * k, r0.z + (rot[2] - r0.z) * k); }, () => {
+      floatText('蓋上！', box.position.clone().add(new V3(0, 0.75, 0)), 'ok'); const s = box.scale.x;
+      tween(0.34, k => { const e = Math.sin(k * Math.PI); box.scale.set(s * (1 + e * 0.07), s * (1 - e * 0.2), s * (1 + e * 0.07)); }, () => {
+        const p0 = box.position.clone(), go = () => tween(0.6, () => {}, () => { K[kit].g.remove(box); done(); }); // 停一下讓人看到蓋好的樣子
+        if (p0.distanceTo(dest) < 0.05) return go(); tween(0.5, k => liftAt(box.position, p0, dest, Math.max(p0.y, dest.y) + 0.3, k), go);
+      });
+    });
+  }
+  function monakaFinish(tr, has) {
+    const box = tr.m.box, v = tr.flavor || 'vanilla', an = has('an'); K.cold.g.attach(box); clearTray('cold');
+    const lid = quiet(D.shell(0.3, true)); box.add(lid); const sh = K.cold.S.shells.position.clone().add(new V3(0, 0.3, 0)); box.updateWorldMatrix(true, false); lid.position.copy(box.worldToLocal(sh));
+    closeUp('cold', box, lid, new V3(0.12, 0.38, 0.02), [0.15, 0, 0.32], spos('cold', 'plate').add(new V3(0, 0.05, 0)), () => { const m = mkDish('icemonaka', { v, an }); m.position.copy(spos('cold', 'plate')).add(new V3(0, 0.05, 0)); finish('icemonaka', m, { q: an ? 2 : 1, title: '冰淇淋最中' }, 'cold'); });
+  }
+
   // ---------- 完成：送進展示櫃 ----------
   function finish(kind, o, extra, kit) {
     const q = extra.q == null ? 1 : extra.q; extra.q = q;
@@ -479,11 +565,23 @@ export function createKitchens(C) {
     k.pl = { kind: null, q: [], anko: false }; k.sel = null;
   }
   const plateWorld = () => spos('yaki', 'plate').add(new V3(0, 0.45, 0));
-  function plateShow() {
-    const k = K.yaki, tg = tray('yaki'); tg.position.copy(spos('yaki', 'plate')).add(new V3(0, 0.05, 0)); tg.children.slice().forEach(c => tg.remove(c));
-    const n = k.pl.q.length, mon = k.pl.kind === 'monaka';
-    for (let i = 0; i < n; i++) { const m = mon ? D.shell(0.27, false) : D.piece.pancake(); if (!mon && i === 0 && n > 1) m.rotation.x = Math.PI; at(m, 0, mon ? 0.05 : i === 0 && n > 1 ? 0.13 : 0.04 + (k.pl.anko ? 0.09 : 0), 0); tg.add(m); }
-    if (k.pl.anko) { const a = MD.ankoMound(0.24, 0.06, 30); at(a, 0, n > 1 ? 0.13 : mon ? 0.08 : 0.135, 0); tg.add(a); }
+  // 盛盤在後排：盤上有東西時牌子往前挪到盤子下緣，不能蓋住食物
+  function plateLabel(busy) { const l = K.yaki.S.plate.userData.lbl; if (!l) return; if (!l.userData.p0) l.userData.p0 = l.position.clone(); l.position.copy(l.userData.p0); if (busy) { l.position.z += 0.4; l.position.y -= 0.08; l.scale.setScalar(0.9); } else l.scale.setScalar(1); }
+  function plateShow(from) {
+    const k = K.yaki, pl = k.pl, tg = quiet(tray('yaki')); tg.position.copy(spos('yaki', 'plate')).add(new V3(0, 0.05, 0)); tg.children.slice().forEach(c => tg.remove(c)); plateLabel(true);
+    const mon = pl.kind === 'monaka', two = mon || pl.q.length > 1;
+    const half = up => { const m = mon ? D.shell(0.3, up) : D.piece.pancake(); if (!mon) { m.scale.setScalar(1.07); if (!up) m.rotation.x = Math.PI; } return m; };
+    const base = half(false); at(base, 0, mon ? 0.045 : 0.1, 0); tg.add(quiet(base)); pl.lid = pl.am = null;
+    if (two) { pl.lid = half(true); at(pl.lid, 0.47, 0.11, -0.04); pl.lid.rotation.set(0, 0, 0.42); tg.add(quiet(pl.lid)); }
+    if (pl.anko) { const a = MD.ankoMound(mon ? 0.2 : 0.21, 0.05, 36); a.rotation.x = 0; if (!mon) a.scale.y = 1.4; a.position.set(0, mon ? 0.08 : 0.09, 0); tg.add(quiet(a)); pl.am = a; }
+    if (from) { const m = two ? pl.lid : base; tg.updateWorldMatrix(true, false); const to = m.position.clone(), f = tg.worldToLocal(from.clone()); m.position.copy(f); tween(0.55, t => liftAt(m.position, f, to, Math.max(f.y, to.y) + 0.35, t)); if (mon) { const bf = base.position.clone(), b0 = f.clone(); base.position.copy(b0); tween(0.45, t => liftAt(base.position, b0, bf, Math.max(b0.y, bf.y) + 0.28, t)); } }
+  }
+  function plateClose(kind, q) {
+    const k = K.yaki, pl = k.pl, tg = tray('yaki'), mon = kind === 'monaka', lid = pl.lid, am = pl.am;
+    const box = quiet(new THREE.Group()); box.position.copy(tg.position); k.g.add(box); tg.children.slice().forEach(c => box.add(c)); pl.kind = null; pl.q = []; pl.anko = false; pl.lid = pl.am = null;
+    if (am) { const s = am.scale.y; tween(0.9, t => { am.scale.y = s * (1 - 0.15 * Math.max(0, t - 0.7) / 0.3); }); }
+    const dest = spos('yaki', 'plate').add(new V3(0, 0.05, 0));
+    closeUp('yaki', box, lid, new V3(0, mon ? 0.16 : 0.14, 0), [0, 0, 0], dest, () => { if (!pl.kind) plateLabel(false); const m = mkDish(kind); m.position.copy(dest); finish(kind, m, { q }, 'yaki'); });
   }
   function tapYaki(key, o) {
     const id = 'yaki', k = K[id], pl = k.pl, ix = o && o.userData.i;
@@ -491,23 +589,22 @@ export function createKitchens(C) {
       case 'batter': {
         const free = [0, 1, 2].find(j => !cooks.some(c => c.key === 'pan' && c.i === j)); if (free == null) return nope(o, '銅板上滿了，先把烤好的拿起來');
         const p = new THREE.Group(); const cake = D.piece.pancake(); p.add(cake); p.scale.setScalar(0.95);
-        addCook(id, p, spos(id, 'pan', free).add(new V3(0, 0.12, 0)), { guard: () => !pl.kind || (pl.kind === 'dorayaki' && pl.q.length < 2), ready: [6.5, 10.5], flip: [3, 5.5], rawMsg: '還在烤，看到冒泡就翻面', burnMsg: '鬆餅烤焦了！點它丟掉', readyMsg: '烤好了！' }, (c, q) => { c.o.parent.remove(c.o); if (pl.kind && pl.kind !== 'dorayaki') { toast('盛盤上有別的東西，鬆餅先放一旁'); return; } pl.kind = 'dorayaki'; pl.q.push(q); plateShow(); floatText('放上盛盤', plateWorld(), 'ok'); }, 'pan', free); break;
+        addCook(id, p, spos(id, 'pan', free).add(new V3(0, 0.12, 0)), { guard: () => !pl.kind || (pl.kind === 'dorayaki' && pl.q.length < 2), ready: [6.5, 10.5], flip: [3, 5.5], rawMsg: '還在烤，看到冒泡就翻面', burnMsg: '鬆餅烤焦了！點它丟掉', readyMsg: '烤好了！' }, (c, q) => { c.o.parent.remove(c.o); if (pl.kind && pl.kind !== 'dorayaki') { toast('盛盤上有別的東西，鬆餅先放一旁'); return; } pl.kind = 'dorayaki'; pl.q.push(q); plateShow(c.o.position.clone()); floatText('放上盛盤', plateWorld(), 'ok'); }, 'pan', free); break;
       }
       case 'shell': {
         const free = [0, 1].find(j => !cooks.some(c => c.key === 'toaster' && c.i === j)); if (free == null) return nope(o, '烤皮台滿了');
         const s = new THREE.Group(); s.add(at(D.shell(0.26, true), 0, 0.04)); s.add(at(D.shell(0.26, true), 0.03, 0.12));
-        addCook(id, s, spos(id, 'toaster', free).add(new V3(0, 0.2, 0)), { guard: () => !pl.kind, ready: [3, 7.5], rawMsg: '皮還沒烤脆', burnMsg: '烤焦了！點它丟掉', readyMsg: '烤好了！' }, (c, q) => { c.o.parent.remove(c.o); if (pl.kind && pl.kind !== 'monaka') { toast('盛盤上有別的東西，先放一旁'); return; } pl.kind = 'monaka'; pl.q = [q]; plateShow(); floatText('放上盛盤', plateWorld(), 'ok'); }, 'toaster', free); break;
+        addCook(id, s, spos(id, 'toaster', free).add(new V3(0, 0.2, 0)), { guard: () => !pl.kind, ready: [3, 7.5], rawMsg: '皮還沒烤脆', burnMsg: '烤焦了！點它丟掉', readyMsg: '烤好了！' }, (c, q) => { c.o.parent.remove(c.o); if (pl.kind && pl.kind !== 'monaka') { toast('盛盤上有別的東西，先放一旁'); return; } pl.kind = 'monaka'; pl.q = [q]; plateShow(c.o.position.clone()); floatText('放上盛盤', plateWorld(), 'ok'); }, 'toaster', free); break;
       }
       case 'anko': {
-        if (!pl.kind || pl.anko) return nope(o, pl.anko ? '餡已經放了' : '先烤好鬆餅或最中皮放上盛盤'); pl.anko = true;
-        utensilTo(k.S.anko, plateWorld().add(new V3(0, -0.35, 0)), () => { if (pl.anko) { plateShow(); floatText('填上紅豆餡', plateWorld(), 'ok'); } }); break;
+        if (!pl.kind || pl.anko) return nope(o, !pl.anko ? '先烤好鬆餅或最中皮放上盛盤' : pl.kind === 'dorayaki' && pl.q.length < 2 ? '銅鑼燒要兩片鬆餅，再烤一片' : '點盛盤把它蓋起來'); pl.anko = true;
+        utensilTo(k.S.anko, plateWorld().add(new V3(0, -0.35, 0)), () => { if (pl.anko) { plateShow(); const a = pl.am, sy = a.scale.y; a.scale.set(0.45, sy * 2, 0.45); tween(0.4, t => a.scale.set(0.45 + 0.55 * t, sy * (2 - t), 0.45 + 0.55 * t)); floatText('填上紅豆餡', plateWorld(), 'ok'); } }); break;
       }
       case 'plate': {
         if (!pl.kind) return toast('盛盤是空的：先烤鬆餅或最中皮');
         if (!pl.anko) return nope(o, '還沒填餡，點紅豆餡');
         if (pl.kind === 'dorayaki' && pl.q.length < 2) return nope(o, '銅鑼燒要兩片鬆餅，再烤一片');
-        const kind = pl.kind, q = qMix(...pl.q); pl.kind = null; pl.q = []; pl.anko = false; const tg = tray(id); tg.children.slice().forEach(c => tg.remove(c));
-        const m = mkDish(kind); m.position.copy(spos(id, 'plate')).add(new V3(0, 0.05, 0)); finish(kind, m, { q }, id); break;
+        plateClose(pl.kind, qMix(...pl.q)); break;
       }
       case 'tbatter': case 'tanko': {
         const want = key === 'tbatter' ? [0, 2] : [1];
@@ -529,7 +626,7 @@ export function createKitchens(C) {
         if (m && !m.cook) { k.sel = m; toast(m.v === 'imagawa' ? '選了今川模，接著點麵糊' : '選了鯛魚模，接著點麵糊'); } break;
       }
       case 'trash': {
-        if (pl.kind) { pl.kind = null; pl.q = []; pl.anko = false; tray(id).children.slice().forEach(c => tray(id).remove(c)); return toast('丟掉了'); }
+        if (pl.kind) { pl.kind = null; pl.q = []; pl.anko = false; tray(id).children.slice().forEach(c => tray(id).remove(c)); plateLabel(false); return toast('丟掉了'); }
         const m = k.molds.find(x => x.stage > 0 && !x.cook); if (m) { m.stage = 0; m.blob && m.blob.parent && m.blob.parent.remove(m.blob); return toast('倒掉了'); }
         toast('沒有要丟的東西'); break;
       }
@@ -641,31 +738,29 @@ export function createKitchens(C) {
     const add = (x, kind) => { tr.parts.push(x); blob(id, kind); };
     switch (key) {
       case 'agar':
-        if (tr.dish === 'anmitsu') { if (has('agar')) return nope(o, '寒天已經放了'); tr.parts.push('agar'); { const a = D.piece.agar(); a.scale.setScalar(0.8); placeOn(tray(id), a, 0.1 * tr.parts.length - 0.3); } break; }
-        if (!tr.dish) { tr.dish = 'yokan'; tr.parts = ['agar']; blob(id, 'agar'); break; }
-        return nope(o, '寒天已經放了或作業台有別的東西');
+        if (tr.dish === 'anmitsu') { if (has('agar')) return nope(o, coldNext(tr)); tr.parts.push('agar'); anmitsuAdd(tr, 'agar', o); break; }
+        if (!tr.dish) { tr.dish = 'yokan'; tr.parts = ['agar']; yokanStart(tr, o); floatText('寒天倒進調理缽', trayWorld(id), 'ok'); break; }
+        return nope(o, coldNext(tr));
       case 'matcha':
-        if (tr.dish === 'yokan' && tr.parts.length === 1 && !tr.tea) { tr.tea = true; D.recolor(tray(id), 0x8fae56); floatText('抹茶羊羹！', trayWorld(id), 'ok'); break; }
-        if (tr.dish === 'icemonaka') { tr.flavor = 'matcha'; floatText('抹茶冰淇淋', trayWorld(id), 'ok'); break; }
-        return nope(o, '抹茶粉可以加進水羊羹（寒天之後）或冰淇淋最中');
+        if (tr.dish === 'yokan' && tr.parts.length === 1 && !tr.tea) { tr.tea = true; yokanAdd(tr, 'matcha', o); floatText('抹茶羊羹！', trayWorld(id), 'ok'); break; }
+        if (tr.dish === 'icemonaka') { if (tr.flavor === 'matcha') return nope(o, coldNext(tr)); monakaFlavor(tr, 'matcha', 'matcha', o); floatText('抹茶冰淇淋', trayWorld(id), 'ok'); break; }
+        return nope(o, tr.dish ? coldNext(tr) : '抹茶粉可以加進水羊羹（寒天之後）或冰淇淋最中');
       case 'an':
-        if (tr.dish === 'yokan' && tr.parts.length === 1) { add('an', 'anko'); break; }
-        if (tr.dish === 'anmitsu') { if (has('an')) return nope(o, '餡已經放了'); tr.parts.push('an'); placeOn(tray(id), D.piece.anko(0.09), 0.12, 0.05); break; }
-        if (tr.dish === 'icemonaka') { if (has('an')) return nope(o, '餡已經放了'); tr.parts.push('an'); floatText('填餡', trayWorld(id), 'ok'); break; }
-        return nope(o, '先放寒天（水羊羹）、開玻璃盅（餡蜜）或最中皮');
+        if (tr.dish === 'yokan' && tr.parts.length === 1) { tr.parts.push('an'); yokanAdd(tr, 'an', o); floatText('拌入紅豆餡', trayWorld(id), 'ok'); break; }
+        if (tr.dish === 'anmitsu') { if (has('an')) return nope(o, coldNext(tr)); tr.parts.push('an'); anmitsuAdd(tr, 'an', o); break; }
+        if (tr.dish === 'icemonaka') { if (has('an')) return nope(o, coldNext(tr)); tr.parts.push('an'); monakaAn(tr, o); floatText('填餡', trayWorld(id), 'ok'); break; }
+        return nope(o, coldNext(tr));
       case 'mould':
-        if (tr.dish !== 'yokan' || tr.parts.length < 2 || tr.stage) return nope(o, tr.dish === 'yokan' ? '先放寒天和紅豆餡' : '羊羹模是做水羊羹用的');
+        if (tr.dish !== 'yokan' || tr.parts.length < 2) return nope(o, tr.dish ? coldNext(tr) : '羊羹模是做水羊羹用的');
         if (cooks.some(c => c.key === 'mould')) return nope(o, '模具裡還有羊羹在凝固');
-        { const v = tr.tea ? 'matcha' : 'plain'; clearTray(id); const m = mkDish('yokan', { v: v === 'matcha' ? 'matcha' : 'p', w: [1] }); m.scale.setScalar(0.9);
-          addCook(id, m, spos(id, 'mould').add(new V3(0, 0.12, 0)), { ready: [7, 12], perfect: [8, 10], rawMsg: '還沒凝固，太早取出會散掉', burnMsg: '放太久，羊羹變得太硬了', readyMsg: '凝固了！', noTint: true }, (c, q) => { cutMode(id, c.o, 4, '🔪 手指在羊羹上由上往下劃，切 3 刀分成 4 塊', (q2, w) => { const p0 = c.o.position.clone(); c.o.parent && c.o.parent.remove(c.o); const m2 = mkDish('yokan', { v: v === 'matcha' ? 'matcha' : 'p', w }); m2.position.copy(p0); finish('yokan', m2, { q: qMix(q, q2), title: v === 'matcha' ? '抹茶羊羹' : '水羊羹' }, id); }); }, 'mould', 0); }
-        break;
+        yokanPour(tr); break;
       case 'warabip': { // 蕨粉倒進鍋裡（2026/12/06：不再放到作業台上）
-        if (tr.dish) return nope(o, '作業台上已經有東西了'); tr.dish = 'warabi'; tr.parts = ['warabip'];
+        if (tr.dish) return nope(o, coldNext(tr)); tr.dish = 'warabi'; tr.parts = ['warabip'];
         const pw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), MD.M.powder('#efe9dd')); pw.scale.y = 0.45; pw.position.copy(spos(id, 'pot')).add(new V3(0, 0.17, 0)); K[id].g.add(pw); tr.pw = pw;
         floatText('蕨粉倒進鍋裡，點鍋子開始攪拌', spos(id, 'pot').add(new V3(0, 0.8, 0)), 'ok'); break;
       }
       case 'pot':
-        if (tr.dish !== 'warabi' || tr.stage) return nope(o, tr.dish === 'warabi' ? '已經煮好了' : '先倒蕨粉進鍋');
+        if (tr.dish !== 'warabi' || tr.stage) return nope(o, tr.dish ? coldNext(tr) : '先倒蕨粉進鍋');
         stirMode(id, q => {
           tr.stage = 1; tr.q1 = q; if (tr.pw) { tr.pw.parent && tr.pw.parent.remove(tr.pw); tr.pw = null; }
           const m = placeOn(tray(id), D.piece.warabi()); const to = m.position.clone(), from = tray(id).worldToLocal(spos(id, 'pot').add(new V3(0, 0.3, 0)));
@@ -674,32 +769,34 @@ export function createKitchens(C) {
         });
         break;
       case 'knife':
-        if (tr.dish !== 'warabi' || tr.stage !== 1) return nope(o, tr.dish === 'warabi' ? '先在鍋裡煮好蕨餅' : '刀子是切蕨餅用的');
+        if (tr.dish !== 'warabi' || tr.stage !== 1) return nope(o, tr.dish ? coldNext(tr) : '刀子是切蕨餅用的');
         cutMode(id, tray(id), 3, '🔪 手指在蕨餅上由上往下劃，切 2 刀分成 3 塊', q => { tr.stage = 2; tr.q2 = q; const tg = tray(id); tg.children.slice().forEach(c => tg.remove(c)); tr.cut = D.piece.warabiCut(); tr.cov = [0, 0, 0]; wasted = 0; placeOn(tg, tr.cut); floatText('接著撒黃豆粉', trayWorld(id), 'ok'); });
         break;
       case 'kinako':
-        if (tr.dish !== 'warabi' || tr.stage !== 2) return nope(o, tr.dish === 'warabi' ? '先煮好、切塊' : '黃豆粉是蕨餅用的');
+        if (tr.dish !== 'warabi' || tr.stage !== 2) return nope(o, tr.dish ? coldNext(tr) : '黃豆粉是蕨餅用的');
         return toast('用拖曳的喔');
       case 'prep':
         if (tr.dish !== 'warabi' || tr.stage !== 2) break;
         if (covOf(tr) < 0.3) return nope(null, '黃豆粉還太少，再多撒一點');
         finishWarabi(false); break;
       case 'glass':
-        if (!tr.dish) { tr.dish = 'anmitsu'; tr.parts = []; floatText('玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺', trayWorld(id), 'ok');
+        if (!tr.dish) { tr.dish = 'anmitsu'; tr.parts = []; anmitsuStart(tr, o); floatText('玻璃盅準備好：寒天、蜜豆、水果、餡、冰淇淋、黑蜜隨你擺', trayWorld(id), 'ok');
           if (C.first('anmitsu')) { const to = () => screenOf(spos(id, 'glass').add(new V3(0, 0.3, 0))); C.once(id, ['beans', 'syrup'].map(n => () => ({ kind: 'slide', a: screenOf(spos(id, n).add(new V3(0, 0.2, 0))), b: to() }))); toast('也可以按住拖過去喔'); }
           break; }
         if (tr.dish === 'anmitsu') return finishAnmitsu(o);
-        return nope(o, '作業台上已經有東西了');
+        return nope(o, coldNext(tr));
       case 'beans': case 'fruit': case 'ice': case 'syrup':
-        if (tr.dish !== 'anmitsu') { if (tr.dish === 'icemonaka' && key === 'ice') { if (has('ice')) return nope(o, '冰淇淋放了'); tr.parts.push('ice'); floatText('夾上冰淇淋', trayWorld(id), 'ok'); break; } if (tr.dish === 'icemonaka' && key === 'fruit') { tr.flavor = 'berry'; floatText('草莓冰淇淋', trayWorld(id), 'ok'); break; } return nope(o, '先點「玻璃盅」開始擺餡蜜'); }
-        if (has(key)) return nope(o, '這個已經放了');
-        tr.parts.push(key); { const tg = tray(id); const n = tg.children.length; const m = D.piece[{ beans: 'beans', fruit: 'fruitBits', ice: 'ice', syrup: 'syrup' }[key]](); placeOn(tg, m, ((n % 4) - 1.5) * 0.16, 0.04); }
+        if (tr.dish === 'icemonaka' && key === 'ice') { if (has('ice')) return nope(o, coldNext(tr)); tr.parts.push('ice'); monakaIce(tr, o); floatText('夾上冰淇淋', trayWorld(id), 'ok'); break; }
+        if (tr.dish === 'icemonaka' && key === 'fruit') { if (tr.flavor === 'berry') return nope(o, coldNext(tr)); monakaFlavor(tr, 'berry', 'fruit', o); floatText('草莓冰淇淋', trayWorld(id), 'ok'); break; }
+        if (tr.dish !== 'anmitsu') return nope(o, tr.dish ? coldNext(tr) : '先點「玻璃盅」開始擺餡蜜');
+        if (has(key)) return nope(o, coldNext(tr));
+        tr.parts.push(key); anmitsuAdd(tr, key, o);
         break;
-      case 'shells': if (tr.dish) return nope(o, '作業台上已經有東西了'); tr.dish = 'icemonaka'; tr.parts = ['shell']; placeOn(tray(id), D.shell(0.27, false)); pop(tray(id)); floatText('最中皮', trayWorld(id), 'ok'); break;
+      case 'shells': if (tr.dish) return nope(o, coldNext(tr)); tr.dish = 'icemonaka'; tr.parts = ['shell']; monakaStart(tr, o); floatText('最中皮', trayWorld(id), 'ok'); break;
       case 'plate':
-        if (tr.dish === 'icemonaka') { if (!has('ice')) return nope(o, '先夾冰淇淋'); const v = tr.flavor || 'vanilla'; clearTray(id); const m = mkDish('icemonaka', { v }); m.position.copy(spos(id, 'plate')).add(new V3(0, 0.05, 0)); finish('icemonaka', m, { q: has('an') ? 2 : 1, title: '冰淇淋最中' }, id); return; }
+        if (tr.dish === 'icemonaka') { if (!has('ice')) return nope(o, coldNext(tr)); monakaFinish(tr, has); return; }
         if (tr.dish === 'anmitsu') return finishAnmitsu(o);
-        return nope(o, '作業台是空的或還沒做完');
+        return nope(o, coldNext(tr));
       case 'trash': return trashTray(id, o);
     }
   }
@@ -730,10 +827,10 @@ export function createKitchens(C) {
   }
   function finishAnmitsu(o) {
     const id = 'cold', tr = trOf(id), p = tr.parts.slice(), has = x => p.indexOf(x) >= 0;
-    if (!has('agar') || !has('beans') || p.length < 3) return nope(o, '至少要有寒天、蜜豆，再加一種別的');
-    const full = has('an') && has('fruit'), n = p.length, q = n >= 6 ? 2 : n >= 4 ? 1 : 0; clearTray(id);
-    const m = mkDish('anmitsu', { parts: p }); m.position.copy(spos(id, 'glass')).add(new V3(0, 0.05, 0));
-    finish('anmitsu', m, { q, title: full ? '餡蜜' : '蜜豆', n }, id);
+    if (!has('agar') || !has('beans') || p.length < 3) return nope(o, coldNext(tr));
+    const full = has('an') && has('fruit'), n = p.length, q = n >= 6 ? 2 : n >= 4 ? 1 : 0, box = tr.m.box; K.cold.g.attach(box); clearTray(id);
+    const done = () => { const m = mkDish('anmitsu', { parts: p }); m.scale.copy(box.scale); m.position.copy(box.position); K.cold.g.remove(box); finish('anmitsu', m, { q, title: full ? '餡蜜' : '蜜豆', n }, id); };
+    if (has('ice') || has('an')) { const c = D.anmitsuPart('cherry'); box.add(c); bring(null, c, () => tween(0.25, () => {}, done)); } else tween(0.3, k => box.position.y += Math.cos(k * Math.PI) * 0.004, done);
   }
 
   // ============ 糖飴廚房 ============
