@@ -1114,7 +1114,7 @@ export function start(canvas, opt) {
   const caseSan = () => caseSlots.findIndex(s => s.item && s.item.kind === 'sanshoku');
   const TUTS = [
     { pose: 'open', say: 1, x: '歡迎來到和果子屋！我是小夜，來教你怎麼做和菓子～' },
-    { pose: 'point', say: 1, x: '客人會站在展示櫃後面。頭上的泡泡是他想吃的和菓子，下面的長條是耐心，歸零他就氣走囉', t: () => G.cust[1] ? G.cust[1].m.position.clone().add(new THREE.Vector3(0.5, 0.7, 0.3)) : null },
+    { pose: 'point', say: 1, x: '客人會站在展示櫃後面。頭上的泡泡是他想吃的和菓子，下面的長條是耐心，歸零他就氣走囉', t: () => G.cust[1] ? G.cust[1].m.position.clone().add(new THREE.Vector3(0.5, 0.7, 0.3)) : null, el: () => G.cust[1] && G.cust[1].b.querySelector('.ord') },
     { pose: 'point', dyn: sanState, done: () => caseSan() >= 0 },
     { pose: 'point', x: '做好的和菓子會進展示櫃。點展示櫃裡的糰子，交給點它的客人', t: () => { const i = caseSan(); return i < 0 ? null : up3(caseSlots[i].plate, 0.3); }, done: () => G.served > 0 || G.money > 0 },
     { pose: 'wink', say: 1, x: '賺到錢了！作業板其實是自由的：什麼都能疊、什麼都能串、什麼都能包，做出來的怪東西可以給點「隨便做！」的客人～' },
@@ -1142,7 +1142,10 @@ export function start(canvas, opt) {
     if (s.dyn) { const d = s.dyn(); tp = d.t; tx = d.x; } else if (s.t) tp = s.t();
     const rr = root.getBoundingClientRect(), W = rr.width, H = rr.height;
     let hole = null;
-    if (tp) { const cr = canvas.getBoundingClientRect(), [x, y] = screenOf(tp), r = Math.max(46, cr.height * 0.12); hole = { l: Math.round(x + cr.left - rr.left - r), t: Math.round(y + cr.top - rr.top - r), w: Math.round(r * 2), h: Math.round(r * 2) }; }
+    const be = s.el && s.el(), br = be && be.getBoundingClientRect();
+    // 框住真正的訂單泡泡（泡泡位置由 placeBubs 排版，不能用客人身上的 3D 座標去猜）
+    if (br && br.width > 0) { const pd = 8; const l0 = Math.max(4, Math.round(br.left - rr.left - pd)), t0 = Math.max(4, Math.round(br.top - rr.top - pd)); hole = { l: l0, t: t0, w: Math.round(br.right - rr.left + pd) - l0, h: Math.round(br.bottom - rr.top + pd) - t0 }; }
+    else if (tp) { const cr = canvas.getBoundingClientRect(), [x, y] = screenOf(tp), r = Math.max(46, cr.height * 0.12); hole = { l: Math.round(x + cr.left - rr.left - r), t: Math.round(y + cr.top - rr.top - r), w: Math.round(r * 2), h: Math.round(r * 2) }; }
     const top = !!hole && hole.t + hole.h > H * 0.64 && hole.t > H * 0.22;
     const side = hole && !top && hole.l < W * 0.02 + H * 0.66 ? 'right' : 'left';
     const key = [TU.i, tx, W, H, top, side, hole && hole.l, hole && hole.t].join('|');
