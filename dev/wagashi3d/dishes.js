@@ -298,7 +298,7 @@ export function createDishes(MD) {
   // 餡蜜一樣料（位置＝成品裡的位置，作業台上裝到哪、成品就長那樣）
   function anmitsuPart(key) {
     const g = G(), Y = 0.24;
-    if (key === 'syrup') add(g, pool(0.25, 0x4a2208, 0.8), 0, Y - 0.04);
+    if (key === 'syrup') add(g, pool(0.185, 0x4a2208, 0.8), 0, Y - 0.025);
     if (key === 'agar') for (let i = 0; i < 7; i++) add(g, agarCube(1), Math.cos(i * 0.9) * 0.18, Y + (i % 2) * 0.04, Math.sin(i * 0.9) * 0.16).rotation.set(R(), R(), 0);
     if (key === 'beans') add(g, beanPile(26, 0.12), 0.14, Y + 0.03, 0.12);
     if (key === 'an') add(g, ankoLump(0.1), -0.13, Y + 0.08, 0.06);
