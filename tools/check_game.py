@@ -3146,15 +3146,22 @@ def sc_homekeep(b, base):
 
 
 def sc_wagashi(b, base):
-    """和果子屋（作者／管理員限定，2026-12-02 重做成 three.js 3D 店）：一般玩家的選店卡片沒有入口；
+    """和果子屋（2026-12-06 開放給所有玩家）：一般玩家看得到入口、能進開店前畫面；
     作者點卡片會疊出全螢幕 iframe（dev/wagashi3d/wagashi.html?ingame），裡面真實點擊做一串三色糰子進展示櫃；
     暫停選單按「回到主頁」要關掉 iframe、回到主頁；居酒屋存檔不能被動到。3D 店本身的玩法由 wagashi3d 情境測。"""
     c = Ctx(b, base).open()
     try:
         c.dismiss_modals()
         c.click('[data-act=cont]', wait=900)
-        if c.has('[data-act=wg]'):
-            raise AssertionError('和果子屋：一般玩家的選店卡片出現了和果子屋入口')
+        if not c.has('.modal [data-act=wg]'):
+            raise AssertionError('和果子屋：一般玩家的選店卡片沒有和果子屋入口')
+        card = c.page.locator('.modal [data-act=wg]').inner_text()
+        if '管理員' in card or '測試' in card or '試營業' in card:
+            raise AssertionError('和果子屋：卡片不該寫測試字樣（%s）' % card)
+        c.click('.modal [data-act=wg]', wait=600)
+        if not c.has('.modal [data-act=wgopen]') or '管理員' in c.page.locator('.modal').inner_text():
+            raise AssertionError('和果子屋：一般玩家點卡片沒有正常進到開店前畫面')
+        c.page.screenshot(path='/tmp/wg-player.png')
         c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};showHome()")
         c.page.wait_for_timeout(500)
         c.dismiss_modals()
@@ -3300,6 +3307,7 @@ def sc_wagashi(b, base):
         if c0 != SEED_SAVE['coins'] + 1234:
             raise AssertionError('和果子屋：打烊收入沒有進共用錢包（coins=%s，應為 %s）' % (c0, SEED_SAVE['coins'] + 1234))
         fr.locator('.wg-end a[href]:visible').first.click(); c.page.wait_for_timeout(800)
+        c.dismiss_modals(); c.click('[data-act=cont]', wait=900); c.click('.modal [data-act=wg]', wait=600)
         c.click('.modal [data-act=wgshop]', wait=2500)
         f = next(x for x in c.page.frames if 'wagashi.html' in x.url)
         fr.locator('[data-x=stab][data-t=up]').click(); c.page.wait_for_timeout(200)
