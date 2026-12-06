@@ -3714,9 +3714,11 @@ def sc_wagashi3dk(b, base):
         try: pg.wait_for_function("!__wg3._KT.dbg.ovenJob()&&__wg3._KT.dbg.K.oven.tr&&__wg3._KT.dbg.K.oven.tr.stage===1", timeout=40000)
         except Exception: raise AssertionError('和果子屋：點烤箱沒有把烤好的拿出來')
     def chops(pg, what):
+        pg.wait_for_function("__wg3tw()===0", timeout=30000)  # 食材還在搬的時候量到的是半路位置，等放好再劃
         m = pg.evaluate("(()=>{const m=__wg3._KT.dbg.getMode();return m&&m.type==='cut'?{x0:m.x0,x1:m.x1,top:m.top,zc:m.zc,n:m.n}:null})()")
         if not m: raise AssertionError('和果子屋：%s 點刀子沒有進入切的動作' % what)
         for i in range(1, m['n']):
+            if i > 1: m = pg.evaluate("(()=>{const m=__wg3._KT.dbg.getMode();return m&&m.type==='cut'?{x0:m.x0,x1:m.x1,top:m.top,zc:m.zc,n:m.n}:null})()") or m  # 第一刀會重新量東西的位置，之後用新的
             x = m['x0'] + (m['x1'] - m['x0']) * i / m['n']
             sx, sy = pg.evaluate("([x,y,z])=>__wg3screen(x,y,z)", [x, m['top'], m['zc']])
             pg.mouse.move(sx, sy - 25); pg.mouse.down(); pg.mouse.move(sx, sy + 25, steps=4); pg.mouse.up()

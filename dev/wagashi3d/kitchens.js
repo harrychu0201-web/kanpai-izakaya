@@ -39,7 +39,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const RAW = new THREE.Color(0xf4e7c4), BURN = new THREE.Color(0x2a1a12);
 
 export function createKitchens(C) {
-  const { scene, BY, L, toast, floatText, tween, pop, flyTo, liftAt, utensilTo, cbar, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, screenOf, planePoint } = C;
+  const { scene, BY, L, toast, floatText, tween, pop, flyTo, carry, liftAt: liftPath, utensilTo, cbar, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, screenOf, planePoint } = C;
   const V3 = THREE.Vector3;
   const ZB = 1.32, ZF = 2.64, FX = 0.94; // FX：前排往中間收一點，靠近鏡頭後左右兩端的標籤才不會被切
   // 其他廚房跟主廚房同一組鏡頭：左右往中間收一點，兩端的標籤才不會被切
@@ -340,7 +340,7 @@ export function createKitchens(C) {
     const fall = h => { const from = to.clone(); from.y += h; m.position.copy(from); tween(0.24, k => m.position.lerpVectors(from, to, k * k), land); };
     if (st && st.userData.hasUt) { m.visible = false; utensilTo(st, par.localToWorld(to.clone()), () => { m.visible = true; fall(0.22); }); return; }
     if (!st) return fall(0.45);
-    const from = par.worldToLocal(st.position.clone().add(new V3(0, 0.35, 0))), hi = Math.max(from.y, to.y) + 0.4; m.position.copy(from); tween(0.55, k => liftAt(m.position, from, to, hi, k), land);
+    const from = par.worldToLocal(st.position.clone().add(new V3(0, 0.35, 0))), hi = Math.max(from.y, to.y) + 0.4; m.position.copy(from); tween(0.55, k => carry(m, from, to, hi, k), land);
   }
   // 冷菓作業台上的容器（調理缽、玻璃盅、最中皮）
   function coldBox(scale) { const tg = quiet(tray('cold')), box = quiet(new THREE.Group()); box.scale.setScalar(scale || 1); box.position.z = 0.2; tg.add(box); return box; }
@@ -380,7 +380,7 @@ export function createKitchens(C) {
     quiet(wrap); const mp = spos('cold', 'mould'), from = bowl.position.clone(), over = mp.clone().add(new V3(0.52, 0.5, 0.02));
     addCook('cold', wrap, mp.clone().add(new V3(0, 0.02, 0)), { ready: [7, 12], perfect: [8, 10], barY: 0.36, rawMsg: '還沒凝固，太早取出會散掉', burnMsg: '放太久，羊羹變得太硬了', readyMsg: '凝固了！', noTint: true }, (c, q) => { cutMode('cold', c.o, 4, '🔪 手指在羊羹上由上往下劃，切 3 刀分成 4 塊', (q2, w) => { const p0 = c.o.position.clone(); c.o.parent && c.o.parent.remove(c.o); const m2 = mkDish('yokan', { v: v ? 'matcha' : 'p', w }); m2.position.copy(p0).add(new V3(0, 0.1, 0)); finish('yokan', m2, { q: qMix(q, q2), title: v ? '抹茶羊羹' : '水羊羹' }, 'cold'); }); }, 'mould', 0);
     const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 1, 12), bowl.userData.liq.material); stream.raycast = () => {}; quiet(stream); stream.visible = false; k0.g.add(stream);
-    tween(0.6, k => liftAt(bowl.position, from, over, over.y + 0.2, k), () => tween(1.2, k => {
+    tween(0.6, k => carry(bowl, from, over, over.y + 0.2, k, false), () => tween(1.2, k => {
       const t = Math.min(1, k / 0.25); bowl.rotation.z = 0.85 * t;
       if (k > 0.22) { const lip = bowl.localToWorld(new V3(-0.34, 0.2, 0)), y0 = mp.y + 0.06, len = Math.max(0.05, lip.y - y0); stream.visible = k < 0.94; stream.position.set(lip.x - 0.01, y0 + len / 2, lip.z); stream.scale.set(1 + Math.sin(k * 60) * 0.14, len, 1); block.visible = true; const f = Math.min(1, (k - 0.22) / 0.7); block.scale.set(0.45 + 0.55 * Math.min(1, f * 2), 0.04 + 0.96 * f, 0.6 + 0.4 * Math.min(1, f * 2)); bowl.userData.liq.scale.setScalar(Math.max(0.05, 1 - f)); }
     }, () => { k0.g.remove(stream); const p1 = bowl.position.clone(), p2 = p1.clone().add(new V3(0.3, 0.35, 0.3)); tween(0.35, k => { bowl.position.lerpVectors(p1, p2, k); bowl.rotation.z = 0.85 * (1 - k); bowl.scale.setScalar(Math.max(0.01, 1 - k)); }, () => k0.g.remove(bowl)); }));
@@ -404,11 +404,11 @@ export function createKitchens(C) {
   // 蓋上第二片、輕壓一下，整份端到盤子上才變成品
   function closeUp(kit, box, lid, top, rot, dest, done) {
     const from = lid.position.clone(), r0 = lid.rotation.clone();
-    tween(0.6, k => { liftAt(lid.position, from, top, Math.max(from.y, top.y) + 0.32, k); lid.rotation.set(r0.x + (rot[0] - r0.x) * k, r0.y + (rot[1] - r0.y) * k, r0.z + (rot[2] - r0.z) * k); }, () => {
+    tween(0.6, k => { carry(lid, from, top, Math.max(from.y, top.y) + 0.32, k, false); lid.rotation.set(r0.x + (rot[0] - r0.x) * k, r0.y + (rot[1] - r0.y) * k, r0.z + (rot[2] - r0.z) * k); }, () => {
       floatText('蓋上！', box.position.clone().add(new V3(0, 0.75, 0)), 'ok'); const s = box.scale.x;
       tween(0.34, k => { const e = Math.sin(k * Math.PI); box.scale.set(s * (1 + e * 0.07), s * (1 - e * 0.2), s * (1 + e * 0.07)); }, () => {
         const p0 = box.position.clone(), go = () => tween(0.6, () => {}, () => { K[kit].g.remove(box); done(); }); // 停一下讓人看到蓋好的樣子
-        if (p0.distanceTo(dest) < 0.05) return go(); tween(0.5, k => liftAt(box.position, p0, dest, Math.max(p0.y, dest.y) + 0.3, k), go);
+        if (p0.distanceTo(dest) < 0.05) return go(); tween(0.5, k => carry(box, p0, dest, Math.max(p0.y, dest.y) + 0.3, k), go);
       });
     });
   }
@@ -508,7 +508,7 @@ export function createKitchens(C) {
     lidTo(free, true);
     const c = addCook('steam', m, low, Object.assign({ barY: 0.92 }, cfg), (c, q) => { lidTo(free, true); const p0 = c.o.position.clone(), p1 = top.clone().add(new V3(0, 0.25, 0)); tween(0.35, k => c.o.position.lerpVectors(p0, p1, k), () => { done(c, q); lidTo(free, false); }); }, 'steamer', free);
     c.steam = free; m.position.copy(from);
-    tween(0.6, k => liftAt(m.position, from, top, top.y + 0.45, k), () => tween(0.25, k => m.position.lerpVectors(top, low, k), () => { if (cooks.indexOf(c) >= 0 && c.flag < 2) lidTo(free, false); }));
+    tween(0.6, k => carry(m, from, top, top.y + 0.45, k, false), () => tween(0.25, k => m.position.lerpVectors(top, low, k), () => { if (cooks.indexOf(c) >= 0 && c.flag < 2) lidTo(free, false); }));
   }
   function tapSteam(key, o) {
     const id = 'steam', tr = trOf(id), has = x => tr.parts.indexOf(x) >= 0;
@@ -574,7 +574,7 @@ export function createKitchens(C) {
     const base = half(false); at(base, 0, mon ? 0.045 : 0.1, 0); tg.add(quiet(base)); pl.lid = pl.am = null;
     if (two) { pl.lid = half(true); at(pl.lid, 0.47, 0.11, -0.04); pl.lid.rotation.set(0, 0, 0.42); tg.add(quiet(pl.lid)); }
     if (pl.anko) { const a = MD.ankoMound(mon ? 0.2 : 0.21, 0.05, 36); a.rotation.x = 0; if (!mon) a.scale.y = 1.4; a.position.set(0, mon ? 0.08 : 0.09, 0); tg.add(quiet(a)); pl.am = a; }
-    if (from) { const m = two ? pl.lid : base; tg.updateWorldMatrix(true, false); const to = m.position.clone(), f = tg.worldToLocal(from.clone()); m.position.copy(f); tween(0.55, t => liftAt(m.position, f, to, Math.max(f.y, to.y) + 0.35, t)); if (mon) { const bf = base.position.clone(), b0 = f.clone(); base.position.copy(b0); tween(0.45, t => liftAt(base.position, b0, bf, Math.max(b0.y, bf.y) + 0.28, t)); } }
+    if (from) { const m = two ? pl.lid : base; tg.updateWorldMatrix(true, false); const to = m.position.clone(), f = tg.worldToLocal(from.clone()); m.position.copy(f); tween(0.55, t => carry(m, f, to, Math.max(f.y, to.y) + 0.35, t)); if (mon) { const bf = base.position.clone(), b0 = f.clone(); base.position.copy(b0); tween(0.45, t => carry(base, b0, bf, Math.max(b0.y, bf.y) + 0.28, t)); } }
   }
   function plateClose(kind, q) {
     const k = K.yaki, pl = k.pl, tg = tray('yaki'), mon = kind === 'monaka', lid = pl.lid, am = pl.am;
@@ -663,7 +663,7 @@ export function createKitchens(C) {
     tg.children.slice().forEach(c => item.attach(c)); tg.position.copy(b.trayPos); b.tr = null;
     const cas = tr.dish === 'castella'; ovenJob = { tr, from: j, item };
     const to = ovenInside(), from = item.position.clone();
-    doorAnim(true, () => tween(0.6, t => { liftAt(item.position, from, to, Math.max(from.y, to.y) + 0.25, t); item.scale.setScalar(1 - 0.18 * t); }, () => doorAnim(false, () => {
+    doorAnim(true, () => tween(0.6, t => { carry(item, from, to, Math.max(from.y, to.y) + 0.25, t, false); item.scale.setScalar(1 - 0.18 * t); }, () => doorAnim(false, () => {
       addCook('oven', item, to, { ready: cas ? [9, 15] : [8, 14], perfect: cas ? [10.5, 13] : [9.5, 12], barY: 0.78, rawMsg: '還在烤，等進度條變綠', burnMsg: '烤焦了！點烤箱拿出來丟掉', readyMsg: '烤好了！點烤箱拿出來',
         guard: () => freeBoard(ovenJob && ovenJob.from) >= 0, guardMsg: '作業台和冷卻台都有東西，先清出一個再拿出來', onBurn: c => ovenOut(c, true) }, (c, q) => ovenOut(c, false, q), 'oven');
     })));
@@ -676,7 +676,7 @@ export function createKitchens(C) {
       if (burnt || !job) { ovenJob = null; flyTo(o, k.S.trash.position.clone().add(new V3(0, 0.6, 0)), 0.35, () => o.parent && o.parent.remove(o), 0.4); toast('烤焦了，丟掉～'); doorAnim(false); return; }
       const j = freeBoard(job.from), b = k.boards[j]; k.bi = j; markSel('oven');
       const to = b.trayPos.clone(), from = o.position.clone(), s0 = o.scale.x;
-      tween(0.6, t => { liftAt(o.position, from, to, Math.max(from.y, to.y) + 0.3, t); o.scale.setScalar(s0 + (1 - s0) * t); }, () => {
+      tween(0.6, t => { carry(o, from, to, Math.max(from.y, to.y) + 0.3, t); o.scale.setScalar(s0 + (1 - s0) * t); }, () => {
         const tg = tray('oven'); tg.position.copy(b.trayPos); o.children.slice().forEach(ch => tg.attach(ch)); o.parent && o.parent.remove(o);
         job.tr.stage = 1; job.tr.q1 = q; b.tr = job.tr; ovenJob = null; D.bake(tg, 0.75);
         floatText(job.tr.dish === 'castella' ? '烤好了！拿刀子在砧板上切' : '烤好了！淋焦糖再炙燒', trayWorld('oven'), 'ok');
@@ -764,7 +764,7 @@ export function createKitchens(C) {
         stirMode(id, q => {
           tr.stage = 1; tr.q1 = q; if (tr.pw) { tr.pw.parent && tr.pw.parent.remove(tr.pw); tr.pw = null; }
           const m = placeOn(tray(id), D.piece.warabi()); const to = m.position.clone(), from = tray(id).worldToLocal(spos(id, 'pot').add(new V3(0, 0.3, 0)));
-          m.position.copy(from); tween(0.6, t => liftAt(m.position, from, to, Math.max(from.y, to.y) + 0.35, t));
+          m.position.copy(from); tween(0.6, t => carry(m, from, to, Math.max(from.y, to.y) + 0.35, t));
           floatText('煮好了！拿刀子在砧板上切', trayWorld(id), 'ok');
         });
         break;
@@ -949,13 +949,13 @@ export function createKitchens(C) {
     mode = { type: 'dip', kit, key, tr, carry, pot, v: 0, down: false, ready: false, onDone, bar: cbar(pot, 1.0), zone: [0.5, 0.8], hint: '⬇️ 把水果往下拖進鍋裡，裹到綠色範圍就往上拉起來（太厚會垮）', hi,
       cleanup() { const c = this.carry; if (!c.parent) return; const t = tray(this.kit); c.children.slice().forEach(ch => t.attach(ch)); c.parent.remove(c); } };
     mode.bar.setP(0, mode.zone); const m = mode;
-    tween(0.55, t => { liftAt(carry.position, from, hi, hi.y, t); carry.rotation.z = Math.PI * t; }, () => { m.ready = true; });
+    tween(0.55, t => { liftPath(carry.position, from, hi, hi.y, t); carry.rotation.z = Math.PI * t; }, () => { m.ready = true; });
     toast(m.hint);
   }
   function dipEnd(m, q) {
     m.done = true; const c = m.carry, from = c.position.clone(), to = tray(m.kit).position.clone();
     const coat = m.tr.fm && m.tr.fm.userData.coat;
-    tween(0.55, t => { liftAt(c.position, from, to, Math.max(from.y, to.y), t); c.rotation.z = Math.PI * (1 - t); }, () => { endMode(); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); m.onDone(q); });
+    tween(0.55, t => { liftPath(c.position, from, to, Math.max(from.y, to.y), t); c.rotation.z = Math.PI * (1 - t); }, () => { endMode(); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); m.onDone(q); });
     if (coat && m.v < 0.05) coat.visible = false;
   }
   function stepMode(dt) {
@@ -1028,7 +1028,7 @@ export function createKitchens(C) {
     if (!d.moved) { if (!cancel) KT.tap('oven.prep', d.hit.o); return; }
     const ov = k.S.oven.position;
     if (!cancel && Math.abs(p.x - ov.x) < 0.85 && p.z < ov.z + 0.85 && ovenIn(d.j)) return;
-    const from = d.tg.position.clone(), to = b.trayPos.clone(); tween(0.35, t => liftAt(d.tg.position, from, to, from.y, t));
+    const from = d.tg.position.clone(), to = b.trayPos.clone(); tween(0.35, t => carry(d.tg, from, to, from.y, t));
     if (!cancel) toast('拖到烤箱上放開，就會放進去烤');
   }
   // 從食材站拿東西：有湯匙／勺子／鍋鏟的，用它舀過去倒下才出現；沒有的（麵團、水果、竹籤…）從站台提起來搬過去
@@ -1040,7 +1040,7 @@ export function createKitchens(C) {
     const w = new V3(), c = new V3(); news.forEach(o => { o.updateWorldMatrix(true, false); c.add(o.getWorldPosition(w)); }); c.divideScalar(news.length);
     if (st.userData.hasUt) { news.forEach(o => (o.visible = false)); utensilTo(st, c, () => news.forEach(o => { o.visible = true; pop(o); })); return; }
     const src = st.position.clone().add(new V3(0, 0.35, 0));
-    news.forEach(o => { const par = o.parent; par.updateWorldMatrix(true, false); const to = o.position.clone(), from = par.worldToLocal(src.clone()), hi = Math.max(from.y, to.y) + 0.35; o.position.copy(from); tween(0.55, t => liftAt(o.position, from, to, hi, t)); });
+    news.forEach(o => { const par = o.parent; par.updateWorldMatrix(true, false); const to = o.position.clone(), from = par.worldToLocal(src.clone()), hi = Math.max(from.y, to.y) + 0.35; o.position.copy(from); tween(0.55, t => carry(o, from, to, hi, t)); });
   }
   function cancelAll() {
     const m = endMode(); if (m && m.type === 'dip') { const t = tray(m.kit); }

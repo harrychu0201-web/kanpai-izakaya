@@ -320,17 +320,28 @@ export function start(canvas, opt) {
   const tweens = [];
   function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
   function pop(o) { const s0 = o.scale.clone(); tween(0.22, k => { const e = 1 + Math.sin(k * Math.PI) * 0.35; o.scale.set(s0.x * e, s0.y * (2 - e) * 1, s0.z * e); }, () => o.scale.copy(s0)); }
-  // 2026/12/06 使用者選 B：搬東西是「先往上提起、平移過去、再輕輕放下」（像手拿著），不要斜斜平移
-  const ease = t => t * t * (3 - 2 * t);
+  // 2026/12/06 使用者看三版動畫選 C（取代原本的 B）：像手拿著走弧線——先拿起來、微微傾斜走弧線、輕放下去彈一下。沒有水平直直滑的那一段
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   function liftAt(out, a, b, hi, k) {
-    if (k < 0.28) { const e = ease(k / 0.28); out.set(a.x, a.y + (hi - a.y) * e, a.z); }
-    else if (k < 0.72) { const e = ease((k - 0.28) / 0.44); out.set(a.x + (b.x - a.x) * e, hi, a.z + (b.z - a.z) * e); }
-    else { const e = ease((k - 0.72) / 0.28); out.set(b.x, hi + (b.y - hi) * e, b.z); }
+    const L = Math.max(0.3, hi - Math.max(a.y, b.y)), y0 = a.y + L * 0.3, y1 = b.y + L * 0.35;
+    if (k < 0.16) out.set(a.x, a.y + (y0 - a.y) * ease(k / 0.16), a.z);
+    else if (k < 0.82) { const t = ease((k - 0.16) / 0.66), arc = Math.max(0.18, hi + L * 0.1 - (y0 + y1) / 2); out.set(a.x + (b.x - a.x) * t, y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * arc, a.z + (b.z - a.z) * t); }
+    else { const t = (k - 0.82) / 0.18; out.set(b.x, y1 + (b.y - y1) * ease(Math.min(1, t / 0.7)), b.z); }
+  }
+  // 拿在手上的傾斜、放大、落下時壓扁彈回。只在畫那一格時套上、畫完還原，不會跟各處自己改的大小和角度打架
+  const poses = [];
+  function carry(o, a, b, hi, k, land) {
+    liftAt(o.position, a, b, hi, k);
+    const dir = Math.sign(b.x - a.x) || 1; let r, s = 1, q = 0;
+    if (k < 0.16) { const t = ease(k / 0.16); r = 0.12 * t; s = 1 + 0.06 * t; }
+    else if (k < 0.82) { const t = ease((k - 0.16) / 0.66), w = Math.sin(t * Math.PI); r = 0.12 - 0.34 * t - 0.08 * w; s = 1.06 + 0.06 * w; }
+    else { const t = (k - 0.82) / 0.18; r = -0.22 * (1 - ease(Math.min(1, t / 0.7))); s = 1 + 0.06 * (1 - Math.min(1, t / 0.7)); if (t > 0.7 && land !== false) q = Math.sin((t - 0.7) / 0.3 * Math.PI) * 0.14; }
+    if (k < 1) poses.push([o, r * dir, s, q]);
   }
   const flyDur = d => Math.max(0.6, (d || 0.35) * 1.7);
   function flyTo(o, to, dur, done, arc) {
     const from = o.position.clone(), lift = arc == null ? 0.55 : Math.max(0.3, arc * 0.6), hi = Math.max(from.y, to.y) + lift;
-    tween(flyDur(dur), k => liftAt(o.position, from, to, hi, k), done);
+    tween(flyDur(dur), k => carry(o, from, to, hi, k), done);
   }
   // 湯匙、勺子、鍋鏟真的去舀：從碗裡提起 → 移到目標上方 → 傾斜倒下（pour 這時才讓東西出現）→ 放回碗裡（2026/12/06 使用者要求）
   let utN = 0;
@@ -1081,7 +1092,7 @@ export function start(canvas, opt) {
 
 
   // ---------- 主迴圈 ----------
-  const KT = createKitchens({ MD, lumpy, scene, BY, L, screenOf, planePoint, planeAt: (e, y) => planeAt(e, y), first: firstTime, once: (k, l) => finger.once(k, l), toast, floatText, tween, pop, flyTo, liftAt, flyDur, utensilTo, utBusy: () => utN > 0, cbar, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
+  const KT = createKitchens({ MD, lumpy, scene, BY, L, screenOf, planePoint, planeAt: (e, y) => planeAt(e, y), first: firstTime, once: (k, l) => finger.once(k, l), toast, floatText, tween, pop, flyTo, carry, liftAt, flyDur, utensilTo, utBusy: () => utN > 0, cbar, shake, toon, ol, mesh, canvasTex, bowl, root, olMat, G, toCase, freeCase,
     mainVis(v) { for (const k in S) { S[k].visible = v; if (S[k].userData.lbl) S[k].userData.lbl.visible = v; } if (G.board) G.board.o.visible = v; loose.forEach(b => (b.m.visible = v)); G.grill.forEach(g => g && (g.o.visible = v)); if (G.tea) G.tea.o.visible = v; if (whisk && !v) whisk.visible = false; } });
   KT.init(SV.own); G._KT = KT;
 
@@ -1237,7 +1248,9 @@ export function start(canvas, opt) {
       shopStill--;
       if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
       shadowCheck();
+      const held = poses.map(([o, r, s, q]) => { const z = o.rotation.z, sc = o.scale.clone(); o.rotation.z += r; o.scale.set(sc.x * s * (1 + q), sc.y * s * (1 - q), sc.z * s * (1 + q)); return () => { o.rotation.z = z; o.scale.copy(sc); }; });
       renderer.render(scene, camera);
+      for (let i = held.length - 1; i >= 0; i--) held[i]();
       perfCheck(now);
     }
     requestAnimationFrame(frame);
@@ -1248,6 +1261,7 @@ export function start(canvas, opt) {
     if (G.tut) tutTick();
     room.step(16 + Math.min(1, G.t / DAY_LEN) * 8.5);
     physics(G.paused ? 0 : rdt);
+    poses.length = 0;
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += rdt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     placeBars();
     tPulse += rdt;
