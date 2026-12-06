@@ -97,7 +97,7 @@ export function createDishes(MD) {
       case 'sprinkle': { const m = mk(new THREE.SphereGeometry(0.25, 24, 10, 0, TAU, 0, Math.PI / 2), mat('sprb', () => std({ color: 0xf6c4d4, roughness: 0.6 }))); m.scale.y = 0.3; add(g, m, 0, 0.16); add(g, sprinkles(140, 0.4, 0.18, 0.23), 0, 0); break; }
     }
   }
-  const jarP = g => add(g, natsume('#123018'));
+  const jarP = g => add(g, natsume());
   const boardP = g => add(g, cuttingBoard(1.5, 0.95));
   const trashP = g => add(g, oke());
   // 和式蒸籠：鍋＋兩層竹蒸籠＋編織蓋

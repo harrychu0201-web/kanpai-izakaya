@@ -218,7 +218,7 @@ export function createModels(ctx) {
   // 抹茶罐（棗：黑漆＋金蒔繪櫻花）＋竹茶杓
   const natsumeTex = (c) => tex('natsume' + c, 512, 256, (x, w, h) => { x.fillStyle = c; x.fillRect(0, 0, w, h); const sak = (cx, cy, r, a) => { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = '#e8c766'; for (let i = 0; i < 5; i++) { x.rotate(TAU / 5); x.beginPath(); x.ellipse(0, -r * 0.55, r * 0.34, r * 0.55, 0, 0, TAU); x.fill(); } x.fillStyle = c; x.beginPath(); x.arc(0, 0, r * 0.16, 0, TAU); x.fill(); x.restore(); }; for (let i = 0; i < 9; i++) sak(R() * w, h * (0.25 + R() * 0.6), 9 + R() * 12, R() * 3); x.strokeStyle = '#d8b45a'; x.lineWidth = 2; for (let i = 0; i < 5; i++) { x.beginPath(); const y = h * (0.5 + R() * 0.4); x.moveTo(0, y); x.bezierCurveTo(w * 0.3, y - 30, w * 0.6, y + 30, w, y - 10); x.stroke(); } });
   function natsume(col) {
-    const g = new THREE.Group(); col = col || '#151010';
+    const g = new THREE.Group(); col = col || '#5f7f33'; // 抹茶綠漆（2026/12/06：原本黑漆在夜攤燈下看不出是抹茶）
     const m = mat('natm' + col, () => std({ map: natsumeTex(col), roughness: 0.13, envMapIntensity: 1.4 }));
     add(g, mk(lathe([[0, 0], [0.16, 0], [0.2, 0.03], [0.21, 0.1], [0.21, 0.26], [0.198, 0.275], [0, 0.275]], 40), m));
     add(g, mk(lathe([[0, 0.43], [0.13, 0.43], [0.19, 0.41], [0.216, 0.36], [0.218, 0.28], [0.2, 0.275], [0, 0.275]], 40), m));
