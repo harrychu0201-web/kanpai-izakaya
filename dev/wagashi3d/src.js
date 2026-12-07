@@ -68,7 +68,7 @@ export const UPG = [
 ];
 export const STAFF = [
   { k: 'girl', img: 'staff-girl-2', n: '小春', role: '看店', d: ['把展示櫃裡的和菓子交給點它的客人', '手腳更快'], p: [3000, 6000] },
-  { k: 'boy', img: 'staff-boy-2', n: '阿誠', role: '職人', d: ['客人點的三色糰子、醬油糰子、草莓大福櫃子裡沒有時，幫忙做一個', '做得更快'], p: [5000, 9000] },
+  { k: 'boy', img: 'staff-boy-2', n: '阿誠', role: '職人', d: ['客人點的菜櫃子裡沒有時，幫忙做一個：三色糰子、醬油糰子、草莓大福，還有你已經買了廚房的新菓子（品質普通，完美的要自己做）', '做得更快'], p: [5000, 9000] },
 ];
 const OUT = 0x3a2416;
 const COL = { pink: 0xf6a9bd, white: 0xfbf6ec, green: 0x9fc77a };
@@ -858,13 +858,14 @@ export function start(canvas, opt) {
       if (b.cd <= 0) {
         b.cd = b.lv >= 2 ? 6.5 : 11;
         const need = [];
-        G.cust.forEach(c => { if (c && c.st === 'wait') c.want.forEach((w, q) => { if (!c.got[q] && (w === 'sanshoku' || w === 'mitarashi' || w === 'daifuku')) need.push(w); }); });
+        G.cust.forEach(c => { if (c && c.st === 'wait') c.want.forEach((w, q) => { if (!c.got[q] && (w === 'sanshoku' || w === 'mitarashi' || w === 'daifuku' || (PROD[w] && SV.own[w]))) need.push(w); }); });
         const have = caseSlots.filter(x => x.item).map(x => x.item.kind);
         const k = need.find(w => { const i = have.indexOf(w); if (i >= 0) { have.splice(i, 1); return false; } return true; });
         if (k && freeCase() >= 0) {
           let o;
-          if (k === 'daifuku') o = mkDaifuku(); else { o = mkDango(k === 'sanshoku' ? ['pink', 'white', 'green'] : ['white', 'white', 'white']); if (k === 'mitarashi') glazeDango(o, 1, true); }
-          o.position.copy(b.m.position).add(new THREE.Vector3(-0.5, 0.1, 0.7)); scene.add(o); toCase(o, k);
+          if (PROD[k]) { o = KT.mk(k, k === 'chocobanana' ? { fruit: 'banana', coat: 'choco', sprinkle: true } : { v: k === 'kurimanju' ? 'c' : undefined }); o.userData = {}; b.cd = b.lv >= 2 ? 9 : 15; } // 新廚房的菜：阿誠做得慢一點、品質普通（2026/12/08 玩家反映店員不幫忙）
+          else if (k === 'daifuku') o = mkDaifuku(); else { o = mkDango(k === 'sanshoku' ? ['pink', 'white', 'green'] : ['white', 'white', 'white']); if (k === 'mitarashi') glazeDango(o, 1, true); }
+          o.position.copy(b.m.position).add(new THREE.Vector3(-0.5, 0.1, 0.7)); scene.add(o); toCase(o, k, PROD[k] ? { q: 1, sc: PROD[k].sc } : undefined);
           staffSay(b, '阿誠：做好了！'); hop(b);
         } else b.cd = 2;
       }

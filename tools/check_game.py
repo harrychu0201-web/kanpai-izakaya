@@ -3824,9 +3824,32 @@ def sc_wagashi3dk(b, base):
         tap(pg, 'cold', 'shells'); tap(pg, 'cold', 'ice'); tap(pg, 'cold', 'plate'); need(pg, 'icemonaka', '冰淇淋最中')
         # 糖飴
         kit(pg, 'candy'); pg.screenshot(path='/tmp/wg-candy.png')
-        tap(pg, 'candy', 'stick'); tap(pg, 'candy', 'banana'); tap(pg, 'candy', 'choco')
+        # 2026/12/08 下一步提示：作業台空著要告訴你先點竹籤，每一步都講下一步（發光圈在下一個站台）
+        hintTxt = lambda: pg.evaluate("document.querySelector('.wg-hint').textContent")
+        pg.wait_for_timeout(300)
+        h0 = hintTxt()
+        if not h0.startswith('👉'): raise AssertionError('和果子屋糖飴廚房：作業台空著沒有「下一步」提示（實際：%s）' % h0)
+        tap(pg, 'candy', 'stick')
+        h1 = hintTxt()
+        if not h1.startswith('👉') or h1 == h0: raise AssertionError('糖飴廚房：拿了竹籤沒有換成下一步提示（實際：%s）' % h1)
+        tap(pg, 'candy', 'banana')
+        h2 = hintTxt()
+        if not h2.startswith('👉') or h2 in (h0, h1): raise AssertionError('糖飴廚房：串好水果沒有換成下一步提示（實際：%s）' % h2)
+        tap(pg, 'candy', 'choco')
         try: pg.wait_for_function("(()=>{const m=__wg3._KT.dbg.getMode();return m&&m.ready})()", timeout=30000)
         except Exception: raise AssertionError('和果子屋：點巧克力沒有把水果拿到鍋子上方')
+        # 2026/12/08 浸太久（裹太厚）水果要放回作業台、不算裹好，可以再點鍋子重浸
+        sx, sy = pg.evaluate("__wg3kpos('candy','choco')")
+        pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(sx, sy + 60, steps=5)
+        try: pg.wait_for_function("!__wg3._KT.dbg.getMode()", timeout=40000)
+        finally: pg.mouse.move(sx, sy - 60, steps=6); pg.mouse.up()
+        pg.wait_for_timeout(300)
+        if pg.evaluate("!!__wg3._KT.dbg.K.candy.tr.coat"): raise AssertionError('糖飴廚房：浸太久垮了還是算裹好，不能重浸')
+        if not pg.evaluate("!!__wg3._KT.dbg.K.candy.tr.fruit"): raise AssertionError('糖飴廚房：垮了之後水果不見了')
+        pg.wait_for_function("__wg3tw()===0", timeout=30000)
+        tap(pg, 'candy', 'choco')
+        try: pg.wait_for_function("(()=>{const m=__wg3._KT.dbg.getMode();return m&&m.ready})()", timeout=30000)
+        except Exception: raise AssertionError('和果子屋：垮了之後再點巧克力沒有重新浸')
         sx, sy = pg.evaluate("__wg3kpos('candy','choco')"); dip_until(pg, sx, sy, 0.62, '浸巧克力'); tap(pg, 'candy', 'sprinkle')
         tap(pg, 'candy', 'rackbase'); ctap(pg, 0, 6); need(pg, 'chocobanana', '巧克力香蕉')
         # 回主廚房：還能做三色糰子，且主廚房物件看得到
@@ -3838,6 +3861,23 @@ def sc_wagashi3dk(b, base):
             raise AssertionError('和果子屋：還有貓咪元素')
         if errs:
             raise AssertionError('和果子屋新廚房有 JS 錯誤：%s' % errs[:3])
+        # 2026/12/08 阿誠（職人）也幫忙做新廚房的菜：只留糖衣水果上架，客人只點它，買了阿誠就會自己做進展示櫃（品質普通）
+        ctx.close()
+        sv2 = dict(sv, staff={'boy': 1}, off={'sanshoku': 1, 'mitarashi': 1, 'daifuku': 1}, own={'chocobanana': 1})
+        ctx, pg, errs = mk(sv2)
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
+        pg.click('[data-x=go]'); pg.wait_for_timeout(400)
+        pg.evaluate("__wg3.cust.forEach(c=>{if(c)c.pat=9999})")
+        try:
+            for _ in range(60):
+                pg.evaluate("__wg3.cust.forEach(c=>{if(c)c.pat=9999})")
+                if 'chocobanana' in pg.evaluate("__wg3._case()"): break
+                pg.wait_for_timeout(1000)
+        except Exception: pass
+        if 'chocobanana' not in pg.evaluate("__wg3._case()"):
+            raise AssertionError('和果子屋：阿誠沒有幫忙做糖衣水果（櫃：%s）' % pg.evaluate("__wg3._case()"))
+        if errs: raise AssertionError('阿誠代做新廚房有 JS 錯誤：%s' % errs[:3])
     finally:
         ctx.close()
     # ---- 商店菜單：買商品、上下架、至少留一道、客人不點下架的 ----

@@ -3932,3 +3932,114 @@ Object.assign(DICT, {
  "蓋上！": {"zh-Hans": "盖上！", "en": "Lid on!", "ja": "ふたをした！", "ko": "덮었어요!", "id": "Ditutup!"}
 });
 Object.assign(DICT, { "點盛盤把它蓋起來": { "zh-Hans": "点盛盘把它盖起来", "en": "Tap the plate to close it up", "ja": "皿をタップしてはさもう", "ko": "접시를 눌러 덮어요", "id": "Ketuk piring untuk menutupnya" } });
+
+// 2026/12/08：新廚房下一步提示、浸糖衣可重浸
+Object.assign(DICT, {
+ "👉 先點米粉糰（柏餅）或小麥麵團（饅頭）開始": {
+  "zh-Hans": "👉 先点米粉团（柏饼）或小麦面团（馒头）开始",
+  "en": "👉 Start by tapping rice dough (kashiwa mochi) or wheat dough (manju)",
+  "ja": "👉 まず米粉の生地（柏餅）か小麦粉の生地（まんじゅう）をタップ",
+  "ko": "👉 먼저 쌀가루 반죽(가시와 모찌)이나 밀가루 반죽(만주)을 눌러요",
+  "id": "👉 Mulai dengan mengetuk adonan beras (kashiwa mochi) atau adonan terigu (manju)"
+ },
+ "👉 先點麵糊（銅鑼燒）、最中皮或鯛魚燒烤模開始": {
+  "zh-Hans": "👉 先点面糊（铜锣烧）、最中皮或鲷鱼烧烤模开始",
+  "en": "👉 Start by tapping batter (dorayaki), monaka shells or a taiyaki mold",
+  "ja": "👉 まず生地（どら焼き）、最中の皮、たい焼き型のどれかをタップ",
+  "ko": "👉 먼저 반죽(도라야키), 모나카 껍질, 붕어빵 틀 중 하나를 눌러요",
+  "id": "👉 Mulai dengan mengetuk adonan (dorayaki), kulit monaka, atau cetakan taiyaki"
+ },
+ "👉 先點蛋糕麵糊（卡斯特拉）或布丁液開始": {
+  "zh-Hans": "👉 先点蛋糕面糊（卡斯特拉）或布丁液开始",
+  "en": "👉 Start by tapping cake batter (castella) or pudding mix",
+  "ja": "👉 まずカステラの生地かプリン液をタップ",
+  "ko": "👉 먼저 카스텔라 반죽이나 푸딩 액을 눌러요",
+  "id": "👉 Mulai dengan mengetuk adonan kue (castella) atau cairan puding"
+ },
+ "👉 先點寒天（水羊羹）、玻璃盅（餡蜜）、最中皮或蕨粉開始": {
+  "zh-Hans": "👉 先点寒天（水羊羹）、玻璃盅（馅蜜）、最中皮或蕨粉开始",
+  "en": "👉 Start by tapping agar (yokan), the glass bowl (anmitsu), monaka shells or warabi powder",
+  "ja": "👉 まず寒天（水ようかん）、ガラスの器（あんみつ）、最中の皮、わらび粉のどれかをタップ",
+  "ko": "👉 먼저 우무(물양갱), 유리 그릇(안미쓰), 모나카 껍질, 고사리 전분 중 하나를 눌러요",
+  "id": "👉 Mulai dengan mengetuk agar (yokan), mangkuk kaca (anmitsu), kulit monaka, atau tepung warabi"
+ },
+ "👉 先點竹籤開始做": {
+  "zh-Hans": "👉 先点竹签开始做",
+  "en": "👉 Start by tapping the skewer",
+  "ja": "👉 まず串をタップして始めよう",
+  "ko": "👉 먼저 꼬치를 눌러 시작해요",
+  "id": "👉 Mulai dengan mengetuk tusukan"
+ },
+ "👉 糖衣凝固了！點冷卻架上的糖衣水果，送去展示櫃": {
+  "zh-Hans": "👉 糖衣凝固了！点冷却架上的糖衣水果，送去展示柜",
+  "en": "👉 The coating has set! Tap the candied fruit on the rack to send it to the case",
+  "ja": "👉 コーティングが固まった！冷却ラックのフルーツ飴をタップしてショーケースへ",
+  "ko": "👉 코팅이 굳었어요! 식힘대의 탕후루를 눌러 진열장으로 보내요",
+  "id": "👉 Lapisan sudah mengeras! Ketuk buah di rak pendingin untuk dikirim ke etalase"
+ },
+ "👉 冷卻架上的還沒凝固，等進度條變綠。先點竹籤做下一支": {
+  "zh-Hans": "👉 冷却架上的还没凝固，等进度条变绿。先点竹签做下一支",
+  "en": "👉 The one on the rack hasn't set yet; wait for the bar to turn green. Tap a skewer to start the next one",
+  "ja": "👉 ラックのはまだ固まっていません。バーが緑になるまで待とう。先に串をタップして次を作ろう",
+  "ko": "👉 식힘대의 것이 아직 안 굳었어요. 막대가 초록색이 될 때까지 기다려요. 먼저 꼬치를 눌러 다음 것을 만들어요",
+  "id": "👉 Yang di rak belum mengeras; tunggu bar menjadi hijau. Ketuk tusukan untuk membuat yang berikutnya"
+ },
+ "👉 把香蕉或蘋果串上竹籤": {
+  "zh-Hans": "👉 把香蕉或苹果串上竹签",
+  "en": "👉 Tap a banana or an apple to put it on the skewer",
+  "ja": "👉 バナナかりんごをタップして串にさそう",
+  "ko": "👉 바나나나 사과를 눌러 꼬치에 꽂아요",
+  "id": "👉 Ketuk pisang atau apel untuk menusukkannya"
+ },
+ "👉 點巧克力或糖漿，再把水果往下拖進鍋裡": {
+  "zh-Hans": "👉 点巧克力或糖浆，再把水果往下拖进锅里",
+  "en": "👉 Tap the chocolate or syrup, then drag the fruit down into the pot",
+  "ja": "👉 チョコかシロップをタップして、フルーツを下へドラッグして鍋に入れよう",
+  "ko": "👉 초콜릿이나 시럽을 누르고, 과일을 아래로 끌어 냄비에 담가요",
+  "id": "👉 Ketuk cokelat atau sirup, lalu seret buah ke bawah ke dalam panci"
+ },
+ "👉 點冷卻架，把糖衣水果放上去": {
+  "zh-Hans": "👉 点冷却架，把糖衣水果放上去",
+  "en": "👉 Tap the cooling rack to put the fruit on it",
+  "ja": "👉 冷却ラックをタップしてフルーツ飴をのせよう",
+  "ko": "👉 식힘대를 눌러 탕후루를 올려요",
+  "id": "👉 Ketuk rak pendingin untuk menaruh buahnya"
+ },
+ "👉 點彩糖撒上去（可省略），然後點冷卻架放上去": {
+  "zh-Hans": "👉 点彩糖撒上去（可省略），然后点冷却架放上去",
+  "en": "👉 Tap the sprinkles (optional), then tap the cooling rack",
+  "ja": "👉 カラースプレーをタップ（省略可）、そのあと冷却ラックをタップ",
+  "ko": "👉 알록달록 설탕을 눌러요(생략 가능). 그다음 식힘대를 눌러요",
+  "id": "👉 Ketuk taburan (boleh dilewati), lalu ketuk rak pendingin"
+ },
+ "⬇️ 手指按住水果往下拖進鍋裡，條子到綠色範圍就往上拉起來（太久會裹太厚，不過垮了可以重浸）": {
+  "zh-Hans": "⬇️ 手指按住水果往下拖进锅里，条子到绿色范围就往上拉起来（太久会裹太厚，不过垮了可以重浸）",
+  "en": "⬇️ Press the fruit and drag it down into the pot; pull up when the bar reaches the green zone (too long = too thick, but you can redo it)",
+  "ja": "⬇️ フルーツを押さえて鍋へ下にドラッグし、バーが緑の範囲に来たら上に引き上げよう（厚すぎて崩れてもやり直せるよ）",
+  "ko": "⬇️ 과일을 누른 채 냄비로 끌어내리고, 막대가 초록색 범위에 오면 위로 끌어올려요 (너무 두꺼워져도 다시 할 수 있어요)",
+  "id": "⬇️ Tekan buah lalu seret ke bawah ke dalam panci; tarik ke atas saat bar mencapai zona hijau (terlalu lama jadi terlalu tebal, tapi bisa diulang)"
+ },
+ "裹太厚了，糖衣垮了！水果放回去，再浸一次": {
+  "zh-Hans": "裹太厚了，糖衣垮了！水果放回去，再浸一次",
+  "en": "Too thick, the coating slid off! The fruit is back on the table, dip it again",
+  "ja": "厚すぎて衣が崩れた！フルーツを戻したので、もう一度浸そう",
+  "ko": "너무 두꺼워서 코팅이 흘러내렸어요! 과일을 다시 올렸으니 한 번 더 담가요",
+  "id": "Terlalu tebal, lapisan meleleh! Buah dikembalikan, celupkan lagi"
+ },
+ "垮了，再浸一次": {
+  "zh-Hans": "垮了，再浸一次",
+  "en": "Slid off — dip again",
+  "ja": "崩れた、もう一度",
+  "ko": "흘러내렸어요, 다시 한 번",
+  "id": "Meleleh, celup lagi"
+ }
+});
+Object.assign(DICT, {
+ "客人點的菜櫃子裡沒有時，幫忙做一個：三色糰子、醬油糰子、草莓大福，還有你已經買了廚房的新菓子（品質普通，完美的要自己做）": {
+  "zh-Hans": "客人点的菜柜子里没有时，帮忙做一个：三色团子、酱油团子、草莓大福，还有你已经买了厨房的新菓子（品质普通，完美的要自己做）",
+  "en": "When an ordered sweet isn't in the case, he makes one: tricolor dango, mitarashi dango, strawberry daifuku, and the new sweets from kitchens you own (normal quality; perfect ones are up to you)",
+  "ja": "お客さんの注文品がケースにないとき作ってくれる：三色団子、みたらし団子、いちご大福、そして買ったキッチンの新しい和菓子（品質は普通。完璧な仕上がりは自分で）",
+  "ko": "주문한 과자가 진열장에 없으면 만들어 줘요: 삼색 경단, 미타라시 경단, 딸기 다이후쿠, 그리고 산 주방의 새 과자 (품질은 보통, 완벽한 것은 직접 만들어요)",
+  "id": "Kalau pesanan tidak ada di etalase, dia membuatnya: dango tiga warna, mitarashi dango, daifuku stroberi, dan kue baru dari dapur yang sudah kamu beli (kualitas biasa; yang sempurna buatan sendiri)"
+ }
+});

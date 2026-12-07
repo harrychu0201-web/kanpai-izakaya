@@ -429,7 +429,7 @@ export function createKitchens(C) {
       if (h && h.items.length < 3) { p.hold = h; h.items.push(p); layoutHold(kit); floatText('先放到暫放架', h.g.position.clone().add(new V3(0, 0.8, 0)), 'ok'); }
       pending.push(p);
     }
-    G_stat(kind);
+    G_stat(kind); hintCount(kit, 1);
   }
   function G_stat() { C.G.kmade = (C.G.kmade || 0) + 1; }
   function stepPending(dt) {
@@ -437,6 +437,43 @@ export function createKitchens(C) {
     pendT -= dt; if (pendT > 0) return; pendT = 1.2;
     const p = pending[0]; if (C.freeCase() < 0) return;
     sendPending(p);
+  }
+  // ---------- 「下一步」提示（2026/12/08 玩家反映糖衣水果看不懂）----------
+  // 每間新廚房：作業台空著時告訴你從哪開始（站台發光），糖飴廚房整個流程每一步都講下一步；做完 4 個就不再提醒，不吵老玩家
+  const HN = 'izakaya-wagashi3d-hints';
+  function hintCount(kit, add) {
+    try { const o = JSON.parse(localStorage.getItem(HN) || '{}'), k = 'n_' + kit; if (add) { o[k] = (o[k] || 0) + add; localStorage.setItem(HN, JSON.stringify(o)); } return o[k] || 0; } catch (e) { return 99; }
+  }
+  const START = { steam: ['rice', '先點米粉糰（柏餅）或小麥麵團（饅頭）開始'], yaki: ['batter', '先點麵糊（銅鑼燒）、最中皮或鯛魚燒烤模開始'], oven: ['egg', '先點蛋糕麵糊（卡斯特拉）或布丁液開始'], cold: ['glass', '先點寒天（水羊羹）、玻璃盅（餡蜜）、最中皮或蕨粉開始'], candy: ['stick', '先點竹籤開始做'] };
+  function candyNext() {
+    const tr = trOf('candy'), rk = cooks.filter(c => c.kit === 'candy' && c.key === 'rack');
+    const rd = rk.find(c => c.t >= c.cfg.ready[0]);
+    if (!tr.dish) {
+      if (rd) return { text: '糖衣凝固了！點冷卻架上的糖衣水果，送去展示櫃', at: rd.o.position.clone() };
+      return { text: rk.length ? '冷卻架上的還沒凝固，等進度條變綠。先點竹籤做下一支' : '先點竹籤開始做', key: 'stick' };
+    }
+    if (!tr.fruit) return { text: '把香蕉或蘋果串上竹籤', key: 'banana' };
+    if (!tr.coat) return { text: '點巧克力或糖漿，再把水果往下拖進鍋裡', key: 'choco' };
+    return { text: tr.sp ? '點冷卻架，把糖衣水果放上去' : '點彩糖撒上去（可省略），然後點冷卻架放上去', key: tr.sp ? 'rackbase' : 'sprinkle' };
+  }
+  function nextInfo() {
+    if (cur === 'main' || !K[cur] || busy) return null;
+    if (hintCount(cur) >= 4) return null;
+    if (cur === 'candy') return candyNext();
+    const tr = K[cur].tr;
+    if (!tr || !tr.dish) return cooks.some(c => c.kit === cur) ? null : { text: START[cur][1], key: START[cur][0] };
+    return null;
+  }
+  let ring = null;
+  function stepRing(dt) {
+    if (!ring) {
+      ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 36), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide, toneMapped: false }));
+      ring.rotation.x = -Math.PI / 2; ring.renderOrder = 50; ring.raycast = () => {}; ring.visible = false; scene.add(ring);
+    }
+    const inf = !mode && nextInfo();
+    const p = inf && (inf.at || (inf.key && spos(cur, inf.key)));
+    if (!p) { ring.visible = false; return; }
+    const t = performance.now() / 1000; ring.visible = true; ring.position.set(p.x, p.y + 0.06, p.z); ring.scale.setScalar(1 + Math.sin(t * 5) * 0.12); ring.material.opacity = 0.55 + Math.sin(t * 5) * 0.35;
   }
   const qMix = (...a) => Math.max(0, Math.min(2, Math.round(a.reduce((s, v) => s + v, 0) / a.length)));
   const home = (kit) => K[kit].trayPos.clone();
@@ -946,16 +983,17 @@ export function createKitchens(C) {
     const k = K[kit], tg = tray(kit), pot = k.S[key], carry = new THREE.Group(); carry.position.copy(tg.position); k.g.add(carry);
     tg.children.slice().forEach(c => carry.attach(c));
     const hi = pot.position.clone().add(new V3(0, 1.3, 0)), from = carry.position.clone();
-    mode = { type: 'dip', kit, key, tr, carry, pot, v: 0, down: false, ready: false, onDone, bar: cbar(pot, 1.0), zone: [0.5, 0.8], hint: '⬇️ 把水果往下拖進鍋裡，裹到綠色範圍就往上拉起來（太厚會垮）', hi,
+    mode = { type: 'dip', kit, key, tr, carry, pot, v: 0, down: false, ready: false, onDone, bar: cbar(pot, 1.0), zone: [0.4, 0.9], hint: '⬇️ 手指按住水果往下拖進鍋裡，條子到綠色範圍就往上拉起來（太久會裹太厚，不過垮了可以重浸）', hi,
       cleanup() { const c = this.carry; if (!c.parent) return; const t = tray(this.kit); c.children.slice().forEach(ch => t.attach(ch)); c.parent.remove(c); } };
     mode.bar.setP(0, mode.zone); const m = mode;
     tween(0.55, t => { liftPath(carry.position, from, hi, hi.y, t); carry.rotation.z = Math.PI * t; }, () => { m.ready = true; });
     toast(m.hint);
   }
-  function dipEnd(m, q) {
+  function dipEnd(m, q, redo) {
     m.done = true; const c = m.carry, from = c.position.clone(), to = tray(m.kit).position.clone();
     const coat = m.tr.fm && m.tr.fm.userData.coat;
-    tween(0.55, t => { liftPath(c.position, from, to, Math.max(from.y, to.y), t); c.rotation.z = Math.PI * (1 - t); }, () => { endMode(); floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); m.onDone(q); });
+    // redo：裹太厚垮了，水果放回作業台、不算裹好，可以再點一次鍋子重浸（2026/12/08 玩家反映太難）
+    tween(0.55, t => { liftPath(c.position, from, to, Math.max(from.y, to.y), t); c.rotation.z = Math.PI * (1 - t); }, () => { endMode(); if (redo) { if (coat) coat.visible = false; floatText('垮了，再浸一次', cbPos(), 'bad'); return; } floatText(qTxt(q), cbPos(), q ? 'ok' : 'bad'); m.onDone(q); });
     if (coat && m.v < 0.05) coat.visible = false;
   }
   function stepMode(dt) {
@@ -971,10 +1009,10 @@ export function createKitchens(C) {
       const low = m.hi.y - 0.5, ty = m.down && m.dipping ? low : m.hi.y, c = m.carry;
       c.position.y += Math.max(-1.6 * dt, Math.min(1.6 * dt, ty - c.position.y));
       if (c.position.y < low + 0.1) {
-        m.v = Math.min(1, m.v + dt * 0.42);
+        m.v = Math.min(1, m.v + dt * 0.3);
         const coat = m.tr.fm && m.tr.fm.userData.coat; if (coat && !coat.visible) { coat.visible = true; coat.material = MD.M.syrup(m.key === 'choco' ? 0x3a1a0e : 0xc8101c, m.key === 'choco' ? null : 0.82); }
       }
-      m.bar.setP(m.v, m.zone); if (m.v >= 1) { toast('裹太厚了，糖衣會垮'); dipEnd(m, 0); }
+      m.bar.setP(m.v, m.zone); if (m.v >= 1) { toast('裹太厚了，糖衣垮了！水果放回去，再浸一次'); dipEnd(m, 0, true); }
     }
   }
   // 手指按下：有進行中的操作就交給它；烤箱廚房作業台上還沒烤的蛋糕框／布丁杯可以直接拖進烤箱
@@ -1087,7 +1125,7 @@ export function createKitchens(C) {
       TAP[kit](key, o);
       if (before && !mode) animNew(kit, key, before);
     },
-    step(dt) { stepGame(dt); stepCooks(dt); stepPending(dt); stepCold(dt); stepMode(dt); },
+    step(dt) { stepGame(dt); stepCooks(dt); stepPending(dt); stepCold(dt); stepMode(dt); stepRing(dt); },
     shelf: k => PROD[k] ? PROD[k].shelf : 0,
     stale: k => PROD[k] ? PROD[k].stale : '',
     pos(kit, key, i) { return spos(kit, key, i); },
@@ -1095,6 +1133,7 @@ export function createKitchens(C) {
       if (busy) return null;
       if (mode) return [mode.hint];
       if (cur === 'main' || !K[cur]) return null;
+      { const ni = nextInfo(); if (ni) return ['👉 ' + ni.text]; }
       const tr = K[cur].tr; if (!tr || !tr.dish) return null;
       const h = { kashiwa: ['🍃 米粉糰→紅豆餡→往上滑對折→柏葉→往上滑包起來→蒸籠'], kurimanju: ['🌰 麵團→揉 3 下→紅豆餡→（栗子）→往上滑收口→蒸籠'], castella: ['🧈 把蛋糕框拖進烤箱 → 進度條變綠時點烤箱拿出來 → 刀子在砧板上切 4 片'], pudding: ['🍮 把布丁杯拖進烤箱 → 烤好點烤箱拿出來 → 焦糖 →（櫻桃）→ 拖著噴槍來回烤'], yokan: ['🟫 寒天→（抹茶粉）→紅豆餡→羊羹模，等凝固再取出切塊'], warabi: ['🫧 點蕨餅鍋，手指在鍋裡畫圈攪拌 → 刀子在砧板上切 3 塊 → 把黃豆粉拖到蕨餅上撒'], anmitsu: ['🍨 玻璃盅自由擺：黑蜜、蜜豆可以按住拖過去；種類越多越高分，點玻璃盅完成'], icemonaka: ['🍦 最中皮→冰淇淋→（餡）→點「完成」盤，趕快交給客人'], candy: ['🍌 竹籤→香蕉或蘋果→點巧克力或糖漿，把水果往下拖進鍋→（彩糖）→冷卻架'] }[tr.dish];
       return h || null;
