@@ -420,12 +420,12 @@ export const DICT = {
 "ko": "완성품은 진열장으로 갑니다. <b>진열장의 화과자를 탭</b>하면 주문한 손님에게 전달돼요. 너무 오래 두면 떡은 굳고 말차는 식어요(반값).",
 "id": "Yang sudah jadi masuk etalase; <b>ketuk wagashi di etalase</b> untuk memberikannya ke pemesan. Kalau terlalu lama, mochi mengeras dan matcha dingin (setengah harga)."
 },
-"<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。": {
-"zh-Hans": "<b>自由创作</b>：任何食材都能往作业板上叠（越高越晃，太高会倒）；竹签想串多长就多长；饼皮开头包别的东西＝神秘大福。创作品给点「随便做！」的客人（越夸张越值钱），没人点就当招待送给等最久的客人，可以让他多等一下。",
-"en": "<b>Free creation</b>: stack any ingredient on the Work Board (the taller, the wobblier — too tall and it falls); skewers can be as long as you like; wrap anything in a Mochi Wrap for a Mystery Daifuku. Give creations to \"Surprise me!\" customers (the crazier, the pricier), or treat the customer who has waited longest so they wait a bit more.",
-"ja": "<b>自由創作</b>：どんな食材も作業台に積める（高いほど揺れて、高すぎると倒れる）。竹串はいくらでも長くできる。餅の皮で何かを包むとナゾ大福。創作品は「おまかせ！」のお客さんへ（派手なほど高い）。いなければ一番待っている人へサービスすると、もう少し待ってくれる。",
-"ko": "<b>자유 창작</b>: 어떤 재료든 작업판에 쌓을 수 있어요(높을수록 흔들리고 너무 높으면 무너져요). 꼬치는 원하는 만큼 길게, 떡피로 다른 걸 감싸면 미스터리 다이후쿠. 창작품은 \"아무거나!\" 손님에게(과할수록 비싸요), 없으면 가장 오래 기다린 손님에게 서비스로 주면 조금 더 기다려 줘요.",
-"id": "<b>Kreasi bebas</b>: tumpuk bahan apa pun di Papan Kerja (makin tinggi makin goyang, terlalu tinggi bisa roboh); tusuk sate boleh sepanjang apa pun; bungkus apa saja dengan Kulit Mochi jadi Daifuku Misteri. Berikan kreasi ke pelanggan \"Terserah!\" (makin heboh makin mahal), atau jadikan bonus untuk pelanggan yang menunggu paling lama agar ia mau menunggu sedikit lagi."
+"<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。「隨便做！」的客人什麼菓子都收，創作品越誇張越值錢。沒人點的創作品就當招待送給等最久的客人，可以讓他多等一下。": {
+"zh-Hans": "<b>自由创作</b>：任何食材都能往作业板上叠（越高越晃，太高会倒）；竹签想串多长就多长；饼皮开头包别的东西＝神秘大福。「随便做！」的客人什么果子都收，创作品越夸张越值钱。没人点的创作品就当招待送给等最久的客人，可以让他多等一下。",
+"en": "<b>Free creation</b>: stack any ingredient on the Work Board (the taller, the wobblier — too tall and it falls); skewers can be as long as you like; wrap anything in a Mochi Wrap for a Mystery Daifuku. \"Surprise me!\" customers take any sweet, and the crazier your creation, the pricier. If no one ordered a creation, it goes as a treat to the customer who has waited longest, so they wait a bit more.",
+"ja": "<b>自由創作</b>：どんな食材も作業台に積める（高いほど揺れて、高すぎると倒れる）。竹串はいくらでも長くできる。餅の皮で何かを包むとナゾ大福。「おまかせ！」のお客さんはどんな和菓子でも受け取る。創作品は派手なほど高い。注文のない創作品は一番待っている人へのサービスになり、もう少し待ってくれる。",
+"ko": "<b>자유 창작</b>: 어떤 재료든 작업판에 쌓을 수 있어요(높을수록 흔들리고 너무 높으면 무너져요). 꼬치는 원하는 만큼 길게, 떡피로 다른 걸 감싸면 미스터리 다이후쿠. \"아무거나!\" 손님은 어떤 화과자든 받아요. 창작품은 과할수록 비싸요. 주문이 없는 창작품은 가장 오래 기다린 손님에게 서비스로 가서 조금 더 기다려 줘요.",
+"id": "<b>Kreasi bebas</b>: tumpuk bahan apa pun di Papan Kerja (makin tinggi makin goyang, terlalu tinggi bisa roboh); tusuk sate boleh sepanjang apa pun; bungkus apa saja dengan Kulit Mochi jadi Daifuku Misteri. Pelanggan \"Terserah!\" menerima kue apa saja, dan makin heboh kreasimu makin mahal. Kreasi yang tidak dipesan jadi bonus untuk pelanggan yang menunggu paling lama, agar ia mau menunggu sedikit lagi."
 },
 "小心偷吃的貓，看到就點牠！": {
 "zh-Hans": "小心偷吃的猫，看到就点牠！",
@@ -462,12 +462,12 @@ export const DICT = {
 "ko": "손님은 진열장 뒤에서 주문하고, 당신은 작업대에서 직접 만들어요: 당고 꼬치, 미타라시 굽기, 다이후쿠 감싸기, 말차 젓기.",
 "id": "Pelanggan memesan di balik etalase, dan kamu membuat semuanya dengan tangan: tusuk dango, panggang mitarashi, bungkus daifuku, kocok matcha."
 },
-"作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～": {
-"zh-Hans": "作业板是<b>自由</b>的：什么都能叠、什么都能串、什么都能包。做出来的怪东西，可以给点「随便做！」的客人，或当招待送人～",
-"en": "The Work Board is <b>free</b>: stack anything, skewer anything, wrap anything. Give your weird creations to \"Surprise me!\" customers, or hand them out as treats~",
-"ja": "作業台は<b>自由</b>：何でも積める、何でも刺せる、何でも包める。できた変なものは「おまかせ！」のお客さんに出すか、サービスでプレゼント～",
-"ko": "작업판은 <b>자유</b>예요: 뭐든 쌓고, 뭐든 꿰고, 뭐든 감쌀 수 있어요. 이상한 창작품은 \"아무거나!\" 손님에게 주거나 서비스로 주세요~",
-"id": "Papan Kerja itu <b>bebas</b>: tumpuk apa saja, tusuk apa saja, bungkus apa saja. Kreasi anehmu bisa diberikan ke pelanggan \"Terserah!\" atau dijadikan bonus~"
+"作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。「隨便做！」的客人什麼菓子都收，怪東西越誇張越值錢，沒人要就當招待送人～": {
+"zh-Hans": "作业板是<b>自由</b>的：什么都能叠、什么都能串、什么都能包。「随便做！」的客人什么果子都收，怪东西越夸张越值钱，没人要就当招待送人～",
+"en": "The Work Board is <b>free</b>: stack anything, skewer anything, wrap anything. \"Surprise me!\" customers take any sweet — the weirder your creation, the pricier. Leftover creations make nice treats~",
+"ja": "作業台は<b>自由</b>：何でも積める、何でも刺せる、何でも包める。「おまかせ！」のお客さんは何でも受け取る。変なものほど高く、余ったらサービスでプレゼント～",
+"ko": "작업판은 <b>자유</b>예요: 뭐든 쌓고, 뭐든 꿰고, 뭐든 감쌀 수 있어요. \"아무거나!\" 손님은 뭐든 받아요. 이상할수록 비싸고, 남으면 서비스로 주세요~",
+"id": "Papan Kerja itu <b>bebas</b>: tumpuk apa saja, tusuk apa saja, bungkus apa saja. Pelanggan \"Terserah!\" menerima apa saja. Makin aneh makin mahal, sisanya jadikan bonus~"
 },
 "開店": {
 "zh-Hans": "开店",

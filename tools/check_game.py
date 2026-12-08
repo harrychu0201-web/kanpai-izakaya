@@ -3584,8 +3584,16 @@ def sc_wagashi3d(b, base):
         pg.mouse.up(); pg.wait_for_timeout(700)
         if 'matcha' not in cased():
             raise AssertionError('和果子屋 3D：左右刷了沒有變成抹茶（%s）' % cased())
+        # 「隨便做！」的客人什麼菓子都收；有人指名時先給指名的（2026/12/08 玩家回報正規菓子送不出去）
+        pg.wait_for_function("__wg3.cust.filter(c=>c&&c.st==='wait').length>=1", timeout=20000)
+        pg.evaluate("__wg3.cust.forEach(c=>{if(c&&c.st==='wait'){c.want=['omakase'];c.got=[];c.pat=999}})")
+        k0, n0, m1 = cased()[0], len(cased()), pg.evaluate("__wg3.money")
+        tap('case', 0, w=400)
+        if len(cased()) != n0 - 1 or not pg.evaluate("__wg3.money") > m1:
+            raise AssertionError('和果子屋 3D：「隨便做！」的客人不收正規菓子（%s）' % k0)
         m0 = pg.evaluate("__wg3.money")
         for i in range(6):
+            pg.evaluate("__wg3.cust.forEach(c=>{if(c&&c.st==='wait'){c.want=['omakase'];c.got=[]}})")
             tap('case', i, w=250)
         if not pg.evaluate("__wg3.money") > m0:
             raise AssertionError('和果子屋 3D：點展示櫃交給客人沒有收到錢（客人：%s，櫃：%s）' % (pg.evaluate("__wg3.cust.map(c=>c&&c.want)"), cased()))

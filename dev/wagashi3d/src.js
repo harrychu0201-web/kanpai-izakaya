@@ -409,7 +409,7 @@ export function start(canvas, opt) {
     ${P('<b>草莓大福</b>：點餅皮 → 紅豆餡 → 草莓 → 連點作業板 3 下包起來')}
     ${P('<b>抹茶</b>：點茶席放碗 → 抹茶粉 → 熱水 → 手指在碗上<b>左右來回刷</b>到起泡')}
     ${P('做好的會進展示櫃；<b>點展示櫃裡的和菓子</b>交給點它的客人。放太久麻糬會變硬、抹茶會變涼（只賣半價）。')}
-    ${P('<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。創作品給點「隨便做！」的客人（越誇張越值錢），沒人點就當招待送給等最久的客人，可以讓他多等一下。')}
+    ${P('<b>自由創作</b>：任何食材都能往作業板上疊（越高越晃，太高會倒）；竹籤想串多長就多長；餅皮開頭包別的東西＝神秘大福。「隨便做！」的客人什麼菓子都收，創作品越誇張越值錢。沒人點的創作品就當招待送給等最久的客人，可以讓他多等一下。')}
     <div id="wgBookNew"></div>
     <button data-x="book">${L('知道了')}</button></div>`;
   // 點做法卡片外面的空白處＝按「知道了」
@@ -420,7 +420,7 @@ export function start(canvas, opt) {
   function startHTML() {
     return `<div class="card"><h2>🍡 ${L('和果子屋')}　<small>${L('第 {0} 天', SV.day)}</small></h2>
       ${P('客人在展示櫃後面點單，你在工作台親手做：串糰子、烤醬油糰子、包大福、刷抹茶。')}
-      ${P('作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。做出來的怪東西，可以給點「隨便做！」的客人，或當招待送人～')}
+      ${P('作業板是<b>自由</b>的：什麼都能疊、什麼都能串、什麼都能包。「隨便做！」的客人什麼菓子都收，怪東西越誇張越值錢，沒人要就當招待送人～')}
       ${P('商店可以買新的和菓子，每種新商品都會多出一間新廚房（左邊按鈕切換），也能自己決定上架或下架～')}
       <button data-x="go">${L('開店')}</button> <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="book2" class="sub">📖 ${L('做法')}</button> <button data-x="tut" class="sub">🎓 ${L('新手教學')}</button> <a class="sub" href="../../index.html" data-home>${L('主頁')}</a></div>`;
   }
@@ -595,7 +595,7 @@ export function start(canvas, opt) {
   // 其他就是往上「疊」，想疊多高就疊多高（會晃，太高會倒）。點作業板完成：
   //   串：粉白綠＝三色糰子、白白白＝上炭火做醬油糰子，其他＝創作串；
   //   疊：餅皮開頭會被包起來（剛好餅皮→紅豆→草莓＝草莓大福，其他＝神秘大福，裡面包了什麼客人咬了才知道），
-  //       不是餅皮開頭＝創作塔。創作品給點「老闆隨便做」的客人；沒人點就當招待送給等最久的客人。
+  //       不是餅皮開頭＝創作塔。點「老闆隨便做」的客人什麼菓子都收，創作品越誇張越值錢；沒人點就當招待送給等最久的客人。
   const boardTop = () => S.board.position.clone().add(new THREE.Vector3(0, 0.11, 0));
   // 2026/12/06：糰子串在炭火正中間（第一顆到最後一顆都在炭上），多串時前後排開，不再一串擠在左半邊、凸出炭火外
   const grillPos = k => S.grill.position.clone().add(new THREE.Vector3(0.08, 0.48, GRILL_N === 3 ? -0.24 + k * 0.24 : -0.19 + k * 0.38));
@@ -807,13 +807,15 @@ export function start(canvas, opt) {
   }
   function isAnc(a, o) { while (o) { if (o === a) return true; o = o.parent; } return false; }
   function tapCase(i) { return deliver(i, false); }
-  // auto＝店員小春代送：只送客人點名的正規和菓子，不送創作品、不招待、不跳錯誤提示
+  // auto＝店員小春代送：只送客人點名的正規和菓子，不送創作品、不交「隨便做」、不招待、不跳錯誤提示
   function deliver(i, auto) {
     const s = caseSlots[i]; if (!s.item) return auto ? false : nope(s.plate, '這格是空的');
     const it = s.item, k = it.kind, art = k === 'sozo' || k === 'nazo';
     if (auto && art) return false;
     let best = null, bk = -1;
-    G.cust.forEach(c => { if (!c || c.st !== 'wait') return; const j = c.want.findIndex((w, q) => (w === k || (art && w === 'omakase')) && !c.got[q]); if (j >= 0 && (!best || c.pat < best.pat)) { best = c; bk = j; } });
+    // 先給指名點這樣菓子的客人；沒有才給點「隨便做！」的客人（什麼菓子都收，2026/12/08）
+    const find = want => G.cust.forEach(c => { if (!c || c.st !== 'wait') return; const j = c.want.findIndex((w, q) => w === want && !c.got[q]); if (j >= 0 && (!best || c.pat < best.pat)) { best = c; bk = j; } });
+    find(k); if (!best && !auto) find('omakase');
     let treat = false;
     if (!best && art) { // 沒人點創作品：當招待送給等最久的客人
       G.cust.forEach(c => { if (c && c.st === 'wait' && (!best || c.pat < best.pat)) best = c; });
