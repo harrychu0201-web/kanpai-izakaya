@@ -4043,3 +4043,33 @@ Object.assign(DICT, {
   "id": "Kalau pesanan tidak ada di etalase, dia membuatnya: dango tiga warna, mitarashi dango, daifuku stroberi, dan kue baru dari dapur yang sudah kamu beli (kualitas biasa; yang sempurna buatan sendiri)"
  }
 });
+Object.assign(DICT, {
+ "上班": {
+  "zh-Hans": "上班",
+  "en": "On duty",
+  "ja": "出勤",
+  "ko": "근무",
+  "id": "Masuk"
+ },
+ "休假": {
+  "zh-Hans": "休假",
+  "en": "Day off",
+  "ja": "お休み",
+  "ko": "휴무",
+  "id": "Libur"
+ },
+ "下次開店起休假": {
+  "zh-Hans": "下次开店起休假",
+  "en": "Off from your next opening",
+  "ja": "次の開店からお休みです",
+  "ko": "다음 개점부터 쉬어요",
+  "id": "Libur mulai buka berikutnya"
+ },
+ "下次開店回來上班": {
+  "zh-Hans": "下次开店回来上班",
+  "en": "Back at your next opening",
+  "ja": "次の開店から出勤します",
+  "ko": "다음 개점부터 다시 일해요",
+  "id": "Masuk lagi saat buka berikutnya"
+ }
+});

@@ -54,6 +54,7 @@ function loadSave(store) {
   v.up = Object.assign({ case: 0, grill: 0, fresh: 0, seat: 0, sign: 0, maneki: 0 }, v.up || {});
   v.own = v.own && typeof v.own === 'object' ? v.own : {}; v.off = v.off && typeof v.off === 'object' ? v.off : {}; v.tut = v.tut | 0; v.mrf = v.mrf | 0;
   v.staff = Object.assign({ girl: 0, boy: 0 }, v.staff || {});
+  v.rest = Object.assign({ girl: 0, boy: 0 }, v.rest || {}); // 店員休假（1＝不上班）
   v.best = Object.assign({ tower: 0, money: 0 }, v.best || {});
   v.tot = Object.assign({ served: 0, made: 0, falls: 0 }, v.tot || {});
   return v;
@@ -449,7 +450,7 @@ export function start(canvas, opt) {
       list = rows.map(r => {
         const max = r.lv >= r.p.length, price = max ? 0 : r.p[r.lv];
         return `<div class="row"><div class="ic">${r.img ? `<img src="../../img/${r.img}.webp" alt="">` : r.e}</div>
-          <div class="tx"><b>${r.n}</b> <span class="lv">${'●'.repeat(r.lv)}${'○'.repeat(r.p.length - r.lv)}</span><br><small>${max ? L('已經是最高等級') : (r.t === 'st' && r.lv ? '⬆️ ' : '') + L(r.d[r.lv])}</small></div>
+          <div class="tx"><b>${r.n}</b> <span class="lv">${'●'.repeat(r.lv)}${'○'.repeat(r.p.length - r.lv)}</span><br><small>${max ? L('已經是最高等級') : (r.t === 'st' && r.lv ? '⬆️ ' : '') + L(r.d[r.lv])}</small>${r.t === 'st' && r.lv ? `<div class="duty">${[[0, '上班'], [1, '休假']].map(([v, n]) => `<button data-x="duty" data-k="${r.k}" data-v="${v}" class="${SV.rest[r.k] === v ? '' : 'sub'}">${L(n)}</button>`).join('')}</div>` : ''}</div>
           ${max ? '<span class="max">MAX</span>' : `<button data-x="buy" data-t="${r.t}" data-k="${r.k}" ${WAL.get() < price ? 'disabled' : ''}>¥${price.toLocaleString()}</button>`}</div>`;
       }).join('');
     }
@@ -495,6 +496,10 @@ export function start(canvas, opt) {
     if (x === 'again') { location.reload(); }
     if (x === 'shop') openShop();
     if (x === 'stab') { shopTab = b.dataset.t; openShop(); }
+    if (x === 'duty') {
+      const k = b.dataset.k, v = +b.dataset.v; if (!SV.staff[k] || SV.rest[k] === v) return;
+      SV.rest[k] = v; saveSV(); shopDirty = true; openShop(); toast(v ? '下次開店起休假' : '下次開店回來上班');
+    }
     if (x === 'buy') {
       const isUp = b.dataset.t === 'up', k = b.dataset.k, def = (isUp ? UPG : STAFF).find(d => d.k === k), lv = isUp ? U[k] : SV.staff[k];
       if (!def || lv >= def.p.length || WAL.get() < def.p[lv]) return;
@@ -839,7 +844,7 @@ export function start(canvas, opt) {
   // ---------- 店員（商店雇用：小春看店、阿誠做菓子） ----------
   const staffM = {};
   STAFF.forEach((st, j) => {
-    if (!SV.staff[st.k]) return;
+    if (!SV.staff[st.k] || SV.rest[st.k]) return;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.55), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xf6ddc6, map: tex('../../img/' + st.img + '.webp'), transparent: true, alphaTest: 0.4 }));
     m.position.set(j ? 5.0 : -4.85, 1.28, -1.75); m.rotation.x = -0.12; scene.add(m);
     staffM[st.k] = { m, cd: 2 + j * 3, lv: SV.staff[st.k], hop: 0, name: st.n };

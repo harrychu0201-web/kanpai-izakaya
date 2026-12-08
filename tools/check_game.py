@@ -3611,6 +3611,10 @@ def sc_wagashi3d(b, base):
         sv = pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1'))")
         if sv['up']['case'] != 1 or sv['up']['grill'] != 1 or sv['staff']['girl'] != 1 or sv['staff']['boy'] != 1:
             raise AssertionError('和果子屋 3D：商店買了沒有存進存檔（%s）' % sv)
+        for v in (1, 0):  # 店員休假／上班
+            pg.click('[data-x=duty][data-k=boy][data-v="%d"]' % v); pg.wait_for_timeout(150)
+            if pg.evaluate("JSON.parse(localStorage.getItem('izakaya-wagashi3d-v1')).rest.boy") != v:
+                raise AssertionError('和果子屋 3D：店員休假切換沒有存檔')
         pg.click('[data-x=shopx]'); pg.wait_for_timeout(300)
         pg.click('[data-x=again]'); pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(800)
         pg.click('[data-x=go]'); pg.wait_for_timeout(300)
