@@ -142,7 +142,7 @@ function pickOf(o) { while (o) { if (o.userData && o.userData.pick) return o.use
 const CAM = {
   title: [[0.2, 2.5, 3.6], [0.55, 0.05, -0.05]],
   batter: [[-1.45, 3.1, 4.75], [-1.45, 0.05, 2.15]],
-  mix: [[0.7, 3.05, 4.3], [0.7, 0.0, 2.08]],
+  mix: [[0.8, 3.2, 4.55], [0.8, 0.0, 1.98]],
   tep: [[0, 3.75, 3.55], [0, -0.15, 0.3]],
   plate: [[0.75, 2.75, 4.75], [0.75, 0.05, 2.15]],
 };
@@ -162,9 +162,12 @@ function camStep(dt) {
 // ---------- 擺設 ----------
 const pickables = [];
 function pickable(o, id) { o.userData.pick = id; pickables.push(o); return o; }
+// 看不見的點擊範圍（比東西本身大一點，手機上比較好點，碗中間也點得到）
+const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+function proxy(o, r, h, y = 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), proxyMat); m.position.y = y + h / 2; o.add(m); return o; }
 // 調理碗
 const BOWL0 = new THREE.Vector3(-0.9, 0, 2.15);
-const bowl = M.mixBowl(); bowl.position.copy(BOWL0); scene.add(pickable(bowl, 'bowl'));
+const bowl = M.mixBowl(); bowl.position.copy(BOWL0); scene.add(pickable(proxy(bowl, 0.55, 0.4), 'bowl'));
 // 碗裡的東西：液面（顏色跟著攪拌變）、麵粉堆、蛋黃、粉塊
 const liqMat = std(0xd8c49a, { roughness: 0.25, transparent: true, opacity: 0.95 });
 const liq = mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), liqMat, false, true); liq.visible = false; bowl.add(liq);
@@ -173,10 +176,10 @@ const yolks = []; for (let i = 0; i < 3; i++) { const y = new THREE.Group(); con
 const lumpI = new THREE.InstancedMesh(M.lumpy(new THREE.SphereGeometry(0.022, 8, 6), 0.2, 2), std(0xf8f4ea, { roughness: 0.9 }), 40); lumpI.count = 0; bowl.add(lumpI);
 const chop = M.chopsticks(); chop.visible = false; scene.add(chop);
 // 麵粉盒、高湯壺、蛋籃
-const flour = M.flourBox(); flour.position.set(-2.45, 0, 1.95); flour.rotation.y = 0.25; scene.add(pickable(flour, 'flour'));
+const flour = M.flourBox(); flour.position.set(-2.45, 0, 1.95); flour.rotation.y = 0.25; scene.add(pickable(proxy(flour, 0.38, 0.3), 'flour'));
 const PIT0 = new THREE.Vector3(-2.05, 0, 2.95);
-const pit = M.pitcher(); pit.position.copy(PIT0); pit.rotation.y = 0.5; scene.add(pickable(pit, 'pitcher'));
-const basket = M.eggBasket(); basket.position.set(-2.85, 0, 2.75); scene.add(pickable(basket, 'egg'));
+const pit = M.pitcher(); pit.position.copy(PIT0); pit.rotation.y = 0.5; scene.add(pickable(proxy(pit, 0.27, 0.45), 'pitcher'));
+const basket = M.eggBasket(); basket.position.set(-2.85, 0, 2.75); scene.add(pickable(proxy(basket, 0.3, 0.25), 'egg'));
 const eggsIn = []; for (let i = 0; i < 3; i++) { const e = M.egg(); e.position.set(-2.85 + (i - 1) * 0.1, 0.1, 2.75 + (i % 2) * 0.06); e.rotation.z = 0.5 * (i - 1); scene.add(e); eggsIn.push(e); }
 const stream = mesh(new THREE.CylinderGeometry(0.018, 0.012, 1, 8, 1, true).translate(0, -0.5, 0), std(0xc9a05a, { roughness: 0.1, transparent: true, opacity: 0.85 }), false, false); stream.visible = false; scene.add(stream);
 // 料台：木托盤、12 個小碗，碗裡是真的料（InstancedMesh）
@@ -187,7 +190,7 @@ const PGEO = {}, PMAT = M.pieceMat();
 MIX.forEach(m => { PGEO[m.k] = M.pieceGeo(m.k); });
 const trayPos = {};
 MIX.forEach((m, i) => {
-  const x = 0.2 + (i % 6) * 0.52, z = i < 6 ? 1.82 : 2.48, b = M.smallBowl(i, 0.22); b.position.set(x, 0.06, z); trayG.add(pickable(b, 'mix:' + m.k)); trayPos[m.k] = b.position;
+  const x = 0.2 + (i % 6) * 0.52, z = i < 6 ? 1.82 : 2.48, b = M.smallBowl(i, 0.22); b.position.set(x, 0.06, z); trayG.add(pickable(proxy(b, 0.24, 0.2), 'mix:' + m.k)); trayPos[m.k] = b.position;
   const n = m.k === 'cab' ? 60 : m.k === 'oni' ? 50 : m.k === 'corn' ? 45 : m.k === 'ten' ? 40 : m.k === 'chz' ? 34 : m.k === 'gin' ? 30 : m.k === 'kim' ? 14 : m.k === 'mochi' ? 12 : 9;
   const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, n); im.castShadow = true; const o = new THREE.Object3D(), c = new THREE.Color();
   for (let j = 0; j < n; j++) { const a = rnd() * 7, d = Math.sqrt(rnd()) * 0.14, hh = 0.06 * (1 - d / 0.16) * Math.sqrt(rnd()); o.position.set(Math.cos(a) * d, 0.04 + hh, Math.sin(a) * d); o.rotation.set(rr(-.5, .5), rnd() * 6, rr(-.5, .5)); o.scale.setScalar(m.k === 'ebi' || m.k === 'ika' || m.k === 'tako' ? 1.05 : 1); o.updateMatrix(); im.setMatrixAt(j, o.matrix); c.setHSL(0, 0, rr(0.88, 1)); im.setColorAt(j, c); }
@@ -198,6 +201,7 @@ const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.
 // 豬五花盤
 const porkPlate = new THREE.Group(); porkPlate.position.set(0.75, 0, 1.68); scene.add(porkPlate);
 porkPlate.add(M.mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.04, 36).translate(0, 0.02, 0), std(0xe9e1d0, { roughness: 0.3 })));
+pickable(proxy(porkPlate, 0.5, 0.2), 'pork');
 const porkMat = std(0xffffff, { map: M.porkMap, roughness: 0.45, side: THREE.DoubleSide });
 const porkOn = porkMat.clone(); // 鋪上去的會慢慢煎熟變色
 function porkGeo(len, wid, yFn) {
@@ -209,14 +213,14 @@ const porkStack = [];
 for (let i = 0; i < 8; i++) { const s = mesh(porkGeo(0.78, 0.2, (u) => 0.02 * Math.cos(u * 4)), porkMat); s.position.set(rr(-0.05, 0.05), 0.05 + i * 0.016, (i % 4 - 1.5) * 0.12); s.rotation.y = rr(-0.15, 0.15); porkPlate.add(pickable(s, 'pork')); porkStack.push(s); }
 // 鍋蓋
 const LID0 = new THREE.Vector3(-0.95, 0.0, 1.7);
-const lidO = M.lid(); lidO.position.copy(LID0); lidO.scale.setScalar(0.42); scene.add(pickable(lidO, 'lid'));
+const lidO = M.lid(); lidO.position.copy(LID0); lidO.scale.setScalar(0.42); scene.add(pickable(proxy(lidO, 1.3, 0.5), 'lid'));
 // 鏟子
-const SP_REST = [new THREE.Vector3(2.05, 0.0, 1.66), new THREE.Vector3(2.55, 0.0, 1.66)];
+const SP_REST = [new THREE.Vector3(1.85, TOP + 0.004, -0.75), new THREE.Vector3(2.0, TOP + 0.012, -0.55)]; // 鏟子平常靠在鐵板右邊
 const spats = [M.spatula(), M.spatula()];
 spats.forEach((s, i) => { s.position.copy(SP_REST[i]); s.rotation.set(0, Math.PI + 0.12 * (i ? 1 : -1), 0); scene.add(s); });
 // 醬料工具（右邊）、撒料工具（左邊）
 const TOOL = {};
-function addTool(k, o, x, z) { o.position.set(x, 0, z); o.userData.home = o.position.clone(); o.visible = false; scene.add(pickable(o, 'tool:' + k)); TOOL[k] = o; }
+function addTool(k, o, x, z) { proxy(o, 0.27, 0.55); o.position.set(x, 0, z); o.userData.home = o.position.clone(); o.visible = false; scene.add(pickable(o, 'tool:' + k)); TOOL[k] = o; }
 { const g = new THREE.Group(); const b = M.bottle('sauce'); b.position.set(0.12, 0, 0); g.add(b); const br = M.brush(); br.position.set(-0.14, 0, 0.05); br.rotation.y = 0.3; g.add(br); g.userData.brush = br; addTool('sauce', g, -0.85, 1.68); }
 addTool('mayo', M.bottle('mayo'), -0.05, 1.68);
 addTool('hot', M.bottle('hot'), 0.6, 1.68);
@@ -225,6 +229,7 @@ addTool('kat', M.katBag(), -0.1, 1.68);
 { const g = M.smallBowl(1, 0.2); const im = new THREE.InstancedMesh(PGEO.gin, PMAT, 24); const o = new THREE.Object3D(); for (let j = 0; j < 24; j++) { const a = rnd() * 7, d = Math.sqrt(rnd()) * 0.12; o.position.set(Math.cos(a) * d, 0.05 + rnd() * 0.04, Math.sin(a) * d); o.rotation.set(rr(-.4, .4), rnd() * 6, 0); o.scale.setScalar(1.2); o.updateMatrix(); im.setMatrixAt(j, o.matrix); } g.add(im); addTool('tgin', g, 0.6, 1.68); }
 // 盛盤
 const dish = M.plate(); dish.position.set(0, 0, 2.2); dish.visible = false; scene.add(dish);
+const plateLight = new THREE.PointLight(0xffd8a8, 0, 5, 1.6); plateLight.position.set(0.3, 1.8, 3.0); scene.add(plateLight); // 起鍋後照亮盤子
 
 // ---------- 麵糊（高度場）：倒下去會自己攤開，倒在哪裡、倒多少決定形狀 ----------
 const GX0 = -1.75, GZ0 = -1.3, GW = 3.1, GD = 2.38, NX = 94, NZ = 72, DX = GW / (NX - 1), DZ = GD / (NZ - 1), NN = NX * NZ;
@@ -801,7 +806,7 @@ STEP.plate = {
   enter() {
     setStep('plate'); fingSpec = null; G.heat = 0; G.b2 = avgB(B2); TOPS.forEach(t => hideTool(t.k));
     // 把前景收乾淨，放盤子
-    [flour, pit, basket, bowl, trayG, ...eggsIn].forEach(o => o.visible = false); dish.visible = true; dish.scale.setScalar(0.01); anim(0.4, k => dish.scale.setScalar(Math.max(0.01, ease(k))));
+    [flour, pit, basket, bowl, trayG, ...eggsIn].forEach(o => o.visible = false); dish.visible = true; plateLight.intensity = 4; dish.scale.setScalar(0.01); anim(0.4, k => dish.scale.setScalar(Math.max(0.01, ease(k))));
     const c = flipG.position.clone(), s = doughStats(), R = Math.sqrt(s.area / Math.PI);
     [-1, 1].forEach((d, i) => carry(spats[i], new THREE.Vector3(c.x + d * (R - 0.15), TOP + 0.006, c.z), 0.45, 0.25, null, new THREE.Euler(0, d < 0 ? Math.PI / 2 : -Math.PI / 2, 0)));
     setTimeout(() => {
@@ -1026,7 +1031,7 @@ function resetWorld() {
   loose.forEach(m => scene.remove(m)); loose.length = 0; porkOn.color.set(0xffffff); kats.length = 0; gins.length = 0; noris.length = 0; bubs.length = 0;
   pctx.clearRect(0, 0, paintC.width, paintC.height); paintTex.needsUpdate = true;
   flipG.position.set(0, TOP, 0); flipG.rotation.set(0, 0, 0); flipG.scale.set(1, 1, 1); doughG.position.set(0, 0, 0); decoG.position.set(0, 0, 0); fluff = 1;
-  [flour, pit, basket, bowl, trayG, ...eggsIn].forEach(o => o.visible = true); dish.visible = false; bowl.position.copy(BOWL0); bowl.rotation.set(0, 0, 0); pit.position.copy(PIT0);
+  [flour, pit, basket, bowl, trayG, ...eggsIn].forEach(o => o.visible = true); dish.visible = false; plateLight.intensity = 0; bowl.position.copy(BOWL0); bowl.rotation.set(0, 0, 0); pit.position.copy(PIT0);
   porkPlate.visible = false; pourZone.visible = false; lidO.visible = false; lidO.position.copy(LID0); lidO.scale.setScalar(0.42); Object.keys(TOOL).forEach(k => { TOOL[k].visible = false; TOOL[k].position.copy(TOOL[k].userData.home); }); ring.visible = false;
   spats.forEach((s, i) => { s.position.copy(SP_REST[i]); s.rotation.set(0, Math.PI + 0.12 * (i ? 1 : -1), 0); });
   MIX.forEach(m => { inBowl[m.k].list.length = 0; inBowl[m.k].im.count = 0; }); updateBowl(); camOrbit = 0;
@@ -1110,7 +1115,7 @@ window.__okf = {
   },
   stats() { return Object.assign(doughStats(), { b1: avgB(B1), b2: avgB(B2), round: roundness() }); },
   fast(k) { G.heat = k; },
-  _dbg: { F, get Fmin() { return Fmin; }, doughStats, fold: () => STEP.flip.fold(), flip: k => STEP.flip.doFlip(k), show: () => { doughG.visible = true; updateDough(); }, go: k => STEP[k].enter(), bowl: () => ({ p: bowl.position.toArray(), r: bowl.rotation.x, poured: G.poured, vol0: G.vol0 }), maxF: () => F.reduce((a, b) => Math.max(a, b), 0) }, // 測試時讓煎快一點
+  _dbg: { F, get Fmin() { return Fmin; }, doughStats, fold: () => STEP.flip.fold(), flip: k => STEP.flip.doFlip(k), show: () => { doughG.visible = true; updateDough(); }, go: k => STEP[k].enter(), hit: (x, y) => { const h = hitObj(x, y, pickables.filter(o => o.visible && (o.parent && o.parent.visible !== false))); return h ? [pickOf(h.object), h.object.type, h.object.name, h.distance] : null; }, bowl: () => ({ p: bowl.position.toArray(), r: bowl.rotation.x, poured: G.poured, vol0: G.vol0 }), maxF: () => F.reduce((a, b) => Math.max(a, b), 0) }, // 測試時讓煎快一點
   top() { const L2 = []; scene.traverse(o => { if (o.isMesh && o.visible) { let v = o, vis = true; while (v) { if (!v.visible) vis = false; v = v.parent; } if (!vis) return; const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; L2.push([o.geometry.type + (o.isInstancedMesh ? '*' + o.count : ''), Math.round(o.isInstancedMesh ? n * o.count : n)]); } }); return L2.sort((a, b) => b[1] - a[1]).slice(0, 15); },
   info() { let tri = 0, calls = renderer.info.render.calls; scene.traverse(o => { if (o.isMesh) { let v = o, vis = true; while (v) { if (!v.visible) vis = false; v = v.parent; } if (!vis) return; const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; tri += o.isInstancedMesh ? n * o.count : n; } }); return { tri: Math.round(tri), calls }; },
 };
