@@ -3145,6 +3145,59 @@ def sc_homekeep(b, base):
         c.close()
 
 
+def sc_okf(b, base):
+    """大阪燒工坊（2026-12-10，御好燒店「自己做一份」）：作者在御好燒店菜單真實點擊「自己做一份」→ 全螢幕 iframe
+    dev/okonomi3d/okonomi.html?ingame 載入 → 點「開始做一份」→ 真實點擊麵粉盒舀一匙進碗 → 圖鑑進度寫進主存檔 okf 欄位、
+    其他欄位不動 → 暫停選單「回御好燒店」關掉 iframe、回到御好燒店菜單。完整做一份的流程太久，另外手動實玩。"""
+    seed = dict(SEED_SAVE)
+    seed.update({'oko': {'up': {}}, 'where': 'oko', 'menu': {k: 1 for k in OK_KEYS}})
+    c = Ctx(b, base, seed=False)
+    c.ctx.add_init_script("if(!localStorage.getItem('__okseed')){localStorage.setItem('%s',%s);localStorage.setItem('%s',%s);localStorage.setItem('__okseed','1')}"
+                          % (SAVE_KEY, json.dumps(json.dumps(seed)), REC_KEY, json.dumps(json.dumps(SEED_REC))))
+    c.open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};showHome();okoHome()")
+        c.page.wait_for_timeout(600)
+        if not c.has('.modal [data-act=okfree]'):
+            raise AssertionError('大阪燒工坊：御好燒店菜單沒有「自己做一份」按鈕\n%s' % c.diag())
+        coins0 = c.page.evaluate("JSON.parse(localStorage.getItem('%s')).coins" % SAVE_KEY)
+        c.click('.modal [data-act=okfree]', wait=800)
+        if not c.has('#okf3 iframe'):
+            raise AssertionError('大阪燒工坊：點「自己做一份」沒有出現 3D 畫面（#okf3 iframe）\n%s' % c.diag())
+        t0 = time.time(); f = None
+        while f is None or not f.evaluate("!!window.__okfOK"):
+            if time.time() - t0 > 40:
+                raise AssertionError('大阪燒工坊：40 秒內沒有載入（或出現「無法顯示 3D 畫面」）')
+            c.page.wait_for_timeout(300); f = next((x for x in c.page.frames if 'okonomi.html' in x.url), None)
+        if f.evaluate("!!document.querySelector('.err')"):
+            raise AssertionError('大阪燒工坊：顯示「無法顯示 3D 畫面」')
+        fr = c.page.frame_locator('#okf3 iframe')
+        fr.locator('button[data-a=start]').click(); c.page.wait_for_timeout(1500)
+        if f.evaluate("__okf.step") != 'batter':
+            raise AssertionError('大阪燒工坊：按「開始做一份」沒有進到調麵糊（%s）' % f.evaluate("__okf.step"))
+        x, y = f.evaluate("__okf.pos('flour')")
+        c.page.mouse.click(x, y); t0 = time.time()
+        while f.evaluate("__okf.G.flour") < 1:
+            if time.time() - t0 > 15:
+                raise AssertionError('大阪燒工坊：真實點擊麵粉盒沒有舀到麵粉')
+            c.page.wait_for_timeout(300)
+        c.page.screenshot(path='/tmp/check-okf.png')
+        # 存檔橋：寫進主存檔的 okf，錢不能被動到
+        f.evaluate("parent.okfStore.put(JSON.stringify({n:3,best:77,e:{classic:2}}))")
+        sv = c.page.evaluate("JSON.parse(localStorage.getItem('%s'))" % SAVE_KEY)
+        if (sv.get('okf') or {}).get('best') != 77 or sv.get('coins') != coins0:
+            raise AssertionError('大阪燒工坊：圖鑑進度沒寫進主存檔 okf，或錢被動到（%s）' % sv.get('okf'))
+        if f.evaluate("JSON.parse(parent.okfStore.get()).e.classic") != 2:
+            raise AssertionError('大阪燒工坊：讀回主存檔的 okf 不對')
+        fr.locator('.ctl button[data-a=pause]').click(); c.page.wait_for_timeout(500)
+        fr.locator('button[data-a=exit]').click(); c.page.wait_for_timeout(900)
+        if c.has('#okf3') or not c.has('.modal [data-act=okfree]'):
+            raise AssertionError('大阪燒工坊：「回御好燒店」沒有關掉 3D 畫面回到菜單\n%s' % c.diag())
+        c.expect_clean('大阪燒工坊')
+    finally:
+        c.close()
+
 def sc_wagashi(b, base):
     """和果子屋（2026-12-06 開放給所有玩家）：一般玩家花 500 萬解鎖後進開店前畫面；
     作者點卡片會疊出全螢幕 iframe（dev/wagashi3d/wagashi.html?ingame），裡面真實點擊做一串三色糰子進展示櫃；
@@ -4182,7 +4235,7 @@ def sc_ext(b, base):
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf)]
 
 
 def main():
