@@ -9230,11 +9230,11 @@ const SPON_EMAIL='kanpaiizakaya.game@gmail.com'; /* 客服信箱（贊助退款�
 const SPON_URL='https://p.ecpay.com.tw/581FF2F'; /* 綠界實況主收款網址（2026-12-10 開通）：金額由玩家在綠界付款頁自己填 */
 let SPONTST=false;
 /* 2026-12-10 21:30 使用者確認綠界連結可用，開放給所有玩家 */
-function sponBtn(){return `<button class="langbtn sponfab" data-act="spon">🥹 ${T('捐口糧')}</button>`}
+function sponBtn(){return `<button class="langbtn sponfab" data-act="spon">${T('捐口糧')}</button>`}
 function sponPanel(){
   const mail=SPON_EMAIL,ml=`<a href="mailto:${mail}">${mail}</a>`,adm=isAdmin();
   const tier=(n,a)=>`<a class="btn alt sponB" href="${SPON_URL}" target="_blank" rel="noopener"><b>${T(n)}</b><small>${a}</small></a>`;
-  modal(`<h2>🥹 ${T('捐口糧')}</h2><div class="spon">
+  modal(`<h2>${T('捐口糧')}</h2><div class="spon">
   <p>${T('乾杯！居酒屋永遠免費，沒有內購，也不會因為沒贊助就少玩任何東西～想留下一點心意的話，歡迎在這裡支持我！')}</p>
   <h3>${T('贊助用途')}</h3>
   <p>${T('伺服器與 Firebase 的營運費用、程式開發與維護、之後的素材授權，以及作者學習用的參考書和資料！')}</p>
