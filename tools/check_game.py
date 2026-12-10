@@ -59,6 +59,16 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def do_GET(self):
+        # 線上 GitHub Pages 會把 .glb 用 gzip 傳（content-length 是壓縮後大小）；本機照樣壓，才抓得到只在線上壞的下載程式（2026/12/10 島上花草樹木載入失敗）
+        p = self.translate_path(self.path.split('?')[0])
+        if p.endswith('.glb') and os.path.isfile(p) and 'gzip' in self.headers.get('Accept-Encoding', ''):
+            import gzip
+            d = gzip.compress(open(p, 'rb').read(), 6)
+            self.send_response(200); self.send_header('Content-Type', 'model/gltf-binary'); self.send_header('Content-Encoding', 'gzip')
+            self.send_header('Content-Length', str(len(d))); self.end_headers(); self.wfile.write(d); return
+        return super().do_GET()
+
 
 def start_server():
     socketserver.TCPServer.allow_reuse_address = True

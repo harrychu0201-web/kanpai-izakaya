@@ -16,7 +16,7 @@ import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { lifeUI, neighborState } from './life.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 import { makeEnv, H, WL, BOUNDS } from './env.js';
-import { NATURE_URL } from './nature.js';
+import { NATURE_URL, NATURE_SIZE } from './nature.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -88,8 +88,11 @@ export const FPPREF = { v: false };
 let NATURE = null;
 function natureGlb(onP) {
   if (NATURE) return NATURE;
-  return NATURE = fetch(NATURE_URL).then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); const n = +r.headers.get('content-length') || 0; if (!r.body || !n) return r.arrayBuffer();
-    const rd = r.body.getReader(), out = new Uint8Array(n); let k = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; if (k + value.length > n) return new Blob([out.subarray(0, k), value]).arrayBuffer(); out.set(value, k); k += value.length; onP(k / n); } return out.buffer; })
+  /* 2026/12/10 修：線上 GitHub Pages 用 gzip 傳，content-length 只有壓縮後 2MB，舊寫法讀到超過就停、後半截丟掉 → 模型壞掉。
+     改成每塊都收、最後拼起來；進度用檔案實際大小算 */
+  return NATURE = fetch(NATURE_URL).then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); if (!r.body) return r.arrayBuffer();
+    const rd = r.body.getReader(), parts = []; let k = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); k += value.length; onP(Math.min(k / NATURE_SIZE, 1)); }
+    const out = new Uint8Array(k); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer; })
     .catch(e => { NATURE = null; throw e; });
 }
 export function island(o) {
