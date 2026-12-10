@@ -767,7 +767,7 @@ def sc_sponsor(b, base):
         c.click('.topr [data-act=spon]')
         txt = c.page.evaluate("(document.querySelector('.modal')||{innerText:''}).innerText")
         for need in ('捐口糧', '贊助一串烤串', 'NT$50', '贊助一碗味噌拉麵', 'NT$100', '贊助一份和牛', 'NT$300',
-                     '自訂金額', 'NT$30 起', '付款前先知道', '想退款怎麼辦', '7 天內'):
+                     '自訂金額', 'NT$30 起', '付款前先知道', '親手寫一張感謝卡', '想退款怎麼辦', '7 天內'):
             if need not in txt:
                 raise AssertionError('贊助頁缺少內容：%s' % need)
         if '。' in txt:
