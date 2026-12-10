@@ -166,7 +166,15 @@ const CSS = `
 `;
 
 export const H3CSS = CSS;
-export { island, EXO, defaultEx } from './island.js';
+import { island as islandNew } from './island.js';
+import { island as islandOld } from './island_old.js';
+export { EXO, defaultEx } from './island.js';
+/* 新版大島（2026/12/10）要 WebGL2＋浮點畫面；不支援的手機自動用舊版島，不會黑畫面。網址加 ?oldisland 可強制舊版 */
+function newIslandOK() {
+  try { if (/[?&]oldisland/.test(location.search)) return false; const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return false;
+    const ok = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); const lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); return ok; } catch (_) { return false; }
+}
+export function island(o) { return newIslandOK() ? islandNew(o) : islandOld(o); }
 export { NPCS as npcs } from '../town3d/npcs.js';
 export function start(o) {
   setDims(o.data && o.data.sz);

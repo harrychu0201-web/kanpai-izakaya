@@ -16,6 +16,7 @@
   tut       新手教學（小夜對話框）：居酒屋真實點擊進入並點完、上一步、海風壽司教學點完、製作教學跳過；立繪載入、對話框不超出、按鈕 44px
   sit     我的島／家裡：長椅、躺椅、椅子、沙發、床可以坐下／躺下、起來
   islandnight 我的島晚上：draw call 不爆量、站在路燈旁光暈要淡掉、NPC 不比玩家小一截
+  islandbig 新版大島：模型載入、⚙️ 畫質按鈕、自動找路走到沙灘／碼頭／小丘頂腳踩地面、?oldisland 退回舊版
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
   homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、睡蓮池釣淡水魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
   oko       御好燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
@@ -99,8 +100,8 @@ class Ctx:
             return
         self.errors.append('console.error: %s' % t[:300])
 
-    def open(self, wait=2200):
-        self.page.goto(self.base + '/index.html', wait_until='domcontentloaded', timeout=60000)
+    def open(self, wait=2200, q=''):
+        self.page.goto(self.base + '/index.html' + q, wait_until='domcontentloaded', timeout=60000)
         self.page.wait_for_timeout(wait)
         return self
 
@@ -2288,10 +2289,10 @@ def h3_wait(c, why, limit=20000):
     raise AssertionError('%s：我的店 3D 沒有開起來\n%s' % (why, c.diag()))
 
 
-def i3_wait(c, why, limit=20000):
+def i3_wait(c, why, limit=60000):
     t0 = time.time()
     while (time.time() - t0) * 1000 < limit:
-        if c.page.evaluate("!!(HOME3&&HOME3.kind==='island'&&document.querySelector('.home3 .i3hud button'))"):
+        if c.page.evaluate("!!(HOME3&&HOME3.kind==='island'&&HOME3.loaded!==false&&document.querySelector('.home3 .i3hud button'))"):
             c.page.wait_for_timeout(1000)
             # 第一次進島會先跳出捏角色畫面（2026/11/29）；別的情境不測它，直接真實點「先用這樣」關掉
             if c.page.evaluate("!!document.querySelector('.avd [data-av=cancel]')"):
@@ -2512,6 +2513,55 @@ def sc_islandnight(b, base):
             raise AssertionError('NPC 比玩家矮一截：%s' % h)
         c.click('.home3 [data-i3=fp]', wait=900)
         c.page.screenshot(path='/tmp/check-island-night.png')
+    finally:
+        c.close()
+
+
+def sc_islandbig(b, base):
+    """新版大島（2026/12/10）：花草樹木模型載得進來、⚙️ 畫質按鈕真實點擊會切換、自動找路走到沙灘／碼頭／北邊小丘頂（腳踩在地上、碼頭站在木板上）、
+    網址加 ?oldisland 退回舊版島也開得起來。"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', wait=300)
+        i3_wait(c, '新版大島')
+        if not c.page.evaluate("!!(HOME3.env&&HOME3.env.stats&&Object.keys(HOME3.env.stats).length>20)"):
+            raise AssertionError('新版大島的花草樹木模型沒有載進來')
+        seen = set()
+        for _ in range(4):
+            c.click('.home3 [data-i3=qual]', wait=500)
+            seen.add(c.page.evaluate("HOME3.qLabel()"))
+        if not {'高', '中', '低'} <= seen:
+            raise AssertionError('⚙️ 畫質按鈕沒有切到高／中／低：%s' % seen)
+        c.page.evaluate("HOME3.setQ(0)")
+        for name, x, z, floor in [('沙灘', -4, 34, None), ('碼頭', 10, 51, .3), ('小丘頂', -17, -124, None)]:
+            c.page.evaluate("HOME3.walkTo(%s,%s)" % (x, z)); t0 = time.time(); worst = 0
+            while time.time() - t0 < 150:
+                st = c.page.evaluate("HOME3.walkState()")
+                if not st['tgt']: break
+                c.page.wait_for_timeout(500)
+            st = c.page.evaluate("HOME3.walkState()")
+            if st['tgt'] or ((st['x'] - x) ** 2 + (st['z'] - z) ** 2) ** .5 > 2.5:
+                raise AssertionError('自動找路走不到%s：停在 %s' % (name, st))
+            want = floor if floor is not None else st['g']
+            if abs(st['y'] - want) > .02:
+                raise AssertionError('走到%s後腳沒有踩在地上：y=%s 應該 %s' % (name, st['y'], want))
+            if st['npcFloat'] > .05:
+                raise AssertionError('島上有人浮在半空或陷進地裡：%s' % st['npcFloat'])
+            c.page.screenshot(path='/tmp/check-islandbig-%s.png' % name)
+    finally:
+        c.close()
+    c = Ctx(b, base).open(q='?oldisland')
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', wait=300)
+        i3_wait(c, '舊版島（不支援新畫質的裝置）')
+        if c.page.evaluate("!!HOME3.env"):
+            raise AssertionError('?oldisland 沒有退回舊版島')
     finally:
         c.close()
 
@@ -4371,7 +4421,7 @@ def sc_chatemo(b, base):
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull)]
 
 
 def main():
