@@ -584,6 +584,7 @@ html,body,#game,#homeLayer{-webkit-user-select:none;user-select:none;-webkit-tou
 .crp{align-items:center;gap:6px;font-size:13px;background:#f1e2c2;border-radius:8px;padding:4px 8px;color:#7a4a2a}
 .crp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crp button{font-size:16px;padding:0 6px}.cemo button{font-size:20px;padding:2px 4px;border-radius:8px}.cemo button:active{background:#efdcb8}
+.cemop{background:#fff8ea;border:1px solid #e3c99a;border-radius:10px;padding:4px;margin:4px 0}.cemotabs{display:flex;gap:4px;border-bottom:1px solid #e3c99a;padding-bottom:4px;margin-bottom:4px}.cemotabs button{flex:1;font-size:20px;min-height:44px;padding:2px 0;border:0;border-radius:8px;background:none}.cemotabs button.on{background:#efdcb8}.cemog{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px;height:154px;align-content:start;overflow-y:auto;overscroll-behavior:contain}.cemog button{font-size:22px;min-height:44px;padding:0;border:0;border-radius:8px;background:none}.cemog button:active{background:#efdcb8}
 .langbtn{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 8px;border-radius:999px;background:#1a0e08cc;border:2px solid #c9963e;color:#f3dfb4;font-size:14px;font-weight:900;cursor:pointer}
 .langbtn svg{width:20px;height:20px}
 .langbtn.langsm{gap:4px;padding:4px 9px;font-size:13px;white-space:nowrap}
@@ -5841,7 +5842,7 @@ let SHOPHOME=false,TYPING=0;
    點擊照常觸發；另外視窗剛變動尺寸（鍵盤開關）的 0.7 秒內，點背景不關視窗。 */
 let VPCHG=-1e9;const vpMark=()=>{VPCHG=performance.now()};window.addEventListener('resize',vpMark);if(window.visualViewport)visualViewport.addEventListener('resize',vpMark);
 document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(!a||a.id!=='cin')return;const b=e.target.closest&&e.target.closest('.chat button,.chat [data-act]');if(b&&!b.closest('.chatlist'))e.preventDefault()},true);document.addEventListener('mousedown',e=>{const a=document.activeElement;if(!a||a.id!=='cin')return;const b=e.target.closest&&e.target.closest('.chat button,.chat [data-act]');if(b&&!b.closest('.chatlist'))e.preventDefault()},true);
-document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.id==='cin'&&e.target.closest&&e.target.closest('.cin [data-act=csend],.cemo button'))e.preventDefault()},true);
+document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.id==='cin'&&e.target.closest&&e.target.closest('.cin [data-act=csend],.cemo button,.cemop button'))e.preventDefault()},true);
 document.addEventListener('pointerdown',e=>{const a=document.activeElement;TYPING=a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.closest('.modal')&&e.target.classList.contains('modal')?performance.now():0},true);
 document.addEventListener('click',e=>{if(!HOME)return;const m=e.target.closest('.modal');if(!m||e.target!==m)return;if(performance.now()-VPCHG<700)return;if(TYPING&&performance.now()-TYPING<1500){TYPING=0;const a=document.activeElement;if(a&&a.blur)a.blur();return}{const t=$('fbtext'),c=$('fbcontact');if(t){FB.text=t.value;FB.contact=c?c.value:FB.contact}}if(SHOPHOME)showHome();else closeModal()});
 
@@ -6651,9 +6652,11 @@ document.addEventListener('click',e=>{
   else if(act==='chat')showChat();
   else if(act==='croom')chatRoom(a.dataset.id);
   else if(act==='csend')chatSend();
-  else if(act==='cstkt'){CHT.stkOpen=!CHT.stkOpen;const p=$('cstkp');if(p){if(CHT.stkOpen&&!p.innerHTML)p.innerHTML=stkGrid();p.style.display=CHT.stkOpen?'grid':'none'}}
+  else if(act==='cstkt'){CHT.stkOpen=!CHT.stkOpen;const p=$('cstkp');if(p){if(CHT.stkOpen&&!p.innerHTML)p.innerHTML=stkGrid();p.style.display=CHT.stkOpen?'grid':'none'}if(CHT.stkOpen&&CHT.emoOpen){CHT.emoOpen=false;const q=$('cemop');if(q)q.style.display='none'}}
+  else if(act==='cemot'){CHT.emoOpen=!CHT.emoOpen;const p=$('cemop');if(p){if(CHT.emoOpen&&!p.innerHTML)p.innerHTML=emoPanelIn();p.style.display=CHT.emoOpen?'block':'none'}if(CHT.emoOpen&&CHT.stkOpen){CHT.stkOpen=false;const q=$('cstkp');if(q)q.style.display='none'}if(CHT.emoOpen)chatPanelShow()}
+  else if(act==='cemotab'){CHT.emoTab=a.dataset.id;const p=$('cemop');if(p){p.innerHTML=emoPanelIn();const g=p.querySelector('.cemog');if(g)g.scrollTop=0}}
   else if(act==='cstk'){const n=+a.dataset.id;if(n>=1&&n<=STK_N)chatSend(n)}
-  else if(act==='cemo'){const i=$('cin');if(i){i.value=(i.value+a.dataset.id).slice(0,100);i.focus()}}
+  else if(act==='cemo'){const i=$('cin');if(i){const typing=document.activeElement===i,v=i.value+a.dataset.id;if(v.length<=100)i.value=v;if(typing)i.focus()}}
   else if(act==='cmsg'){if(chatSel())return;CHT.open=CHT.open===a.dataset.id?null:a.dataset.id;chatDraw();chatShowMenu()}
   else if(act==='creply'){const m=CHT.msgs.find(x=>x.id===CHT.open);CHT.open=null;if(m){CHT.replyTo={id:m.id,uid:m.uid,name:m.name||'?',text:chatStk(m.text)?chatClean(m.text):[...chatClean(m.text)].slice(0,30).join('')};chatReplyDraw();const i=$('cin');if(i)i.focus()}chatDraw()}
   else if(act==='crpx'){CHT.replyTo=null;chatReplyDraw()}
@@ -9055,6 +9058,19 @@ function chatPlain(t){return chatStk(t)?T('[貼圖]'):chatClean(t)}
 function chatStkPanel(){return `<div class="cstkp" id="cstkp" ${CHT.stkOpen?'':'style="display:none"'}>${CHT.stkOpen?stkGrid():''}</div>`}
 function stkGrid(){let h='';for(let n=1;n<=STK_N;n++)h+=`<button data-act="cstk" data-id="${n}"><img src="${stkSrc(n)}" alt="" loading="lazy"></button>`;return h}
 const CEMO=['😂','🤣','😭','🥹','😆','👍','🙏','🫶','❤️','🔥','🍺','🍶','🍢','🍜','🥟','🎉','😱','💸','🔫','🐱'];
+/* 聊天室 emoji 面板分頁（2026-12-10）：第一頁是原本那 20 個常用的 */
+const CEMOT=[['fav','⭐',CEMO],
+ ['face','😀','😀 😃 😄 😁 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 💩 🤡 👻 👽 🤖'.split(' ')],
+ ['hand','👋','👋 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 👏 🙌 👐 🤲 🤝 🙏 💪 ✍️ 🫶 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 💕 💖 💗 💯 💢 💥 💫 💦 💤 ✨ ⭐ 🌟 💬 ❓ ❗ ⭕ ❌'.split(' ')],
+ ['food','🍣','🍺 🍻 🍶 🥂 🍷 🍸 🍹 🥃 🍵 ☕ 🧋 🥤 🍢 🍡 🍣 🍤 🍙 🍚 🍛 🍜 🍝 🍱 🥟 🍘 🍥 🥠 🍳 🍗 🍖 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🥗 🍲 🦪 🦐 🦑 🐟 🥚 🧀 🍞 🍰 🎂 🍮 🍦 🍧 🍨 🍩 🍪 🍫 🍬 🍭 🍓 🍑 🍒 🍉 🍊 🍋 🍌 🍎 🍇 🥝 🌽 🍄 🥢 🍴 🔪'.split(' ')],
+ ['misc','🐶','🐱 🐶 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🦆 🦉 🐺 🐴 🦄 🐝 🦋 🐌 🐢 🐍 🐙 🐠 🐬 🐳 🦈 🌸 🌹 🌻 🌷 🍀 🍁 🌈 ☀️ 🌙 ⛄ ⚡ 🎉 🎊 🎁 🎈 🏮 🎐 🎎 🎮 🎲 🏆 🥇 💰 💸 💴 📸 🎵 🔥 🔫 💣 🚀 🏠'.split(' ')]];
+function emoTabs(){return CEMOT.map(([k,ic])=>`<button class="${k===(CHT.emoTab||'fav')?'on':''}" data-act="cemotab" data-id="${k}">${ic}</button>`).join('')}
+function emoGrid(){const t=CEMOT.find(x=>x[0]===(CHT.emoTab||'fav'))||CEMOT[0];return t[2].map(e=>`<button data-act="cemo" data-id="${e}">${e}</button>`).join('')}
+function emoPanelIn(){return `<div class="cemotabs">${emoTabs()}</div><div class="cemog">${emoGrid()}</div>`}
+/* 打開 emoji 面板後只捲聊天室卡片本身，讓輸入框與送出露出來（不用 scrollIntoView：會連 overflow:hidden 的舞台一起捲） */
+function chatPanelShow(){const r=document.querySelector('.chat .cin');if(!r)return;let c=r.parentElement;while(c&&!/auto|scroll/.test(getComputedStyle(c).overflowY))c=c.parentElement;if(!c)return;
+  const cb=Math.min(c.getBoundingClientRect().bottom,innerHeight),rb=r.getBoundingClientRect().bottom+6;if(rb>cb)c.scrollTop+=rb-cb}
+function chatEmoPanel(){return `<div class="cemop" id="cemop" ${CHT.emoOpen?'':'style="display:none"'}>${CHT.emoOpen?emoPanelIn():''}</div>`}
 function chatReplyHtml(){const r=CHT.replyTo;return r?`<span>${esc(T('回覆 {0}：{1}',r.name,chatPlain(r.text)))}</span><button class="btn alt" data-act="crpx">×</button>`:''}
 function chatReplyDraw(){const b=$('crp');if(!b)return;b.innerHTML=chatReplyHtml();b.style.display=CHT.replyTo?'flex':'none'}
 function chatLike(m,me){const on=!(m.likes&&m.likes[me]);const lk=Object.assign({},m.likes||{});if(on)lk[me]=true;else delete lk[me];m.likes=lk;chatDraw();
@@ -9064,7 +9080,7 @@ function chatFoot(){
   if(!CL.user)return `<div class="lbme"><span>${T('登入後就能發言，沒登入也可以看。')}</span><button class="btn" data-act="login">${T(fbLoginOn()?'登入':'用 Google 登入')}</button></div>`;
   if(!loadRec().nick)return `<div class="lbme"><span>${T('先取個暱稱才能發言。')}</span><button class="btn" data-act="nick" onclick="CHT.back=true">${T('取暱稱')}</button></div>`;
   if(CHT.banned)return `<p class="chatwarn">${T('你已經被禁言，不能再發言。')}</p>`;
-  return `<div class="cemo"><button class="cstkbtn" data-act="cstkt">${T('貼圖')}</button>${CEMO.map(e=>`<button data-act="cemo" data-id="${e}">${e}</button>`).join('')}</div>${chatStkPanel()}<div class="crp" id="crp" ${CHT.replyTo?'':'style="display:none"'}>${chatReplyHtml()}</div><div class="cin"><input id="cin" maxlength="100" autocomplete="off" enterkeyhint="send" placeholder="${T('說點什麼…（最多 100 字）')}"><button class="btn" data-act="csend">${T('送出')}</button></div><p class="fbsmall" id="cmsg"></p>`}
+  return `<div class="cemo"><button class="cstkbtn" data-act="cstkt">${T('貼圖')}</button><button class="cstkbtn cemobtn" data-act="cemot">😀 Emoji</button></div>${chatStkPanel()}${chatEmoPanel()}<div class="crp" id="crp" ${CHT.replyTo?'':'style="display:none"'}>${chatReplyHtml()}</div><div class="cin"><input id="cin" maxlength="100" autocomplete="off" enterkeyhint="send" placeholder="${T('說點什麼…（最多 100 字）')}"><button class="btn" data-act="csend">${T('送出')}</button></div><p class="fbsmall" id="cmsg"></p>`}
 function showChat(){
   const fresh0=!$('chatlist');if(fresh0){const want=chatRoomPick();if(want!==CHT.room){chatStop();CHT.room=want;CHT.msgs=[];CHT.open=null;CHT.replyTo=null;CHT.dirty=0;CHT.drawn=false}}
   const n=Object.keys(CHT.block).length,fresh=!$('chatlist');if(fresh)CHT.seenAt=chatSeenGet();

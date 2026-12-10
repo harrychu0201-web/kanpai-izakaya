@@ -4232,10 +4232,63 @@ def sc_ext(b, base):
         c.close()
 
 
+def sc_chatemo(b, base):
+    """聊天室 emoji 按鈕（2026-12-10）：舊的一排 emoji 收進「😀 Emoji」面板；5 個分頁、點了加進輸入框不送出、
+    跟貼圖面板互斥、再點關閉、切分頁面板高度不變、打開後送出按鈕在畫面內。用假的登入狀態，真實點擊。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        pg, ev = c.page, c.page.evaluate
+        pg.wait_for_timeout(1500)
+        ev("""localStorage.setItem('izakaya-rec-v1',JSON.stringify(Object.assign(loadRec(),{nick:'測試'})));CL.user={uid:'u1'};window.SENT=[];
+          CL.api={chatSub:()=>()=>{},banned:()=>Promise.resolve(false),onlineNow:()=>Promise.resolve({}),chatSend:(u,n,t)=>{SENT.push(t);return Promise.resolve()},chatLike:()=>Promise.resolve()};showChat()""")
+        pg.wait_for_timeout(500)
+        if ev("document.querySelectorAll('.cemo [data-act=cemo]').length"):
+            raise AssertionError('舊的 emoji 列還在')
+        pg.click('[data-act=cemot]')
+        pg.wait_for_timeout(200)
+        if not pg.is_visible('#cemop'):
+            raise AssertionError('點 Emoji 沒打開面板')
+        H = "Math.round(document.querySelector('#cemop').getBoundingClientRect().height)"
+        h0 = ev(H)
+        for k in ('fav', 'face', 'hand', 'food', 'misc'):
+            pg.click('.cemotabs [data-id=%s]' % k)
+            if ev("document.querySelectorAll('.cemog button').length") < 20:
+                raise AssertionError('分頁 %s 的 emoji 太少' % k)
+            if ev(H) != h0:
+                raise AssertionError('切到分頁 %s 面板高度變了' % k)
+        pg.click('.cemotabs [data-id=food]')
+        pg.click('.cemog [data-id="🍺"]')
+        pg.click('.cemog [data-id="🍢"]')
+        if pg.input_value('#cin') != '🍺🍢' or ev('SENT.length'):
+            raise AssertionError('點 emoji 應該加進輸入框、不直接送出')
+        r = ev("(()=>{const b=document.querySelector('[data-act=csend]').getBoundingClientRect();return [b.top,b.bottom,innerHeight]})()")
+        if r[0] < 0 or r[1] > r[2]:
+            raise AssertionError('面板打開後送出按鈕在畫面外 %s' % r)
+        pg.click('[data-act=cstkt]')
+        pg.wait_for_timeout(200)
+        if pg.is_visible('#cemop') or not pg.is_visible('#cstkp'):
+            raise AssertionError('開貼圖時 emoji 面板沒收起來')
+        pg.click('[data-act=cemot]')
+        pg.wait_for_timeout(200)
+        if not pg.is_visible('#cemop') or pg.is_visible('#cstkp'):
+            raise AssertionError('開 emoji 時貼圖面板沒收起來')
+        pg.click('[data-act=cemot]')
+        pg.wait_for_timeout(200)
+        if pg.is_visible('#cemop'):
+            raise AssertionError('再點 Emoji 沒關掉面板')
+        pg.click('[data-act=csend]')
+        pg.wait_for_timeout(400)
+        if ev('SENT') != ['🍺🍢']:
+            raise AssertionError('送出的內容不對：%s' % ev('SENT'))
+        c.expect_clean('聊天室 emoji')
+    finally:
+        c.close()
+
+
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo)]
 
 
 def main():
