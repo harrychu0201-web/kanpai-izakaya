@@ -44,6 +44,7 @@ export function pieceMat() { return std(0xffffff, { vertexColors: true, roughnes
 export function katGeo() { const g = new THREE.PlaneGeometry(0.09, 0.06, 7, 4); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, 0.006 * Math.sin(x * 70) + 0.022 * (y / 0.03) ** 2 + 0.01 * (x / 0.045) ** 2); } g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return paint(clean(g), (v, i) => ['#ecd0b4', '#dcb08e', '#f3dcc6', '#c9946e', '#e6bfa0'][i % 5]); }
 
 // ---------- 用具 ----------
+const LIFT = 0.008; // 放在檯面上的東西底部抬高一點，避免跟檯面重疊閃爍
 const steel = () => std(0xd6d2cb, { metalness: 0.9, roughness: 0.25, envMapIntensity: 2 });
 const woodTex = tex(256, 64, (x, w, h) => { x.fillStyle = '#7a4a26'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.strokeStyle = `rgba(40,20,8,${rr(.15, .4)})`; x.lineWidth = rr(1, 2.5); x.beginPath(); const y = rnd() * h; x.moveTo(0, y); x.lineTo(w, y + rr(-4, 4)); x.stroke(); } });
 const woodM = () => std(0xffffff, { map: woodTex, roughness: 0.5 });
@@ -72,8 +73,8 @@ export function lid() {
 export function mixBowl() {
   const g = new THREE.Group(), m = std(0xcfcac2, { metalness: 0.88, roughness: 0.22, envMapIntensity: 2, side: THREE.DoubleSide });
   const pts = [new THREE.Vector2(0.001, 0)]; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(0.2 + 0.32 * Math.sin(t * Math.PI / 2), 0.36 * (1 - Math.cos(t * Math.PI / 2)))); } // 第一點在中心＝碗底封起來
-  g.add(mesh(new THREE.LatheGeometry(pts, 48), m));
-  const rim = mesh(new THREE.TorusGeometry(0.52, 0.014, 8, 48), m); rim.rotation.x = Math.PI / 2; rim.position.y = 0.36; g.add(rim);
+  g.add(mesh(new THREE.LatheGeometry(pts, 48).translate(0, LIFT, 0), m)); // 抬高一點點，碗底才不會跟檯面搶著畫（看起來像破洞）
+  const rim = mesh(new THREE.TorusGeometry(0.52, 0.014, 8, 48), m); rim.rotation.x = Math.PI / 2; rim.position.y = 0.36 + LIFT; g.add(rim);
   return g;
 }
 // 料碗（陶瓷，四種釉色）
@@ -82,15 +83,15 @@ export function smallBowl(gi, r = 0.24) {
   const G = GLAZE[gi % 4], g = new THREE.Group();
   const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector2(r * (0.56 + 0.44 * Math.sin(t * Math.PI / 2)), r * 0.66 * t)); }
   const inn = pts.slice().reverse().map(v => new THREE.Vector2(v.x - 0.014, Math.max(r * 0.1, v.y))); inn.push(new THREE.Vector2(0.001, r * 0.1)); pts.unshift(new THREE.Vector2(0.001, 0)); // 內外都封底
-  g.add(mesh(new THREE.LatheGeometry(pts, 24), std(G[0], { roughness: 0.25 })), mesh(new THREE.LatheGeometry(inn, 24), std(G[1], { roughness: 0.3, side: THREE.BackSide })));
-  const rim = mesh(new THREE.TorusGeometry(r, 0.009, 4, 24), std(G[2], { roughness: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.y = r * 0.66; g.add(rim);
+  g.add(mesh(new THREE.LatheGeometry(pts, 24).translate(0, LIFT, 0), std(G[0], { roughness: 0.25 })), mesh(new THREE.LatheGeometry(inn, 24).translate(0, LIFT, 0), std(G[1], { roughness: 0.3, side: THREE.DoubleSide })));
+  const rim = mesh(new THREE.TorusGeometry(r, 0.009, 4, 24), std(G[2], { roughness: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.y = r * 0.66 + LIFT; g.add(rim);
   return g;
 }
 // 陶壺（高湯）
 export function pitcher() {
   const g = new THREE.Group(), m = std(0x5a7a8a, { roughness: 0.28 });
   const pts = [[0.001, 0], [0.16, 0], [0.19, 0.05], [0.2, 0.18], [0.17, 0.3], [0.13, 0.36], [0.135, 0.4], [0.12, 0.4], [0.11, 0.36]].map(p => new THREE.Vector2(p[0], p[1]));
-  g.add(mesh(new THREE.LatheGeometry(pts, 32), m));
+  g.add(mesh(new THREE.LatheGeometry(pts, 32).translate(0, LIFT, 0), m));
   const sp = mesh(new THREE.ConeGeometry(0.045, 0.14, 12, 1, true).rotateZ(-Math.PI / 2 - 0.5), m); sp.position.set(0.16, 0.37, 0); g.add(sp);
   const h = mesh(new THREE.TorusGeometry(0.09, 0.02, 8, 16, Math.PI * 1.2), m); h.position.set(-0.2, 0.2, 0); h.rotation.z = Math.PI / 2 + 0.6; g.add(h);
   const liq = mesh(new THREE.CircleGeometry(0.12, 24).rotateX(-Math.PI / 2), std(0xc9a05a, { roughness: 0.08, transparent: true, opacity: 0.9 }), false); liq.position.y = 0.35; g.add(liq);
@@ -119,7 +120,7 @@ export function eggBasket() {
   const g = new THREE.Group();
   const bt = tex(128, 64, (x, w, h) => { x.fillStyle = '#a8763e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6a4220'; x.lineWidth = 3; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 8, h); x.stroke(); x.beginPath(); x.moveTo(i * 8 + 8, 0); x.lineTo(i * 8, h); x.stroke(); } }, [4, 1]);
   const pts = [new THREE.Vector2(0.001, 0)]; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(0.16 + 0.1 * t, 0.12 * t)); }
-  g.add(mesh(new THREE.LatheGeometry(pts, 24), std(0xffffff, { map: bt, side: THREE.DoubleSide, roughness: 0.8 })));
+  g.add(mesh(new THREE.LatheGeometry(pts, 24).translate(0, LIFT, 0), std(0xffffff, { map: bt, side: THREE.DoubleSide, roughness: 0.8 })));
   return g;
 }
 // 長筷
