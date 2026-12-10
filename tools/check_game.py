@@ -762,18 +762,15 @@ def sc_ach_backfill(b, base):
 
 
 def sc_sponsor(b, base):
-    """捐口糧（贊助頁）：2026-12-10 先不開放，玩家看不到入口；作者主畫面右上有入口，真實點擊打開；
+    """捐口糧（贊助頁）：2026-12-10 開放給所有玩家：一般玩家主畫面右上有入口，真實點擊打開；測試面板仍只有作者；
     四個方案都連到綠界網址、開新分頁；作者從測試面板進去可返回測試面板；文字不用句號。"""
     c = Ctx(b, base).open(3000)
     try:
         c.dismiss_modals()
-        if c.has('[data-act=tstpanel]') or c.has('[data-act=tstspon]') or c.has('[data-act=spon]'):
-            raise AssertionError('一般玩家的畫面上出現了作者專用的測試／捐口糧入口')
-        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};showHome()")
-        c.page.wait_for_timeout(600)
-        c.dismiss_modals()
+        if c.has('[data-act=tstpanel]') or c.has('[data-act=tstspon]'):
+            raise AssertionError('一般玩家的畫面上出現了作者專用的測試入口')
         if not c.has('.topr [data-act=spon]'):
-            raise AssertionError('作者主畫面右上沒有「捐口糧」入口')
+            raise AssertionError('一般玩家主畫面右上沒有「捐口糧」入口')
         c.click('.topr [data-act=spon]')
         txt = c.page.evaluate("(document.querySelector('.modal')||{innerText:''}).innerText")
         for need in ('捐口糧', '贊助一串烤串', 'NT$50', '贊助一碗味噌拉麵', 'NT$100', '贊助一份和牛', 'NT$300',
@@ -788,6 +785,9 @@ def sc_sponsor(b, base):
         c.click('.modal [data-act=closem]')
         if c.has('.spon'):
             raise AssertionError('贊助頁的「關閉」沒有關掉')
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};showHome()")
+        c.page.wait_for_timeout(600)
+        c.dismiss_modals()
         c.click('[data-act=tstpanel]')
         c.click('[data-act=tstspon]')
         c.click('.modal [data-act=tstpanel]')

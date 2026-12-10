@@ -9229,8 +9229,8 @@ function tstEdit(fn,ok){const o=load()||fresh();
 const SPON_EMAIL='kanpaiizakaya.game@gmail.com'; /* 客服信箱（贊助退款、客服用） */
 const SPON_URL='https://p.ecpay.com.tw/581FF2F'; /* 綠界實況主收款網址（2026-12-10 開通）：金額由玩家在綠界付款頁自己填 */
 let SPONTST=false;
-/* 2026-12-10 使用者決定先不開放：入口只給作者／管理員，要開放時把 isAdmin() 拿掉 */
-function sponBtn(){return isAdmin()?`<button class="langbtn sponfab" data-act="spon">🥹 ${T('捐口糧')}</button>`:''}
+/* 2026-12-10 21:30 使用者確認綠界連結可用，開放給所有玩家 */
+function sponBtn(){return `<button class="langbtn sponfab" data-act="spon">🥹 ${T('捐口糧')}</button>`}
 function sponPanel(){
   const mail=SPON_EMAIL,ml=`<a href="mailto:${mail}">${mail}</a>`,adm=isAdmin();
   const tier=(n,a)=>`<a class="btn alt sponB" href="${SPON_URL}" target="_blank" rel="noopener"><b>${T(n)}</b><small>${a}</small></a>`;
