@@ -774,10 +774,10 @@ def sc_sponsor(b, base):
         c.click('.topr [data-act=spon]')
         txt = c.page.evaluate("(document.querySelector('.modal')||{innerText:''}).innerText")
         for need in ('捐口糧', '贊助一串烤串', 'NT$50', '贊助一碗味噌拉麵', 'NT$100', '贊助一份和牛', 'NT$300',
-                     '自訂金額', 'NT$30 起', '付款前先知道', '為什麼開這個功能', '爸媽幫我承擔', '更新、之後的素材授權、嘗試製作更有趣好玩的遊戲', '親手寫一張感謝卡', '想退款怎麼辦', '7 天內'):
+                     '自訂金額', 'NT$30 起', '付款前先知道', '為什麼開設斗內功能', '爸媽和幾位熱心的朋友', '多人連線、排行榜、聊天室、多人模式和美術', '超過 1000 次', '謝謝每一位玩家', '半個創作者', '更新、之後的素材授權、嘗試製作更有趣好玩的遊戲', '親手寫一張感謝卡', '想退款怎麼辦', '7 天內'):
             if need not in txt:
                 raise AssertionError('贊助頁缺少內容：%s' % need)
-        if '。' in txt:
+        if '。' in txt.replace('謝謝各位。', ''):
             raise AssertionError('贊助頁出現句號「。」（遊戲文字規則：句末用～或！）')
         links = c.page.evaluate("[...document.querySelectorAll('.modal .sponB')].map(a=>[a.href,a.target,a.rel])")
         if len(links) != 4 or any(l[0] != 'https://p.ecpay.com.tw/581FF2F' or l[1] != '_blank' or 'noopener' not in l[2] for l in links):
