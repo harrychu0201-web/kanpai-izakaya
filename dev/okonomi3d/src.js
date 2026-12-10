@@ -76,7 +76,8 @@ const SND = (() => {
 const canvas = $('#cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 // 解析度先用 1.5 倍；手機跑不動（平均一格超過 24ms）就自動往下調，最低 1 倍
-let DPR = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(DPR);
+// 2026-12-10 使用者：降解析度後畫面糊、有毛邊 → 回到最高 2 倍，不自動降
+let DPR = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(DPR);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
@@ -150,7 +151,8 @@ const camCur = { p: new THREE.Vector3(...CAM.title[0]), t: new THREE.Vector3(...
 let camShake = 0, camOrbit = 0;
 // 做動作時把鏡頭拉近（凸顯正在做的東西）；手放開後過一下再拉回來
 const FOC = { p: new THREE.Vector3(), d: 3, t: 0 };
-function focus(p, d, hold = 1.4) { FOC.p.copy(p); FOC.d = d; FOC.t = hold; }
+// 2026-12-10 使用者：一直放大縮小很不舒服 → 做動作時不再自動拉近（保留函式，之後要用再改）
+function focus(p, d, hold = 1.4) { }
 // 每一步的基本視角也可以跟著某個點（例如大阪燒在哪就看哪）
 function camAt(t, d, dir) { camGo.t.copy(t); const v = (dir || new THREE.Vector3(0, 3.9, 3.25)).clone().normalize().multiplyScalar(d); camGo.p.copy(t).add(v); }
 function camTo(k, now) { camGo.p.set(...CAM[k][0]); camGo.t.set(...CAM[k][1]); if (now) { camCur.p.copy(camGo.p); camCur.t.copy(camGo.t); } }
@@ -815,7 +817,7 @@ STEP.sauce = {
   tap(id) { if (id && id.startsWith('tool:')) { selectTool(id.slice(5)); this.labels(); SND.tap(); } },
   down(id, x, y) { if (id && id.startsWith('tool:')) return false; if (!G.tool) return false; drag = { kind: 'paint' }; ptMem.last = null; paintAt(x, y); return true; },
   move(x, y) { paintAt(x, y); },
-  up() { ptMem.last = null; toolHome(); },
+  up() { ptMem.last = null; ptMem.lastW = null; toolHome(); },
   next() { STEP.top.enter(); },
 };
 STEP.top = {
@@ -858,7 +860,23 @@ function showTool(k, dl) { const o = TOOL[k]; o.visible = true; o.scale.setScala
 function hideTool(k) { const o = TOOL[k]; anim(0.25, kk => o.scale.setScalar(Math.max(0.01, 1 - kk)), () => { o.visible = false; o.position.copy(o.userData.home); }); }
 const ring = mesh(new THREE.RingGeometry(0.26, 0.32, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.85 }), false, false); scene.add(ring); ring.visible = false;
 function selectTool(k) { G.tool = k; ring.visible = true; ring.position.copy(TOOL[k].userData.home).setY(0.01); }
-function toolHome() { const o = TOOL[G.tool]; if (!o) return; carry(o, o.userData.home, 0.3, 0.1, null, new THREE.Euler(0, 0, 0)); }
+function toolHome() {
+  const o = TOOL[G.tool]; if (!o) return; dripE.visible = false; o.scale.set(1, 1, 1);
+  if (G.tool === 'sauce') { const br = o.userData.brush; carry(br, new THREE.Vector3(-0.14, 0, 0.05), 0.3, 0.1, null, new THREE.Euler(0, 0.3, 0)); return; }
+  carry(o, o.userData.home, 0.35, 0.15, null, new THREE.Euler(0, 0, 0));
+}
+// 工具的「口」（瓶口、罐口、袋口、碟緣）在工具自己座標裡的位置
+const MOUTH = { mayo: new THREE.Vector3(0, 0.54, 0), hot: new THREE.Vector3(0, 0.54, 0), nori: new THREE.Vector3(0, 0.3, 0), kat: new THREE.Vector3(0, 0.34, 0), tgin: new THREE.Vector3(0.2, 0.13, 0) };
+const MW = new THREE.Vector3();
+// 先轉好角度，再整個移過去，讓口剛好在 target 上方
+function aimTool(o, k, target, rx, rz, follow = 0.55) {
+  o.rotation.set(rx, 0, rz); o.updateMatrixWorld(true);
+  MW.copy(MOUTH[k]).applyMatrix4(o.matrixWorld).sub(o.position);
+  const want = target.clone().sub(MW); o.position.lerp(want, follow); o.updateMatrixWorld(true);
+  return MW.copy(MOUTH[k]).applyMatrix4(o.matrixWorld);
+}
+// 從瓶口流到大阪燒上的那條醬
+const dripE = mesh(new THREE.CylinderGeometry(0.007, 0.009, 1, 8, 1, true).translate(0, -0.5, 0), std(0xf7f0dc, { roughness: 0.25 }), false, false); dripE.visible = false; scene.add(dripE);
 
 // ---------- 刷醬、畫美乃滋 ----------
 const decoG = new THREE.Group(); scene.add(decoG); // 撒料（柴魚、紅薑、海苔）放這裡，起鍋時跟著搬
@@ -869,7 +887,22 @@ function coverage(arr, min) { let a = 0, n = 0; for (let i = 0; i < NN; i++) if 
 let paintDirty = 0, paintAcc = 0;
 function paintAt(x, y) {
   const o = TOOL[G.tool]; const h = surfHit(x, y);
-  const p = planeAt(x, y, TOP + 0.25); if (p) { o.position.lerp(new THREE.Vector3(p.x + (G.tool === 'sauce' ? 0.12 : 0), TOP + (G.tool === 'sauce' ? 0.12 : 0.22), p.z + (G.tool === 'sauce' ? 0.0 : 0.05)), 0.6); o.rotation.set(G.tool === 'sauce' ? 0 : -0.5, 0, G.tool === 'sauce' ? 0 : 2.6); }
+  const p = planeAt(x, y, TOP + 0.1);
+  if (p) {
+    const sf = surfAt(p.x, p.z), gy = sf ? sf.y : TOP;
+    if (G.tool === 'sauce') {
+      // 醬瓶留在檯面，只拿刷子：刷毛朝下貼著大阪燒，跟著移動方向斜一點
+      const br = o.userData.brush; o.updateMatrixWorld(true);
+      const loc = o.worldToLocal(new THREE.Vector3(p.x, gy + 0.005, p.z)); br.position.lerp(loc, 0.6);
+      const lp = ptMem.lastW; if (lp) { const dx = p.x - lp.x, dz = p.z - lp.z; if (dx * dx + dz * dz > 1e-5) br.rotation.set(-0.35, Math.atan2(dx, dz) + Math.PI, 0); }
+      ptMem.lastW = p.clone();
+    } else {
+      // 美乃滋：瓶子倒過來、瓶口朝下對準手指的位置，邊畫邊擠（瓶身一縮一縮），瓶口到大阪燒有一條醬流下來
+      const tip = aimTool(o, G.tool, new THREE.Vector3(p.x, gy + 0.2, p.z), Math.PI - 0.3, 0, 0.6);
+      const sq = 1 - 0.07 * (0.5 + 0.5 * Math.sin(performance.now() / 70)); o.scale.set(sq, 1, sq);
+      dripE.material.color.set(G.tool === 'hot' ? 0xf08a3a : 0xf7f0dc); dripE.visible = true; dripE.position.copy(tip); dripE.scale.set(1, Math.max(0.02, tip.y - gy), 1);
+    }
+  }
   if (!h) { ptMem.last = null; return; }
   const u = h.uv.x, v = h.uv.y, px = u * paintC.width, py = (1 - v) * paintC.height, ppu = paintC.width / GW;
   const last = ptMem.last; ptMem.last = [px, py, u, v];
@@ -899,15 +932,18 @@ const noris = [];
 const SV3 = new THREE.Vector3();
 function surfAt(x, z) { doughG.updateWorldMatrix(true, false); SV3.set(x, flipG.position.y, z); doughG.worldToLocal(SV3); if (Fat(SV3.x, SV3.z) <= Fmin * 0.3) return null; return { y: flipG.position.y + topY(SV3.x, SV3.z) * 0.9 + 0.004, u: (SV3.x - GX0) / GW, v: 1 - (SV3.z - GZ0) / GD }; }
 function sprinkleAt(x, y, dt) {
-  const o = TOOL[G.tool]; const p = planeAt(x, y, TOP + 0.55); if (!p) return;
-  o.position.lerp(new THREE.Vector3(p.x, TOP + 0.55, p.z), 0.6); o.rotation.set(0, 0, G.tool === 'nori' ? 2.6 + Math.sin(performance.now() / 60) * 0.25 : G.tool === 'kat' ? 0.9 : 0.5);
+  const o = TOOL[G.tool]; const p = planeAt(x, y, TOP + 0.1); if (!p) return;
+  const tnow = performance.now();
+  // 海苔粉罐倒過來搖；柴魚袋袋口朝下倒；紅薑碟傾斜倒
+  const rx = G.tool === 'nori' ? Math.PI - 0.35 : G.tool === 'kat' ? Math.PI * 0.72 : 0, rz = G.tool === 'nori' ? Math.sin(tnow / 60) * 0.22 : G.tool === 'tgin' ? 1.05 : 0;
+  const mouth = aimTool(o, G.tool, new THREE.Vector3(p.x, TOP + (G.tool === 'tgin' ? 0.3 : 0.38) + (G.tool === 'nori' ? Math.sin(tnow / 60) * 0.03 : 0), p.z), rx, rz, 0.6);
   drag.acc += dt;
   const rate = G.tool === 'nori' ? 0.02 : G.tool === 'kat' ? 0.06 : 0.12;
   while (drag.acc > rate) {
-    drag.acc -= rate; const tx = p.x + rr(-0.15, 0.15), tz = p.z + rr(-0.15, 0.15);
-    if (G.tool === 'nori') { if (noris.length < 300) noris.push({ x: tx, z: tz, y: TOP + 0.5, vy: 0 }); if (Math.random() < 0.3) SND.shake(); }
-    else if (G.tool === 'kat') { if (kats.length < 220) kats.push({ x: tx - decoG.position.x, z: tz - decoG.position.z, y: TOP + 0.55, vy: 0, land: 0, ph: rnd() * 6, ry: rnd() * 6, rx: rr(-0.3, 0.3), s: rr(0.8, 1.3) }); }
-    else if (gins.length < 90) { gins.push({ x: tx - decoG.position.x, z: tz - decoG.position.z, y: TOP + 0.5, vy: 0, land: 0, ry: rnd() * 6, rx: rr(-.3, .3) }); }
+    drag.acc -= rate; const tx = mouth.x + rr(-0.06, 0.06), tz = mouth.z + rr(-0.06, 0.06);
+    if (G.tool === 'nori') { if (noris.length < 300) noris.push({ x: tx, z: tz, y: mouth.y, vy: -0.3 }); if (Math.random() < 0.3) SND.shake(); }
+    else if (G.tool === 'kat') { if (kats.length < 220) kats.push({ x: tx - decoG.position.x, z: tz - decoG.position.z, y: mouth.y - decoG.position.y, vy: -0.2, land: 0, ph: rnd() * 6, ry: rnd() * 6, rx: rr(-0.3, 0.3), s: rr(0.8, 1.3) }); }
+    else if (gins.length < 90) { gins.push({ x: tx - decoG.position.x, z: tz - decoG.position.z, y: mouth.y - decoG.position.y, vy: 0, land: 0, ry: rnd() * 6, rx: rr(-.3, .3) }); }
   }
 }
 function decoStep(dt, t) {
@@ -1136,7 +1172,6 @@ function loop(now) {
   if (G.step === 'result' && Math.random() < dt * 2.5) steamAt(flipG.position.clone().add(new THREE.Vector3(rr(-0.5, 0.5), 0.15, rr(-0.4, 0.4))), 0.9);
   if (G.step === 'title') { if (Math.random() < dt * 3) steamAt(new THREE.Vector3(rr(-1.5, 1.5), TOP + 0.1, rr(-0.8, 0.6)), 1.3); }
   ring.visible = !!G.tool && (G.step === 'sauce' || G.step === 'top'); if (ring.visible) ring.material.opacity = 0.6 + 0.3 * Math.sin(T * 5);
-  dprWatch(now);
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastE.className = 'toast'; }
   fingStep(dt); camStep(dt);
   // 標籤跟著鏡頭走
