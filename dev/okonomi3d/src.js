@@ -983,7 +983,7 @@ function showResult() {
     <div class="rs">「${L(say)}」</div>
     <div class="rsc">${row('batter', '麵糊')}${row('cook', '火候')}${row('flip', '翻面')}${row('shape', '形狀')}${row('sauce', '醬汁')}${row('deco', '擺盤')}</div>
     <div class="rsum">${L('分數')} <b>${r.score}</b>${best ? `<span class="new">${L('新紀錄')}</span>` : ''}　<small>${L('用料')}：${ing}</small></div>
-    <div class="rb"><button data-a="card">📸 ${L('存成卡片')}</button><button data-a="again">🔁 ${L('再做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button><button data-a="exit">${INGAME ? '🏠 ' + L('回御好燒店') : '🏠 ' + L('標題')}</button></div></div>`;
+    <div class="rb"><button data-a="card">📸 ${L('存成卡片')}</button><button data-a="again">🔁 ${L('再做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button><button data-a="exit">${INGAME ? '🏠 ' + L('離開') : '🏠 ' + L('標題')}</button></div></div>`;
 }
 function makeCard() {
   const r = G.res; ov.querySelector('.rcard').style.visibility = 'hidden'; const ph = shot(1000); ov.querySelector('.rcard').style.visibility = '';
@@ -1007,7 +1007,7 @@ function book() {
 }
 function title() {
   G.step = 'title'; camTo('title'); setStep('title'); hud.style.display = dots.style.display = 'none'; camOrbit = 0;
-  ov.className = 'ov on title'; ov.innerHTML = `<div class="tt"><div class="tl">🥞</div><h1>${L('大阪燒工坊')}</h1><p>${L('自己調麵糊、挑料、翻面、畫醬。每一份都是獨一無二的')}</p><div class="rb col"><button data-a="start" class="go">${L('開始做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button>${INGAME ? `<button data-a="exit">🏠 ${L('回御好燒店')}</button>` : ''}</div>${SV.n ? `<small>${L('做過')} ${SV.n} ${L('份')}・${L('最高分')} ${SV.best}</small>` : ''}</div>`;
+  ov.className = 'ov on title'; ov.innerHTML = `<div class="tt"><div class="tl">🥞</div><h1>${L('大阪燒工坊')}</h1><p>${L('自己調麵糊、挑料、翻面、畫醬。每一份都是獨一無二的')}</p><div class="rb col"><button data-a="start" class="go">${L('開始做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button>${INGAME ? `<button data-a="exit">🏠 ${L('離開')}</button>` : ''}</div>${SV.n ? `<small>${L('做過')} ${SV.n} ${L('份')}・${L('最高分')} ${SV.best}</small>` : ''}</div>`;
 }
 // 標題畫面：鐵板上擺一份做好的大阪燒（醬、美乃滋格紋、柴魚在跳）
 function titleDemo() {
@@ -1040,7 +1040,7 @@ porkPlate.visible = false; lidO.visible = false;
 function startGame() { ov.className = 'ov'; ov.innerHTML = ''; resetWorld(); STEP.batter.enter(); }
 function exitGame() { try { if (INGAME && parent !== window) { parent.postMessage({ type: 'okfx' }, location.origin); return; } } catch (e) {} resetWorld(); title(); }
 function pause() {
-  ov.className = 'ov on pz'; ov.innerHTML = `<div class="bk small"><h2>${L('暫停')}</h2><div class="rb col"><button data-a="resume" class="go">${L('繼續')}</button><button data-a="restart">${L('重新做這一份')}</button><button data-a="totitle">${L('回標題')}</button>${INGAME ? `<button data-a="exit">🏠 ${L('回御好燒店')}</button>` : ''}</div></div>`;
+  ov.className = 'ov on pz'; ov.innerHTML = `<div class="bk small"><h2>${L('暫停')}</h2><div class="rb col"><button data-a="resume" class="go">${L('繼續')}</button><button data-a="restart">${L('重新做這一份')}</button><button data-a="totitle">${L('回標題')}</button>${INGAME ? `<button data-a="exit">🏠 ${L('離開')}</button>` : ''}</div></div>`;
   G.paused = true;
 }
 // ---------- 輸入 ----------

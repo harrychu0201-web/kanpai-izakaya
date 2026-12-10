@@ -2977,6 +2977,9 @@ function tepActs(act,a){
    平價庶民鐵板，沿用炎舞鐵板燒的鐵板格子；每道菜一步一步自己做，到提示點就停下等你點，等太久就失敗。
    四道：大阪燒／廣島燒／文字燒／摩登燒（2026-11-10 起；炎舞的大阪燒已移到這裡） */
 const OKO_PRICE=1200000;
+/* 2026-12-10 使用者選 B：御好燒店的入口直接換成「大阪燒工坊」3D（dev/okonomi3d），舊的開店接客版程式、存檔都留著但遊戲裡沒有入口。
+   要測舊版：localStorage 'izakaya-oko-old'='1'（check_game.py 的 oko 情境用這個）。 */
+const OKO_OLD=(()=>{try{return localStorage.getItem('izakaya-oko-old')==='1'}catch(e){return false}})();
 function okoDev(){try{return !pview()&&canView()}catch(e){return false}} /* 御好燒店仍然只有作者和管理員（原本跟 tepDev 共用，鐵板燒開放後獨立） */
 const OKKEYS=['okosaka','okhiro','okmoji','okmoder'];
 TPS.okosaka=['mix','pork','lid','flip','flip2','sauce','top'];
@@ -3144,14 +3147,15 @@ let OKSTAB='menu';
 function shopOko(){
   const SV=ST||load()||{coins:0},own=k=>!!(SV.menu&&SV.menu[k]);
   const lock=`<p class="hint">🔒 ${T('測試中：目前只有作者和管理員看得到這家店。')}</p>`;
-  if(!SV.oko)return `<h3 class="sh">${T('御好燒店・花錢解鎖')}</h3><div class="shop"><div class="up"><b>🥞 ${T('開一家御好燒店')}</b><p>${T('平價的庶民鐵板：每道菜都從麵糊開始自己做，倒麵糊、加高麗菜、鋪豬五花、用鏟子翻面、拿醬汁刷刷醬、擠美乃滋、撒柴魚海苔。賣大阪燒、廣島燒、文字燒、摩登燒四種，解鎖送大阪燒。')}</p>${lock}<button class="btn" data-act="buyoko" ${SV.coins<OKO_PRICE?'disabled':''}>${T('花 {0} 解鎖',yen(OKO_PRICE))}</button></div></div>`;
+  if(!SV.oko)return `<h3 class="sh">${T('御好燒店・花錢解鎖')}</h3><div class="shop"><div class="up"><b>🥞 ${T('開一家御好燒店')}</b><p>${OKO_OLD?T('平價的庶民鐵板：每道菜都從麵糊開始自己做，倒麵糊、加高麗菜、鋪豬五花、用鏟子翻面、拿醬汁刷刷醬、擠美乃滋、撒柴魚海苔。賣大阪燒、廣島燒、文字燒、摩登燒四種，解鎖送大阪燒。'):T('一次專心做一份大阪燒：自己調麵糊、挑料、倒上鐵板、雙鏟翻面、畫醬撒柴魚，每一份都不一樣，做完評分、收集結局。')}</p>${lock}<button class="btn" data-act="buyoko" ${SV.coins<OKO_PRICE?'disabled':''}>${T('花 {0} 解鎖',yen(OKO_PRICE))}</button></div></div>`;
+  if(!OKO_OLD)return `${lock}<div class="btns"><button class="btn" data-act="okfree">🥞 ${T('進御好燒店')}</button></div>`;
   const menu=OKKEYS.map(k=>`<div class="up" style="display:grid;grid-template-columns:64px 1fr;column-gap:10px;align-items:center"><div style="grid-row:span 3;width:64px;height:64px">${sv(tpIcon(k))}</div><b>${dishTitle(k)}</b><p>${T('售價 {0}・食材 {1}',yen(ITEMS[k].price),yen(ITEMS[k].cost))}<br><small>${OKR[k].map(s=>T(s[1])).join(' → ')}</small></p>${own(k)?`<p>${T('已購買')}</p>${ST?`<div style="grid-column:1/-1;white-space:nowrap">${offBtn(k)}</div>`:''}`:`<button class="btn" data-act="okbuy" data-id="${k}" ${SV.coins<ITEMS[k].buy?'disabled':''}>${T('買下 {0}',yen(ITEMS[k].buy))}</button>`}</div>`).join('');
-  return `${lock}${subTabs([['menu','菜單'],['gun','🔫 武器']],OKSTAB,'okstab',()=>false)}${OKSTAB==='gun'?shopGuns('oko'):`<h3 class="sh">${T('御好燒菜單')}</h3><div class="shop">${menu}</div>`}<div class="btns"><button class="btn" data-act="okoopen">${T('去御好燒店營業')}</button><button class="btn alt" data-act="okfree">🥞 ${T('自己做一份')}</button></div>`;
+  return `${lock}${subTabs([['menu','菜單'],['gun','🔫 武器']],OKSTAB,'okstab',()=>false)}${OKSTAB==='gun'?shopGuns('oko'):`<h3 class="sh">${T('御好燒菜單')}</h3><div class="shop">${menu}</div>`}<div class="btns"><button class="btn" data-act="okoopen">${T('去御好燒店營業')}</button></div>`;
 }
 function okoHome(){const kp=shopKeep,sy=shopScroll;const bk=SUBACK?'shopback':ST&&(!R||R.settled)&&!HOME?'back':'closem';modal(`<h2>🥞 ${T('御好燒店')}</h2>${shopOko()}<div class="btns"><button class="btn" data-act="${bk}">${T(SUBACK?'回到商店':ST&&(!R||R.settled)&&!HOME?'回到今天':'關閉')}</button></div>`);{const c=document.querySelector('.card');if(c&&kp)c.scrollTop=sy;shopKeep=false}}
 function okoActs(act,a){
   if(act==='okstab'){OKSTAB=a.dataset.id;okoHome();return true}
-  if(act==='okfree'){if(!okoDev())return true;closeModal();okfOpen();return true} /* 大阪燒工坊（3D，自己做一份） */
+  if(act==='okfree'){if(!okoDev())return true;okfOpen();return true} /* 大阪燒工坊（3D，自己做一份） */
   if(act==='okohome'){if(!okoDev())return true;OKSTAB='menu';SUBACK=!!a.closest('.shopsw,.brpick');okoHome();return true}
   const home=()=>{const h=!ST;if(h)ST=load();return h},done=h=>{if(h)ST=null;else if(!HOME)renderHUD();okoHome()};
   if(act==='buyoko'){if(!okoDev())return true;const h=home();if(ST&&!ST.oko&&ST.coins>=OKO_PRICE){keepScroll();ST.coins-=OKO_PRICE;ST.oko={up:{}};ST.menu=ST.menu||{};ST.menu.okosaka=1;save();toast(T('御好燒店開張了！'))}done(h);return true}
@@ -4425,7 +4429,7 @@ function spreadLand(W){makiN();const LAND=CUR==='bar'?BR_LAND:CUR==='oko'?OK_LAN
     let cur=edge;cols.forEach(c=>{c.ks.forEach(k=>{const o=out[k];o.x=cur+(LAND[k].x-c.x0)*KK;o.y=KY+6+(LAND[k].y-406)*KK;o.k=KK});cur+=(c.r-c.x0)*KK+gap})});
   for(const k in LAND){const lk=LAND[k].like;if(lk&&out[lk]&&out[k]){out[k].x=out[lk].x;out[k].y=out[lk].y;out[k].k=out[lk].k}} /* 壽司店第 2 頁食材盤：跟第 1 頁同一格 */
   return out}
-function setCur(w){w=w==='bar'&&ST&&ST.bar&&barDev()?'bar':w==='oko'&&ST&&ST.oko&&okoDev()?'oko':w==='tep'&&ST&&ST.tep&&tepDev()?'tep':w==='sushi'&&ST&&ST.sushi?'sushi':w==='rm'&&rmOwned()?'rm':'iz';if(w!==CUR){CUR=w;chooseLayout(true)}}
+function setCur(w){w=w==='bar'&&ST&&ST.bar&&barDev()?'bar':w==='oko'&&OKO_OLD&&ST&&ST.oko&&okoDev()?'oko':w==='tep'&&ST&&ST.tep&&tepDev()?'tep':w==='sushi'&&ST&&ST.sushi?'sushi':w==='rm'&&rmOwned()?'rm':'iz';if(w!==CUR){CUR=w;chooseLayout(true)}}
 /* 舞台高度 = 可用高度 × 舞台寬 / 螢幕寬（縮放後寬高同時填滿，不留黑邊），不低於設計高度 minH。 */
 function availH(){
   const ovl=document.body.classList.contains('ovl');
@@ -5866,8 +5870,8 @@ function entryTown(){try{return localStorage.getItem('izakaya-entry')==='town'}c
 /* 橫向選店卡片（開店前畫面與分店清單共用）。act＝where（開店前，o 是 ST）或 pickbranch（分店清單，o 是存檔）；data-act／data-id／data-town 與舊按鈕完全相同，所以解鎖、換店、返回的邏輯全部沿用 */
 function shopCards(o,cur,act,withTown){
   const L=[['iz','🏮','居酒屋本店',1,1,''],['rm','🍜','深夜拉麵屋台',!!o.rm,1,'rmhome'],['sushi','🍣','海風壽司',!!o.sushi,sushiDev()||!!o.sushi,'sushihome'],['tep','🔥','炎舞鐵板燒',!!o.tep&&tepDev(),tepDev(),'tephome'],['oko','🥞','御好燒店',!!o.oko&&okoDev(),okoDev(),'okohome'],['bar','🍸','月影酒吧',!!o.bar&&barDev(),barDev(),'barhome']];
-  const cards=L.filter(x=>x[4]).map(([id,em,nm,own,,lk])=>{const lo=TOWN_LOOK[id]||{},on=id===cur&&own;
-    return `<button type="button" class="shopc${on?' cur':''}${own?'':' lock'}" data-act="${own?act:lk}" ${own?`data-id="${id}" `:''}data-town="${id}"><span class="sc-ban"><i class="sc-em">${em}</i><span class="sc-kan">${lo.kan||''}</span></span><span class="sc-bar" style="background:${lo.noren||'#7a3f24'}"></span><span class="sc-name">${T(nm)}</span><span class="sc-st">${on?'📍 '+T('目前'):own?'':'🔒 '+T('花錢解鎖')}</span></button>`}).join('');
+  const cards=L.filter(x=>x[4]).map(([id,em,nm,own,,lk])=>{const lo=TOWN_LOOK[id]||{},okf=id==='oko'&&!OKO_OLD,on=id===cur&&own&&!okf;
+    return `<button type="button" class="shopc${on?' cur':''}${own?'':' lock'}" data-act="${own?(okf?'okfree':act):lk}" ${own?`data-id="${id}" `:''}data-town="${id}"><span class="sc-ban"><i class="sc-em">${em}</i><span class="sc-kan">${lo.kan||''}</span></span><span class="sc-bar" style="background:${lo.noren||'#7a3f24'}"></span><span class="sc-name">${T(nm)}</span><span class="sc-st">${on?'📍 '+T('目前'):own?'':'🔒 '+T('花錢解鎖')}</span></button>`}).join('');
   const go=withTown&&townDev()?`<button type="button" class="shopc towngo" data-act="town"><span class="sc-ban"><i class="sc-em">🚶</i><span class="sc-kan">暖簾街</span></span><span class="sc-bar" style="background:#2a2350"></span><span class="sc-name">${T('暖簾街')}</span><span class="sc-st">${T('逛逛暖簾街')}</span></button>`:'';
   /* 和果子屋（2026-12-06 開放給所有玩家）：點卡片先出自己的開店前畫面（不經 where/pickbranch，所以不影響居酒屋的開店地點） */
   const wgo=typeof wgOwned==='function'&&wgOwned(o);
@@ -5876,12 +5880,12 @@ function shopCards(o,cur,act,withTown){
 function centerShopCar(){const car=document.querySelector('.modal .shopcar'),on=car&&car.querySelector('.cur');if(car&&on)car.scrollLeft=Math.max(0,on.offsetLeft-(car.clientWidth-on.offsetWidth)/2)}
 function brRow(o,cur){const btn=(id,name,sub,ok)=>`<button class="btn ${cur===id?'':'alt'}" data-act="pickbranch" data-id="${id}" data-town="${id}" ${ok?'':'disabled'}>${T(name)}${cur===id?` · ${T('目前')}`:''}<small>${T(sub)}</small></button>`;
   const lk=(id,act,name)=>`<button class="btn alt" data-act="${act}" data-town="${id}">${T(name)}<small>${T('花錢解鎖')}</small></button>`;
-  return `${btn('iz','🏮 居酒屋本店','',true)}${o.rm?btn('rm','🍜 深夜拉麵屋台','',true):lk('rm','rmhome','🍜 深夜拉麵屋台')}${sushiDev()?(o.sushi?btn('sushi','🍣 海風壽司','',true):lk('sushi','sushihome','🍣 海風壽司')):''}${tepDev()?(o.tep?btn('tep','🔥 炎舞鐵板燒','',true):lk('tep','tephome','🔥 炎舞鐵板燒')):''}${okoDev()?(o.oko?btn('oko','🥞 御好燒店','',true):lk('oko','okohome','🥞 御好燒店')):''}${barDev()?(o.bar?btn('bar','🍸 月影酒吧','',true):lk('bar','barhome','🍸 月影酒吧')):''}`}
-function brCur(o){return o.where==='bar'&&o.bar&&barDev()?'bar':o.where==='oko'&&o.oko&&okoDev()?'oko':o.where==='tep'&&o.tep&&tepDev()?'tep':o.where==='sushi'&&o.sushi?'sushi':o.where==='rm'&&o.rm?'rm':'iz'}
+  return `${btn('iz','🏮 居酒屋本店','',true)}${o.rm?btn('rm','🍜 深夜拉麵屋台','',true):lk('rm','rmhome','🍜 深夜拉麵屋台')}${sushiDev()?(o.sushi?btn('sushi','🍣 海風壽司','',true):lk('sushi','sushihome','🍣 海風壽司')):''}${tepDev()?(o.tep?btn('tep','🔥 炎舞鐵板燒','',true):lk('tep','tephome','🔥 炎舞鐵板燒')):''}${okoDev()?(o.oko?(OKO_OLD?btn('oko','🥞 御好燒店','',true):`<button class="btn alt" data-act="okfree" data-town="oko">🥞 ${T('御好燒店')}</button>`):lk('oko','okohome','🥞 御好燒店')):''}${barDev()?(o.bar?btn('bar','🍸 月影酒吧','',true):lk('bar','barhome','🍸 月影酒吧')):''}`}
+function brCur(o){return o.where==='bar'&&o.bar&&barDev()?'bar':o.where==='oko'&&OKO_OLD&&o.oko&&okoDev()?'oko':o.where==='tep'&&o.tep&&tepDev()?'tep':o.where==='sushi'&&o.sushi?'sushi':o.where==='rm'&&o.rm?'rm':'iz'}
 function branchList(){const o=load()||{},cur=brCur(o);
   modal(`<h2>${T('分店')}</h2><p class="hint">${T('選一家店，下次營業就在那裡開門。')}</p>${shopCards(o,cur,'pickbranch',true).replace('data-act="town"','data-act="branch"')}<div class="btns"><button class="btn" data-act="shopback">${T('關閉')}</button></div>`)
   centerShopCar()}
-function whereRow(){return `<button class="btn ${CUR==='iz'?'':'alt'}" data-act="where" data-id="iz" data-town="iz">🏮 ${T('居酒屋本店')}</button>${ST.rm?`<button class="btn ${CUR==='rm'?'':'alt'}" data-act="where" data-id="rm" data-town="rm">🍜 ${T('深夜拉麵屋台')}</button>`:`<button class="btn alt" data-act="rmhome" data-town="rm">🍜 ${T('深夜拉麵屋台')}<small>${T('花錢解鎖')}</small></button>`}${ST.sushi?`<button class="btn ${CUR==='sushi'?'':'alt'}" data-act="where" data-id="sushi" data-town="sushi">🍣 ${T('海風壽司')}</button>`:sushiDev()?`<button class="btn alt" data-act="sushihome" data-town="sushi">🍣 ${T('海風壽司')}<small>${T('花錢解鎖')}</small></button>`:''}${tepDev()?(ST.tep?`<button class="btn ${CUR==='tep'?'':'alt'}" data-act="where" data-id="tep" data-town="tep">🔥 ${T('炎舞鐵板燒')}</button>`:`<button class="btn alt" data-act="tephome" data-town="tep">🔥 ${T('炎舞鐵板燒')}<small>${T('花錢解鎖')}</small></button>`):''}${okoDev()?(ST.oko?`<button class="btn ${CUR==='oko'?'':'alt'}" data-act="where" data-id="oko" data-town="oko">🥞 ${T('御好燒店')}</button>`:`<button class="btn alt" data-act="okohome" data-town="oko">🥞 ${T('御好燒店')}<small>${T('花錢解鎖')}</small></button>`):''}${barDev()?(ST.bar?`<button class="btn ${CUR==='bar'?'':'alt'}" data-act="where" data-id="bar" data-town="bar">🍸 ${T('月影酒吧')}</button>`:`<button class="btn alt" data-act="barhome" data-town="bar">🍸 ${T('月影酒吧')}<small>${T('花錢解鎖')}</small></button>`):''}`}
+function whereRow(){return `<button class="btn ${CUR==='iz'?'':'alt'}" data-act="where" data-id="iz" data-town="iz">🏮 ${T('居酒屋本店')}</button>${ST.rm?`<button class="btn ${CUR==='rm'?'':'alt'}" data-act="where" data-id="rm" data-town="rm">🍜 ${T('深夜拉麵屋台')}</button>`:`<button class="btn alt" data-act="rmhome" data-town="rm">🍜 ${T('深夜拉麵屋台')}<small>${T('花錢解鎖')}</small></button>`}${ST.sushi?`<button class="btn ${CUR==='sushi'?'':'alt'}" data-act="where" data-id="sushi" data-town="sushi">🍣 ${T('海風壽司')}</button>`:sushiDev()?`<button class="btn alt" data-act="sushihome" data-town="sushi">🍣 ${T('海風壽司')}<small>${T('花錢解鎖')}</small></button>`:''}${tepDev()?(ST.tep?`<button class="btn ${CUR==='tep'?'':'alt'}" data-act="where" data-id="tep" data-town="tep">🔥 ${T('炎舞鐵板燒')}</button>`:`<button class="btn alt" data-act="tephome" data-town="tep">🔥 ${T('炎舞鐵板燒')}<small>${T('花錢解鎖')}</small></button>`):''}${okoDev()?(ST.oko?`<button class="btn ${CUR==='oko'?'':'alt'}" data-act="${OKO_OLD?'where':'okfree'}" data-id="oko" data-town="oko">🥞 ${T('御好燒店')}</button>`:`<button class="btn alt" data-act="okohome" data-town="oko">🥞 ${T('御好燒店')}<small>${T('花錢解鎖')}</small></button>`):''}${barDev()?(ST.bar?`<button class="btn ${CUR==='bar'?'':'alt'}" data-act="where" data-id="bar" data-town="bar">🍸 ${T('月影酒吧')}</button>`:`<button class="btn alt" data-act="barhome" data-town="bar">🍸 ${T('月影酒吧')}<small>${T('花錢解鎖')}</small></button>`):''}`}
 /* 開店前畫面的 🚶 暖簾街：走進門＝按開店前那排的按鈕（where／解鎖），關閉回開店前畫面 */
 /* 暖簾街：已開放給所有玩家；舊的按鈕清單保留在「📋 清單」 */
 function townDev(){return true} /* 2026-11-13 暖簾街開放給所有玩家（之前只有作者／管理員）。店家本身是否出現仍照各店自己的權限（御好燒、酒吧等還沒開放的不會出現） */
@@ -6615,7 +6619,7 @@ document.addEventListener('click',e=>{
   else if(act==='reload')doUpdate();
   else if(act==='mp'){if(!FB_CONFIG){modal(`<h2>${T('多人模式')}</h2><div class="btns"><button class="btn" data-act="closem">${T('返回')}</button></div>`)}else if(!CL.user)coopPanel();else coopAct('open','')}
   else if(act==='rwfr'){const fr=!!(FB_CONFIG&&load());modal(`<h2>${T('獎勵 & 好友')}</h2><p class="hint">${T('每日簽到、成就與道具，還有跟朋友一起比排行。')}</p><div class="pickrow"><button class="btn" data-act="rewards">🎁 ${T('獎勵中心')}</button><button class="btn" data-act="achopen" style="position:relative">🏆 ${T('成就')}${achStat(loadRec()).due?'<i class="rdot" style="top:-6px;right:-6px"></i>':''}</button>${fr?`<button class="btn alt" data-act="frhome">👥 ${T('好友')}</button>`:''}</div><div class="btns"><button class="btn alt" data-act="closem">${T('關閉')}</button></div>`)}
-  else if(act==='pickbranch'){const o=load();if(!o)return;const id=a.dataset.id==='bar'&&o.bar&&barDev()?'bar':a.dataset.id==='oko'&&o.oko&&okoDev()?'oko':a.dataset.id==='tep'&&o.tep&&tepDev()?'tep':a.dataset.id==='rm'&&o.rm?'rm':a.dataset.id==='sushi'&&o.sushi?'sushi':'iz';o.where=id;try{localStorage.setItem(KEY,JSON.stringify(o));touchLocal()}catch(e){}if(ST&&!HOME&&(!R||R.settled)){ST.where=id;setCur(id);save();closeModal();advance()}else closeModal();toast(T('下次營業在{0}開店',T(id==='rm'?'深夜拉麵屋台':id==='sushi'?'海風壽司':id==='tep'?'炎舞鐵板燒':id==='oko'?'御好燒店':id==='bar'?'月影酒吧':'居酒屋本店')))}
+  else if(act==='pickbranch'){const o=load();if(!o)return;const id=a.dataset.id==='bar'&&o.bar&&barDev()?'bar':a.dataset.id==='oko'&&OKO_OLD&&o.oko&&okoDev()?'oko':a.dataset.id==='tep'&&o.tep&&tepDev()?'tep':a.dataset.id==='rm'&&o.rm?'rm':a.dataset.id==='sushi'&&o.sushi?'sushi':'iz';o.where=id;try{localStorage.setItem(KEY,JSON.stringify(o));touchLocal()}catch(e){}if(ST&&!HOME&&(!R||R.settled)){ST.where=id;setCur(id);save();closeModal();advance()}else closeModal();toast(T('下次營業在{0}開店',T(id==='rm'?'深夜拉麵屋台':id==='sushi'?'海風壽司':id==='tep'?'炎舞鐵板燒':id==='oko'?'御好燒店':id==='bar'?'月影酒吧':'居酒屋本店')))}
   else if(act==='asknew')modal(`<h2>${T('開一家新店？')}</h2><p>${T('目前的存檔會被清除，從第 1 天重新開始。')}</p><div class="btns"><button class="btn" data-act="newgame">${T('確定重來')}</button><button class="btn alt" data-act="closem">${T('取消')}</button></div>`);
   else if(act==='replay')showReplay();
   else if(act==='replayok')startReplay(+$('rpday').value);
@@ -6821,7 +6825,7 @@ document.addEventListener('click',e=>{
   else if(act==='rmup'){const u=RUPS.find(x=>x.id===a.dataset.id);if(u&&ST.rm&&u.ok()&&ST.coins>=u.cost){keepScroll();ST.coins-=u.cost;u.go();save();showShop();renderHUD()}}
   else if(act==='rmdec'){const d=RDECOR.find(x=>x.id===a.dataset.id);if(d&&ST.rm&&!rmDec(d.id)&&ST.coins>=d.cost){keepScroll();ST.coins-=d.cost;ST.rm.dec[d.id]=true;save();drawBg();showShop();renderHUD();achSoon()}}
   else if(act==='salepick'){const t=ST.today;if(t&&t.day===ST.day&&t.ev==='sale'&&saleCands().includes(a.dataset.id)){t.sale=a.dataset.id;save();showDayIntro()}}
-  else if(act==='where'){SHOPSET=ST.day;ST.where=a.dataset.id==='bar'&&ST.bar&&barDev()?'bar':a.dataset.id==='oko'&&ST.oko&&okoDev()?'oko':a.dataset.id==='tep'&&ST.tep&&tepDev()?'tep':a.dataset.id==='rm'&&ST.rm?'rm':a.dataset.id==='sushi'&&ST.sushi?'sushi':'iz';setCur(ST.where);if(ST.today&&ST.today.ev==='sale'){const c=unlocked(ST.day).filter(k=>ITEMS[k].cost&&k!=='beer');ST.today.sale=pick(c.length?c:['beer'])}save();showDayIntro()}
+  else if(act==='where'){SHOPSET=ST.day;ST.where=a.dataset.id==='bar'&&ST.bar&&barDev()?'bar':a.dataset.id==='oko'&&OKO_OLD&&ST.oko&&okoDev()?'oko':a.dataset.id==='tep'&&ST.tep&&tepDev()?'tep':a.dataset.id==='rm'&&ST.rm?'rm':a.dataset.id==='sushi'&&ST.sushi?'sushi':'iz';setCur(ST.where);if(ST.today&&ST.today.ev==='sale'){const c=unlocked(ST.day).filter(k=>ITEMS[k].cost&&k!=='beer');ST.today.sale=pick(c.length?c:['beer'])}save();showDayIntro()}
   else if(act==='buy'){const u=UPS.find(x=>x.id===a.dataset.id);if(u&&u.ok()&&ST.coins>=u.cost){keepScroll();ST.coins-=u.cost;u.go();save();drawBg();showShop();renderHUD()}}
   else if(act==='pause'&&R)pause();
   else if(act==='sushihome'){SUBACK=!!a.closest('.shopsw,.brpick');SUTAB='menu';sushiHome()}
@@ -10122,7 +10126,7 @@ window.okfStore={
   get(){const o=wgWallet._o();return o?JSON.stringify(okfOK(o.okf)?o.okf:{}):null},
   put(str){const o=wgWallet._o();if(!o)return false;let v=null;try{v=JSON.parse(str)}catch(e){}if(!okfOK(v))return false;o.okf=v;wgWallet._write(o);return true}
 };
-function okfClose(){const o=document.getElementById('okf3');if(!o)return;o.remove();try{okoHome()}catch(e){try{showHome()}catch(e2){}}}
+function okfClose(){const o=document.getElementById('okf3');if(o)o.remove()}
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='okfx')okfClose()});
 window.okfOpen=function(){
   if(document.getElementById('okf3'))return;
