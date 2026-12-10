@@ -573,6 +573,21 @@ html,body,#game,#homeLayer{-webkit-user-select:none;user-select:none;-webkit-tou
 .cmenu{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px 6px 18px}.cmenu .btn{font-size:13px;padding:4px 10px;border-radius:10px}
 .cin{display:flex;gap:6px}.cin input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:500;padding:8px 10px;border:3px solid var(--soot);border-radius:12px;background:#fffaf0;color:var(--soot)}
 .cin .btn{padding:6px 16px}
+.modal.chm{padding:6px!important;grid-template-rows:minmax(0,1fr);place-items:stretch center;box-sizing:border-box}.modal.chm::after{display:none}
+.card.chatcard{height:100%;max-height:none!important;overflow:hidden;gap:6px!important;padding:10px 14px!important;width:min(900px,98%)!important;max-width:98%;box-sizing:border-box}
+.chatcard .chhead{display:flex;align-items:center;gap:8px;flex:none;min-width:0}
+.chatcard .chhead h2{margin:0;font-size:20px;white-space:nowrap;flex:none;line-height:1.2}
+.chatcard .chhead .croom{flex:1;min-width:0;margin:0;padding:0}
+.chatcard .chhead .btn{flex:none;padding:5px 14px;font-size:14px;min-height:36px}
+.chatcard .chatwarn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;padding:2px 10px;font-size:11px!important;margin:0}
+.chatcard .chat{flex:1;min-height:0}
+.chatcard .chatlist{flex:1 1 auto;height:auto;min-height:44px}
+.chatcard .cstkp{max-height:min(200px,37vh)}.chatcard .cstkp,.chatcard .cemop,.chatcard .cemo,.chatcard .cin,.chatcard .crp{flex:none}.chatcard .cemog{height:min(154px,21vh)}.chatcard:has(#cemop:not([style*=none])) .chatwarn,.chatcard:has(#cstkp:not([style*=none])) .chatwarn{display:none}
+.chatcard .fbsmall:empty{display:none}
+.chatlist{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.citem{display:flex;flex-direction:column;gap:4px}
+@media (pointer:coarse){.modal .card .chatlist,.modal .card .chatlist *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+#coopmsgs{overscroll-behavior:contain;touch-action:pan-y}
 .cemo{display:flex;gap:2px;flex-wrap:wrap}.cstk{display:block;width:104px;height:104px;object-fit:contain;margin-top:2px}.cstkbtn{font-size:14px!important;font-weight:700;padding:2px 8px!important;background:#efdcb8}.cstkp{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;max-height:200px;overflow-y:auto;overscroll-behavior:contain;background:#fff8ea;border:1px solid #e3c99a;border-radius:10px;padding:4px;margin:4px 0}.cstkp button{background:none;border:0;padding:2px;border-radius:8px;aspect-ratio:1}.cstkp button:active{background:#efdcb8}.cstkp img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .cbody{flex:1;min-width:0;display:flex;flex-direction:column}
 .crow{display:flex;gap:6px;align-items:baseline}.crow.stk{align-items:flex-start}
@@ -7712,9 +7727,10 @@ function coopRender(){coopFloatUpd();const m=document.getElementById('coopmark')
   const d=document.getElementById('coopdyn');if(d)d.innerHTML=coopDyn();coopMsgsFill()}
 function coopMsgsFill(){const b=document.getElementById('coopmsgs');if(!b)return;const me=CL.user&&CL.user.uid;
   const near=b.scrollHeight-b.scrollTop-b.clientHeight<40;
-  b.innerHTML=COOP.ev.filter(x=>x.type==='msg'||x.type==='ping').slice(-40).map(x=>{const mine=x.from===me;
+  const h=COOP.ev.filter(x=>x.type==='msg'||x.type==='ping').slice(-40).map(x=>{const mine=x.from===me;
     if(x.type==='ping')return `<div class="cpm sys">${mine?T('我'):esc(coopPN())} · ping${x.lat!=null?` · ${x.lat}ms`:''}</div>`;
     return `<div class="cpm ${mine?'me':''}"><b>${mine?T('我'):esc(coopPN())}</b>：${esc(x.txt||'')}</div>`}).join('')||`<div class="cpm sys">${T('還沒有訊息，打個招呼吧')}</div>`;
+  if(b._h===h)return;b._h=h;b.innerHTML=h; /* 沒新訊息就不重畫，滑動時不會被打斷 */
   if(near)b.scrollTop=b.scrollHeight}
 /* 隨機配對：兩人同時在 mm/ 排隊（互相同意）才能互發邀請；uid 較小的一方建房，另一方自動接受 */
 const MM={on:false,t0:0,n:0,timer:null,busy:false,msg:'',offer:0,cv:''};
@@ -9092,11 +9108,13 @@ function chatFoot(){
 function showChat(){
   const fresh0=!$('chatlist');if(fresh0){const want=chatRoomPick();if(want!==CHT.room){chatStop();CHT.room=want;CHT.msgs=[];CHT.open=null;CHT.replyTo=null;CHT.dirty=0;CHT.drawn=false}}
   const n=Object.keys(CHT.block).length,fresh=!$('chatlist');if(fresh)CHT.seenAt=chatSeenGet();
-  modal(`<h2>💬 ${T('聊天室')}<span class="chon" id="chon">${chatOnTxt()}</span></h2>${chatRoomsHtml()}<p class="chatwarn">${T('請友善發言。不要公開電話、地址、學校、LINE 等個人資料。點一則訊息可以隱藏、封鎖或檢舉。')}</p>
-  <div class="chat"><div class="chatlist" id="chatlist"><p style="font-size:14px">${ldg(T('載入中…'))}</p></div>${chatFoot()}</div>
-  <div class="btns"><button class="btn alt" data-act="closem">${T('返回')}</button>${n?`<button class="btn alt" data-act="cblocks">${T('封鎖名單（{0}）',n)}</button>`:''}</div>`);
+  modal(`<div class="chhead"><h2>💬 ${T('聊天室')}<span class="chon" id="chon">${chatOnTxt()}</span></h2>${chatRoomsHtml()}${n?`<button class="btn alt" data-act="cblocks">${T('封鎖名單（{0}）',n)}</button>`:''}<button class="btn alt" data-act="closem">${T('返回')}</button></div><p class="chatwarn">${T('請友善發言。不要公開電話、地址、學校、LINE 等個人資料。點一則訊息可以隱藏、封鎖或檢舉。')}</p>
+  <div class="chat"><div class="chatlist" id="chatlist"><p style="font-size:14px">${ldg(T('載入中…'))}</p></div>${chatFoot()}</div>`);
+  {const c=document.querySelector('.modal .card');if(c){c.classList.add('chatcard');c.parentNode.classList.add('chm')}}
   if(CL.user&&CL.api)CL.api.banned(CL.user.uid).then(b=>{if(b!==CHT.banned){CHT.banned=b;if($('chatlist'))showChat()}}).catch(()=>{});
   CHT.drawn=false;chatListen();chatDraw();chatOnline()}
+document.addEventListener('focusin',e=>{if(!e.target||e.target.id!=='cin')return;const go=()=>{const i=$('cin'),l=$('chatlist');if(!i||document.activeElement!==i)return;const near=l&&l.scrollHeight-l.scrollTop-l.clientHeight<80;try{i.scrollIntoView({block:'end'})}catch(x){}if(l&&near)l.scrollTop=l.scrollHeight};setTimeout(go,250);setTimeout(go,600)});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const i=$('cin');if(i&&document.activeElement===i)try{i.scrollIntoView({block:'end'})}catch(x){}});
 function chatOnTxt(){const n=CHT.on?Object.keys(CHT.on).length:0;return n?'🟢 '+T('{0} 人在線上',n):''}
 function chatOnline(){if(!CL.user||!CL.api||!CL.api.onlineNow||!$('chatlist'))return;if(Date.now()-(CHT.onAt||0)<20000)return;CHT.onAt=Date.now();onBeat(true);
   CL.api.onlineNow().then(o=>{CHT.on=o;const h=$('chon');if(h)h.textContent=chatOnTxt();if(!$('chatlist'))return;if(chatPressed())CHT.dirty=1;else chatDraw()}).catch(()=>{})}
@@ -9109,22 +9127,37 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)chatStop();
 /* the live list is rebuilt via innerHTML on every snapshot; a rebuild between pointerdown and click swallows the tap (回覆/加好友 'dead' until re-entering). So hold snapshot redraws while a finger/mouse is down on the list, then flush. */
 let CPD=0;
 function chatSel(){try{const g=getSelection(),l=$('chatlist');return !!(g&&!g.isCollapsed&&l&&g.anchorNode&&l.contains(g.anchorNode)&&String(g).trim())}catch(e){return false}}
-function chatPressed(){return (CPD>0&&performance.now()-CPD<2500)||chatSel()}
+let CSCR=0,CDOWN=false,CST=0;
+function chatPressed(){return (CPD>0&&performance.now()-CPD<2500)||chatSel()||CDOWN||performance.now()-CSCR<350}
+document.addEventListener('scroll',e=>{if(!e.target||e.target.id!=='chatlist')return;CSCR=performance.now();clearTimeout(CST);CST=setTimeout(()=>{if(CHT.dirty&&!CDOWN&&!chatSel()){CPD=0;chatFlush()}},400)},true);
 function chatFlush(){CPD=0;if(CHT.dirty){CHT.dirty=0;if($('chatlist'))chatDraw(true)}}
-document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#chatlist'))CPD=performance.now()},true);
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#chatlist')){CPD=performance.now();CDOWN=true}},true);
 document.addEventListener('selectionchange',()=>{if(CHT.dirty&&!chatPressed())setTimeout(chatFlush,200)});
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{if(CPD)setTimeout(chatFlush,400)},true));
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{CDOWN=false;if(CPD)setTimeout(()=>{if(performance.now()-CSCR>=300)chatFlush()},400)},true));
+/* 只換有變的那幾則（新訊息、按讚、在線點…），其餘原封不動；滑到一半時把畫面上第一則釘在原位，不會跳 */
+function chatPatch(l,items){const lt=l.getBoundingClientRect().top;let ak=null,ao=0;
+  for(const c of l.children){const r=c.getBoundingClientRect();if(r.bottom>lt+1){ak=c.dataset&&c.dataset.k;ao=r.top-lt;break}}
+  const old=new Map();for(const c of [...l.children]){if(c.dataset&&c.dataset.k)old.set(c.dataset.k,c);else c.remove()}
+  let prev=null;
+  for(const [k,h] of items){let el=old.get(k);
+    if(el&&el._h===h)old.delete(k);
+    else{const nd=document.createElement('div');nd.className='citem';nd.dataset.k=k;nd.innerHTML=h;nd._h=h;if(el){el.replaceWith(nd);old.delete(k)}el=nd}
+    const want=prev?prev.nextSibling:l.firstChild;if(el!==want)l.insertBefore(el,want);prev=el}
+  old.forEach(el=>el.remove());
+  if(ak){const a=[...l.children].find(c=>c.dataset.k===ak);if(a){const d=a.getBoundingClientRect().top-lt-ao;if(Math.abs(d)>.5)l.scrollTop+=d}}}
 function chatDraw(scroll){const l=$('chatlist');if(!l)return;const near=l.scrollHeight-l.scrollTop-l.clientHeight<60;
   const me=CL.user&&CL.user.uid,adm=isAdmin();
   const rows=CHT.msgs.filter(m=>!CHT.hide[m.id]&&!CHT.block[m.uid]);
   const div=CHT.seenAt>0?rows.findIndex(m=>m.t>CHT.seenAt&&m.uid!==me):-1; // your own messages never count as 'new since you left'
   const off=!navigator.onLine;
   const warn=(CHT.err||off)&&rows.length?`<p class="chatwarn">${T(off?'目前離線，顯示上次的紀錄':'連線中斷，顯示上次的紀錄')}</p>`:'';
-  l.innerHTML=warn+(rows.length?rows.map((m,i)=>{const mine=m.uid===me,op=CHT.open===m.id,lk=m.likes||{},nl=Object.keys(lk).length,lon=!!(me&&lk[me]);
+  const items=[];if(warn)items.push(['_w',warn]);
+  if(rows.length)rows.forEach((m,i)=>{const mine=m.uid===me,op=CHT.open===m.id,lk=m.likes||{},nl=Object.keys(lk).length,lon=!!(me&&lk[me]);
     const q=m.rp&&!CHT.block[m.rp.uid]?`<span class="crq" data-act="cjump" data-id="${esc(m.rp.id)}">↪ ${esc(m.rp.name)}：${esc(chatPlain(m.rp.text))}</span>`:'';
-    return `${i===div?`<div class="cdiv" id="cdiv">${T('以下是你離開後的新訊息')}</div>`:''}<div class="cmsg ${mine?'me':''}" data-act="cmsg" data-id="${esc(m.id)}"><div class="cbody">${q}<div class="crow${chatStk(m.text)?' stk':''}"><span class="cn" style="color:${chatColor(m.uid)}">${m.adm?'👑 ':''}${esc(m.name||'?')}${CHT.on&&CHT.on[m.uid]?'<i class="ondot" title="'+T('在線上')+'"></i>':''}</span><span class="ct">${chatStk(m.text)?`<img class="cstk" src="${stkSrc(chatStk(m.text))}" alt="${T('[貼圖]')}" loading="lazy">`:esc(chatClean(m.text))}</span>${nl?`<span class="clk ${lon?'on':''}">👍 ${nl}</span>`:''}</div></div><span class="cw">${chatTime(m.t)}</span></div>
-    ${op?`<div class="cmenu"><button class="btn alt" data-act="creply">${T('回覆')}</button>${mine||!CL.user||(FR.data&&FR.data.fl[m.uid])?'':`<button class="btn alt" data-act="cfadd">➕ ${T('加好友')}</button>`}${mine||!CL.user?'':`<button class="btn alt" data-act="clike">${lon?T('取消讚'):'👍 '+T('讚')}</button>`}<button class="btn alt" data-act="ccopy">${T('複製文字')}</button>${mine?'':`<button class="btn alt" data-act="chide">${T('隱藏這則')}</button><button class="btn alt" data-act="cblock">${T('封鎖這個人')}</button><button class="btn alt" data-act="creport">${T('檢舉')}</button>`}${adm?`<button class="btn" data-act="cdel">${T('刪除')}</button>${mine?'':`<button class="btn" data-act="cban">${T('禁言')}</button>`}`:''}${mine&&!adm?`<span style="font-size:12px;color:#9a7a5a">${T('這是你發的訊息')}</span>`:''}</div>`:''}`}).join('')
-    :`<p style="font-size:14px">${ldg(T(CHT.live?'還沒有人說話，來打聲招呼吧！':(off?'目前離線，還沒有可以顯示的紀錄':'載入中…')))}</p>`);
+    const h=`${i===div?`<div class="cdiv" id="cdiv">${T('以下是你離開後的新訊息')}</div>`:''}<div class="cmsg ${mine?'me':''}" data-act="cmsg" data-id="${esc(m.id)}"><div class="cbody">${q}<div class="crow${chatStk(m.text)?' stk':''}"><span class="cn" style="color:${chatColor(m.uid)}">${m.adm?'👑 ':''}${esc(m.name||'?')}${CHT.on&&CHT.on[m.uid]?'<i class="ondot" title="'+T('在線上')+'"></i>':''}</span><span class="ct">${chatStk(m.text)?`<img class="cstk" src="${stkSrc(chatStk(m.text))}" alt="${T('[貼圖]')}" loading="lazy">`:esc(chatClean(m.text))}</span>${nl?`<span class="clk ${lon?'on':''}">👍 ${nl}</span>`:''}</div></div><span class="cw">${chatTime(m.t)}</span></div>
+    ${op?`<div class="cmenu"><button class="btn alt" data-act="creply">${T('回覆')}</button>${mine||!CL.user||(FR.data&&FR.data.fl[m.uid])?'':`<button class="btn alt" data-act="cfadd">➕ ${T('加好友')}</button>`}${mine||!CL.user?'':`<button class="btn alt" data-act="clike">${lon?T('取消讚'):'👍 '+T('讚')}</button>`}<button class="btn alt" data-act="ccopy">${T('複製文字')}</button>${mine?'':`<button class="btn alt" data-act="chide">${T('隱藏這則')}</button><button class="btn alt" data-act="cblock">${T('封鎖這個人')}</button><button class="btn alt" data-act="creport">${T('檢舉')}</button>`}${adm?`<button class="btn" data-act="cdel">${T('刪除')}</button>${mine?'':`<button class="btn" data-act="cban">${T('禁言')}</button>`}`:''}${mine&&!adm?`<span style="font-size:12px;color:#9a7a5a">${T('這是你發的訊息')}</span>`:''}</div>`:''}`;items.push([m.id,h])});
+  else items.push(['_e',`<p style="font-size:14px">${ldg(T(CHT.live?'還沒有人說話，來打聲招呼吧！':(off?'目前離線，還沒有可以顯示的紀錄':'載入中…')))}</p>`]);
+  chatPatch(l,items);
   if(scroll===true?near||!CHT.drawn:false)l.scrollTop=l.scrollHeight;
   if(!CHT.drawn&&rows.length){CHT.drawn=true;const jump=()=>{const dv=$('cdiv');if(dv)l.scrollTop+=dv.getBoundingClientRect().top-l.getBoundingClientRect().top-6;else l.scrollTop=l.scrollHeight};jump();requestAnimationFrame(jump);setTimeout(jump,250)}}
 /* 最新的留言在列表最底下，它的選單會接在後面、落在可視範圍外，點了看起來沒反應；打開後把選單捲進來 */

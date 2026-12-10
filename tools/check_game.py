@@ -4235,6 +4235,76 @@ def sc_ext(b, base):
         c.close()
 
 
+def sc_chatfull(b, base):
+    """聊天室全畫面（2026-12-10）：844x390 打開就看得到輸入框、外框不捲動、訊息區吃滿中間；
+    新訊息進來只加新的那則（舊的節點不重建）；滑到中間時新訊息不讓畫面跳；滑動中不重畫。假的登入與假資料，真實點擊。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        pg, ev = c.page, c.page.evaluate
+        pg.wait_for_timeout(1500)
+        ev("""localStorage.setItem('izakaya-rec-v1',JSON.stringify(Object.assign(loadRec(),{nick:'測試'})));CL.user={uid:'u1'};window.SENT=[];
+          window.MK=n=>Array.from({length:n},(_,i)=>({id:'m'+i,uid:'p'+(i%5),name:'玩家'+(i%5),text:i%17==3?'[stk:1]':'第 '+i+' 則訊息，今天的串燒烤得剛剛好',t:Date.now()-(n-i)*60000})).reverse();
+          window.FEED=null;CL.api={chatSub:cb=>{FEED=cb;setTimeout(()=>cb(MK(100)),50);return()=>{}},chatOff:()=>Promise.resolve(),banned:()=>Promise.resolve(false),onlineNow:()=>Promise.resolve({}),chatSend:(u,n,t)=>{SENT.push(t);return Promise.resolve()},chatLike:()=>Promise.resolve()}""")
+        ev("closeModal()")
+        pg.wait_for_timeout(200)
+        pg.click('.chatfab[data-act=chat]')
+        pg.wait_for_timeout(800)
+        g = ev("""(()=>{const c=document.querySelector('.card.chatcard'),i=document.querySelector('#cin').getBoundingClientRect(),l=document.querySelector('#chatlist').getBoundingClientRect(),cr=c.getBoundingClientRect();
+          return {cardScroll:c.scrollHeight-c.clientHeight,inTop:i.top,inBot:i.bottom,vh:innerHeight,listH:l.height,cardH:cr.height,n:document.querySelectorAll('#chatlist .cmsg').length}})()""")
+        pg.screenshot(path='/tmp/chatfull.png')
+        if g['n'] != 100:
+            raise AssertionError('訊息數不對 %s' % g)
+        if g['inTop'] < 0 or g['inBot'] > g['vh']:
+            raise AssertionError('輸入框不在畫面內 %s' % g)
+        if g['cardScroll'] > 1:
+            raise AssertionError('外框還會捲動 %s' % g)
+        if g['listH'] < g['cardH'] * .45:
+            raise AssertionError('訊息區太小 %s' % g)
+        pg.click('#cin')
+        # 新訊息：舊節點不重建
+        ev("window.KEEP=document.querySelector('#chatlist .citem[data-k=m50]');FEED([{id:'new1',uid:'p1',name:'玩家1',text:'新的',t:Date.now()}].concat(MK(100)).slice(0,100).reverse().reverse())")
+        pg.wait_for_timeout(300)
+        if not ev("document.querySelector('#chatlist .citem[data-k=m50]')===KEEP"):
+            raise AssertionError('新訊息進來時舊訊息被整個重畫')
+        if not ev("!!document.querySelector('#chatlist .citem[data-k=new1]')"):
+            raise AssertionError('新訊息沒出現')
+        # 滑到中間，新訊息進來畫面不跳
+        ev("const l=document.querySelector('#chatlist');l.scrollTop=l.scrollHeight/3")
+        pg.wait_for_timeout(600)
+        top = "(()=>{const l=document.querySelector('#chatlist'),lt=l.getBoundingClientRect().top;const a=[...l.children].find(c=>c.getBoundingClientRect().bottom>lt+1);return [a.dataset.k,Math.round(a.getBoundingClientRect().top-lt)]})()"
+        t0 = ev(top)
+        ev("FEED([{id:'new2',uid:'p2',name:'玩家2',text:'又一則',t:Date.now()},{id:'new1',uid:'p1',name:'玩家1',text:'新的',t:Date.now()-1}].concat(MK(100)).slice(0,100))")
+        pg.wait_for_timeout(300)
+        t1 = ev(top)
+        if t0 != t1:
+            raise AssertionError('滑到中間時新訊息讓畫面跳了 %s → %s' % (t0, t1))
+        # 滑動中不重畫，停下來才補上
+        ev("document.querySelector('#chatlist').dispatchEvent(new Event('scroll'));window.KEEP2=document.querySelector('#chatlist .citem[data-k=m60]');FEED([{id:'new3',uid:'p3',name:'玩家3',text:'滑動中',t:Date.now()}].concat([{id:'new2',uid:'p2',name:'玩家2',text:'又一則',t:Date.now()-1}],MK(100)).slice(0,100))")
+        pg.wait_for_timeout(50)
+        if ev("!!document.querySelector('#chatlist .citem[data-k=new3]')"):
+            raise AssertionError('滑動中就重畫了')
+        pg.wait_for_timeout(700)
+        if not ev("!!document.querySelector('#chatlist .citem[data-k=new3]')"):
+            raise AssertionError('停下來後沒補上新訊息')
+        # 點訊息開選單、點返回
+        pg.click('#chatlist .citem[data-k=m60] .cmsg')
+        pg.wait_for_timeout(200)
+        if not ev("!!document.querySelector('#chatlist .citem[data-k=m60] .cmenu')"):
+            raise AssertionError('點訊息沒打開選單')
+        pg.fill('#cin', '哈囉')
+        pg.click('[data-act=csend]')
+        pg.wait_for_timeout(400)
+        if ev('SENT') != ['哈囉']:
+            raise AssertionError('送出失敗 %s' % ev('SENT'))
+        pg.click('.chhead [data-act=closem]')
+        pg.wait_for_timeout(300)
+        if ev("!!document.querySelector('#chatlist')"):
+            raise AssertionError('返回沒關掉聊天室')
+        c.expect_clean('聊天室全畫面')
+    finally:
+        c.close()
+
+
 def sc_chatemo(b, base):
     """聊天室 emoji 按鈕（2026-12-10）：舊的一排 emoji 收進「😀 Emoji」面板；5 個分頁、點了加進輸入框不送出、
     跟貼圖面板互斥、再點關閉、切分頁面板高度不變、打開後送出按鈕在畫面內；用過的出現在「最近用過」分頁。用假的登入狀態，真實點擊。"""
@@ -4301,7 +4371,7 @@ def sc_chatemo(b, base):
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull)]
 
 
 def main():
