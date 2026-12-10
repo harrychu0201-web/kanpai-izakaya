@@ -4234,7 +4234,7 @@ def sc_ext(b, base):
 
 def sc_chatemo(b, base):
     """聊天室 emoji 按鈕（2026-12-10）：舊的一排 emoji 收進「😀 Emoji」面板；5 個分頁、點了加進輸入框不送出、
-    跟貼圖面板互斥、再點關閉、切分頁面板高度不變、打開後送出按鈕在畫面內。用假的登入狀態，真實點擊。"""
+    跟貼圖面板互斥、再點關閉、切分頁面板高度不變、打開後送出按鈕在畫面內；用過的出現在「最近用過」分頁。用假的登入狀態，真實點擊。"""
     c = Ctx(b, base, style='old').open()
     try:
         pg, ev = c.page, c.page.evaluate
@@ -4276,6 +4276,16 @@ def sc_chatemo(b, base):
         pg.wait_for_timeout(200)
         if pg.is_visible('#cemop'):
             raise AssertionError('再點 Emoji 沒關掉面板')
+        pg.click('[data-act=cemot]')
+        pg.wait_for_timeout(200)
+        pg.click('.cemotabs [data-id=rc]')
+        rc = ev("[document.querySelector('.cemotabs button').dataset.id,[...document.querySelectorAll('.cemog button')].map(x=>x.dataset.id).slice(0,2)]")
+        if rc != ['rc', ['🍢', '🍺']]:
+            raise AssertionError('重開面板第一個分頁應該是「最近用過」🍢🍺：%s' % rc)
+        if ev(H) != h0:
+            raise AssertionError('最近用過分頁面板高度不一樣')
+        pg.click('[data-act=cemot]')
+        pg.wait_for_timeout(200)
         pg.click('[data-act=csend]')
         pg.wait_for_timeout(400)
         if ev('SENT') != ['🍺🍢']:

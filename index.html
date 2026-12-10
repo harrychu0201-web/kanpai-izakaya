@@ -6653,10 +6653,10 @@ document.addEventListener('click',e=>{
   else if(act==='croom')chatRoom(a.dataset.id);
   else if(act==='csend')chatSend();
   else if(act==='cstkt'){CHT.stkOpen=!CHT.stkOpen;const p=$('cstkp');if(p){if(CHT.stkOpen&&!p.innerHTML)p.innerHTML=stkGrid();p.style.display=CHT.stkOpen?'grid':'none'}if(CHT.stkOpen&&CHT.emoOpen){CHT.emoOpen=false;const q=$('cemop');if(q)q.style.display='none'}}
-  else if(act==='cemot'){CHT.emoOpen=!CHT.emoOpen;const p=$('cemop');if(p){if(CHT.emoOpen&&!p.innerHTML)p.innerHTML=emoPanelIn();p.style.display=CHT.emoOpen?'block':'none'}if(CHT.emoOpen&&CHT.stkOpen){CHT.stkOpen=false;const q=$('cstkp');if(q)q.style.display='none'}if(CHT.emoOpen)chatPanelShow()}
+  else if(act==='cemot'){CHT.emoOpen=!CHT.emoOpen;const p=$('cemop');if(p){if(CHT.emoOpen){if(!CHT.emoTab&&emoRc().length)CHT.emoTab='rc';p.innerHTML=emoPanelIn()}p.style.display=CHT.emoOpen?'block':'none'}if(CHT.emoOpen&&CHT.stkOpen){CHT.stkOpen=false;const q=$('cstkp');if(q)q.style.display='none'}if(CHT.emoOpen)chatPanelShow()}
   else if(act==='cemotab'){CHT.emoTab=a.dataset.id;const p=$('cemop');if(p){p.innerHTML=emoPanelIn();const g=p.querySelector('.cemog');if(g)g.scrollTop=0}}
   else if(act==='cstk'){const n=+a.dataset.id;if(n>=1&&n<=STK_N)chatSend(n)}
-  else if(act==='cemo'){const i=$('cin');if(i){const typing=document.activeElement===i,v=i.value+a.dataset.id;if(v.length<=100)i.value=v;if(typing)i.focus()}}
+  else if(act==='cemo'){const i=$('cin');if(i){const typing=document.activeElement===i,v=i.value+a.dataset.id;if(v.length<=100){i.value=v;emoRcAdd(a.dataset.id)}if(typing)i.focus()}}
   else if(act==='cmsg'){if(chatSel())return;CHT.open=CHT.open===a.dataset.id?null:a.dataset.id;chatDraw();chatShowMenu()}
   else if(act==='creply'){const m=CHT.msgs.find(x=>x.id===CHT.open);CHT.open=null;if(m){CHT.replyTo={id:m.id,uid:m.uid,name:m.name||'?',text:chatStk(m.text)?chatClean(m.text):[...chatClean(m.text)].slice(0,30).join('')};chatReplyDraw();const i=$('cin');if(i)i.focus()}chatDraw()}
   else if(act==='crpx'){CHT.replyTo=null;chatReplyDraw()}
@@ -9064,8 +9064,12 @@ const CEMOT=[['fav','⭐',CEMO],
  ['hand','👋','👋 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 👏 🙌 👐 🤲 🤝 🙏 💪 ✍️ 🫶 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 💕 💖 💗 💯 💢 💥 💫 💦 💤 ✨ ⭐ 🌟 💬 ❓ ❗ ⭕ ❌'.split(' ')],
  ['food','🍣','🍺 🍻 🍶 🥂 🍷 🍸 🍹 🥃 🍵 ☕ 🧋 🥤 🍢 🍡 🍣 🍤 🍙 🍚 🍛 🍜 🍝 🍱 🥟 🍘 🍥 🥠 🍳 🍗 🍖 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🥗 🍲 🦪 🦐 🦑 🐟 🥚 🧀 🍞 🍰 🎂 🍮 🍦 🍧 🍨 🍩 🍪 🍫 🍬 🍭 🍓 🍑 🍒 🍉 🍊 🍋 🍌 🍎 🍇 🥝 🌽 🍄 🥢 🍴 🔪'.split(' ')],
  ['misc','🐶','🐱 🐶 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🦆 🦉 🐺 🐴 🦄 🐝 🦋 🐌 🐢 🐍 🐙 🐠 🐬 🐳 🦈 🌸 🌹 🌻 🌷 🍀 🍁 🌈 ☀️ 🌙 ⛄ ⚡ 🎉 🎊 🎁 🎈 🏮 🎐 🎎 🎮 🎲 🏆 🥇 💰 💸 💴 📸 🎵 🔥 🔫 💣 🚀 🏠'.split(' ')]];
-function emoTabs(){return CEMOT.map(([k,ic])=>`<button class="${k===(CHT.emoTab||'fav')?'on':''}" data-act="cemotab" data-id="${k}">${ic}</button>`).join('')}
-function emoGrid(){const t=CEMOT.find(x=>x[0]===(CHT.emoTab||'fav'))||CEMOT[0];return t[2].map(e=>`<button data-act="cemo" data-id="${e}">${e}</button>`).join('')}
+/* 最近用過（只存在這台裝置，不進存檔）：有用過才出現在第一個分頁 */
+function emoRc(){try{const a=JSON.parse(localStorage.getItem('izakaya-emo-rc')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,24):[]}catch(e){return []}}
+function emoRcAdd(e){try{const a=emoRc().filter(x=>x!==e);a.unshift(e);localStorage.setItem('izakaya-emo-rc',JSON.stringify(a.slice(0,24)))}catch(x){}}
+function emoAll(){const r=emoRc();return r.length?[['rc','🕘',r],...CEMOT]:CEMOT}
+function emoTabs(){return emoAll().map(([k,ic])=>`<button class="${k===(CHT.emoTab||'fav')?'on':''}" data-act="cemotab" data-id="${k}">${ic}</button>`).join('')}
+function emoGrid(){const L=emoAll(),t=L.find(x=>x[0]===(CHT.emoTab||'fav'))||L[0];return t[2].map(e=>`<button data-act="cemo" data-id="${e}">${e}</button>`).join('')}
 function emoPanelIn(){return `<div class="cemotabs">${emoTabs()}</div><div class="cemog">${emoGrid()}</div>`}
 /* 打開 emoji 面板後只捲聊天室卡片本身，讓輸入框與送出露出來（不用 scrollIntoView：會連 overflow:hidden 的舞台一起捲） */
 function chatPanelShow(){const r=document.querySelector('.chat .cin');if(!r)return;let c=r.parentElement;while(c&&!/auto|scroll/.test(getComputedStyle(c).overflowY))c=c.parentElement;if(!c)return;
