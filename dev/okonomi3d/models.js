@@ -71,7 +71,7 @@ export function lid() {
 // 調理碗（不鏽鋼）
 export function mixBowl() {
   const g = new THREE.Group(), m = std(0xcfcac2, { metalness: 0.88, roughness: 0.22, envMapIntensity: 2, side: THREE.DoubleSide });
-  const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(0.2 + 0.32 * Math.sin(t * Math.PI / 2), 0.36 * (1 - Math.cos(t * Math.PI / 2)))); }
+  const pts = [new THREE.Vector2(0.001, 0)]; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(0.2 + 0.32 * Math.sin(t * Math.PI / 2), 0.36 * (1 - Math.cos(t * Math.PI / 2)))); } // 第一點在中心＝碗底封起來
   g.add(mesh(new THREE.LatheGeometry(pts, 48), m));
   const rim = mesh(new THREE.TorusGeometry(0.52, 0.014, 8, 48), m); rim.rotation.x = Math.PI / 2; rim.position.y = 0.36; g.add(rim);
   return g;
@@ -81,7 +81,7 @@ const GLAZE = [['#2d4766', '#e9e2d4', '#f2ede2'], ['#e6dcc6', '#efe8da', '#8a5a3
 export function smallBowl(gi, r = 0.24) {
   const G = GLAZE[gi % 4], g = new THREE.Group();
   const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector2(r * (0.56 + 0.44 * Math.sin(t * Math.PI / 2)), r * 0.66 * t)); }
-  const inn = pts.slice().reverse().map(v => new THREE.Vector2(v.x - 0.014, Math.max(r * 0.1, v.y)));
+  const inn = pts.slice().reverse().map(v => new THREE.Vector2(v.x - 0.014, Math.max(r * 0.1, v.y))); inn.push(new THREE.Vector2(0.001, r * 0.1)); pts.unshift(new THREE.Vector2(0.001, 0)); // 內外都封底
   g.add(mesh(new THREE.LatheGeometry(pts, 24), std(G[0], { roughness: 0.25 })), mesh(new THREE.LatheGeometry(inn, 24), std(G[1], { roughness: 0.3, side: THREE.BackSide })));
   const rim = mesh(new THREE.TorusGeometry(r, 0.009, 4, 24), std(G[2], { roughness: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.y = r * 0.66; g.add(rim);
   return g;
@@ -118,7 +118,7 @@ export function egg() { return mesh(new THREE.SphereGeometry(0.06, 16, 12).scale
 export function eggBasket() {
   const g = new THREE.Group();
   const bt = tex(128, 64, (x, w, h) => { x.fillStyle = '#a8763e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6a4220'; x.lineWidth = 3; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 8, h); x.stroke(); x.beginPath(); x.moveTo(i * 8 + 8, 0); x.lineTo(i * 8, h); x.stroke(); } }, [4, 1]);
-  const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(0.16 + 0.1 * t, 0.12 * t)); }
+  const pts = [new THREE.Vector2(0.001, 0)]; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(0.16 + 0.1 * t, 0.12 * t)); }
   g.add(mesh(new THREE.LatheGeometry(pts, 24), std(0xffffff, { map: bt, side: THREE.DoubleSide, roughness: 0.8 })));
   return g;
 }
