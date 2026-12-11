@@ -80,7 +80,7 @@ def start_server():
 class Ctx:
     """一個獨立瀏覽器環境 + 一個頁面 + 錯誤收集。外部網路全部擋掉，只放行本機。"""
 
-    def __init__(self, browser, base, seed=True, style=None, profile=None, locale='zh-TW'):
+    def __init__(self, browser, base, seed=True, style=None, profile=None, locale='zh-TW', fsask=False):
         self.base, self.errors = base, []
         prof = dict(viewport={'width': 844, 'height': 390})
         prof.update(profile or {})
@@ -93,6 +93,8 @@ class Ctx:
             ls[REC_KEY] = json.dumps(SEED_REC)
         if style:
             ls['izakaya-style'] = style
+        if not fsask:  # 第一次開店的全螢幕詢問（2026-12-11）只在 sc_fsask 測，其他情境當作已回答過
+            ls['izakaya-fsask'] = '1'
         # 只在第一次載入時種入，之後重新整理不能蓋掉遊戲自己存的進度
         self.ctx.add_init_script(
             "if(!localStorage.getItem('__seeded')){const d=%s;for(const k in d)localStorage.setItem(k,d[k]);"
@@ -4428,10 +4430,82 @@ def sc_chatemo(b, base):
         c.close()
 
 
+def sc_fsask(b, base):
+    """全螢幕詢問（2026-12-11 使用者選 B）：全螢幕仍預設關；Android 觸控玩家第一次按「開店營業」先跳「要全螢幕玩嗎？」，
+    按「全螢幕」會在同一下點擊叫出全螢幕並開店、記住設定；按「不用」直接開店且不再問；點空白處等於不用。iPhone 和桌機不問。全部真實點擊。"""
+    A = PROFILES['Android 橫向 915x412']
+    def to_card(c):
+        c.dismiss_modals()
+        c.click('[data-act=cont]', wait=900)
+    def card_up(c):
+        return c.page.is_visible('#fsAskCard')
+    # 1. 按「全螢幕」
+    c = Ctx(b, base, style='new', profile=A, fsask=True).open()
+    try:
+        if c.page.evaluate("localStorage.getItem('izakaya-fs')==='1'"):
+            raise AssertionError('全螢幕應該預設關閉')
+        to_card(c)
+        c.click('[data-act=start]', wait=600)
+        if not card_up(c):
+            raise AssertionError('Android 第一次按開店營業沒有跳全螢幕詢問')
+        if c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
+            raise AssertionError('詢問還沒回答就開店了')
+        c.page.evaluate("window.__fsc=0;const o=Element.prototype.requestFullscreen;Element.prototype.requestFullscreen=function(){__fsc++;return o?o.apply(this,arguments).catch(()=>{}):Promise.resolve()}")
+        c.click('#fsAskCard [data-act=fsyes]', wait=2500)
+        if c.page.evaluate('__fsc') < 1:
+            raise AssertionError('按「全螢幕」沒有呼叫 requestFullscreen')
+        if c.page.evaluate("localStorage.getItem('izakaya-fs')!=='1'||localStorage.getItem('izakaya-fsask')!=='1'"):
+            raise AssertionError('按「全螢幕」沒有記住設定')
+        if card_up(c) or not c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
+            raise AssertionError('按「全螢幕」後沒有開店')
+        c.expect_clean('全螢幕詢問：按全螢幕')
+    finally:
+        c.close()
+    # 2. 按「不用」，再開一次店不再問
+    c = Ctx(b, base, style='new', profile=A, fsask=True).open()
+    try:
+        to_card(c)
+        c.click('[data-act=start]', wait=600)
+        c.click('#fsAskCard [data-act=fsno]', wait=2500)
+        if c.page.evaluate("localStorage.getItem('izakaya-fs')==='1'||localStorage.getItem('izakaya-fsask')!=='1'"):
+            raise AssertionError('按「不用」設定不對')
+        if not c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
+            raise AssertionError('按「不用」後沒有開店')
+        day_to_home(c)
+        to_card(c)
+        c.click('[data-act=start]', wait=2500)
+        if card_up(c) or not c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
+            raise AssertionError('選過「不用」之後又問了一次')
+        c.expect_clean('全螢幕詢問：按不用')
+    finally:
+        c.close()
+    # 3. 點空白處＝不用
+    c = Ctx(b, base, style='new', profile=A, fsask=True).open()
+    try:
+        to_card(c)
+        c.click('[data-act=start]', wait=600)
+        c.page.mouse.click(450, 380)  # 卡片下方的空白處（左上角是 HUD 的天數牌）
+        c.page.wait_for_timeout(2500)
+        if card_up(c) or not c.page.evaluate("typeof R!=='undefined'&&!!R&&!HOME&&localStorage.getItem('izakaya-fsask')==='1'"):
+            raise AssertionError('點空白處應該等於「不用」並開店')
+    finally:
+        c.close()
+    # 4. iPhone、桌機不問
+    for name in ('iPhone 橫向 844x390', '桌機 1366x768'):
+        c = Ctx(b, base, style='new', profile=PROFILES[name], fsask=True).open()
+        try:
+            to_card(c)
+            c.click('[data-act=start]', wait=2000)
+            if card_up(c):
+                raise AssertionError('%s 不應該問全螢幕' % name)
+        finally:
+            c.close()
+
+
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():
