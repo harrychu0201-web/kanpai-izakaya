@@ -210,8 +210,10 @@ MIX.forEach((m, i) => {
   for (let j = 0; j < n; j++) { const a = rnd() * 7, d = Math.sqrt(rnd()) * 0.14, hh = 0.06 * (1 - d / 0.16) * Math.sqrt(rnd()); o.position.set(Math.cos(a) * d, 0.04 + hh, Math.sin(a) * d); o.rotation.set(rr(-.5, .5), rnd() * 6, rr(-.5, .5)); o.scale.setScalar(m.k === 'ebi' || m.k === 'ika' || m.k === 'tako' ? 1.05 : 1); o.updateMatrix(); im.setMatrixAt(j, o.matrix); c.setHSL(0, 0, rr(0.88, 1)); im.setColorAt(j, c); }
   b.add(im);
 });
+// 料不限把數；畫面上的料堆、麵糊份量最多算到這幾把（手機才不會卡、麵糊不會滿出鐵板）
+const PILE = 3;
 // 碗裡已經加的料
-const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, m.hand * 3); im.count = 0; im.castShadow = true; bowl.add(im); inBowl[m.k] = { im, list: [] }; });
+const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, m.hand * PILE); im.count = 0; im.castShadow = true; bowl.add(im); inBowl[m.k] = { im, list: [] }; });
 // 豬五花盤
 const porkPlate = new THREE.Group(); porkPlate.position.set(0.75, 0, 1.68); scene.add(porkPlate);
 porkPlate.add(M.mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.04, 36).translate(0, 0.02, 0), std(0xe9e1d0, { roughness: 0.3 })));
@@ -398,7 +400,7 @@ function avgB(arr) { let s = 0, n = 0; for (let i = 0; i < NN; i++) if (F[i] > F
 const pieceSets = {}; // k → { top, und, list:[{x,z,tx,tz,ry,rx,s,k,side}] }
 function pieceSet(k) {
   if (pieceSets[k]) return pieceSets[k];
-  const n = (MIX.find(m => m.k === k).hand * 3) * 2 + 4, top = new THREE.InstancedMesh(PGEO[k], PMAT, n), und = new THREE.InstancedMesh(PGEO[k], PMAT, n);
+  const n = (MIX.find(m => m.k === k).hand * PILE) * 2 + 4, top = new THREE.InstancedMesh(PGEO[k], PMAT, n), und = new THREE.InstancedMesh(PGEO[k], PMAT, n);
   top.count = und.count = 0; top.castShadow = und.castShadow = true; top.frustumCulled = und.frustumCulled = false; doughG.add(top, und);
   return (pieceSets[k] = { top, und, list: [] });
 }
@@ -577,7 +579,7 @@ const SHELL_GEO = new THREE.SphereGeometry(0.06 * BS, 14, 8, 0, Math.PI * 2, 0, 
 { const w = M.mesh(SHELL_GEO, SHELL_MAT); w.visible = false; scene.add(w); }
 STEP.mix = {
   enter() {
-    setStep('mix'); camTo('mix'); desc('點料台上的料，一次抓一把加進碗裡（每種最多 3 把）。加好可以在碗裡畫圈拌一拌');
+    setStep('mix'); camTo('mix'); desc('點料台上的料，一次抓一把加進碗裡（想抓幾把就幾把）。加好可以在碗裡畫圈拌一拌');
     el('div', 'g wide', gauges, `<div class="t">${L('這份加了')}<em id="mixn">0 ${L('樣')}</em></div><div class="mini" id="mixl"><span class="dim">${L('還沒加料，也可以只吃麵糊')}</span></div>`);
     btn('下一步：倒上鐵板 →', 'next');
     this.labels(); texSoon(); fingSpec = () => Object.keys(G.mix).length || drag ? null : { kind: 'tap', a: toScreen(trayPos.cab.clone().setY(0.2)) };
@@ -590,9 +592,9 @@ STEP.mix = {
   },
   tap(id) {
     if (!id || !id.startsWith('mix:')) return; const k = id.slice(4), m = MIX.find(x => x.k === k);
-    if ((G.mix[k] || 0) >= 3) { toast(L('{0}已經加三把了！').replace('{0}', L(m.n))); return; }
-    G.mix[k] = (G.mix[k] || 0) + 1; mixCount[k] = G.mix[k]; focus(trayPos[k].clone().add(BOWL0).multiplyScalar(0.5).setY(0.2), 2.9, 1.4); G.mixQ2 = Math.max(0, (G.mixQ2 || 0) - 0.3); SND.tap();
+    G.mix[k] = (G.mix[k] || 0) + 1; mixCount[k] = Math.min(PILE, G.mix[k]); focus(trayPos[k].clone().add(BOWL0).multiplyScalar(0.5).setY(0.2), 2.9, 1.4); G.mixQ2 = Math.max(0, (G.mixQ2 || 0) - 0.3); SND.tap();
     const B = inBowl[k], from = trayPos[k].clone().setY(0.3), L0 = batterLevel();
+    if (B.list.length >= m.hand * PILE) B.list.splice(0, m.hand); // 料堆到上限就不再長高，舊的一把讓位給新的一把
     for (let j = 0; j < m.hand; j++) {
       const p = { a: rnd() * 7, d: Math.sqrt(rnd()) * 0.85, rx: rr(-.4, .4), ry: rnd() * 6, sp: rr(0.6, 1.4), sink: rnd(), fly: from.clone().sub(BOWL0).divideScalar(BS), fs: 1 };
       B.list.push(p); const to = new THREE.Vector3(Math.cos(p.a) * p.d * L0.r, L0.y + 0.02, Math.sin(p.a) * p.d * L0.r), f0 = p.fly.clone(), dl = j * 0.025;
@@ -626,14 +628,14 @@ STEP.pour = {
   enter() {
     setStep('pour'); camTo('tep'); desc('拖著碗到鐵板上，麵糊會落在手指上方一點的地方。整塊鐵板哪裡都能倒，邊倒邊移動可以畫出形狀，分開倒會變成好幾塊');
     // 麵糊總量：麵粉、高湯、蛋、料都算
-    const bulk = Object.keys(G.mix).reduce((s, k) => s + MIX.find(m => m.k === k).bulk * G.mix[k], 0);
+    const bulk = Object.keys(G.mix).reduce((s, k) => s + MIX.find(m => m.k === k).bulk * Math.min(PILE, G.mix[k]), 0);
     const units = G.flour * 1 + G.dashi * 2.5 + G.eggs * 0.3 + bulk * 4; G.vol0 = units * 0.0324; G.poured = 0;
     // 最薄厚度：稀的麵糊攤得薄、稠的厚；但最大不超過鐵板放得下（約 3.4 平方）
     const r = ratio(); Fmin = Math.max(clamp(0.085 * (1.6 - 0.6 * r), 0.034, 0.13), G.vol0 / 3.1); flow = 1;
     F.fill(0); dirtyF(); B1.fill(0); B2.fill(0); cover.sauce.fill(0); cover.mayo.fill(0); pctx.clearRect(0, 0, paintC.width, paintC.height); paintTex.needsUpdate = true;
     for (const k in pieceSets) pieceSets[k].list.length = 0;
     // 料：拌進麵糊的料依份量排隊，跟著麵糊流出來
-    G.queue = []; for (const k in G.mix) { const m = MIX.find(x => x.k === k); for (let j = 0; j < m.hand * G.mix[k]; j++) G.queue.push(k); }
+    G.queue = []; for (const k in G.mix) { const m = MIX.find(x => x.k === k); for (let j = 0; j < m.hand * Math.min(PILE, G.mix[k]); j++) G.queue.push(k); }
     for (let i = G.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [G.queue[i], G.queue[j]] = [G.queue[j], G.queue[i]]; }
     G.qn = G.queue.length;
     clearTimeout(texTimer); if (texKey !== JSON.stringify(mixCount)) doughTextures(); doughG.visible = true; flipG.position.set(0, TOP, 0); flipG.rotation.set(0, 0, 0); doughG.position.set(0, 0, 0); fluff = 1; updateDough();
