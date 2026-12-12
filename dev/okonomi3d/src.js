@@ -220,6 +220,14 @@ porkPlate.add(M.mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.04, 36).translate(0
 pickable(proxy(porkPlate, 0.5, 0.2), 'pork');
 const porkMat = std(0xffffff, { map: M.porkMap, roughness: 0.45, side: THREE.DoubleSide });
 const porkOn = porkMat.clone(); // 鋪上去的會慢慢煎熟變色
+// 翻回來讓豬五花那面朝上時，醬和海苔粉也要畫得到肉上：用麵糊座標當醬料圖的座標
+porkOn.onBeforeCompile = sh => {
+  sh.uniforms.paintMap = { value: paintTex };
+  sh.vertexShader = 'varying vec2 vPaintUv;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvPaintUv = vec2((position.x - (${GX0.toFixed(5)})) / ${GW.toFixed(5)}, 1.0 - (position.z - (${GZ0.toFixed(5)})) / ${GD.toFixed(5)});`);
+  sh.fragmentShader = 'uniform sampler2D paintMap;\nvarying vec2 vPaintUv;\n' + sh.fragmentShader
+    .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 pnt = texture2D(paintMap, vPaintUv);\ndiffuseColor.rgb = mix(diffuseColor.rgb, pnt.rgb, pnt.a);')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, pnt.a);');
+};
 function porkGeo(len, wid, yFn) {
   const g = new THREE.PlaneGeometry(len, wid, 30, 5); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getZ(i); p.setY(i, yFn(u, v) + 0.012 * Math.sin(u * 16) + 0.004 * Math.sin(v * 40)); }
@@ -298,6 +306,7 @@ undMat.onBeforeCompile = sh => {
     .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 pnt = texture2D(paintMap, vMapUv);\ndiffuseColor.rgb = mix(diffuseColor.rgb, pnt.rgb, pnt.a);')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, pnt.a);');
 };
+topMat.onBeforeCompile = undMat.onBeforeCompile; // 翻偶數次會翻回原本上面那面，醬也要畫得上去
 const topG = makeGrid(false), undG = makeGrid(true);
 const topMesh = mesh(topG, topMat), undMesh = mesh(undG, undMat, true, false);
 topMesh.frustumCulled = undMesh.frustumCulled = false; doughG.add(topMesh, undMesh); doughG.visible = false;
@@ -337,6 +346,7 @@ function updateDough(full) {
     // 生的那面：只有邊緣看得出熟了
     bcol(b1 * e * 0.95, tmpC); const mix = e * smooth(0.1, 0.5, B1[i]);
     tc[i * 4] = lerp(1, tmpC[0], mix); tc[i * 4 + 1] = lerp(1, tmpC[1], mix); tc[i * 4 + 2] = lerp(1, tmpC[2], mix); tc[i * 4 + 3] = a;
+    if (G.topCooked) { bcol(B2[i] * (0.82 + 0.4 * e + 0.22 * (NZv[i] - 0.5)), tmpC); tc[i * 4] = tmpC[0]; tc[i * 4 + 1] = tmpC[1]; tc[i * 4 + 2] = tmpC[2]; } // 翻過一次之後，原本朝上那面照它煎到哪裡上色
     bcol(b1, tmpC); uc[i * 4] = tmpC[0]; uc[i * 4 + 1] = tmpC[1]; uc[i * 4 + 2] = tmpC[2]; uc[i * 4 + 3] = a;
   }
   topG.attributes.color.needsUpdate = undG.attributes.color.needsUpdate = true;
@@ -393,7 +403,9 @@ function roundness() {
   const m = rs.reduce((a, b) => a + b, 0) / rs.length, sd = Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / rs.length);
   return clamp(1 - (sd / Math.max(0.05, m)) * 2.4, 0, 1);
 }
-let b1Avg = 0;
+let b1Avg = 0, b2Avg = 0;
+// 現在朝上的是哪一面：翻奇數次＝原本底面（undMesh），偶數次翻回來＝原本上面（topMesh）
+const downB2 = () => !!(G.flipN & 1), upIsTop = () => G.flipN > 0 && !(G.flipN & 1);
 function avgB(arr) { let s = 0, n = 0; for (let i = 0; i < NN; i++) if (F[i] > Fmin * 0.3) { s += arr[i]; n++; } return n ? s / n : 0; }
 
 // ---------- 麵糊裡的料（兩面都有，煎好那面的顏色深一點） ----------
@@ -410,7 +422,7 @@ function layoutPieces() {
     const S = pieceSets[k]; let nt = 0, nu = 0;
     for (const p of S.list) {
       const h = topY(p.x, p.z), ok = Fat(p.x, p.z) > Fmin * 0.3; const sc = ok ? p.s : 0.0001;
-      if (p.side === 0) { PO.position.set(p.x, h - 0.01 * p.s, p.z); PO.rotation.set(p.rx, p.ry, 0); PO.scale.setScalar(sc); PO.updateMatrix(); S.top.setMatrixAt(nt, PO.matrix); PC.setHSL(0, 0, p.l); S.top.setColorAt(nt, PC); nt++; }
+      if (p.side === 0) { PO.position.set(p.x, h - 0.01 * p.s, p.z); PO.rotation.set(p.rx, p.ry, 0); PO.scale.setScalar(sc); PO.updateMatrix(); S.top.setMatrixAt(nt, PO.matrix); const ck = G.topCooked ? clamp(b2Avg / 0.6, 0, 1) : 0; PC.setHSL(0, 0, p.l); PC.r *= 1 - 0.08 * ck; PC.g *= 1 - 0.2 * ck; PC.b *= 1 - 0.34 * ck; S.top.setColorAt(nt, PC); nt++; }
       else { PO.position.set(p.x, -h * 0.9 - 0.006 * p.s, p.z); PO.rotation.set(Math.PI + p.rx, p.ry, 0); PO.scale.setScalar(sc); PO.updateMatrix(); S.und.setMatrixAt(nu, PO.matrix); PC.setRGB(0.92 * p.l, 0.8 * p.l, 0.66 * p.l); S.und.setColorAt(nu, PC); nu++; }
     }
     S.top.count = nt; S.und.count = nu; S.top.instanceMatrix.needsUpdate = S.und.instanceMatrix.needsUpdate = true; if (S.top.instanceColor) S.top.instanceColor.needsUpdate = true; if (S.und.instanceColor) S.und.instanceColor.needsUpdate = true;
@@ -422,7 +434,7 @@ function randInDough() { const s = doughStats(); for (let t = 0; t < 200; t++) {
 let G = null;
 function newGame() {
   G = { step: 'title', flour: 0, dashi: 0, eggs: 0, mixQ: 0, over: 0, stirAng: 0, mix: {}, vol0: 0, poured: 0, pourDone: false, shaped: 0, pork: 0, lid: 0, lidOn: false, cookT: 0,
-    b1: 0, b2: 0, flip: '', sauceCov: 0, mayoCov: 0, nori: 0, kat: 0, tgin: 0, tool: '', round: 0, heat: 0, hintFlags: {} };
+    b1: 0, b2: 0, flip: '', flipN: 0, folded: false, flew: false, topCooked: false, porkB: 0, keepAdd: 0, keepMax: null, sauceCov: 0, mayoCov: 0, nori: 0, kat: 0, tgin: 0, tool: '', round: 0, heat: 0, hintFlags: {} };
   mixCount = {};
   G.mixQ2 = 0;
 }
@@ -638,7 +650,7 @@ STEP.pour = {
     G.queue = []; for (const k in G.mix) { const m = MIX.find(x => x.k === k); for (let j = 0; j < m.hand * Math.min(PILE, G.mix[k]); j++) G.queue.push(k); }
     for (let i = G.queue.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [G.queue[i], G.queue[j]] = [G.queue[j], G.queue[i]]; }
     G.qn = G.queue.length;
-    clearTimeout(texTimer); if (texKey !== JSON.stringify(mixCount)) doughTextures(); doughG.visible = true; flipG.position.set(0, TOP, 0); flipG.rotation.set(0, 0, 0); doughG.position.set(0, 0, 0); fluff = 1; updateDough();
+    clearTimeout(texTimer); if (texKey !== JSON.stringify(mixCount)) doughTextures(); doughG.visible = true; flipG.position.set(0, TOP, 0); flipG.rotation.set(0, 0, 0); doughG.position.set(0, 0, 0); fluff = 1; topMat.map = topTex; topMat.color.set(0xf2e6d0); updateDough();
     gaugeBox('left', '碗裡剩下'); setGauge('left', 1, null, '100%', 'linear-gradient(90deg,#e9e2d0,#ecd39c)');
     btn('開火煎！ →', 'next').disabled = true;
     fingSpec = () => drag || G.pourDone ? null : { kind: 'slide', a: toScreen(bowl.position.clone().setY(0.3)), b: toScreen(new THREE.Vector3(-0.2, TOP, 0.6)) };
@@ -726,11 +738,13 @@ STEP.cook = {
     SND.hiss();
   },
   refresh() {
-    const b = b1Avg; const lab = b < 0.25 ? '生' : b < 0.45 ? '微黃' : b < 0.55 ? '快好了' : b <= 0.85 ? '金黃（最佳）' : b <= 1.05 ? '焦香' : '焦掉了！';
-    setGauge('cook', b / 1.3, [0.55 / 1.3, 0.85 / 1.3], L(lab), 'linear-gradient(90deg,#f6eed8 0%,#f3d79a 30%,#e0a050 50%,#b46a28 70%,#5a2a0c 85%,#1e0f08 100%)');
+    const b = downB2() ? b2Avg : b1Avg;
+    const lab = v => v < 0.25 ? '生' : v < 0.45 ? '微黃' : v < 0.55 ? '快好了' : v <= 0.85 ? '金黃（最佳）' : v <= 1.05 ? '焦香' : '焦掉了！';
+    const show = (id, v) => setGauge(id, v / 1.3, [0.55 / 1.3, 0.85 / 1.3], L(lab(v)), 'linear-gradient(90deg,#f6eed8 0%,#f3d79a 30%,#e0a050 50%,#b46a28 70%,#5a2a0c 85%,#1e0f08 100%)');
+    show('cook', b); if ($('#upcb')) show('upc', downB2() ? b1Avg : b2Avg);
     const pn = $('#porkn'); if (pn) { pn.textContent = G.pork + ' ' + L('片'); $('#lidn').textContent = G.lidOn ? L('蓋著（比較快熟、比較蓬）') : L('沒蓋'); }
-    if (b > 0.55 && b < 0.85) hint('gold', L('邊緣金黃了，可以翻面囉！'));
-    if (b > 0.98) hint('burn', L('快焦了！快翻面！'));
+    if (b > 0.55 && b < 0.85 && !G.flipN) hint('gold', L('邊緣金黃了，可以翻面囉！'));
+    if (b > 0.98) hint('burn' + (G.flipN & 1), L('快焦了！快翻面！'));
   },
   tap(id) {
     if (id === 'lid') {
@@ -753,7 +767,7 @@ STEP.cook = {
     if (p && inDough(p.x, p.z)) {
       // 鋪上去：貼著麵糊起伏
       const ang = rr(-0.25, 0.25), len = 0.78, wid = 0.2, ca = Math.cos(ang), sa = Math.sin(ang), cx = p.x, cz = p.z;
-      const g = porkGeo(len, wid, (u, v) => { const wx = cx + u * ca - v * sa, wz = cz + u * sa + v * ca; return topY(wx, wz) + 0.02; });
+      const g = porkGeo(len, wid, (u, v) => { const wx = cx + u * ca - v * sa, wz = cz + u * sa + v * ca; return topY(wx, wz) + 0.02 + G.pork * 0.004; });
       // 把幾何從本地轉成麵糊座標（doughG 沒有轉）
       const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const u = pa.getX(i), v = pa.getZ(i); pa.setX(i, cx + u * ca - v * sa); pa.setZ(i, cz + u * sa + v * ca); } g.computeVertexNormals();
       scene.remove(s); const m = mesh(g, porkOn); m.frustumCulled = false; doughG.add(m); porks.push(m); G.pork++; SND.hiss(); floatText('+1 ' + L('片'), x, y - 30);
@@ -762,14 +776,19 @@ STEP.cook = {
   },
   next() { if (G.lidOn) this.tap('lid'); STEP.flip.enter(); },
 };
-// 翻面：兩支鏟子插到底下，手指往上滑；滑太慢會折起來，太用力會飛出去
+// 翻面：兩支鏟子插到底下，手指往上滑；滑太慢會折起來，太用力會飛出去。想翻幾次就翻幾次，哪面朝下就煎哪面
 STEP.flip = {
   enter() {
-    setStep('flip'); { const s = doughStats(); camAt(new THREE.Vector3(s.cx, 0, s.cz + 0.4), 3.5); } desc('兩支鏟子插好了！手指在畫面上往上滑，一口氣翻過去。太慢會折起來，太用力會飛出去'); G.ready = false;
-    const s = doughStats(), R = Math.sqrt(s.area / Math.PI);
-    [-1, 1].forEach((d, i) => { const sp = spats[i]; carry(sp, new THREE.Vector3(s.cx + d * (R - 0.22), TOP + 0.006, s.cz), 0.5, 0.3, () => { G.ready = true; }, new THREE.Euler(0, d < 0 ? Math.PI / 2 : -Math.PI / 2, 0)); });
-    gaugeBox('cook', '熟度（底面）'); STEP.cook.refresh();
-    fingSpec = () => !G.ready || drag ? null : { kind: 'slide', a: toScreen(new THREE.Vector3(doughStats().cx, TOP, doughStats().cz + 0.6)), b: toScreen(new THREE.Vector3(doughStats().cx, TOP + 0.9, doughStats().cz - 0.9)) };
+    setStep('flip'); { const s = doughStats(); camAt(new THREE.Vector3(s.cx, 0, s.cz + 0.4), 3.5); } desc('兩支鏟子插好了！手指在畫面上往上滑，一口氣翻過去。太慢會折起來，太用力會飛出去');
+    gaugeBox('cook', '朝下'); gaugeBox('upc', '朝上'); STEP.cook.refresh();
+    this.ready();
+    fingSpec = () => !G.ready || drag || G.flipN ? null : { kind: 'slide', a: toScreen(new THREE.Vector3(doughStats().cx, TOP, doughStats().cz + 0.6)), b: toScreen(new THREE.Vector3(doughStats().cx, TOP + 0.9, doughStats().cz - 0.9)) };
+  },
+  // 麵糊中心在世界座標的位置（翻過、甩過之後跟高度場座標不一樣）
+  center() { const s = doughStats(); doughG.updateWorldMatrix(true, false); const c = doughG.localToWorld(new THREE.Vector3(s.cx, 0, s.cz)); c.y = TOP; return c; },
+  ready() {
+    G.ready = false; const s = doughStats(), R = Math.sqrt(s.area / Math.PI), c = this.center();
+    [-1, 1].forEach((d, i) => { const sp = spats[i]; carry(sp, new THREE.Vector3(c.x + d * (R - 0.22), TOP + 0.006, c.z), 0.4, 0.3, () => { G.ready = true; }, new THREE.Euler(0, d < 0 ? Math.PI / 2 : -Math.PI / 2, 0)); });
   },
   down(id, x, y) { if (!G.ready || G.flipping) return true; drag = { kind: 'swipe', x0: x, y0: y, t0: performance.now(), ymin: y }; return true; },
   move(x, y) { drag.ymin = Math.min(drag.ymin, y); },
@@ -779,45 +798,66 @@ STEP.flip = {
     const v = (dy / H) / (dt / 1000); this.doFlip(v < 1.15 ? 'fold' : v > 5.2 ? 'fly' : 'ok');
   },
   doFlip(kind) {
-    G.flipping = true; G.flip = kind; G.b1 = avgB(B1); fingSpec = null; SND.whoosh();
-    const s = doughStats();
+    if (kind === 'fold' && G.folded) kind = 'ok'; // 只會折一次，之後照常翻
+    G.flipping = true; G.ready = false; fingSpec = null; SND.whoosh(); acts.style.visibility = 'hidden';
+    if (kind === 'fly') G.flew = true;
+    G.flip = G.flew ? 'fly' : (G.folded || kind === 'fold') ? 'fold' : 'ok'; // 評分、圖鑑：折過或飛過就算
+    const s = doughStats(), c = this.center();
     // 以麵糊中心為軸翻
-    flipG.position.set(s.cx, TOP, s.cz); doughG.position.set(-s.cx, 0, -s.cz);
+    flipG.position.copy(c); doughG.position.set(-s.cx, 0, -s.cz);
     const hgt = kind === 'fly' ? 2.1 : kind === 'fold' ? 0.4 : 0.95, dur = kind === 'fly' ? 1.15 : 0.75;
     let off = new THREE.Vector3();
-    if (kind === 'fly') { const R = Math.sqrt(s.area / Math.PI); off.set(rr(0.4, 0.8) * (s.cx > 0 ? -1 : 1), 0, rr(-0.2, 0.2)); const nx = clamp(s.cx + off.x, PLATE_X[0] + R, PLATE_X[1] - R), nz = clamp(s.cz + off.z, PLATE_Z[0] + R, PLATE_Z[1] - R); off.set(nx - s.cx, 0, nz - s.cz); }
+    if (kind === 'fly') { const R = Math.sqrt(s.area / Math.PI); off.set(rr(0.4, 0.8) * (c.x > 0 ? -1 : 1), 0, rr(-0.2, 0.2)); const nx = clamp(c.x + off.x, PLATE_X[0] + R, PLATE_X[1] - R), nz = clamp(c.z + off.z, PLATE_Z[0] + R, PLATE_Z[1] - R); off.set(nx - c.x, 0, nz - c.z); }
     const spin = kind === 'fly' ? rr(0.5, 1.0) * (rnd() < 0.5 ? -1 : 1) : 0;
+    const q0 = flipG.quaternion.clone(), qx = new THREE.Quaternion(), qy = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0);
+    const turn = e => flipG.quaternion.copy(qy.setFromAxisAngle(AY, spin * e)).multiply(qx.setFromAxisAngle(AX, Math.PI * e * (kind === 'fly' ? 3 : 1))).multiply(q0); // 飛出去的多轉一圈
     // 鏟子跟著往上一甩再放下
     spats.forEach((sp, i) => { const p0 = sp.position.clone(); anim(0.45, k => { const q = Math.sin(Math.min(1, k * 1.4) * Math.PI); sp.position.y = p0.y + q * 0.3; sp.position.x = p0.x + (i ? -1 : 1) * q * 0.12; }); });
     anim(dur, k => {
       const e = kind === 'fold' ? ease(k) * 0.98 : ease(k);
-      flipG.position.set(s.cx + off.x * e, TOP + Math.sin(Math.PI * k) * hgt, s.cz + off.z * e);
-      flipG.rotation.set(Math.PI * e * (kind === 'fly' ? 3 : 1), spin * e, 0); // 飛出去的多轉一圈
+      flipG.position.set(c.x + off.x * e, TOP + Math.sin(Math.PI * k) * hgt, c.z + off.z * e);
+      turn(e);
     }, () => {
-      flipG.rotation.set(Math.PI, spin, 0); flipG.position.set(s.cx + off.x, TOP, s.cz + off.z);
-      if (kind === 'fold') this.fold();
+      turn(1); flipG.position.set(c.x + off.x, TOP, c.z + off.z);
+      G.flipN++;
+      if (kind === 'fold') { this.fold(); G.folded = true; }
+      if (!G.topCooked) { G.topCooked = true; topMat.map = undTex; topMat.color.set(0xffffff); } // 原本朝上那面現在蓋在鐵板上，換成煎過的樣子（看不到換的瞬間）
+      b1Avg = avgB(B1); b2Avg = avgB(B2); updatePork(); updateDough(true); layoutPieces(); STEP.cook.refresh();
       SND.thud(); camShake = kind === 'fly' ? 1.6 : 0.6; steamBurst(flipG.position.clone().setY(TOP + 0.2), kind === 'ok' ? 14 : 10);
       anim(0.35, k => { const q = Math.sin(k * Math.PI); flipG.scale.set(1 + q * 0.06, 1 - q * 0.25, 1 + q * 0.06); }, () => flipG.scale.set(1, 1, 1));
-      if (kind === 'fly') this.scatter();
+      if (kind === 'fly') { this.scatter(); camAt(new THREE.Vector3(flipG.position.x, 0, flipG.position.z + 0.4), 3.5); }
       const [sx, sy] = toScreen(flipG.position.clone().setY(TOP + 0.5));
       floatText(kind === 'ok' ? L('漂亮！完美翻面！') : kind === 'fold' ? L('啊，折起來了…') : L('飛、飛出去了！！'), sx, sy, kind === 'ok' ? 'big' : 'oops');
       if (kind === 'ok') { SND.ding(); const fl = el('div', 'flash', ui); setTimeout(() => fl.remove(), 700); }
-      spats.forEach((sp, i) => carry(sp, SP_REST[i], 0.55, 0.3, null, new THREE.Euler(0, Math.PI + 0.12 * (i ? 1 : -1), 0)));
-      setTimeout(() => { G.flipping = false; STEP.sauce.enter(); }, 1500);
+      setTimeout(() => {
+        if (G.step !== 'flip') return; // 中途重做或回標題
+        G.flipping = false; this.ready(); desc('翻好了！還能再翻，滿意了按「下一步」');
+        if (!$('.act', acts)) btn('下一步：刷醬 →', 'next'); acts.style.visibility = '';
+      }, 900);
     });
+  },
+  next() {
+    if (G.flipping || !G.flipN) return;
+    spats.forEach((sp, i) => carry(sp, SP_REST[i], 0.55, 0.3, null, new THREE.Euler(0, Math.PI + 0.12 * (i ? 1 : -1), 0)));
+    STEP.sauce.enter();
   },
   // 翻太慢：一半折到另一半上面（半月形）
   fold() {
-    const s = doughStats(); // flipG 已經轉 180°：在麵糊座標裡 z 大於中心的那一半折過去
-    for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) { const wz = GZ0 + iz * DZ; if (wz <= s.cz + 0.02) continue; const mz = s.cz - (wz - s.cz), j = cidx(GX0 + ix * DX, mz), i = ix + iz * NX; if (j >= 0) { F[j] += F[i] * 0.95; B1[j] = Math.max(B1[j], B1[i]); } F[i] = 0; }
+    const s = doughStats(); // 在麵糊座標裡 z 大於中心的那一半折過去
+    for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) { const wz = GZ0 + iz * DZ; if (wz <= s.cz + 0.02) continue; const mz = s.cz - (wz - s.cz), j = cidx(GX0 + ix * DX, mz), i = ix + iz * NX; if (j >= 0) { F[j] += F[i] * 0.95; B1[j] = Math.max(B1[j], B1[i]); B2[j] = Math.max(B2[j], B2[i]); } F[i] = 0; }
     dirtyF(); for (const k in pieceSets) pieceSets[k].list.forEach(p => { if (p.z > s.cz) p.z = s.cz - (p.z - s.cz); });
-    porks.forEach(m => { const pa = m.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i); if (z > s.cz) pa.setZ(i, s.cz - (z - s.cz)); } pa.needsUpdate = true; m.geometry.computeVertexNormals(); });
     updateDough(); layoutPieces();
+    // 肉整片移到剩下那半邊、貼著變厚的表面（逐點對折會自己疊自己，邊緣變成鋸齒）
+    const R = Math.sqrt(s.area / Math.PI);
+    porks.forEach((m, n) => { const pa = m.geometry.attributes.position; let mx = 0, mz = 0; for (let i = 0; i < pa.count; i++) { mx += pa.getX(i) / pa.count; mz += pa.getZ(i) / pa.count; }
+      const dx = clamp(mx, s.cx - R * 0.35, s.cx + R * 0.35) - mx, dz = s.cz - R * (0.18 + 0.22 * (n % 3)) - mz;
+      for (let i = 0; i < pa.count; i++) { const x = pa.getX(i) + dx, z = pa.getZ(i) + dz; pa.setXYZ(i, x, topY(x, z) + 0.016 + n * 0.004, z); }
+      pa.needsUpdate = true; m.geometry.computeVertexNormals(); });
   },
   // 飛出去：掉了幾塊料在鐵板上
   scatter() {
     const ks = Object.keys(pieceSets).filter(k => pieceSets[k].list.length); if (!ks.length) return;
-    for (let j = 0; j < 8; j++) { const k = ks[j % ks.length], m = new THREE.Mesh(PGEO[k], PMAT); m.castShadow = true; const p = flipG.position.clone(); m.position.set(p.x + rr(-1.2, 1.2), TOP + 0.01, p.z + rr(-0.7, 0.7)); m.position.x = clamp(m.position.x, -2.3, 2.3); m.position.z = clamp(m.position.z, -1.2, 1.1); m.rotation.y = rnd() * 6; scene.add(m); loose.push(m); }
+    for (let j = 0; j < 8 && loose.length < 40; j++) { const k = ks[j % ks.length], m = new THREE.Mesh(PGEO[k], PMAT); m.castShadow = true; const p = flipG.position.clone(); m.position.set(p.x + rr(-1.2, 1.2), TOP + 0.01, p.z + rr(-0.7, 0.7)); m.position.x = clamp(m.position.x, -2.3, 2.3); m.position.z = clamp(m.position.z, -1.2, 1.1); m.rotation.y = rnd() * 6; scene.add(m); loose.push(m); }
   },
 };
 const loose = [];
@@ -858,7 +898,7 @@ STEP.top = {
 // 起鍋：鏟子插到底下，整份搬到盤子上；鏡頭拉近、柴魚片跳舞，然後評分
 STEP.plate = {
   enter() {
-    setStep('plate'); fingSpec = null; G.heat = 0; G.b2 = avgB(B2); TOPS.forEach(t => hideTool(t.k));
+    setStep('plate'); fingSpec = null; G.heat = 0; G.b1 = avgB(B1); G.b2 = avgB(B2); TOPS.forEach(t => hideTool(t.k));
     // 把前景收乾淨，放盤子
     [flour, pit, basket, bowl, trayG, ...eggsIn].forEach(o => o.visible = false); dish.visible = true; spot2.intensity = 34; // 起鍋後把盤子照亮
     dish.scale.setScalar(0.01); anim(0.4, k => dish.scale.setScalar(Math.max(0.01, ease(k))));
@@ -899,7 +939,7 @@ const dripE = mesh(new THREE.CylinderGeometry(0.007, 0.009, 1, 8, 1, true).trans
 
 // ---------- 刷醬、畫美乃滋 ----------
 const decoG = new THREE.Group(); scene.add(decoG); // 撒料（柴魚、紅薑、海苔）放這裡，起鍋時跟著搬
-function surfHit(x, y) { setRay(x, y); const h = ray.intersectObject(undMesh, false)[0]; return h && h.uv ? h : null; }
+function surfHit(x, y) { setRay(x, y); const h = ray.intersectObject(upIsTop() ? topMesh : undMesh, false)[0]; return h && h.uv ? h : null; }
 function uvToCell(u, v) { return [u * (NX - 1), (1 - v) * (NZ - 1)]; }
 function markCover(arr, u, v, r) { const [cx, cz] = uvToCell(u, v), rx = r / DX, rz = r / DZ; for (let iz = Math.floor(cz - rz); iz <= Math.ceil(cz + rz); iz++) for (let ix = Math.floor(cx - rx); ix <= Math.ceil(cx + rx); ix++) { if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) continue; if (((ix - cx) / rx) ** 2 + ((iz - cz) / rz) ** 2 <= 1) arr[ix + iz * NX] = Math.min(255, arr[ix + iz * NX] + 1); } }
 function coverage(arr, min) { let a = 0, n = 0; for (let i = 0; i < NN; i++) if (F[i] > Fmin * 0.3) { n++; if (arr[i] >= min) a++; } return n ? a / n : 0; }
@@ -949,7 +989,7 @@ const noriI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.006, 4, 3), std
 const noris = [];
 // 煎好那面（翻過來朝上）在世界座標 (x,z) 的高度與貼圖座標；不用射線，直接查高度場
 const SV3 = new THREE.Vector3();
-function surfAt(x, z) { doughG.updateWorldMatrix(true, false); SV3.set(x, flipG.position.y, z); doughG.worldToLocal(SV3); if (Fat(SV3.x, SV3.z) <= Fmin * 0.3) return null; return { y: flipG.position.y + topY(SV3.x, SV3.z) * 0.9 + 0.004, u: (SV3.x - GX0) / GW, v: 1 - (SV3.z - GZ0) / GD }; }
+function surfAt(x, z) { doughG.updateWorldMatrix(true, false); SV3.set(x, flipG.position.y, z); doughG.worldToLocal(SV3); if (Fat(SV3.x, SV3.z) <= Fmin * 0.3) return null; return { y: flipG.position.y + (upIsTop() ? topY(SV3.x, SV3.z) + (G.pork ? 0.028 : 0.006) : topY(SV3.x, SV3.z) * 0.9 + 0.004), u: (SV3.x - GX0) / GW, v: 1 - (SV3.z - GZ0) / GD }; }
 function sprinkleAt(x, y, dt) {
   const o = TOOL[G.tool]; const p = planeAt(x, y, TOP + 0.1); if (!p) return;
   const tnow = performance.now();
@@ -991,6 +1031,8 @@ function puff(p, col, n = 6) { for (let i = 0; i < n; i++) { const st = steams.f
 function steamStep(dt) { for (const st of steams) { if (st.life <= 0) continue; st.life -= dt; const k = 1 - st.life / st.max; st.s.position.y += dt * 0.45; st.s.position.x += st.vx * dt; st.s.scale.setScalar((0.35 + k * 0.8) * st.big); st.s.material.opacity = Math.sin(k * Math.PI) * 0.22; if (st.life <= 0) st.s.visible = false; } }
 
 // ---------- 煎（每幀） ----------
+// 豬五花的顏色只會越煎越深（翻回來看得到煎過的肉）
+function updatePork() { G.porkB = Math.max(G.porkB, Math.min(1, downB2() ? b2Avg * 1.2 : b1Avg * (G.lidOn ? 1.2 : 0.8))); const pb = G.porkB, sear = G.topCooked ? clamp(b2Avg / 0.5, 0, 1) : 0; porkOn.color.setRGB(1 - 0.08 * sear, 1 - 0.14 * pb - 0.26 * sear, 1 - 0.24 * pb - 0.32 * sear); } // sear＝肉那面貼過鐵板的焦色
 let doughDirty = false, cookAcc = 0, steamAcc = 0, oilAcc = 0, spreadAcc = 0, roundAcc = 0;
 function cookStep(dt) {
   if (!doughG.visible) return;
@@ -999,12 +1041,15 @@ function cookStep(dt) {
   if (G.step === 'pour' && G.pourDone) { roundAcc += dt; if (roundAcc > 0.4) { roundAcc = 0; const r = roundness(); setGauge('round', r, [0.85, 1], r >= 0.9 ? L('很圓！') : r >= 0.75 ? L('還算圓') : L('有點歪'), 'linear-gradient(90deg,#c97a5a,#f3e1b0 60%,#9be27a)'); } }
   const heat = G.heat;
   if (heat > 0) {
-    const flipped = G.flip !== '';
-    const rate = (flipped ? 0.06 : 0.048) * heat * (G.lidOn ? 1.35 : 1);
-    const arr = flipped ? B2 : B1;
-    for (let i = 0; i < NN; i++) if (F[i] > 0.001) arr[i] += dt * rate * (0.9 + 0.2 * NZv[i]);
+    const flipped = G.flip !== '', onB2 = downB2();
+    const rate = (onB2 ? 0.06 : 0.048) * heat * (G.lidOn ? 1.35 : 1);
+    const arr = onB2 ? B2 : B1;
+    // 翻過兩次以上，朝下那面早就煎過了：刷醬、撒料時只小火保溫，不會把本來剛好的面放到焦
+    let step = dt * rate;
+    if (G.flipN >= 2 && G.step !== 'flip') { if (G.keepMax === null) G.keepMax = Math.max(0, 0.8 - avgB(arr)); step = Math.min(step, G.keepMax - G.keepAdd); G.keepAdd += step; }
+    if (step > 0) for (let i = 0; i < NN; i++) if (F[i] > 0.001) arr[i] += step * (0.9 + 0.2 * NZv[i]);
     if (!flipped && G.lidOn) { G.lid += dt; fluff = Math.min(1.22, fluff + dt * 0.02); }
-    if (!flipped) { const pb = Math.min(1, b1Avg * (G.lidOn ? 1.2 : 0.8)); porkOn.color.setRGB(1, 1 - 0.14 * pb, 1 - 0.24 * pb); }
+    if (!flipped || G.step === 'flip') updatePork();
     // 生的那面冒泡（熟到一半開始）
     const b = b1Avg;
     if (!flipped && b > 0.2 && bubs.length < 60 && Math.random() < dt * 14 * b) { const [x, z] = randInDough(); bubs.push({ x, z, t: 0, max: rr(0.8, 2), s: rr(0.6, 1.4) }); }
@@ -1020,7 +1065,7 @@ function cookStep(dt) {
   cookAcc += dt;
   const shaping = G.step === 'pour' || flow > 0 || (G.lidOn && fluff < 1.22) || G.settleT > 0;
   if (cookAcc > (shaping ? 0.1 : 0.2) && (!G.flip || G.step === 'flip')) {
-    cookAcc = 0; b1Avg = avgB(B1);
+    cookAcc = 0; b1Avg = avgB(B1); b2Avg = avgB(B2);
     if (shaping || doughDirty) { updateDough(true); layoutPieces(); doughDirty = false; } else updateDough('color');
     if (G.step === 'cook' || G.step === 'flip') STEP.cook.refresh();
   }
@@ -1049,7 +1094,7 @@ function judge() {
   const pre = r.b1 > 1.12 ? '炭烤' : r.b1 < 0.28 ? '半熟' : r.lid > 3 ? '蓬鬆' : r.b1 > 0.85 ? '焦香' : '黃金';
   const has = k => !!r.mix[k];
   const main = r.kinds >= 9 ? '什錦全餐' : r.pork && has('kim') ? '豚泡菜' : has('mochi') && has('chz') ? '麻糬起司' : has('mnt') && has('chz') ? '明太子起司' : (has('ebi') + has('ika') + has('tako') >= 2) ? '海鮮' : r.pork >= 3 ? '豬五花' : has('tako') ? '章魚' : has('ebi') ? '蝦仁' : has('ika') ? '魷魚' : has('chz') ? '起司' : has('corn') ? '玉米' : has('kim') ? '泡菜' : r.pork ? '豬肉' : has('cab') ? '高麗菜' : '原味';
-  const suf = r.flip === 'fold' ? '半月' : r.round >= 0.9 ? '圓月' : r.area > 3.0 ? '巨無霸' : r.area < 1.2 ? '迷你' : '';
+  const suf = G.folded ? '半月' : r.round >= 0.9 ? '圓月' : r.area > 3.0 ? '巨無霸' : r.area < 1.2 ? '迷你' : '';
   r.name = pre + main + suf + '大阪燒';
   return r;
 }
@@ -1117,11 +1162,11 @@ function titleDemo() {
   for (let i = 0; i < 500; i++) { const a = rnd() * 7, r = Math.sqrt(rnd()) * 0.8; pctx.fillStyle = rnd() < .5 ? '#3d7a22' : '#5c9a2c'; pctx.beginPath(); pctx.arc(ox + Math.cos(a) * r * ppx, oz + Math.sin(a) * r * ppz, rr(1.2, 2.4), 0, 7); pctx.fill(); }
   pctx.restore(); paintTex.needsUpdate = true;
   for (let i = 0; i < 110; i++) { const a = rnd() * 7, r = Math.sqrt(rnd()) * 0.75; kats.push({ x: wx + Math.cos(a) * r, z: wz + Math.sin(a) * r, y: TOP + 0.6 + rnd() * 0.6, vy: 0, land: 0, ph: rnd() * 6, ry: rnd() * 6, rx: rr(-0.3, 0.3), s: rr(0.8, 1.3) }); }
-  G.flip = 'ok';
+  G.flip = 'ok'; G.flipN = 1;
 }
 function resetWorld() {
   newGame(); doughG.visible = false; F.fill(0); dirtyF(); for (const k in pieceSets) pieceSets[k].list.length = 0; layoutPieces();
-  porks.forEach(m => { m.geometry.dispose(); doughG.remove(m); }); porks.length = 0;
+  acts.style.visibility = ''; porkOn.color.setRGB(1, 1, 1); porks.forEach(m => { m.geometry.dispose(); doughG.remove(m); }); porks.length = 0;
   while (porkStack.length < 8) { const s = mesh(porkGeo(0.78, 0.2, (u) => 0.02 * Math.cos(u * 4)), porkMat); const i = porkStack.length; s.position.set(rr(-0.05, 0.05), 0.05 + i * 0.016, (i % 4 - 1.5) * 0.12); s.rotation.y = rr(-0.15, 0.15); porkPlate.add(pickable(s, 'pork')); porkStack.push(s); }
   loose.forEach(m => scene.remove(m)); loose.length = 0; porkOn.color.set(0xffffff); kats.length = 0; gins.length = 0; noris.length = 0; bubs.length = 0;
   pctx.clearRect(0, 0, paintC.width, paintC.height); paintTex.needsUpdate = true;
@@ -1208,6 +1253,7 @@ function loop(now) {
 }
 // 先把所有東西的材質、貼圖準備好：第一次出現才準備，手機會卡一下（這就是「當一下」的主因）
 function warmUp() {
+  { const m = mesh(porkGeo(0.1, 0.1, () => 0), porkOn); m.visible = false; scene.add(m); } // 鋪上去的肉有自己的材質，也要先準備好
   const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
   try {
     renderer.compile(scene, camera);
