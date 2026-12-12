@@ -187,7 +187,7 @@ const liqMat = std(0xd8c49a, { roughness: 0.25, transparent: true, opacity: 0.95
 const liq = mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), liqMat, false, true); liq.visible = false; bowl.add(liq);
 const flourMound = mesh(M.lumpy(new THREE.SphereGeometry(0.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0.08, 1), std(0xf6f1e8, { roughness: 0.95 })); flourMound.visible = false; bowl.add(flourMound);
 const yolks = []; for (let i = 0; i < 3; i++) { const y = new THREE.Group(); const wht = mesh(new THREE.CircleGeometry(0.1, 20).rotateX(-Math.PI / 2), std(0xf3efe2, { roughness: 0.15, transparent: true, opacity: 0.75 }), false); const yk = mesh(new THREE.SphereGeometry(0.045, 16, 10).scale(1, 0.55, 1), std(0xf2a51e, { roughness: 0.15 })); y.add(wht, yk); y.visible = false; bowl.add(y); yolks.push(y); }
-const lumpI = new THREE.InstancedMesh(M.lumpy(new THREE.SphereGeometry(0.022, 8, 6), 0.2, 2), std(0xf8f4ea, { roughness: 0.9 }), 40); lumpI.count = 0; bowl.add(lumpI);
+const lumpI = new THREE.InstancedMesh(M.lumpy(new THREE.SphereGeometry(0.022, 8, 6), 0.2, 2), std(0xf8f4ea, { roughness: 0.9 }), 40); lumpI.count = 0; lumpI.frustumCulled = false; bowl.add(lumpI);
 const chop = M.chopsticks(); chop.visible = false; scene.add(chop);
 // 麵粉盒、高湯壺、蛋籃
 const flour = M.flourBox(); flour.position.set(-2.45, 0, 1.95); flour.rotation.y = 0.25; scene.add(pickable(proxy(flour, 0.38, 0.3), 'flour'));
@@ -213,7 +213,7 @@ MIX.forEach((m, i) => {
 // 料不限把數；畫面上的料堆、麵糊份量最多算到這幾把（手機才不會卡、麵糊不會滿出鐵板）
 const PILE = 3;
 // 碗裡已經加的料
-const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, m.hand * PILE); im.count = 0; im.castShadow = true; bowl.add(im); inBowl[m.k] = { im, list: [] }; });
+const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, m.hand * PILE); im.count = 0; im.frustumCulled = false; im.castShadow = true; bowl.add(im); inBowl[m.k] = { im, list: [] }; });
 // 豬五花盤
 const porkPlate = new THREE.Group(); porkPlate.position.set(0.75, 0, 1.68); scene.add(porkPlate);
 porkPlate.add(M.mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.04, 36).translate(0, 0.02, 0), std(0xe9e1d0, { roughness: 0.3 })));
