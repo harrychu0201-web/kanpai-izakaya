@@ -98,6 +98,11 @@ body.ovl .hud .icon-btn.bagbtn{width:auto;min-width:40px;height:36px;padding:0 9
 .cust.walk .fig{animation:bob .28s infinite alternate}
 @keyframes bob{to{transform:translateY(-5px)}}
 .cust-pz .cust.walk .spr,.cust-pz .cust.walk .fig,.cust-pz .robber .spr{animation-play-state:paused}
+.cust:not(.walk):not(.hop):not(.shake) :is(.spr,.fig){transform-origin:50% 100%;animation:breath 3s ease-in-out var(--bd,0s) infinite}
+.cust:not(.walk):not(.hop):not(.shake)[data-m=worry] .spr{animation-duration:2s}
+.cust:not(.walk):not(.hop):not(.shake)[data-m=angry] .spr{animation-duration:1.4s}
+@keyframes breath{50%{scale:1 1.012}}
+.cust-pz .cust .spr,.cust-pz .cust .fig,.cust-pz #barx .bxs-cust img,.cust-pz #cogame .cff-sp{animation-play-state:paused!important}
 .cust.shake .fig{animation:nope .3s}
 .cust.hop .fig{animation:hop .3s 2 alternate}
 @keyframes hop{to{transform:translateY(-14px)}}
@@ -3795,7 +3800,7 @@ function bxRender(){const el=$('barx');if(!el||!BX)return;const o=bxOrder(),st=B
   else{
     const card=`<div class="bxc-card${BXFOLD.card?' fold':''}" data-lyk="card"><h4>${o.tut?'<span class="bx-tag">'+T('教學')+'</span>':''}<span class="t">${dishTitle(o.k)}<small class="bxc-n" data-lyk="cnt">${T('第 {0} 位客人',BX.i+1)}</small></span>${bxFoldBtn('card')}</h4><div class="bxc-req">${T('客人要')}：<span class="rq">${o.c.map(c=>bxCondZH(o.k,c).replace(/（[^）]*）$/,'')).join('、')}</span></div>${r.opt.length?`<div class="bxc-opt">${T('可選')}：${r.opt.map(g=>T(BXGAR[g][0])).join('／')}</div>`:''}${st==='arrive'||st==='make'?bxStepList(o,st==='make'):''}${st==='arrive'?`<div class="bxc-pr">${T('售價 {0}',yen(ITEMS[o.k].price))}${bxSt().xp[o.k]?'・'+T('做過 {0} 杯',bxSt().xp[o.k]):''}</div>`:''}</div>`;
     const say0=st==='res'||st==='talk'?BX.sayZH||'':bxSay(o),say=say0?`「${say0}」`:'';
-    const sp=SPR[o.who],cust=sp?`<div class="bxs-cust"><img data-lyk="cust" src="${sp[BX.mood||'ok']||sp.ok}" alt="" draggable="false"></div>`:'';
+    const sp=SPR[o.who],cust=sp?`<div class="bxs-cust"><img data-lyk="cust" style="animation-delay:-${Date.now()%3000}ms" src="${sp[BX.mood||'ok']||sp.ok}" alt="" draggable="false"></div>`:'';
     let inner=cust,left='',panel='';
     const mk=st==='make',cur=mk?bxCur():null,z=mk?bxStageHTML():null,showGlass=mk&&BX.d.g&&cur[0]!=='glass';
     if(showGlass)inner+=bxMatHTML(BX.d.g,bxLook(cur[0]==='top'||cur[0]==='pour'?{target:cur[0]==='pour'?cur[1]:cur[2]}:{}));
@@ -4105,7 +4110,7 @@ Object.assign(HOW,Object.fromEntries(BRKEYS.map(k=>[k,bxStepsText(k)+'。'+T('�
 #barx .bxs img{-webkit-user-drag:none;pointer-events:none}
 #barx .bxs-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #barx .bxs-cust{position:absolute;left:0;top:0;width:100%;height:63.6%;overflow:hidden;pointer-events:none}
-#barx .bxs-cust img{position:absolute;left:48.7%;bottom:-30%;height:95%;transform:translateX(-50%)}
+#barx .bxs-cust img{position:absolute;left:48.7%;bottom:-30%;height:95%;transform:translateX(-50%);transform-origin:50% 100%;animation:breath 3s ease-in-out infinite}
 #barx .bxs-mat{position:absolute;left:16%;bottom:10.5%;transform:translateX(-50%);pointer-events:none}
 #barx .bxs-mat::before{content:'';position:absolute;left:5%;right:5%;bottom:-2%;height:6%;border-radius:50%;background:#0009;filter:blur(calc(var(--u)*.6))}
 #barx .bxs-mat>*{position:absolute;inset:0;width:100%;height:100%}
@@ -4856,7 +4861,7 @@ function spawn(){
   const c={seat:i,look,hg,sg,critic:look.spr==='kuroda'&&evNow().ev==='critic'&&!R.criticDone,order,filled:order.map(()=>false),pat:max,max,st:'in',t:0,fig:'ok',taken:true /* 不用接單：客人一來店員就看得到、會自己下廚 */};
   c.tr=TRAITS[look.spr]||{};if(c.tr.pat){c.max*=c.tr.pat;c.pat=c.max}
   R.seats[i]=c;R.spawned++;sfx('door');if(c.look.spr&&PROF[c.look.spr]&&!DEMO){const rr=loadRec();rr.met=rr.met||{};if(!rr.met[c.look.spr]){dxsPrep(rr);rr.met[c.look.spr]=1;saveRec(rr);achSoon()}}
-  const el=document.createElement('div');el.className='cust walk';el.dataset.seat=i;el.dataset.m='ok';if(c.look.spr){el.classList.add('sp');el.dataset.c=c.look.spr;if(c.look.mob)el.classList.add('mob')}{const tx=seatX(i,seatsN())-80;el.style.left=tx+'px';el.style.transform=`translateX(${-(tx+170)}px)`}
+  const el=document.createElement('div');el.className='cust walk';el.style.setProperty('--bd',-(Math.random()*3).toFixed(2)+'s');el.dataset.seat=i;el.dataset.m='ok';if(c.look.spr){el.classList.add('sp');el.dataset.c=c.look.spr;if(c.look.mob)el.classList.add('mob')}{const tx=seatX(i,seatsN())-80;el.style.left=tx+'px';el.style.transform=`translateX(${-(tx+170)}px)`}
   if(!c.critic&&Math.random()<BONUSP){const ex=bonusPick(order);
     if(ex){c.extra=ex;
       if(!ex.ok){ST.wish=ST.wish||{};ST.wish[ex.base]=(ST.wish[ex.base]||0)+1;save();
@@ -9939,7 +9944,7 @@ function cfSeat(c,i,L,now){const n=CO_SEATS,cw=L.W/n,x=i*cw,cx=cw/2,spw=Math.min
   if(!c)return `<div class="cff-seat" style="${st}"></div>`;
   if(c.dirty)return `<button class="cxs cff-seat cff-dirty" data-co="cl:${i}" style="${st}"><span class="cfmess" style="left:${cx-42}px;top:${L.cy-30}px">${sv(`<ellipse cx="42" cy="34" rx="38" ry="10" fill="#f3efe6" stroke="#3a2318" stroke-width="3"/><path d="M20 30q10-8 18 0M46 28q8-6 14 2" stroke="#b07a3a" stroke-width="3" fill="none"/><rect x="60" y="6" width="18" height="26" rx="3" fill="#ffffff99" stroke="#3a2318" stroke-width="3"/><path d="M26 18l14 12" stroke="#c9a26a" stroke-width="3"/>`,'0 0 84 46')}</span><b class="cftap" style="top:${L.cy-70}px">🧽 點一下收拾</b></button>`;
   const sp=(typeof MOBSPR!=='undefined'&&MOBSPR['mob'+c.f])||null,pct=Math.max(0,(c.d-now)/c.p*100),mood=c.e?'happy':pct<30?'angry':pct<55?'worry':'ok';
-  const fig=sp?`<img class="cff-sp cff-${mood}" src="${sp[mood]||sp.ok}" draggable="false" style="left:${cx-spw/2}px;top:${spt}px;width:${spw}px">`:'';
+  const fig=sp?`<img class="cff-sp cff-${mood}" src="${sp[mood]||sp.ok}" draggable="false" style="left:${cx-spw/2}px;top:${spt}px;width:${spw}px;${mood==='ok'?`animation-delay:0s,-${(i*.7).toFixed(1)}s`:mood==='happy'?'':`animation-delay:0s,-${(i*.5).toFixed(1)}s`}">`:'';
   const bt=L.bt[i%L.bt.length],bub=c.e?`<div class="bubble cff-bub cff-eat" style="top:${bt}px;--bs:${L.bs}"><span style="font-size:30px;line-height:1">😋</span><b>用餐中</b></div>`
     :`<div class="bubble cff-bub cff-big${pct<30?' cx-hurry':''}" style="top:${bt}px;--bs:${L.bs};--oi:${L.oi||46}px${n>4&&(i===0||i===n-1)?`;--dx:${i?-10:10}px`:''}"><div class="pat"><i class="${pct>50?'':pct>22?'mid':'low'}" style="height:${Math.round(pct/4)*4}%"></i></div>${c.o.map((k,n)=>`<div class="oi${c.s[n]?' done':''}">${CO_FOOD[k]?coIco(k):icon(CF_IK[k])}</div>`).join('')}</div>`;
   const served=c.o.map((k,n)=>c.s[n]?k:null).filter(Boolean),dish=served.length?`<span class="cfon" style="left:${cx}px;top:${L.cy-34}px">${served.map(cfDish).join('')}</span>`:'';
@@ -10086,7 +10091,8 @@ function coStyle(){if(document.getElementById('costyle'))return;const s=document
 #cogame .cff-seat{position:absolute;border-radius:0}#cogame button.cff-seat:active{background:#ffffff14}
 #cogame .cff-sp{position:absolute;height:auto;z-index:1;pointer-events:none;animation:cffin .45s ease-out;filter:drop-shadow(0 3px 0 #0004)}
 @keyframes cffin{from{opacity:0;transform:translateY(18px)}}
-#cogame .cff-sp.cff-angry{filter:sepia(.3) saturate(1.5) hue-rotate(-12deg) brightness(.97);animation:mobmad .35s infinite}#cogame .cff-sp.cff-worry{animation:mobfret 1.2s infinite ease-in-out}
+#cogame .cff-sp{transform-origin:50% 100%}#cogame .cff-sp.cff-ok{animation:cffin .45s ease-out,breath 3s ease-in-out infinite}
+#cogame .cff-sp.cff-angry{filter:sepia(.3) saturate(1.5) hue-rotate(-12deg) brightness(.97);animation:mobmad .35s infinite,breath 1.4s ease-in-out infinite}#cogame .cff-sp.cff-worry{animation:mobfret 1.2s infinite ease-in-out,breath 2s ease-in-out infinite}
 #cogame .cff-bub{z-index:3;pointer-events:none;color:#3a2318}#cogame .cff-bub.cx-hurry{box-shadow:0 0 0 3px #e74c3c,0 0 14px #e74c3c;animation:hurry .6s ease-in-out infinite alternate}
 #cogame .cff-bub.cff-big{gap:3px;padding:4px 7px 6px 5px;border-width:2.5px}#cogame .cff-big .oi{width:var(--oi);height:calc(var(--oi) + 2px)}#cogame .cff-big .oi svg,#cogame .cff-big .oi img{width:var(--oi);height:var(--oi)}#cogame .cff-big .pat{width:10px;height:calc(var(--oi) - 2px)}#cogame .cff-big .oi.done::after{width:28px;height:28px}
 #cogame .cff-bub.cff-eat{gap:4px;font-size:14px;padding:6px 12px;white-space:nowrap}

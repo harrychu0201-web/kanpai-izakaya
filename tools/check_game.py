@@ -1795,6 +1795,32 @@ def sc_pausewalk(b, base):
         c.close()
 
 
+def sc_breath(b, base):
+    """2026/12/12 客人等餐要有呼吸：有在起伏、每位錯開、急了變快、暫停會停、泡泡不跟著動。"""
+    c = Ctx(b, base).open()
+    try:
+        to_day(c, run_ms=800)
+        c.page.wait_for_function("R&&R.seats.some(x=>x&&x.st==='wait'&&!x.el.classList.contains('walk'))", timeout=30000)
+        js = """async()=>{const x=R.seats.find(y=>y&&y.st==='wait'&&!y.el.classList.contains('walk'));const s=x.el.querySelector('.spr')||x.el.querySelector('.fig'),bb=x.el.querySelector('.bubble');
+          await new Promise(r=>setTimeout(r,900));
+          const v=[],by=[];for(let i=0;i<8;i++){v.push(getComputedStyle(s).scale);by.push(Math.round(bb.getBoundingClientRect().top));await new Promise(r=>setTimeout(r,230))}
+          const d=()=>getComputedStyle(s).animationDuration,m=x.el.dataset.m,a=d();x.el.dataset.m='worry';const w=d();x.el.dataset.m=m;
+          return {v:[...new Set(v)].length,by:[...new Set(by)].length,a,w,delay:x.el.style.getPropertyValue('--bd')}}"""
+        r = c.page.evaluate(js)
+        if r['v'] < 3 or r['by'] != 1 or r['a'] != '3s' or r['w'] != '2s' or not r['delay']:
+            raise AssertionError('客人呼吸不對：%s' % r)
+        c.page.screenshot(path='/tmp/breath-iz.png')
+        c.click('[data-act=pause]', wait=300)
+        p = c.page.evaluate("[...document.querySelectorAll('.cust .spr,.cust .fig')].map(e=>getComputedStyle(e).animationPlayState)")
+        if not p or any(x != 'paused' for x in p):
+            raise AssertionError('暫停時客人還在呼吸：%s' % p)
+        c.click('.modal [data-act=resume]', wait=300)
+        c.expect_clean('客人呼吸')
+        day_to_home(c)
+    finally:
+        c.close()
+
+
 def sc_iframeclip(b, base):
     """內嵌在入口網站（iframe）：iframe 比外層看得到的範圍高時，舞台不能被切掉（2026/11/16 PlayStalls iPad 玩家：下面料理點不到）；
     外層恢復高度後舞台要長回來。外層裁切用 overflow:hidden 的容器模擬。"""
@@ -4548,7 +4574,11 @@ def sc_solo(b, base):
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+<<<<<<< Updated upstream
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('solo', sc_solo)]
+=======
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+>>>>>>> Stashed changes
 
 
 def main():

@@ -573,10 +573,12 @@ export function start(canvas, opt) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 2.8), new THREE.MeshBasicMaterial({ toneMapped: false, color: 0xf6ddc6, map: tex(CH[name].walk), transparent: true, alphaTest: 0.4 }));
     m.scale.setScalar(TN.cust.s); m.position.set(-7, custY(), custZ()); m.rotation.x = -0.12; scene.add(m);
     const b = el('div', 'bub', bubLayer);
-    const c = { name, i, m, b, want, got: [], pat: PATIENCE, st: 'walk', face: 'walk', anim: 0 };
+    const c = { name, i, m, b, want, got: [], pat: PATIENCE, st: 'walk', face: 'walk', anim: 0, br: rnd() * 6.28 };
     G.cust[i] = c; drawBub(c);
   }
   // 客人離場：模型的形狀與材質清掉（立繪貼圖留著重複用）
+  // 等餐時的呼吸：腳不動、身體微微起伏；耐心快沒時變快。dt=0（暫停）就停住
+  function breathe(c, dt, period) { c.br += dt * 6.2832 / period; const s = TN.cust.s, k = 0.006 * (1 - Math.cos(c.br)); c.m.scale.y = s * (1 + k); c.m.position.y = custY() + 1.4 * s * k; }
   function dropCust(c) { scene.remove(c.m); c.m.geometry.dispose(); c.m.material.dispose(); c.b.remove(); if (c.sy) c.sy.remove(); }
   function drawBub(c) {
     c.sz = null;
@@ -585,7 +587,7 @@ export function start(canvas, opt) {
   }
   function setFace(c, f) { if (c.face === f || !CH[c.name][f]) return; c.face = f; c.m.material.map = tex(CH[c.name][f]); c.m.material.needsUpdate = true; }
   function custLeave(c, happy) {
-    c.st = 'leave'; setFace(c, happy ? 'happy' : 'angry'); c.b.classList.add('bye');
+    c.st = 'leave'; c.m.scale.y = TN.cust.s; c.m.position.y = custY(); setFace(c, happy ? 'happy' : 'angry'); c.b.classList.add('bye');
     setTimeout(() => { setFace(c, 'walk'); c.m.scale.x = TN.cust.s; }, 900);
     setTimeout(() => { if (c.gone) return; c.gone = true; dropCust(c); if (G.cust[c.i] === c) G.cust[c.i] = null; }, 2600);
   }
@@ -1291,7 +1293,7 @@ export function start(canvas, opt) {
       const tx = custX(c.i);
       if (c.st === 'walk') { c.m.position.x += Math.min(4 * dt, tx - c.m.position.x); c.m.position.y = custY() + Math.abs(Math.sin(c.anim * 9)) * 0.06; setFace(c, 'walk'); if (Math.abs(tx - c.m.position.x) < 0.02) { c.st = 'wait'; c.m.position.y = custY(); setFace(c, 'ok'); c.b.classList.add('on'); } }
       else if (c.st === 'wait') {
-        c.pat -= dt; const k = c.pat / PATIENCE; if (c.laugh > 0) c.laugh -= dt; else setFace(c, k < 0.35 ? 'worry' : 'ok');
+        c.pat -= dt; const k = c.pat / PATIENCE; breathe(c, dt, k < 0.35 ? 2 : 3); if (c.laugh > 0) c.laugh -= dt; else setFace(c, k < 0.35 ? 'worry' : 'ok');
         const bar = c.b.querySelector('.pat i'); if (bar) { bar.style.width = Math.max(0, k * 100) + '%'; bar.style.background = k < 0.35 ? '#e85a4a' : k < 0.6 ? '#f0b43a' : '#7cc06a'; }
         if (c.pat <= 0) { G.angry++; G.combo = 0; custLeave(c, false); floatText('氣走了…', c.m.position.clone().add(new THREE.Vector3(0, 0.8, 0.5)), 'bad'); }
       } else if (c.st === 'leave' && c.face === 'walk') { c.m.position.x += 4 * dt; c.m.position.y = custY() + Math.abs(Math.sin(c.anim * 9)) * 0.06; }
