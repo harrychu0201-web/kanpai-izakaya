@@ -4502,10 +4502,53 @@ def sc_fsask(b, base):
             c.close()
 
 
+def sc_solo(b, base):
+    """開店前「店員：幫忙／休息」：四家店真實點擊切換；休息＝薪水 0、店員不動、記得住；沒雇店員看不到按鈕"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.click('[data-act=cont]', wait=900)
+        if c.has('.modal [data-act=solo]'):
+            raise AssertionError('沒雇店員卻看得到切換鈕\n' + c.diag())
+        c.page.evaluate("""ST.coins=9e6;ST.up.waiter=1;ST.up.helper=1;ST.up.chef=1;ST.up.waiterLv=3;ST.up.helperLv=3;ST.up.chefLv=3;
+          ST.rm={up:{staff:3,staff2:3,staff3:3},seen:true,menu:{}};ST.sushi={up:{staff:3},seen:true,nv:1,tut:true,tutAsk:true,menu:{}};ST.tep={up:{staff:3},menu:{}};save()""")
+        for shop, pay in (('iz', 'wages()'), ('rm', 'rmWages()'), ('sushi', 'suWages()'), ('tep', 'tpWages()')):
+            c.page.evaluate("ST.where='%s';showDayIntro()" % shop)
+            c.page.wait_for_timeout(500)
+            if c.page.evaluate("CUR") != shop or not c.has('.modal [data-act=solo]'):
+                raise AssertionError('%s 開店前沒有切換鈕\n%s' % (shop, c.diag()))
+            if not c.page.evaluate(pay) > 0 or c.page.evaluate("soloOn()"):
+                raise AssertionError('%s 預設應該是店員幫忙' % shop)
+            c.click('.modal [data-act=solo]', wait=600)
+            if not c.page.evaluate("soloOn()") or c.page.evaluate(pay) != 0 or c.page.evaluate("shopHasStaff()"):
+                raise AssertionError('%s 切到休息後店員還在上班或領薪水' % shop)
+            if c.page.evaluate("JSON.parse(localStorage.getItem('%s')).solo" % SAVE_KEY) is None:
+                raise AssertionError('切換沒有存檔')
+            c.page.screenshot(path='/tmp/solo-%s.png' % shop)
+            c.click('.modal [data-act=start]', wait=900)
+            if c.has('#fsAskCard'):
+                c.click('[data-act=fsno]', wait=900)
+            c.page.wait_for_timeout(9000)
+            if c.page.evaluate("R.wage") != 0 or c.page.evaluate("[...document.querySelectorAll('.pill.staff')].filter(e=>e.textContent.startsWith('店員')).length"):
+                raise AssertionError('%s 營業中店員仍在' % shop)
+            busy = c.page.evaluate("[...(R.grill||[]),...(R.tpn||[]),...(R.mpot||[]),...(R.maki||[]),...(R.sal||[])].filter(Boolean).length")
+            if busy:
+                raise AssertionError('%s 店員休息卻自己下料了' % shop)
+            c.expect_clean('店員休息 %s' % shop)
+            c.page.evaluate("R=null")
+        c.page.evaluate("ST.where='iz';showDayIntro()")
+        c.page.wait_for_timeout(500)
+        c.click('.modal [data-act=solo]', wait=600)
+        if c.page.evaluate("soloOn()") or not c.page.evaluate("wages()") > 0:
+            raise AssertionError('切回幫忙失敗')
+    finally:
+        c.close()
+
+
 SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('solo', sc_solo)]
 
 
 def main():
