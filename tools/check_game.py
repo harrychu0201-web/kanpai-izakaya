@@ -4581,6 +4581,12 @@ def sc_sharecard(b, base):
         c.page.wait_for_selector('.modal [data-act=shareday]', timeout=8000)
         if not c.has('.modal [data-act=retry]'):
             raise AssertionError('分享圖：打烊畫面原本的按鈕不見了')
+        # 打烊直接先跳分享圖（2026-12-12 使用者要求），返回才看到結算；結算畫面的按鈕可以再叫出來
+        c.page.wait_for_selector('#shcOv.ready', timeout=15000)
+        c.page.screenshot(path='/tmp/share-auto.png')
+        c.click('#shcOv [data-shc=x]', wait=400)
+        if c.has('#shcOv') or not c.has('.modal [data-act=retry]'):
+            raise AssertionError('分享圖：自動跳出的分享圖按返回後沒有回到結算畫面')
         c.page.screenshot(path='/tmp/share-endday.png')
         c.click('.modal [data-act=shareday]', wait=300)
         c.page.wait_for_selector('#shcOv.ready', timeout=15000)
@@ -4622,7 +4628,10 @@ def sc_sharewg(b, base):
         pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(1200)
         pg.evaluate("window.__m=[];addEventListener('message',e=>__m.push(e.data))")
         pg.evaluate("__wg3.started=true;__wg3.t=1e9;(__wg3.cust||[]).forEach(c=>{if(c&&c.st==='wait')c.st='leave'})")
-        pg.wait_for_selector('[data-x=share]', timeout=15000)
+        pg.wait_for_selector('[data-x=share]', timeout=15000); pg.wait_for_timeout(600)
+        m = pg.evaluate("__m")
+        if not m or m[-1].get('type') != 'wg3share' or not m[-1].get('auto'):
+            raise AssertionError('和果子屋打烊沒有自動叫出分享圖 %s' % m)
         bx = pg.locator('[data-x=share]').bounding_box()
         if bx['height'] < 44:
             raise AssertionError('和果子屋分享鈕太小 %s' % bx)

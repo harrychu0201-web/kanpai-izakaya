@@ -6119,7 +6119,7 @@ function shcDraw(c,d,im){
   const ch2=T('你的店能贏過我嗎？');shcFit(c,ch2,`400 {s}px ${SHC_F.disp}`,62,980);c.fillStyle='#ffc94a';c.fillText(ch2,540,SHC_H-105);
   c.font=`700 32px ${SHC_F.ui}`;c.fillStyle='#f3dcae';c.fillText('▶ '+SHC_URL,540,SHC_H-42)}
 let SHARE_D=null;
-async function shareDay(d){d=d||SHARE_D;if(!d)return;sfx('tap');
+async function shareDay(d,auto){d=d||SHARE_D;if(!d)return;if(!auto)sfx('tap');
   d={...d};if(!d.title)d.title=shcPick(d);const bgi=SHC_BG[d.shop]||SHC_BG.iz;d.focus=bgi[1];
   document.getElementById('shcOv')?.remove();
   const ov=document.createElement('div');ov.id='shcOv';ov.innerHTML=`<div class="shcbox"><div class="shcpic"><span>${T('圖片準備中…')}</span></div><div class="shcbtns">
@@ -6145,7 +6145,7 @@ async function shareDay(d){d=d||SHARE_D;if(!d)return;sfx('tap');
     const pic=ov.querySelector('.shcpic');pic.innerHTML='';const im=new Image();im.src=url;im.alt=T(d.title[0]);pic.appendChild(im);ov.classList.add('ready');
     window.__shcLast={title:d.title,mood:shcMood(d),w:cv.width,h:cv.height,bytes:blob.size};
   }catch(er){console.warn('sharecard',er);const pic=ov.querySelector('.shcpic');if(pic)pic.innerHTML=`<span>${T('圖片做不出來，可以先複製連結分享～')}</span>`}}
-window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3share'){const g=e.data.d||{};shareDay({shop:'wg',day:g.day|0,net:g.net|0,served:g.served|0,lost:g.lost|0,stars:null,stolen:0,fines:0,isRecord:false})}});
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wg3share'){const g=e.data.d||{};shareDay({shop:'wg',day:g.day|0,net:g.net|0,served:g.served|0,lost:g.lost|0,stars:null,stolen:0,fines:0,isRecord:false},e.data.auto)}});
 function showHowto(tab){
   const isTut=tab==='tut';
   const tabs=`<div class="btns" style="margin-bottom:10px"><button class="btn ${isTut?'alt':''}" data-act="howto" data-id="how">📖 ${T('遊戲說明')}</button><button class="btn ${isTut?'':'alt'}" data-act="howto" data-id="tut">🎓 ${T('新手教學')}</button></div>`;
@@ -6611,6 +6611,7 @@ function endDay(){if(CHG)return;sfx('end');$('game').classList.remove('aim');
   <p>${passed?T(e<0?'雖然拿到星星，但今天是虧錢的，已經從錢包扣掉了。':'賺到的錢已經放進錢包，可以去商店升級店裡。'):T('淨利要 {0} 才有一顆星。',yen(R.goals[0]))+T(e<0?'今天虧的錢已經從錢包扣掉了。':'賺到的錢還是會放進錢包。')+T('買點布置讓客人更有耐心，再挑戰一次吧。')}</p>
   ${canExt?`<p>${T('你有 {0} 張延長營業券，可以把今天再營業 1 小時，這次的收支會收回重算。',extN)}</p>`:''}
   <div class="btns">${passed?`<button class="btn" data-act="next">${T('前往第 {0} 天',ST.day+1)}</button>`:''}<button class="btn alt" data-act="shareday">${T('📸 分享今天的成績')}</button><button class="btn alt" data-act="extend">${T('🎒 延長營業券 ×{0}',extN)}</button><button class="btn ${passed?'alt':''}" data-act="retry">${T('再玩一次')}</button><button class="btn alt" data-act="${shopAct()}">${T('商店')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`);
+  setTimeout(()=>{if(R&&R.settled&&!document.getElementById('shcOv'))shareDay(null,1)},350); /* 2026-12-12 使用者要求：打烊直接先跳分享圖，返回才看結算 */
 }
 /* 打烊後的「商店」要開當前這家店（海風壽司就開壽司店），不能一律開居酒屋本店 */
 function shopAct(){return CUR==='bar'?'barhome':CUR==='oko'?'okohome':CUR==='tep'?'tephome':CUR==='sushi'?'sushishop':'dayshop'}

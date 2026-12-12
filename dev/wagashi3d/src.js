@@ -495,7 +495,7 @@ export function start(canvas, opt) {
     if (x === 'resume') { G.paused = false; pauseE.style.display = 'none'; }
     if (x === 'again') { location.reload(); }
     // 打烊分享圖由遊戲本體畫（index.html 的 shareDay），這裡只把今天的成績傳出去
-    if (x === 'share') { try { parent.postMessage({ type: 'wg3share', d: { day: SV.day - 1, net: G.money, served: G.served, lost: G.angry } }, location.origin); } catch (_) {} }
+    if (x === 'share') shareOut(false);
     if (x === 'shop') openShop();
     if (x === 'stab') { shopTab = b.dataset.t; openShop(); }
     if (x === 'duty') {
@@ -1400,7 +1400,9 @@ export function start(canvas, opt) {
     SV.tot.served += G.served; SV.tot.made += G.made; SV.tot.falls += G.falls;
     saveSV();
     endE.innerHTML = endHTML(); endE.style.display = 'flex';
+    if (opt.ingame) setTimeout(() => shareOut(true), 350); // 2026-12-12：打烊直接先跳分享圖（遊戲本體畫），返回才看打烊卡
   }
+  function shareOut(auto) { try { parent.postMessage({ type: 'wg3share', auto, d: { day: SV.day - 1, net: G.money, served: G.served, lost: G.angry } }, location.origin); } catch (_) {} }
   // ---------- 版面數值 ----------
   function custX(i) { return SLOT_X[i] + TN.cust.x; }
   function custY() { return 1.4 * TN.cust.s + TN.cust.y; }
