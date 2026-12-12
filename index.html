@@ -4885,7 +4885,7 @@ function step(dt){
   if(!chOn()&&hr>=lastHr()&&!R.lastCall){R.lastCall=true;toast(T('最後點餐！不再接新客人'))}
   evStep(dt,hr);
   R.seats.forEach(c=>{if(!c)return;c.t+=dt;
-    if(c.st==='in'&&c.t>(c.walkT||1.15)){c.st='wait';c.waitAt=c.t;c.sitAt=R.t;c.el.classList.remove('walk')}
+    if(c.st==='in'&&c.t>(c.walkT||1.15)){c.st='wait';c.waitAt=c.t;c.sitAt=R.t;c.el.classList.remove('walk');snapSeat(c)}
     else if(c.st==='wait'){c.pat-=dt;if(c.pat<=0)leave(c,!!c.tail);c.el.classList.toggle('hurry',!c.tail&&c.tr.pat!=null&&c.pat/c.max<.5)} // c.tail: regular order done, only waiting for the bonus dish -> leaves happy either way
   });
   if(R.t>=DAYLEN&&R.seats.every(x=>!x)&&!R.rob&&!R.over){R.over=true;setTimeout(endDay,900)}
@@ -7377,6 +7377,8 @@ function steamTick(){
 let lastHeld=null;
 /* 暫停時客人還在走進來：把滑動定在半路（CSS 過場不會被 JS 暫停，原本會在暫停中滑到定點、然後原地踏步）；繼續營業時接著滑完剩下的時間 */
 let CUSTPZ=false;
+/* 客人在遊戲裡坐下的那一刻，畫面上一定要在座位上（2026/12/12 玩家回報：暫停／切出去再回來後客人卡在半路。走路動畫的凍結與接回若失敗，畫面位置會和遊戲狀態分家，這裡強制對齊；0.6 秒後再檢查一次） */
+function snapSeat(c){const f=()=>{const el=c&&c.el;if(!el||!el.isConnected||c.st!=='wait')return;const m=getComputedStyle(el).transform;if(!m||m==='none'||m==='matrix(1, 0, 0, 1, 0, 0)')return;el.style.transition='none';el.style.transform='translateX(0)';void el.offsetWidth;el.style.transition=''};f();setTimeout(f,600)}
 function custPzSync(){
   const p=!!(R&&R.paused&&!R.over);
   if(p===CUSTPZ)return;
