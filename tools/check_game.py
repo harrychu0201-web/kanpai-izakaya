@@ -4602,7 +4602,17 @@ def sc_sharecard(b, base):
             raise AssertionError('分享圖：預覽圖被切到 %s' % r)
         if not c.page.evaluate("/^blob:/.test(document.querySelector('#shcOv [data-shc=save]').href)"):
             raise AssertionError('分享圖：存圖片沒有接上圖片')
+        h = c.page.evaluate("document.querySelector('#shcOv .shcwhyb').getBoundingClientRect().height")
+        if h < 44:
+            raise AssertionError('分享圖：查看原因按得到的範圍太小 %s' % h)
+        c.click('#shcOv .shcwhyb', wait=300)
+        t = c.page.evaluate("(document.querySelector('#shcOv .shcwhy')||{}).textContent||''")
+        if len(t) < 4:
+            raise AssertionError('分享圖：點「查看原因」沒有出現原因')
         c.page.screenshot(path='/tmp/share-overlay.png')
+        c.click('#shcOv .shcwhy', wait=200)
+        if c.has('#shcOv .shcwhy') or not c.has('#shcOv'):
+            raise AssertionError('分享圖：點原因框應該收起來、預覽還在')
         c.click('#shcOv [data-shc=x]', wait=400)
         if c.has('#shcOv') or not c.has('.modal [data-act=retry]'):
             raise AssertionError('分享圖：按返回後沒有回到打烊畫面')
