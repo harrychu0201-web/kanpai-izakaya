@@ -1314,16 +1314,102 @@ function onigArt(st,s){
   if(s>=2||st==='done')o+=`<path d="M44 28q4-6 9-3" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".7"/><path d="M30 54q20 5 40 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".4"/>`;
   if(st==='done')o+=[[46,44],[56,50],[40,54],[62,58],[50,36]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2" ry="1.2" fill="#fffaf0"/>`).join('');
   return o}
+/* ===== 麵類共用畫法（2026-12-12 使用者指定：單人屋台、多人、保溫台、點單、商店全部同一套，改一次全部一起變）
+   鍋裡只有水和麵，醬料與配料煮好進碗才有。kind：ramen（醬油）、miso、dandan、tsukemen ===== */
+var ND_MEMO=new Map();
+function ndArt(part,kind,st,top){const key=part+'|'+kind+'|'+st+'|'+top;let v=ND_MEMO.get(key);if(v===undefined){v=ndBuild(part,kind,st,top);ND_MEMO.set(key,v)}return v}
+function ndBuild(part,kind,st,top){
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const P=(d,f,s=O,w=2.2,x='')=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+const E=(cx,cy,rx,ry,f,s='none',w=0,x='')=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}" stroke="${s}" stroke-width="${w}" ${x}/>`;
+/* 一團麵：很多條弧形麵絲疊成巢，每條有暗邊、本色、亮點 */
+function nest(cx,cy,rx,ry,n,[edge,body,hi],w,curl,seed){const r=rnd(seed);let s='';
+  for(let i=0;i<n;i++){const t=(i+.5)/n,y=cy-ry+t*ry*2+(r()-.5)*4,half=rx*Math.sqrt(Math.max(.12,1-Math.pow((y-cy)/(ry*1.15),2)));
+    const x0=cx-half+r()*6,x1=cx+half-r()*6,seg=(x1-x0)/4;let d=`M${x0.toFixed(1)} ${y.toFixed(1)}`;
+    for(let k=0;k<4;k++){const a=(k%2?1:-1)*curl*(.6+r()*.8);d+=`q${(seg/2).toFixed(1)} ${a.toFixed(1)} ${seg.toFixed(1)} ${((r()-.5)*2.4).toFixed(1)}`}
+    s+=P(d,'none',edge,w+1.3)+P(d,'none',body,w)+(i%2?P(d,'none',hi,w*.34,'stroke-dasharray="5 13"'):'')}
+  return s}
+const scal=(pts)=>pts.map(([x,y],i)=>E(x,y,2.6,1.8,i%2?'#7cc043':'#a9dc62',O,.9)+E(x,y,.9,.6,'#e9f7c8')).join('');
+const chashu=(x,y,r,a)=>`<g transform="translate(${x} ${y}) rotate(${a})">${E(0,0,r,r*.62,'#b9713f',O,2)}${E(0,-.6,r*.84,r*.49,'#e7a27c')}${P(`M${-r*.55} 0q${r*.2} ${-r*.5} ${r*.6} ${-r*.2}q${r*.3} ${r*.3} ${-r*.1} ${r*.35}q${-r*.3} 0 ${-r*.2} ${-r*.2}`,'none','#fbe3cf',1.8)}${P(`M${r*.3} ${r*.2}q${r*.25} ${-r*.1} ${r*.3} ${-r*.3}`,'none','#fbe3cf',1.6)}</g>`;
+const egg=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})">${E(0,0,9.5,7,'#fffaf0',O,2)}${E(.5,.3,5.6,4.3,'#f7a21b')}${E(1,.8,3.2,2.4,'#e8720c')}${E(-1.6,-1.6,1.5,1,'#fff3c4')}</g>`;
+/* 碗：深度、碗口厚度、高光、花紋 */
+function bowl(out,dark,rim,broth,broth2,content,pattern){
+  return E(50,93,36,5,'#000','none',0,'opacity=".22"')+P('M36 84h28l-3 8H39z',dark)
+  +P('M5 46q2 40 45 41q43-1 45-41z',out,O,3)+P('M68 82q20-9 24-32q1 28-24 32z',dark,'none',0)+P('M13 56q3 15 14 22','none','#fff',3,'opacity=".35"')+pattern
+  +E(50,46,45,19,rim,O,3)+E(50,46.5,40,15.5,broth2,O,1.6)+E(47,45.5,34,12,broth)+content
+  +P('M10 47q3 15 40 16q37-1 40-16','none',rim,3.4)+P('M7 49q5 15 43 17q38-2 43-17','none',O,1.4)}
+const wave='M16 68q7-6 14 0t14 0t14 0t14 0t12-1';
+const steam=(op=.55)=>[[34,30],[52,24],[68,31]].map(([x,y])=>P(`M${x} ${y}q-6-6 0-11t0-11`,'none','#fff',3,`opacity="${op}"`)).join('');
+const BOWL={
+ ramen:top=>{const men=top!=null,t=top;let c='';
+   if(men)c=nest(50,46,30,9,9,['#b9812a','#f6d36c','#fff0b4'],2.3,4,11)+P('M67 20l15 4l-6 27l-15-4z','#22382b')+P('M70 27l9 3M68 34l9 3','none','#4d7258',1.4);
+   else c=E(32,46,2,1.4,'#f6c27a')+E(70,48,2.5,1.6,'#f6c27a');
+   if(t==='chashu')c+=chashu(29,40,13,-14)+chashu(43,38,12,8);
+   if(t==='egg')c+=egg(31,42,-10)+egg(46,40,12);
+   if(t==='corn')c+=[[24,42],[29,38],[34,42],[28,46],[36,37],[40,41],[33,47],[22,46],[44,45],[38,48]].map(([x,y])=>E(x,y,3,2.5,'#ffd431',O,1)+E(x-.8,y-.8,1,.8,'#fff4b0')).join('')+P('M41 32l12-2l2 8l-12 2z','#fff1a8',O,1.6);
+   if(men)c+=E(58,50,7,5.2,'#fff',O,1.8)+P('M55 50a3 2.2 0 1 1 3 2.2a1.6 1.2 0 1 1 1-1.4','none','#ec6f9a',1.6)
+     +[[62,54],[72,50]].map(([x,y])=>P(`M${x} ${y}l10 -3l1 4l-10 3z`,'#c99248',O,1.3)).join('')+scal([[20,49],[55,42],[37,55],[67,43]]);
+   return bowl('#c23b2c','#8e261d','#f4ead5','#d99a45','#a8621f',c,P(wave,'none','#f4ead5',3))},
+ miso:()=>bowl('#2f4579','#1f2f57','#f1e6d0','#e2913a','#a85517',
+   nest(50,47,31,9,9,['#a86f1c','#f2c547','#ffe89a'],2.8,6,23)
+   +[[28,44],[33,41],[38,44],[31,48],[36,49],[26,49],[34,45],[41,48],[30,39]].map(([x,y])=>E(x,y,3,2.5,'#ffd431',O,1)+E(x-.8,y-.8,1,.8,'#fff4b0')).join('')
+   +chashu(66,40,13,16)
+   +[[44,38],[50,36],[47,43]].map(([x,y],i)=>P(`M${x} ${y}q8 ${-5+i*2} 15 ${i}`,'none',O,3.6)+P(`M${x} ${y}q8 ${-5+i*2} 15 ${i}`,'none','#fbf7e6',2)).join('')
+   +E(51,51,11,4,'#ffe58a','none',0,'opacity=".75"')+P('M45 45l11-1l2 7l-12 1z','#fff1a8',O,1.6)+P('M46 46l8-1','none','#fffbe0',1.6)
+   +scal([[66,51],[71,48],[62,55],[74,53],[22,43]]),
+   P('M18 66l8 6l8-6l8 6l8-6l8 6l8-6l8 6l7-5','none','#f1e6d0',2.4)),
+ tsukemen:(top,col,w)=>E(50,92,40,6,'#000','none',0,'opacity=".22"')+E(42,68,40,22,'#f4ead5',O,3)+E(42,67,33,16,'#e8dcc0')
+   +nest(40,57,27,19,13,col||['#a8761f','#f0c35a','#ffe7a0'],w||3.4,5,53)+P('M28 38l13-3l4 12l-13 4z','#22382b')
+   +E(77,66,18,10,'#2f4579',O,2.6)+E(77,65,13,6.5,'#6a3216',O,1.4)+E(73,63,4,1.8,'#c9702e')+scal([[79,66],[72,67]]),
+ dandan:()=>bowl('#2f6b4a','#1f4a33','#f4ead5','#e2502a','#a3200f',
+   nest(50,48,30,9,8,['#b07a30','#f7dc88','#fff3c0'],2.2,3,37)
+   +[[22,45,2.6],[29,54,3.4],[72,52,3],[78,44,2],[63,57,2.2],[40,57,1.8]].map(([x,y,r])=>E(x,y,r,r*.6,'#ffb03a','none',0,'opacity=".9"')).join('')
+   +P('M63 47q-3-13 8-17q11 1 9 10q-6 9-17 7z','#4f9a3a')+P('M66 45q3-9 11-11','none','#d8efb4',2)+P('M22 42q-2-9 8-11q8 2 6 9q-6 6-14 2z','#6cb44a')+P('M25 41l8-7','none','#d8efb4',1.6)
+   +P('M34 47q0-13 16-14q17 0 18 12q-6 8-18 8q-13 0-16-6z','#7a421f')
+   +(()=>{const r=rnd(91);let s='';for(let i=0;i<26;i++){const x=38+r()*26,y=36+r()*14;s+=E(x,y,2.4,1.8,['#8e4f26','#a6632f','#5e3015'][i%3],O,.6)}return s})()
+   +[[44,37],[55,40],[49,45],[60,46],[40,47]].map(([x,y])=>E(x,y,1.9,1.4,'#f6d9a0',O,.7)).join('')
+   +P('M50 34q4-9 11-10M52 35q8-5 13-3','none','#d8261a',1.5)+scal([[47,51],[55,53],[39,52]]),
+   P('M18 66h64','none','#e0a64a',2.6)+P('M22 71h56','none','#e0a64a',1.2))};
+/* 湯鍋裡煮麵：只有水和麵，沒有任何醬料。鍋緣木牌分辨口味 */
+const TAG={ramen:['醬','#c23b2c'],tsukemen:['沾','#7a4a1a'],miso:['味','#2f4579'],dandan:['擔','#2f6b4a']};
+const NOOD={tsukemen:{c:['#a8761f','#efc45c','#ffe7a0'],w:4,curl:4},ramen:{c:['#b9973f','#f6df94','#fff6cc'],w:2.3,curl:4},miso:{c:['#a87f1c','#f4cc4a','#ffe99a'],w:3.1,curl:6.5},dandan:{c:['#a8935c','#f3e6bd','#fffaea'],w:1.9,curl:2.4}};
+function pot(k,st){const emp=st==='empty',bu=st==='burnt',dn=st==='done',n=NOOD[k]||NOOD.ramen;
+  const col=bu?['#24140a','#6b4420','#94652f']:dn?n.c:['#b3a372','#efe6c4','#fffdf0'];
+  let s=E(50,92,36,5,'#000','none',0,'opacity=".25"')
+   +P('M6 56q-6 1-5 8q1 6 9 5M94 56q6 1 5 8q-1 6-9 5','none','#6b737d',5)
+   +P('M8 50v24q4 18 42 19q38-1 42-19V50z','#a7b0ba',O,3)+P('M66 89q24-5 24-22v-12q-4 26-24 34z','#7d8791','none',0)+P('M15 62v16','none','#eef2f6',3.4)
+   +E(50,50,44,23,'#d5dbe1',O,3)+E(50,51,38,18.5,bu?'#4a331f':dn?'#7fb2bd':'#4f93bd',O,1.8)+E(48,49.5,31,14,bu?'#8a6a45':dn?'#d7eef2':'#bfe4f4')
+   +(emp?'':nest(50,dn?49:52,dn?29:25,dn?11:9,dn?11:8,col,dn?n.w*1.1:n.w,dn?n.curl:n.curl*.45,k==='ramen'?5:k==='miso'?17:k==='tsukemen'?53:29));
+  if(emp)return s;
+  if(bu)s+=P('M36 30q-9-7-1-14q8-7 0-13M62 32q10-8 2-15q-7-6 1-13','none','#4a4440',6,'opacity=".75"');
+  else{const r=rnd(dn?61:47),m=dn?16:8;for(let i=0;i<m;i++){const a=i/m*6.283,x=50+Math.cos(a)*(32+r()*4),y=51+Math.sin(a)*(14+r()*3),z=1.3+r()*(dn?2.8:1.6);s+=E(x,y,z,z*.8,'#f4fdff','#6aa9c4',.8)+E(x-z*.3,y-z*.3,z*.3,z*.25,'#fff')}s+=steam(dn?.75:.4)}
+  const [t,c]=TAG[k];s+=`<g transform="translate(-4 -24) rotate(-7 17 76)"><rect x="6" y="66" width="22" height="22" rx="3" fill="#f7e6bd" stroke="${O}" stroke-width="2.4"/><rect x="6" y="66" width="22" height="5" fill="${c}"/><text x="17" y="84" text-anchor="middle" font-size="14" font-weight="900" fill="${O}">${t}</text></g>`;
+  return s}
+/* 麵鍋的麵杓（單人拉麵屋台）：同一種麵絲，只有水和麵 */
+function ladle(st){const emp=st==='empty',bu=st==='burnt',dn=st==='done',col=bu?['#24140a','#6b4420','#94652f']:dn?NOOD.ramen.c:['#b3a372','#efe6c4','#fffdf0'];
+  let s=P('M15 6v52','none',O,7)+P('M15 6v52','none','#a9743f',4)+P('M3 62h24l-3 46q-9 8-18 0z','#aeb6bf',O,2.4,'fill-opacity=".55"')+P('M7 78l17 28M22 76l-15 28M5 90h20','none','#6b737d',1,'opacity=".6"')+E(15,62,12,4.5,'#d5dbe1',O,2.4);
+  if(!emp){for(let i=0;i<9;i++){const y=66+i*4.4+(dn?-2:0),a=i%2?4:-4,d=`M${6+i%3} ${y}q4.5 ${a} 9 0t${9-i%3} ${i%2}`;s+=P(d,'none',col[0],3.6)+P(d,'none',col[1],2.3)}
+    s+=P('M6 64q5-9 10-2t9-1','none',col[0],3.6)+P('M6 64q5-9 10-2t9-1','none',col[1],2.3);
+    if(bu)s+=P('M10 52q-6-6 0-12t0-12','none','#4a4440',3.5,'opacity=".75"');else s+=[[5,106,1.8],[25,96,1.4],[9,116,1.6],[22,112,2]].map(([x,y,r])=>E(x,y,r,r,'#f4fdff','#6aa9c4',.7)).join('')}
+  return s}
+/* 焦掉的成品：碗和口味顏色保留，認得出是哪一碗 */
+const burntBowl=k=>k==='tsukemen'?BOWL.tsukemen(0,['#120802','#4a2c12','#6b4420'],3.4)+P('M38 34q-9-7-1-13t0-11','none','#4a4440',5,'opacity=".75"'):BOWL[k](k==='ramen'?'chashu':undefined)+E(50,44,37,13,'#1c0e05','none',0,'opacity=".66"')+nest(50,44,26,7,6,['#120802','#4a2c12','#6b4420'],2.4,4,71)+P('M38 28q-9-7-1-13t0-11M62 30q10-8 2-14t1-11','none','#4a4440',5,'opacity=".75"');
+/* 生料盒：竹盤上一球生麵＋口味木牌，不放醬 */
+function raw(k){const n=NOOD[k],[t,c]=TAG[k];return E(50,88,40,6,'#000','none',0,'opacity=".22"')+E(50,62,45,27,'#c99a58',O,3)+E(50,60,38,21,'#e6c487',O,1.6)
+  +nest(50,55,29,17,12,n.c,n.w*1.15,n.curl,k==='ramen'?5:k==='miso'?17:k==='tsukemen'?53:29)+`<g transform="translate(0 -28) rotate(8 80 74)"><rect x="68" y="62" width="25" height="25" rx="3" fill="#f7e6bd" stroke="${O}" stroke-width="2.4"/><rect x="68" y="62" width="25" height="6" fill="${c}"/><text x="80.5" y="83" text-anchor="middle" font-size="16" font-weight="900" fill="${O}">${t}</text></g>`}
+
+if(part==='pot')return pot(kind,st);
+if(part==='raw')return raw(kind);
+if(part==='bowl')return (st==='burnt'?burntBowl(kind):BOWL[kind](top)+(st==='done'?steam(.6):''));
+if(part==='icon')return BOWL[kind](top);
+if(part==='chashu')return chashu(38,44,19,-14)+chashu(60,58,18,8);
+if(part==='egg')return `<g transform="translate(50 54) scale(2.5)">${egg(0,0,0)}</g>`;
+if(part==='ladle')return ladle(st);
+return ''}
+function ndBig(h){return `<g transform="translate(50 50) scale(1.24) translate(-50 -52)">${h}</g>`}
 function lamenArt(k,st){
   const dn=st==='done',bu=st==='burnt';
-  if(st==='raw'&&k==='miso'){/* 2026-11-07 生味噌麵：玩家看不出是麵 → 畫成一捆黃色捲曲麵條＋紅色束帶 */
-    const strands=[[18,40,-6],[16,50,0],[18,60,6]].map(([x,y])=>`<path d="M${x} ${y}q8-14 16 0t16 0t16 0t16 0" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M${x} ${y}q8-14 16 0t16 0t16 0t16 0" fill="none" stroke="#cdb27a" stroke-width="4" stroke-linecap="round"/>`).join('');
-    return `<ellipse cx="50" cy="72" rx="40" ry="8" fill="#000" opacity=".18"/><path d="M12 44q4-20 38-20t38 20q2 22-8 28q-30 8-60 0q-10-6-8-28z" fill="#f3cf55" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>${strands}<path d="M20 36q10-8 26-8" stroke="#fff6c0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><rect x="44" y="22" width="12" height="52" rx="3" fill="#d8402c" stroke="${O}" stroke-width="3"/><path d="M47 30v36" stroke="#ff9a7a" stroke-width="2" opacity=".8"/>`}
-  if(k==='dandan')return dandanArt(st);
-  if((k==='miso'||k==='dandan')&&st!=='raw'){/* 2026-11-08 烹調中／成品的味噌、擔擔改用客人點單同款碗（藍碗黃麵、綠碗紅醬）；焦掉變深色 */
-    const g=k==='miso'?misoIconG():dandanIconG();return bu?g.replace(/#2b3b6e|#2f6b4a/g,'#2a1b14').replace(/#d9822b|#c8381e/g,'#3a2a1c'):g}
-  if(k==='miso'){const brothC=bu?'#2a1b14':dn?'#b5652a':'#d9c8a0',noodC=bu?'#3a2a1c':dn?'#f6d77a':'#efe4cc';
-    return `<path d="M8 46h84q-4 36-42 36q-38 0-42-36z" fill="#f4efe4" stroke="${O}" stroke-width="4"/><ellipse cx="50" cy="46" rx="40" ry="8" fill="${brothC}" stroke="${O}" stroke-width="2.5"/><path d="M26 44q6-7 12 0t12 0t12 0" stroke="${noodC}" stroke-width="2.5" fill="none"/>${dn?`<rect x="56" y="34" width="16" height="10" rx="3" fill="#d9825a" stroke="${O}" stroke-width="2"/><circle cx="34" cy="38" r="4" fill="#f6e08a" stroke="${O}" stroke-width="1.5"/>`:''}`}
+  if(k==='miso'||k==='dandan')return st==='raw'?ndArt('raw',k,st):ndArt('bowl',k,st);
   if(k==='chashurice'){/* 2026-11-08 烹調中／成品的叉燒飯改用客人點單的同款圖（白碗＋兩片叉燒），焦掉則變深色 */
     const g=chashuIconG();return bu?g.replace(/#f4efe4|#fffdf6/g,'#4a3220').replace(/#b8582e|#a04a22/g,'#2a1b14'):g}
   const riceC=bu?'#4a3220':dn?'#fbf6ea':'#f7f3e8',chashC=bu?'#2a1b14':dn?'#b8582e':'#f0b8a8';
@@ -1344,30 +1430,12 @@ function chashuPrepArt(pt){
   r+=pt&&pt.meat?(pt.rice?chTop():`<g transform="translate(0 10)">${chTop()}</g>`):`<path d="M24 50q26-24 52 0q-4 8-26 8q-22 0-26-8z" ${dash}/>`;
   return r}
 /* 麵放進湯鍋的水裡煮：鍋子完整畫出來，水面上只有麵（醬料不下鍋，煮好才在碗裡加） */
-function noodlePotArt(k,st){
-  const bu=st==='burnt',dn=st==='done',emp=st==='empty';
-  const water=bu?'#6a5a48':'#7fb8d9',nc=bu?'#5a4a3a':dn?'#f3d36a':'#efe6c8',th=k==='tsukemen'?4.4:3.4,amp=dn?5:3;
-  let n='';
-  if(!emp){const ys=[35,39.5,44];
-    n=`<g clip-path="url(#npc)">`+ys.map((y,j)=>`<path d="M${22+j*2} ${y}q5-${amp} 10 0t10 0t10 0t10 0t10 0t10 0" fill="none" stroke="${O}" stroke-width="${th+2.2}" stroke-linecap="round"/>`).join('')+ys.map((y,j)=>`<path d="M${22+j*2} ${y}q5-${amp} 10 0t10 0t10 0t10 0t10 0t10 0" fill="none" stroke="${nc}" stroke-width="${th}" stroke-linecap="round"/>`).join('')+`</g>`}
-  const bub=emp||bu?'':`<g fill="#e8f6ff" stroke="${O}" stroke-width="1"><circle cx="32" cy="41" r="2.2"/><circle cx="68" cy="37" r="2.6"/><circle cx="58" cy="44" r="1.8"/></g>`;
-  return `<defs><clipPath id="npc"><ellipse cx="50" cy="39" rx="33" ry="7.5"/></clipPath></defs><rect x="3" y="45" width="11" height="7" rx="3" fill="#5a616a" stroke="${O}" stroke-width="2.5"/><rect x="86" y="45" width="11" height="7" rx="3" fill="#5a616a" stroke="${O}" stroke-width="2.5"/><path d="M12 38h76v42q0 16-16 16H28q-16 0-16-16z" fill="#9aa3ad" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M20 54v22" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/><ellipse cx="50" cy="38" rx="38" ry="10" fill="#6e7882" stroke="${O}" stroke-width="4"/><ellipse cx="50" cy="39" rx="33" ry="7.5" fill="${water}" stroke="${O}" stroke-width="2.5"/>${n}${bub}`}
+function noodlePotArt(k,st){return ndArt('pot',k||'ramen',k?st:'empty')}
 /* 擔擔麵：生料＝黃色麵條捆＋辣油罐；煮的時候＝綠碗、紅辣油湯、黃麵、肉燥、蔥花 */
-function dandanArt(st){
-  const dn=st==='done',bu=st==='burnt';
-  if(st==='raw'){
-    const strands=[[10,40],[8,50],[10,60]].map(([x,y])=>`<path d="M${x} ${y}q6-12 12 0t12 0t12 0" fill="none" stroke="${O}" stroke-width="6.5" stroke-linecap="round"/><path d="M${x} ${y}q6-12 12 0t12 0t12 0" fill="none" stroke="#f6d45a" stroke-width="3.6" stroke-linecap="round"/>`).join('');
-    return `<ellipse cx="50" cy="76" rx="42" ry="8" fill="#000" opacity=".18"/><path d="M6 44q3-18 30-18t30 18q2 20-7 26q-23 7-46 0q-9-6-7-26z" fill="#f3cf55" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>${strands}<rect x="29" y="22" width="10" height="50" rx="3" fill="#3f9a4a" stroke="${O}" stroke-width="3"/><path d="M32 30v34" stroke="#a6dc9a" stroke-width="2" opacity=".8"/><path d="M76 46q-10 0-10 12v10q0 7 10 7h8q10 0 10-7V58q0-12-10-12z" fill="#c8381e" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/><rect x="72" y="38" width="16" height="9" rx="2.5" fill="#2a1b14" stroke="${O}" stroke-width="2.5"/><path d="M72 58q4 6 12 0" stroke="#ff9a7a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`}
-  const bowl=bu?'#2a2a26':'#2f6b4a',broth=bu?'#2a1b14':dn?'#c8381e':'#d9c8a0',nood=bu?'#3a2a1c':dn?'#f6d77a':'#efe4cc';
-  return `<path d="M8 46h84q-4 36-42 36q-38 0-42-36z" fill="${bowl}" stroke="${O}" stroke-width="4"/><path d="M8 46h84" stroke="#e0a64a" stroke-width="3"/><ellipse cx="50" cy="46" rx="40" ry="8" fill="${broth}" stroke="${O}" stroke-width="2.5"/><path d="M24 45q6-7 12 0t12 0t12 0t12 0" stroke="${nood}" stroke-width="2.6" fill="none" stroke-linecap="round"/>${dn?`<path d="M38 42q8-12 24-4q6 4 2 8q-14 4-26-4z" fill="#6a3a1e" stroke="${O}" stroke-width="2"/><path d="M66 38l5-9M70 40l8-6" stroke="#5cae3a" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="40" r="2" fill="#e8502c"/><circle cx="74" cy="46" r="2" fill="#f6f0d0"/>`:''}`}
-function dandanIconG(){
-  return `<path d="M12 46h76q-4 40-38 42q-34-2-38-42z" fill="#2f6b4a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M12 46h76" stroke="#e0a64a" stroke-width="3"/><ellipse cx="50" cy="46" rx="38" ry="9" fill="#c8381e" stroke="${O}" stroke-width="3"/><path d="M22 44q5-7 10 0t10 0t10 0t10 0t10 0" stroke="#f6e08a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M34 40q8-12 22-5q7 4 3 9q-14 5-25-4z" fill="#6a3a1e" stroke="${O}" stroke-width="2.5"/><path d="M66 36l7-12M70 38l9-8" stroke="#5cae3a" stroke-width="3.5" stroke-linecap="round"/><circle cx="28" cy="38" r="2.4" fill="#ffd0a0"/><circle cx="74" cy="46" r="2.4" fill="#f6f0d0"/>`}
-function tsukeArt(k,st){/* 2026-11-08 沾麵各狀態改用客人點單同款圖（白碗＋麵堆＋醬碟）；生料淺色、烹調中金黃、焦掉深色 */
-  const dn=st==='done',bu=st==='burnt';
-  const nC=bu?'#3a2a1c':dn?'#e8b860':'#efe6cf';
-  return tsukeIconG().replace(/#efe6cf/g,nC)}
-function tsukeIconG(){/* 2026-11-08 客人點單與廚房都用盤裝沾麵（麵堆＋褐色醬碟）；上色由 tsukeArt 依狀態換麵色 */
-  return `${plateG()}<path d="M14 62q-2-26 36-26t36 26q-14 8-36 8t-36-8z" fill="#efe6cf" stroke="${O}" stroke-width="3.5"/><path d="M28 50q10-6 20 0t20 0M26 60q12-6 24 0t24 0" stroke="${O}" stroke-width="1.5" fill="none" opacity=".5"/><ellipse cx="78" cy="58" rx="16" ry="9" fill="#f4efe4" stroke="${O}" stroke-width="3"/><path d="M64 56q14-14 28 0z" fill="#5a2e16" stroke="${O}" stroke-width="2.5"/>`}
+
+function dandanIconG(){return ndArt('icon','dandan')}
+function tsukeArt(k,st){return st==='raw'?ndArt('raw','tsukemen',st):st==='burnt'?ndArt('bowl','tsukemen',st):ndArt('icon','tsukemen')}
+function tsukeIconG(){return ndArt('icon','tsukemen')}
 function pieceArt(k,st){if(k==='tsukemen')return tsukeArt(k,st);if(k==='miso'||k==='chashurice'||k==='dandan')return lamenArt(k,st);if(k==='tamagoyaki')return eggArt(st,3,false);if(k==='yakionigiri')return onigArt(st,2);const c=NC[k][st],dn=st==='done';let s='';
   if(k==='buta')[30,48,66].forEach(y=>{s+=`<path d="M14 ${y}q12-9 24 0t24 0t24 0l0 11q-12 9-24 0t-24 0t-24 0z" fill="${c}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>`;if(st==='raw')s+=`<path d="M20 ${y+5}q10-6 20 0t20 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>`;if(dn)s+=`<path d="M22 ${y+3}q8-5 16 0M52 ${y+3}q8-5 16 0" stroke="#ffd59a" stroke-width="2.5" fill="none"/>`});
   if(k==='gyu')[[20,28],[52,24],[28,56],[58,54]].forEach(([x,y])=>{s+=`<rect x="${x}" y="${y}" width="24" height="24" rx="5" fill="${c}" stroke="${O}" stroke-width="3"/><path d="M${x+4} ${y+5}h16" stroke="#fff" stroke-width="3" opacity="${st==='raw'?.5:.25}"/>`;if(dn)s+=`<path d="M${x+5} ${y+19}l8-8M${x+11} ${y+21}l8-8" stroke="#3a1a0a" stroke-width="2.5"/>`});
@@ -1408,9 +1476,7 @@ function newIcon(k){
   return '';
 }
 /* 點餐泡泡／商店用的獨立圖示：味噌拉麵＝紅碗褐湯黃麵；叉燒飯＝白碗白飯棕色叉燒（兩者外型要一眼分得出來） */
-function misoIconG(){
-  return `<path d="M12 46h76q-4 40-38 42q-34-2-38-42z" fill="#2b3b6e" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M12 46h76" stroke="#e0a64a" stroke-width="3"/><ellipse cx="50" cy="46" rx="38" ry="9" fill="#d9822b" stroke="${O}" stroke-width="3"/><path d="M22 44q5-7 10 0t10 0t10 0t10 0t10 0" stroke="#f6e08a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="40" cy="38" r="3.5" fill="#ffe14a" stroke="${O}" stroke-width="1.5"/><circle cx="60" cy="37" r="3.5" fill="#ffe14a" stroke="${O}" stroke-width="1.5"/><rect x="48" y="30" width="10" height="7" rx="2" fill="#fff6d6" stroke="${O}" stroke-width="2"/><path d="M66 36l7-11" stroke="#5cae3a" stroke-width="3.5" stroke-linecap="round"/>`;
-}
+function misoIconG(){return ndArt('icon','miso')}
 function chashuIconG(){return chBowl()+chRice()+chTop()}
 function icon(key){
   const [b,v]=key.split(':');
@@ -1934,18 +2000,8 @@ function ramuneG(){return `<path d="M38 94h24q6 0 6-6V54q0-9-7-15l-3-3v-12h-16v1
   <path d="M42 32h16" stroke="${O}" stroke-width="3"/><circle cx="50" cy="40" r="6.5" fill="#effdff" stroke="${O}" stroke-width="2"/><circle cx="48" cy="38" r="2" fill="#fff"/>
   <rect x="40" y="8" width="20" height="16" rx="4" fill="#3a8fd8" stroke="${O}" stroke-width="3"/><rect x="33" y="60" width="34" height="18" rx="3" fill="#fbf1dc" stroke="${O}" stroke-width="2"/><path d="M37 69q6-6 13 0t13 0" stroke="#3a8fd8" stroke-width="3" fill="none"/>
   <path d="M40 52v34" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="58" cy="86" r="2" fill="#fff" opacity=".8"/><circle cx="54" cy="82" r="1.5" fill="#fff" opacity=".8"/>`}
-function ramenG(b){let s=`<path d="M6 46h88q-4 40-44 44q-40-4-44-44z" fill="#b8372a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M34 88h32v6H34z" fill="#b8372a" stroke="${O}" stroke-width="3"/><path d="M13 62q9-6 18 0t18 0t18 0t18 0" stroke="#fbf1dc" stroke-width="3" fill="none"/>
-  <ellipse cx="50" cy="47" rx="42" ry="9" fill="#d9944a" stroke="${O}" stroke-width="3"/><circle cx="30" cy="46" r="2" fill="#f6c27a"/><circle cx="70" cy="48" r="2.5" fill="#f6c27a"/>`;
-  if(b.men){s+=`<rect x="64" y="22" width="15" height="22" rx="2" fill="#1f3a2a" stroke="${O}" stroke-width="2" transform="rotate(14 71 33)"/>`;
-    s+=[42,48].map(y=>`<path d="M16 ${y}q5-5 10 0t10 0t10 0t10 0t10 0t10 0" stroke="#f2c14e" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
-  if(b.top==='chashu')s+=`<ellipse cx="32" cy="41" rx="12" ry="7.5" fill="#e8a888" stroke="${O}" stroke-width="2"/><ellipse cx="32" cy="41" rx="7" ry="4" fill="none" stroke="#c9785a" stroke-width="2"/><ellipse cx="46" cy="38" rx="11" ry="7" fill="#eab092" stroke="${O}" stroke-width="2"/>`;
-  if(b.top==='egg')s+=`<ellipse cx="32" cy="41" rx="10" ry="7" fill="#fff" stroke="${O}" stroke-width="2"/><ellipse cx="32" cy="41" rx="5.5" ry="4" fill="#f5a020"/><ellipse cx="47" cy="39" rx="10" ry="7" fill="#fff" stroke="${O}" stroke-width="2"/><ellipse cx="47" cy="39" rx="5.5" ry="4" fill="#f5a020"/>`;
-  if(b.top==='corn')s+=[[24,42],[29,38],[34,42],[28,45],[36,37],[40,41],[33,46],[22,46],[44,44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.4" fill="#f7d33a" stroke="${O}" stroke-width="1.2"/>`).join('')+`<rect x="40" y="31" width="13" height="10" rx="2" fill="#fff4b8" stroke="${O}" stroke-width="1.8" transform="rotate(-10 46 36)"/>`;
-  if(b.men)s+=`<circle cx="58" cy="44" r="6" fill="#fff" stroke="${O}" stroke-width="1.5"/><path d="M58 44q3-1 2-3q-3-1-5 2q0 4 5 4" stroke="#ef6aa0" stroke-width="1.5" fill="none"/><circle cx="24" cy="48" r="1.8" fill="#6cbf3a"/><circle cx="66" cy="50" r="1.8" fill="#6cbf3a"/><circle cx="40" cy="50" r="1.8" fill="#6cbf3a"/>`;
-  return s}
-function basketG(st){const c=st==='raw'?'#f6e3a0':st==='done'?'#f2c14e':'#b8a888';
-  return `<path d="M15 4v58" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/><path d="M4 62h22l-3 50q-8 6-16 0z" fill="#9aa2aa" fill-opacity=".45" stroke="#5a5f66" stroke-width="2.5"/>
-  ${[74,84,94,104].map(y=>`<path d="M6 ${y}q4-4 9 0t9 0" stroke="${c}" stroke-width="3" fill="none"/>`).join('')}<path d="M4 62h22" stroke="#5a5f66" stroke-width="3"/>`}
+function ramenG(b){return ndArt('icon','ramen','',b.men?(b.top||''):b.top||undefined)}
+function basketG(st){return ndArt('ladle','ramen',st)}
 function rmLock(k){return has(k)?'':`<div class="locked">${T('商店<br>解鎖')}</div>`}
 const FW=58,TYW=52;
 function rfryHTML(){
@@ -1960,7 +2016,7 @@ function rfryHTML(){
 /* 拉麵台／沾麵台的格子底：叉燒飯（組合）放在木板上；麵（煮）頭上有蒸氣 */
 function slotBack(kind){const O='#2a1b14';
   if(kind==='chashurice')return `<svg viewBox="0 0 83 146" style="position:absolute;inset:0;pointer-events:none"><rect x="3" y="112" width="77" height="15" rx="5" fill="#c98b52" stroke="${O}" stroke-width="3"/><path d="M10 119h62" stroke="${O}" stroke-width="2" opacity=".35"/></svg>`;
-  return `<svg viewBox="0 0 83 146" style="position:absolute;inset:0;pointer-events:none"><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".3"><path d="M28 34q-5-6 0-12t0-12"/><path d="M41 30q-5-6 0-12t0-12"/><path d="M54 34q-5-6 0-12t0-12"/></g></svg>`}
+  return ''} /* 麵的蒸氣畫在湯鍋上，這裡不再重複畫 */
 function lamenHTML(){
   let s=`<svg viewBox="0 0 170 182" style="position:absolute;inset:0"><rect x="2" y="8" width="166" height="166" rx="12" fill="#1e1f22" stroke="${O}" stroke-width="4"/><rect x="10" y="16" width="150" height="150" rx="6" fill="#2b3a4a"/></svg>`;
   for(let i=0;i<2;i++){const x=10+i*85;
@@ -2023,7 +2079,7 @@ function rmStHTML(name){
   if(name==='kyuri')return (LAY==='port'?sv(`<g transform="translate(20 -4) scale(.7)">${kyuriG()}</g>`,'0 0 100 58'):sv(`<g transform="translate(7 2) scale(.86)">${kyuriG()}</g>`,'0 0 100 90'))+`<span class="lbl">${JP('kyuri')}</span>`+rmLock('kyuri');
   if(name==='rawGyoza')return sv(`<rect x="4" y="12" width="64" height="66" rx="8" fill="#b97d45" stroke="${O}" stroke-width="3"/><rect x="10" y="18" width="52" height="54" rx="5" fill="#f7ecd3" stroke="${O}" stroke-width="2"/><g transform="translate(-6 0) scale(.84)">${gyozaPieces('raw')}</g>`,'0 0 72 90')+`<span class="lbl">${T('生餃子')} ¥${costOf('gyoza')}</span>`;
   if(name==='rawRice')return sv(`<path d="M8 40h56q-3 30-28 32q-25-2-28-32z" fill="#f3efe6" stroke="${O}" stroke-width="3"/><g transform="translate(-2 -14) scale(.76)">${riceMound('raw')}</g><ellipse cx="54" cy="34" rx="9" ry="7" fill="#fff" stroke="${O}" stroke-width="2"/><circle cx="54" cy="34" r="4" fill="#f5b020"/>`,'0 0 72 90')+`<span class="lbl">${T('炒飯料')} ¥${costOf('friedrice')}</span>`+rmLock('friedrice');
-  if(name==='rawMen')return sv(`<rect x="4" y="14" width="64" height="62" rx="8" fill="#c9a26a" stroke="${O}" stroke-width="3"/>${[[20,34],[44,34],[20,58],[44,58]].map(([x,y])=>`<g transform="translate(${x} ${y})">${[0,1,2].map(k=>`<ellipse cx="0" cy="0" rx="${11-k*3}" ry="${8-k*2}" fill="none" stroke="#f6e3a0" stroke-width="3"/>`).join('')}</g>`).join('')}`,'0 0 72 90')+`<span class="lbl">${T('生麵')} ¥${costOf('ramen')}</span>`;
+  if(name==='rawMen')return sv(`<g transform="translate(-10 -4) scale(.92)">${ndArt('raw','ramen','raw')}</g>`,'0 0 72 90')+`<span class="lbl">${T('生麵')} ¥${costOf('ramen')}</span>`;
   if(name==='odenRaw')return sv(`<rect x="4" y="14" width="64" height="62" rx="8" fill="#c9ced4" stroke="${O}" stroke-width="3"/><g transform="translate(-14 -4) scale(1)">${odenG(3).replace(/<path d="M6 52h88[^>]*>|<ellipse cx="50" cy="52"[^>]*>/g,'')}</g>`,'0 0 72 90')+`<span class="lbl">${T('關東煮料')} ¥${costOf('oden')}${T('/份')}</span>`+rmLock('oden');
   if(name==='odenPot'){const o=R.oden,prog=o.cook.length?Math.max(...o.cook.map(b=>b.t))/odenT():0;
     return sv(`<rect x="4" y="26" width="76" height="52" rx="8" fill="#8a9098" stroke="${O}" stroke-width="3"/><rect x="10" y="32" width="64" height="40" rx="4" fill="#d9a85a"/><path d="M31 32v40M53 32v40M10 52h64" stroke="#b8803a" stroke-width="2"/>
@@ -2033,7 +2089,7 @@ function rmStHTML(name){
     return `<div style="display:flex;flex-direction:column;gap:3px;width:100%;height:100%">${R.bowls.slice(0,n).map((b,i)=>{const done=bowlDone(i),h=n===1?128:n===2?62:40;
       return `<div class="st" data-bowl="${i}" style="position:relative;inset:auto;flex:1">${sv(`<rect x="4" y="${n===1?14:n===2?3:2}" width="102" height="${n===1?106:n===2?56:36}" rx="12" fill="#e8c48e" stroke="${O}" stroke-width="4"/>${b?`<g transform="translate(${n===1?8:n===2?31:37} ${n===1?18:2}) scale(${n===1?.94:n===2?.5:.36})">${ramenG(b)}</g>`:`<circle cx="55" cy="${n===1?66:n===2?31:20}" r="${n===1?30:n===2?18:13}" fill="none" stroke="#b8905a" stroke-width="3" stroke-dasharray="6 5"/>`}
       ${done?`<circle cx="94" cy="${n===1?24:n===2?14:11}" r="11" fill="#5fb33a" stroke="${O}" stroke-width="3"/><path d="M88 ${n===1?24:n===2?14:11}l4 4l7-8" stroke="#fff" stroke-width="3" fill="none"/>`:''}`,`0 0 110 ${h}`)}<span class="lbl"${n>1?' style="bottom:-4px;font-size:12px"':''}>${done?T('完成！點我拿起'):b?T(b.men?'放配料':'等麵'):T('拉麵碗')+(n>1?(i+1):'')}</span></div>`}).join('')}</div>`}
-  if(name==='rmtop'){const tiles=[['bowl',ramenG({}),T('拉麵碗')],['chashu',`<g transform="translate(0 10)"><ellipse cx="38" cy="40" rx="22" ry="14" fill="#e8a888" stroke="${O}" stroke-width="3"/><ellipse cx="38" cy="40" rx="13" ry="8" fill="none" stroke="#c9785a" stroke-width="3"/><ellipse cx="62" cy="56" rx="20" ry="13" fill="#eab092" stroke="${O}" stroke-width="3"/></g>`,T('叉燒')],['egg',`<ellipse cx="50" cy="54" rx="26" ry="20" fill="#fff" stroke="${O}" stroke-width="3"/><ellipse cx="50" cy="54" rx="14" ry="11" fill="#f5a020"/>`,T('溏心蛋')],['corn',`${[[34,46],[46,42],[58,46],[40,56],[52,54],[64,56],[30,58],[46,66],[58,64]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#f7d33a" stroke="${O}" stroke-width="2"/>`).join('')}<rect x="54" y="26" width="22" height="16" rx="3" fill="#fff4b8" stroke="${O}" stroke-width="2.5" transform="rotate(-10 65 34)"/>`,T('奶油玉米')]];
+  if(name==='rmtop'){const tiles=[['bowl',ramenG({}),T('拉麵碗')],['chashu',ndArt('chashu','ramen'),T('叉燒')],['egg',ndArt('egg','ramen'),T('溏心蛋')],['corn',`${[[34,46],[46,42],[58,46],[40,56],[52,54],[64,56],[30,58],[46,66],[58,64]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#f7d33a" stroke="${O}" stroke-width="2"/>`).join('')}<rect x="54" y="26" width="22" height="16" rx="3" fill="#fff4b8" stroke="${O}" stroke-width="2.5" transform="rotate(-10 65 34)"/>`,T('奶油玉米')]];
     return `<div style="display:grid;grid-template-rows:repeat(${tiles.length},minmax(0,1fr));gap:3px;width:100%;height:100%">${tiles.map(([id,art,lb])=>{const lk=id!=='bowl'&&!topOn(id);
       return `<div class="st" data-tp="${id}" style="position:relative;inset:auto;background:#f1e2c2;border:2px solid ${O};border-radius:8px;opacity:${lk?.3:1};${lk?'cursor:default':''}">${sv(art)}<span class="lbl" style="font-size:10px;padding:0 5px">${lb}</span></div>`}).join('')}</div>`}
   return null}
@@ -4317,7 +4373,7 @@ function mpotHTML(){
   for(let i=0;i<5;i++){const x=8+i*MPW;
     if(i>=mpotN()){s+=`<div class="locked" style="left:${x}px;top:40px;width:${MPW-2}px;height:136px;font-size:10px">${T('加購')}</div>`;continue}
     const g=R.mpot[i];let inner='',bar='',st='';
-    if(!g)inner=`<div style="opacity:.22;width:100%;height:100%">${sv(basketG('raw').replace(/<path d="M6 [^>]*>/g,''),'0 0 30 120')}</div>`;
+    if(!g)inner=`<div style="opacity:.22;width:100%;height:100%">${sv(basketG('empty'),'0 0 30 120')}</div>`;
     if(g){st=cookState(g.t,'noodle');inner=sv(basketG(st),'0 0 30 120');bar=st==='burnt'?`<span class="burnt">${T('糊了')}</span>`:cookBar(g.t,'noodle',st)}
     s+=`<div class="st slot" data-mp="${i}" style="left:${x}px;top:8px;width:${MPW-2}px;height:170px;${st==='done'?'box-shadow:0 0 0 3px #ffc65a inset;background:#ffc65a22':''}"><div style="position:absolute;left:0;right:0;top:4px;height:150px">${inner}</div>${bar}</div>`}
   return s+`<span class="lbl">${T('麵鍋')}</span>`}
@@ -9841,11 +9897,9 @@ function cxSkel(L,pg){const w=L.warm,tw=w[2];pg=pg||1;
 /* 二號、三號廚房：大台 2×2 四格（鐵板／章魚燒盤），小鍋 3 格（天婦羅鍋／烤網），生料盒 */
 const coPiece=(ik,st)=>ik==='yakionigiri'&&st==='raw'?onigArt('raw',0):pieceArt(ik,st);
 /* 麵攤：鍋裡的麵（濾網）、碗裝拉麵（含融合配料）、煎餃 */
-function coNoodle(st){const c=st==='raw'?'#f7efc8':st==='done'?'#f2c14e':'#5a3a1a',w=st==='raw'?'#d9cf9a':st==='done'?'#c9932a':'#2a1a0c';
-  return `<ellipse cx="50" cy="58" rx="38" ry="26" fill="#3a3f46" stroke="${O}" stroke-width="3"/><ellipse cx="50" cy="56" rx="32" ry="20" fill="#9fb6c4" opacity=".55"/>`
-   +[40,48,56,64].map((y,i)=>`<path d="M${22+(i%2)*4} ${y}q6-7 12 0t12 0t12 0t12 0" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${22+(i%2)*4} ${y}q6-7 12 0t12 0t12 0t12 0" stroke="${w}" stroke-width="1.2" fill="none" opacity=".7"/>`).join('')
-   +`<path d="M84 50l14-16" stroke="#8a6a44" stroke-width="6" stroke-linecap="round"/>`}
-function coRamenG(rm,st){if(st==='raw')return coNoodle('raw');let s=ramenG({men:1,top:rm==='plain'?'chashu':''});
+const coNoodleKind=k=>k==='ram'?'ramen':k==='miso'||k==='dandan'?k:null;
+function coNoodle(st){return ndArt(st==='raw'?'raw':'bowl','ramen',st)}
+function coRamenG(rm,st){if(st==='raw')return coNoodle('raw');if(st==='burnt')return coNoodle('burnt');let s=ramenG({men:1,top:rm==='plain'?'chashu':''});
   if(rm==='kara')s+=`<g transform="translate(8 6) scale(.62)">${karaagePieces('done',0,0)}</g>`;
   else if(rm==='ebi')s+=`<g transform="translate(24 6) scale(.56) rotate(-12 50 50)">${pieceArt('ebiten','done')}</g><g transform="translate(6 14) scale(.5) rotate(10 50 50)">${pieceArt('ebiten','done')}</g>`;
   else if(rm==='buta')s+=`<g transform="translate(10 8) scale(.58)">${pieceArt('buta','done')}</g>`;
@@ -9854,10 +9908,10 @@ function coRamenG(rm,st){if(st==='raw')return coNoodle('raw');let s=ramenG({men:
   return s}
 /* 壽司：還在捏的時候只看得到飯（壽司卷、手卷是攤開的海苔；炙燒是還沒炙的握壽司），好了才是成品 */
 function coSuPiece(k,st){const f=CO_FOOD[k];if(st!=='raw')return suG(f.ik);if(f.ik0)return suG(f.ik0);if(f.st==='n'||f.st==='h')return suNoriSheet();if(f.st==='w'||f.st==='u')return suGunkanBase();return riceG()}
-function coPieceK(k,st){const f=CO_FOOD[k];if(f.su)return coSuPiece(k,st);if(f.rm)return f.rm==='plain'?coNoodle(st):coRamenG(f.rm,st);if(k==='gyo')return `<g transform="translate(0 -12)">${gyozaPieces(st)}</g>`;return coPiece(f.ik,st)}
+function coPieceK(k,st){const f=CO_FOOD[k],nk=coNoodleKind(k);if(nk)return ndBig(ndArt('pot',nk,st));if(f.su)return coSuPiece(k,st);if(f.rm)return f.rm==='plain'?coNoodle(st):coRamenG(f.rm,st);if(k==='gyo')return `<g transform="translate(0 -12)">${gyozaPieces(st)}</g>`;return coPiece(f.ik,st)}
 /* 店裡顯示用的圖示（對話框、點單、按鈕） */
 function coIco(k){const f=CO_FOOD[k];if(f&&f.rm)return sv(coRamenG(f.rm,'done'));return icon(CF_IK[k])}
-function cxRawP(k,r){const f=CO_FOOD[k];const _h=cxBox(r,'raw:'+k,sv(`<rect x="4" y="12" width="92" height="76" rx="9" fill="${f.su?'#e8cf9c':'#c9ced4'}" stroke="${O}" stroke-width="3"/><g transform="translate(16 16) scale(.68)">${f.su?suG(f.ik):coPieceK(k,'raw')}</g>`,'0 0 100 100'),f.raw);return (typeof CO!=='undefined'&&CO.S&&!coOK(CO.S,k))?_h.replace('style="','style="opacity:.4;filter:grayscale(.8);'):_h}
+function cxRawP(k,r){const f=CO_FOOD[k];const _h=cxBox(r,'raw:'+k,sv(`<rect x="4" y="12" width="92" height="76" rx="9" fill="${f.su?'#e8cf9c':'#c9ced4'}" stroke="${O}" stroke-width="3"/><g transform="translate(16 16) scale(.68)">${f.su?suG(f.ik):coNoodleKind(k)?ndBig(ndArt('raw',coNoodleKind(k),'raw')):coPieceK(k,'raw')}</g>`,'0 0 100 100'),f.raw);return (typeof CO!=='undefined'&&CO.S&&!coOK(CO.S,k))?_h.replace('style="','style="opacity:.4;filter:grayscale(.8);'):_h}
 function cxMid(L,pg){const B=CO_PG[pg][0],F=CO_PG[pg][1];let g;
   if(B==='s'||B==='n'||B==='a'){const dk=B==='a';g=`<rect x="2" y="8" width="246" height="166" rx="12" fill="${dk?'#2a2a2e':'#8a5a34'}" stroke="${O}" stroke-width="4"/><rect x="10" y="16" width="230" height="150" rx="6" fill="${dk?'#4a4e55':B==='n'?'#c9d98a':'#f0d9a8'}"/>`+(B==='n'?Array.from({length:23},(_,i)=>`<path d="M${14+i*10} 16v150" stroke="#9fb05a" stroke-width="2.5"/>`).join(''):[30,58,96,128,150].map(y=>`<path d="M10 ${y}q60 ${dk?0:-6} 115 0t115 0" stroke="${dk?'#3a3e44':'#d9b878'}" stroke-width="2" fill="none"/>`).join(''))+`<path d="M125 16v150M10 91h230" stroke="${dk?'#2a2e34':'#b8935a'}" stroke-width="3"/>`+(dk?`<path d="M222 26q8 10 0 18q-10-8 0-18z" fill="#ff8a2a" stroke="${O}" stroke-width="2"/>`:'')}
   else if(B==='r'){g=`<rect x="2" y="8" width="246" height="166" rx="12" fill="#2a2a2e" stroke="${O}" stroke-width="4"/><rect x="10" y="16" width="230" height="150" rx="10" fill="#8a96a0"/><rect x="16" y="22" width="218" height="138" rx="8" fill="#cfe0e8" opacity=".7"/>`+[[40,40],[180,50],[90,130],[200,140],[130,80],[60,95]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".6"/>`).join('')+`<path d="M125 16v150M10 91h230" stroke="#5a646c" stroke-width="3"/>`}
