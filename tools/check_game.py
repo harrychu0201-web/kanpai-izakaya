@@ -4571,14 +4571,75 @@ def sc_solo(b, base):
         c.close()
 
 
-SCENARIOS = [('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+def sc_sharecard(b, base):
+    """打烊分享圖（2026-12-12）：打烊畫面真實點擊「📸 分享今天的成績」→ 出現預覽（1080x1920 的圖、分享／存圖片／複製連結／返回），
+    按鈕在 844x390 實際至少 44px，返回後打烊畫面還在；和果子屋 iframe 傳來的成績也能出圖。"""
+    c = Ctx(b, base).open()
+    try:
+        to_day(c, 2500)
+        c.page.evaluate("R.t=DAYLEN;R.seats=R.seats.map(()=>null)")
+        c.page.wait_for_selector('.modal [data-act=shareday]', timeout=8000)
+        if not c.has('.modal [data-act=retry]'):
+            raise AssertionError('分享圖：打烊畫面原本的按鈕不見了')
+        c.page.screenshot(path='/tmp/share-endday.png')
+        c.click('.modal [data-act=shareday]', wait=300)
+        c.page.wait_for_selector('#shcOv.ready', timeout=15000)
+        o = c.page.evaluate("window.__shcLast")
+        if not o or o['w'] != 1080 or o['h'] != 1920 or o['bytes'] < 60000:
+            raise AssertionError('分享圖：圖片大小不對 %s' % o)
+        for k in ('share', 'save', 'link', 'x'):
+            r = c.page.evaluate("(()=>{const e=document.querySelector('#shcOv [data-shc=%s]');if(!e)return null;const b=e.getBoundingClientRect();return [b.width,b.height,b.right<=innerWidth&&b.bottom<=innerHeight&&b.top>=0]})()" % k)
+            if not r or r[1] < 44 or not r[2]:
+                raise AssertionError('分享圖：按鈕 %s 太小或跑出畫面 %s' % (k, r))
+        r = c.page.evaluate("(()=>{const b=document.querySelector('#shcOv .shcpic').getBoundingClientRect();return [b.top>=0,b.bottom<=innerHeight,b.width>120]})()")
+        if not all(r):
+            raise AssertionError('分享圖：預覽圖被切到 %s' % r)
+        if not c.page.evaluate("/^blob:/.test(document.querySelector('#shcOv [data-shc=save]').href)"):
+            raise AssertionError('分享圖：存圖片沒有接上圖片')
+        c.page.screenshot(path='/tmp/share-overlay.png')
+        c.click('#shcOv [data-shc=x]', wait=400)
+        if c.has('#shcOv') or not c.has('.modal [data-act=retry]'):
+            raise AssertionError('分享圖：按返回後沒有回到打烊畫面')
+        # 和果子屋：iframe 打烊卡按分享會 postMessage wg3share，由遊戲本體出圖
+        c.page.evaluate("postMessage({type:'wg3share',d:{day:3,net:1800,served:7,lost:0}},location.origin)")
+        c.page.wait_for_selector('#shcOv.ready', timeout=15000)
+        if c.page.evaluate("window.__shcLast.w") != 1080:
+            raise AssertionError('分享圖：和果子屋的成績沒有出圖')
+        c.click('#shcOv [data-shc=x]', wait=300)
+        c.expect_clean('打烊分享圖')
+    finally:
+        c.close()
+
+
+def sc_sharewg(b, base):
+    """和果子屋 3D 打烊卡（遊戲裡開的 ?ingame）有「📸 分享今天的成績」，真實點擊會把成績 postMessage 給遊戲本體（wg3share）。"""
+    ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    try:
+        pg.goto(base + '/dev/wagashi3d/wagashi.html?test&ingame&go=1', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__wg3', timeout=30000); pg.wait_for_timeout(1200)
+        pg.evaluate("window.__m=[];addEventListener('message',e=>__m.push(e.data))")
+        pg.evaluate("__wg3.started=true;__wg3.t=1e9;(__wg3.cust||[]).forEach(c=>{if(c&&c.st==='wait')c.st='leave'})")
+        pg.wait_for_selector('[data-x=share]', timeout=15000)
+        bx = pg.locator('[data-x=share]').bounding_box()
+        if bx['height'] < 44:
+            raise AssertionError('和果子屋分享鈕太小 %s' % bx)
+        pg.click('[data-x=share]'); pg.wait_for_timeout(400)
+        m = pg.evaluate("__m")
+        if not m or m[-1].get('type') != 'wg3share' or 'served' not in m[-1].get('d', {}):
+            raise AssertionError('和果子屋分享鈕沒有把成績傳給遊戲 %s' % m)
+        if errs:
+            raise AssertionError('和果子屋分享：%s' % errs)
+    finally:
+        ctx.close()
+
+
+SCENARIOS = [('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-<<<<<<< Updated upstream
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('solo', sc_solo)]
-=======
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
->>>>>>> Stashed changes
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():

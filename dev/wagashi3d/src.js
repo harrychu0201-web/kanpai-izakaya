@@ -494,6 +494,8 @@ export function start(canvas, opt) {
     if (x === 'pause') { if (!G.started || G.over || G.tut) return; G.paused = true; showPause(); }
     if (x === 'resume') { G.paused = false; pauseE.style.display = 'none'; }
     if (x === 'again') { location.reload(); }
+    // 打烊分享圖由遊戲本體畫（index.html 的 shareDay），這裡只把今天的成績傳出去
+    if (x === 'share') { try { parent.postMessage({ type: 'wg3share', d: { day: SV.day - 1, net: G.money, served: G.served, lost: G.angry } }, location.origin); } catch (_) {} }
     if (x === 'shop') openShop();
     if (x === 'stab') { shopTab = b.dataset.t; openShop(); }
     if (x === 'duty') {
@@ -1387,7 +1389,7 @@ export function start(canvas, opt) {
       ${P('今天收入 <b>¥{0}</b>　錢包 <b>¥{1}</b>', G.money.toLocaleString(), WAL.get().toLocaleString())}
       ${P('開心的客人 {0} 位・氣走 {1} 位', G.served, G.angry)}
       ${P('創作 {0} 件・最高疊了 {1} 層', G.made, G.maxTower)}${ex ? '<p>' + ex + '</p>' : ''}${G.bank ? '<p><b>' + G.bank + '</b></p>' : ''}
-      <button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html" data-home>${L('主頁')}</a></div>`;
+      ${opt.ingame ? `<button data-x="share" class="sub">${L('📸 分享今天的成績')}</button> ` : ''}<button data-x="shop" class="sub">🏪 ${L('商店')}</button> <button data-x="again">${L('開下一天')}</button> <a class="sub" href="../../index.html" data-home>${L('主頁')}</a></div>`;
   }
   function endDay() {
     G.over = true;

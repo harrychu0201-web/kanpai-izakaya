@@ -1,5 +1,12 @@
 /* 和果子屋 3D 的翻譯：key 是繁體中文原句（src.js 裡 L() 用的字串），zh-Hans 由 opencc 轉、其他人工翻 */
 export const DICT = {
+"📸 分享今天的成績": {
+"zh-Hans": "📸 分享今天的成绩",
+"en": "📸 Share today's results",
+"ja": "📸 今日の成績をシェア",
+"ko": "📸 오늘 성적 공유",
+"id": "📸 Bagikan hasil hari ini"
+},
 "作業台 2": {
 "zh-Hans": "作业台 2",
 "en": "Prep Table 2",
