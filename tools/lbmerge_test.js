@@ -31,10 +31,19 @@ const cases = [
   }],
 ];
 
+// lbSend：被擋一項時，其他項目仍要寫進去（2026/12/13 玩家回報榜上沒有自己）
+const a = src.indexOf('const LB_OPT='), b = src.indexOf('async function lbPush(');
+const mk = putLb => new Function('CL', src.slice(a, b) + '\nreturn lbSend;')({ api: { putLb } });
+const run = async (reject) => { let row = {}; const lbSend = mk(async (u, x) => { if (reject.some(k => k in x)) throw new Error('PERMISSION_DENIED'); row = lbMerge(row, x); }); const r = await lbSend('u', { name: 'A', best: 1, earned: 2, dex: 3, chal: 4, fc: 5 }); return { r, row }; };
+cases.push(['只有圖鑑被擋時，點食成金照樣上傳', async () => { const { r, row } = await run(['dex']); assert.strictEqual(row.fc, 5); assert.strictEqual(row.chal, 4); assert.deepStrictEqual(r.bad.map(x => x.k), ['dex']); }]);
+cases.push(['點食成金被擋時要回報，不能當成功', async () => { const { r, row } = await run(['fc']); assert.strictEqual(row.fc, undefined); assert.strictEqual(row.dex, 3); assert.deepStrictEqual(r.bad.map(x => x.k), ['fc']); }]);
+
 let bad = 0;
+(async () => {
 for (const [name, fn] of cases) {
-  try { fn(); console.log('  ✓ ' + name); }
+  try { await fn(); console.log('  ✓ ' + name); }
   catch (e) { bad++; console.log('  ✗ ' + name + '：' + e.message); }
 }
 if (bad) { console.log('❌ 排行榜合併測試失敗'); process.exit(1); }
 console.log('✅ 排行榜合併測試全部通過（' + cases.length + ' 項）');
+})();
