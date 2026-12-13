@@ -132,7 +132,7 @@ export function chopsticks() {
 // 刷子（刷醬）
 export function brush() {
   const g = new THREE.Group();
-  const h = mesh(new THREE.BoxGeometry(0.05, 0.02, 0.4), woodM()); h.position.set(0, 0.2, -0.22); h.rotation.x = -0.6; g.add(h);
+  const h = mesh(new THREE.BoxGeometry(0.05, 0.02, 0.4), woodM()); h.position.set(0, 0.2, -0.22); h.rotation.x = 0.6; g.add(h); // 柄的下端要接在刷頭上
   const b = mesh(new THREE.BoxGeometry(0.16, 0.08, 0.04), std(0x6a4a2a, { roughness: 0.9 })); b.position.set(0, 0.04, 0); g.add(b);
   const ferrule = mesh(new THREE.BoxGeometry(0.17, 0.04, 0.05), std(0xb08a3a, { metalness: 0.8, roughness: 0.3 })); ferrule.position.set(0, 0.09, -0.02); g.add(ferrule);
   return g;
@@ -173,7 +173,7 @@ export function plate() {
   const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.001 + 1.35 * t, t < 0.75 ? 0.02 : 0.02 + 0.09 * ((t - 0.75) / 0.25) ** 2)); }
   const pt = tex(512, 512, (x, w, h) => { x.fillStyle = '#efe6d4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2d4766'; x.lineWidth = 10; x.beginPath(); x.arc(w / 2, h / 2, w * 0.47, 0, 7); x.stroke(); x.lineWidth = 3; x.beginPath(); x.arc(w / 2, h / 2, w * 0.43, 0, 7); x.stroke(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; x.fillStyle = '#2d4766'; x.beginPath(); x.arc(w / 2 + Math.cos(a) * w * 0.45, h / 2 + Math.sin(a) * h * 0.45, 5, 0, 7); x.fill(); } });
   const lg = new THREE.LatheGeometry(pts, 48), uv = lg.attributes.uv, pp = lg.attributes.position; for (let i = 0; i < pp.count; i++) { uv.setXY(i, 0.5 + pp.getX(i) / 2.8, 0.5 + pp.getZ(i) / 2.8); }
-  const g = new THREE.Group(); g.add(mesh(lg, std(0xffffff, { map: pt, roughness: 0.25 })));
+  const g = new THREE.Group(); g.add(mesh(lg, std(0xffffff, { map: pt, roughness: 0.25, side: THREE.DoubleSide }))); // 側面輪廓由內往外畫，面朝下，要雙面才看得到
   const rim = mesh(new THREE.TorusGeometry(1.35, 0.02, 8, 48), std(0x2d4766, { roughness: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.11; g.add(rim);
   return g;
 }

@@ -261,12 +261,12 @@ export const DICT = {
 "ko": "너무 저으면 폭신하지 않아요",
 "id": "Kalau kelamaan diaduk, jadi tidak empuk"
 },
-"點料台上的料，一次抓一把加進碗裡（想抓幾把就幾把）。加好可以在碗裡畫圈拌一拌": {
-"zh-Hans": "点料台上的料，一次抓一把加进碗里（想抓几把就几把）。加好可以在碗里画圈拌一拌",
-"en": "Tap a filling to add a handful, as many as you like. Then circle in the bowl to mix",
-"ja": "具をタップすると一つかみずつ入ります（何回でもOK）。入れたら円を描いて混ぜよう",
-"ko": "재료를 누르면 한 줌씩 들어가요 (원하는 만큼). 넣고 나서 원을 그려 섞기",
-"id": "Ketuk isian untuk menambah segenggam, sesukamu. Lalu putar jari untuk mengaduk"
+"點一下或拖料台上的料，一次一把加進碗裡（想抓幾把就幾把）。加好可以在碗裡畫圈拌一拌": {
+"zh-Hans": "点一下或拖料台上的料，一次一把加进碗里（想抓几把就几把）。加好可以在碗里画圈拌一拌",
+"en": "Tap or drag a filling into the bowl, a handful each time, as many as you like. Then circle to mix",
+"ja": "具はタップかドラッグで一つかみずつ入ります（何回でもOK）。入れたら円を描いて混ぜよう",
+"ko": "재료를 누르거나 끌어서 한 줌씩 넣어요 (원하는 만큼). 넣고 나서 원을 그려 섞기",
+"id": "Ketuk atau seret isian ke mangkuk, segenggam tiap kali, sesukamu. Lalu putar jari untuk mengaduk"
 },
 "這份加了": {
 "zh-Hans": "这份加了",
@@ -520,12 +520,12 @@ export const DICT = {
 "ko": "다음: 소스 →",
 "id": "Lanjut: saus →"
 },
-"火轉小了。點前面的醬料，用手指在大阪燒上刷醬、畫美乃滋，想怎麼畫都可以": {
-"zh-Hans": "火转小了。点前面的酱料，用手指在大阪烧上刷酱、画美乃滋，想怎么画都可以",
-"en": "Heat lowered. Pick a sauce, then brush and draw with your finger however you like",
-"ja": "火を弱めました。ソースを選んで、指で自由に塗ったり描いたりしよう",
-"ko": "불을 줄였어요. 소스를 고르고 손가락으로 마음껏 바르고 그려요",
-"id": "Api dikecilkan. Pilih saus, lalu oles dan gambar sesukamu"
+"火轉小了。按住前面的醬料拖到大阪燒上刷醬、畫美乃滋，想怎麼畫都可以": {
+"zh-Hans": "火转小了。按住前面的酱料拖到大阪烧上刷酱、画美乃滋，想怎么画都可以",
+"en": "Heat lowered. Drag a sauce onto the okonomiyaki, then brush and draw however you like",
+"ja": "火を弱めました。ソースを押したままお好み焼きまで運んで、自由に塗ろう",
+"ko": "불을 줄였어요. 소스를 누른 채 오코노미야키로 끌어서 마음껏 발라요",
+"id": "Api dikecilkan. Seret saus ke okonomiyaki, lalu oles dan gambar sesukamu"
 },
 "御好燒醬": {
 "zh-Hans": "御好烧酱",
@@ -562,12 +562,12 @@ export const DICT = {
 "ko": "잔뜩",
 "id": "Banyak"
 },
-"點前面的海苔粉、柴魚片、紅薑絲，在大阪燒上面撒。柴魚片碰到熱氣會跳舞喔": {
-"zh-Hans": "点前面的海苔粉、柴鱼片、红姜丝，在大阪烧上面撒。柴鱼片碰到热气会跳舞喔",
-"en": "Pick aonori, bonito flakes or red ginger and sprinkle. Bonito flakes dance in the heat",
-"ja": "青のり・かつお節・紅しょうがを選んでふりかけよう。かつお節は熱で踊ります",
-"ko": "파래 가루, 가쓰오부시, 생강채를 골라 뿌려요. 가쓰오부시는 열기에 춤춰요",
-"id": "Pilih aonori, serutan bonito, atau jahe merah lalu tabur. Bonito akan menari kena panas"
+"按住海苔粉、柴魚片、紅薑絲，拖到大阪燒上撒。柴魚片碰到熱氣會跳舞喔": {
+"zh-Hans": "按住海苔粉、柴鱼片、红姜丝，拖到大阪烧上撒。柴鱼片碰到热气会跳舞喔",
+"en": "Drag aonori, bonito flakes or red ginger onto the okonomiyaki. Bonito flakes dance in the heat",
+"ja": "青のり・かつお節・紅しょうがを押したままお好み焼きへ。かつお節は熱で踊ります",
+"ko": "파래 가루, 가쓰오부시, 생강채를 끌어다 뿌려요. 가쓰오부시는 열기에 춤춰요",
+"id": "Seret aonori, serutan bonito, atau jahe merah ke okonomiyaki. Bonito akan menari kena panas"
 },
 "海苔粉": {
 "zh-Hans": "海苔粉",
