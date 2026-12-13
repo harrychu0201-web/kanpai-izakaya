@@ -534,14 +534,14 @@ function burstBowl() {
   later(1.45, () => {
     BOOM.clear(); MIX.forEach(m => { inBowl[m.k].list.length = 0; inBowl[m.k].im.count = 0; });
     [flour, pit, basket, bowl, trayG, porkPlate, ...eggsIn].forEach(o => o.visible = false); dish.visible = true; spot2.intensity = 34;
-    const heap = BOOM.mound(G.mix, 0, 2.2); camAt(new THREE.Vector3(0, 0.55, 2.2), 4.7);
-    anim(0.55, k => { heap.position.y = (1 - k * k) * 1.6; }, () => { SND.plop(); camShake = 0.6; puff(new THREE.Vector3(0, 0.7, 2.2), 0xf3e6c6, 10); });
+    const heap = BOOM.mound(G.mix, 0, DISH.z); camAt(new THREE.Vector3(0, 0.55, DISH.z), 4.7);
+    anim(0.55, k => { heap.position.y = (1 - k * k) * 1.6; }, () => { SND.plop(); camShake = 0.6; puff(new THREE.Vector3(0, 0.7, DISH.z), 0xf3e6c6, 10); });
   });
   later(2.9, () => { document.querySelectorAll('.boomstamp').forEach(e => e.remove()); boomScreen(); });
 }
 function boomPhoto() {
   const c = shot(960), t = document.createElement('canvas'); t.width = 480; t.height = 360;
-  const k = c.width / W, [x, y] = toScreen(new THREE.Vector3(0, 0.6, 2.2)), [x2] = toScreen(new THREE.Vector3(1.4, 0.6, 2.2));
+  const k = c.width / W, [x, y] = toScreen(new THREE.Vector3(0, 0.6, DISH.z)), [x2] = toScreen(new THREE.Vector3(1.4, 0.6, DISH.z));
   const sw = Math.min(c.width, c.height * 4 / 3, Math.abs(x2 - x) * 2.3 * k), sh = sw * 3 / 4;
   t.getContext('2d').drawImage(c, clamp(x * k - sw / 2, 0, c.width - sw), clamp(y * k - sh / 2, 0, c.height - sh), sw, sh, 0, 0, 480, 360); return t.toDataURL('image/jpeg', 0.88);
 }
@@ -650,8 +650,7 @@ STEP.mix = {
   tap(id, at) {
     if (!id || !id.startsWith('mix:')) return; const k = id.slice(4), m = MIX.find(x => x.k === k);
     G.mix[k] = (G.mix[k] || 0) + 1; mixCount[k] = Math.min(PILE, G.mix[k]); focus(trayPos[k].clone().add(BOWL0).multiplyScalar(0.5).setY(0.2), 2.9, 1.4); G.mixQ2 = Math.max(0, (G.mixQ2 || 0) - 0.3); SND.tap();
-<<<<<<< Updated upstream
-    const B = inBowl[k], from = trayPos[k].clone().setY(0.3), L0 = batterLevel();
+    const B = inBowl[k], from = at || trayPos[k].clone().setY(0.3), L0 = batterLevel();
     // 料一直往上疊（2026/12/14 爆滿彩蛋）：加愈多堆愈高、愈往碗邊攤
     const T = handfuls(G.mix), grow = clamp((T - 3) / 16, 0, 1), rad = lerp(L0.r, 0.47, grow), n = Math.max(m.hand, 9);
     for (let j = 0; j < n; j++) {
@@ -659,14 +658,6 @@ STEP.mix = {
       const p = { a: rnd() * 7, d, R: rad, up, rx: rr(-.6, .6) * (1 + grow), ry: rnd() * 6, sp: rr(0.6, 1.4), sink: rnd(), fly: from.clone().sub(BOWL0).divideScalar(BS), fs: 1 };
       B.list.push(p); const to = new THREE.Vector3(Math.cos(p.a) * d * rad, L0.y + 0.02 + up, Math.sin(p.a) * d * rad), f0 = p.fly.clone(), dl = j * 0.02;
       anim(0.5 + dl, kk => { if (!p.fly || p.gone) return; const e = ease(clamp((kk * (0.5 + dl) - dl) / 0.5, 0, 1)); p.fly.lerpVectors(f0, to, e); p.fly.y += Math.sin(Math.PI * e) * 0.5; }, () => { if (!p.gone) p.fly = null; });
-=======
-    const B = inBowl[k], from = at || trayPos[k].clone().setY(0.3), L0 = batterLevel();
-    if (B.list.length >= m.hand * PILE) B.list.splice(0, m.hand); // 料堆到上限就不再長高，舊的一把讓位給新的一把
-    for (let j = 0; j < m.hand; j++) {
-      const p = { a: rnd() * 7, d: Math.sqrt(rnd()) * 0.85, rx: rr(-.4, .4), ry: rnd() * 6, sp: rr(0.6, 1.4), sink: rnd(), fly: from.clone().sub(BOWL0).divideScalar(BS), fs: 1 };
-      B.list.push(p); const to = new THREE.Vector3(Math.cos(p.a) * p.d * L0.r, L0.y + 0.02, Math.sin(p.a) * p.d * L0.r), f0 = p.fly.clone(), dl = j * 0.025;
-      anim(0.5 + dl, kk => { const e = ease(clamp((kk * (0.5 + dl) - dl) / 0.5, 0, 1)); p.fly.lerpVectors(f0, to, e); p.fly.y += Math.sin(Math.PI * e) * 0.5; }, () => { p.fly = null; });
->>>>>>> Stashed changes
     }
     setTimeout(() => { SND.plop(); puff(BOWL0.clone().setY(0.4 * BS), 0xf3e6c6, 4); }, 480);
     floatText('+ ' + L(m.n), ...toScreen(BOWL0.clone().setY(0.7 * BS)));
@@ -702,13 +693,9 @@ const GRIP = { y: 0.38, z: 1.18 }; // 把手（握的地方）離刀口的高度
 const pourZone = mesh(new THREE.RingGeometry(0.58, 0.62, 48).rotateX(-Math.PI / 2).scale(1, 1, 0.43), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.35, depthWrite: false }), false, false); pourZone.position.set(GX0 + GW / 2, TOP + 0.003, GZ0 + GD / 2); pourZone.visible = false; scene.add(pourZone);
 STEP.pour = {
   enter() {
-<<<<<<< Updated upstream
-    setStep('pour'); camTo('tep'); clearWarn(); BOOM.clear(); G.wob = 0; bowl.rotation.z = 0;
+    setStep('pour'); camTo('pour'); clearWarn(); BOOM.clear(); G.wob = 0; bowl.rotation.z = 0; [flour, pit, basket, trayG, ...eggsIn].forEach(o => o.visible = false); carry(bowl, POUR0.clone(), 0.5, 0.2);
     MIX.forEach(m => inBowl[m.k].list.forEach(p => { p.up *= 0.2; })); updateBowl(); // 倒的時候料山壓平，不會浮在碗上面
     desc('拖著碗到鐵板上，麵糊會落在手指上方一點的地方。整塊鐵板哪裡都能倒，邊倒邊移動可以畫出形狀，分開倒會變成好幾塊');
-=======
-    setStep('pour'); camTo('pour'); [flour, pit, basket, trayG, ...eggsIn].forEach(o => o.visible = false); carry(bowl, POUR0.clone(), 0.5, 0.2); desc('拖著碗到鐵板上，麵糊會落在手指上方一點的地方。整塊鐵板哪裡都能倒，邊倒邊移動可以畫出形狀，分開倒會變成好幾塊');
->>>>>>> Stashed changes
     // 麵糊總量：麵粉、高湯、蛋、料都算
     const bulk = Object.keys(G.mix).reduce((s, k) => s + MIX.find(m => m.k === k).bulk * Math.min(PILE, G.mix[k]), 0);
     const units = G.flour * 1 + G.dashi * 2.5 + G.eggs * 0.3 + bulk * 4; G.vol0 = units * 0.0324; G.poured = 0;

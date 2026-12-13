@@ -8,6 +8,7 @@ fail=0
 FAST=0; [ "${1:-}" = "--fast" ] && FAST=1
 
 echo "▶ 1/3 語法"
+if git grep -nE "^(<<<<<<<|>>>>>>>) " -- . ; then echo "❌ 檔案裡還有合併衝突記號，不能上線"; exit 1; fi
 node tools/syntax_check.js || fail=1
 node tools/lbmerge_test.js || fail=1   # 排行榜上傳合併規則（防止成績被蓋掉）
 node tools/wgsave_test.js || fail=1    # 和果子屋存檔（搬移、讀壞、舊版升級）

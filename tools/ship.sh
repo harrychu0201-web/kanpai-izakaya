@@ -11,7 +11,7 @@ git fetch --depth=50 origin main
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ] && ! git merge-base --is-ancestor origin/main HEAD; then
   echo "遠端有新 commit，先 rebase 再繼續"; git stash -u -q || true
   git rebase origin/main
-  git stash pop -q || true
+  git stash pop -q || { echo "❌ 和另一邊的改動衝突了：解完衝突、重建 dev/*/ 的 js、重測後再跑一次（不准直接 commit）"; exit 1; }
 fi
 tools/bump_sw.sh
 if [ "$FAST" -eq 1 ]; then tools/check.sh --fast; else tools/check.sh; fi
