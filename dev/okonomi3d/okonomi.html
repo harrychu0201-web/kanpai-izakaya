@@ -111,6 +111,10 @@ html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"H
 .peek span{background:#fff6e0;color:#4a2a14;font-weight:900;border-radius:14px;padding:7px 12px;font-size:15px;margin-bottom:30vh}@keyframes pk{from{transform:translateY(100%)}to{transform:none}}
 .ov.title .tt{padding:10px 24px 10px}.ov.title .tt .tl{font-size:28px}.ov.title .tt h1{font-size:28px;margin:2px 0}.ov.title .tt p{margin:0 0 8px;font-size:13px}.ov.title .tt small{margin-top:6px}
 .err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:17px}
+/* 外文比較長：標題頁拿掉圖示、料盤名稱縮小，免得切到或疊在一起 */
+html:not([lang^="zh"]):not([lang="ja"]) .ov.title .tl{display:none}
+html:not([lang^="zh"]):not([lang="ja"]) .ov.title h1{font-size:23px;letter-spacing:0;line-height:1.2}
+html:not([lang^="zh"]) .lbl{font-size:10.5px;padding-left:4px;padding-right:4px;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -118,6 +122,6 @@ html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"H
 <div class="vig"></div>
 <div id="ui"></div>
 <script>window.addEventListener('error',function(e){if(!window.__okfOK&&!document.querySelector('.err')){var d=document.createElement('div');d.className='err';d.innerHTML='無法顯示 3D 畫面<br><small>'+(e.message||'')+'</small>';document.body.appendChild(d)}});</script>
-<script src="okonomi-a9d515ba.js"></script>
+<script src="okonomi-c91ea5cd.js"></script>
 </body>
 </html>

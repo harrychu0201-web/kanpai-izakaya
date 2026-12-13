@@ -8,8 +8,9 @@ import { MIX, MIXN, SAUCES, TOPS, ENDINGS, ENDN } from './data.js';
 import * as M from './models.js';
 import { createShop } from './shop.js';
 import IMGS from './guests.gen.js';
+import { L, LANG } from './i18n.js';
 const { rnd, rr, std, mesh, tex } = M;
-const L = s => s; // 之後補多國語言時換成查表（介面先只有繁中）
+document.documentElement.lang = LANG; document.title = L('大阪燒工坊') + '｜' + L('乾杯！居酒屋');
 
 const Q = new URLSearchParams(location.search);
 const TS = Math.min(8, Math.max(1, +Q.get('ts') || 1)); // 測試用：時間加速
@@ -449,7 +450,7 @@ const hud = el('div', 'hud', ui, `<div class="step"><b id="sn">1</b><div><span i
 const dots = el('div', 'dots', ui);
 const STEPS = [['batter', '調麵糊'], ['mix', '加料'], ['pour', '倒上鐵板'], ['cook', '煎'], ['flip', '翻面'], ['sauce', '刷醬'], ['top', '撒料'], ['plate', '完成']];
 STEPS.forEach(() => el('i', '', dots));
-const ctl = el('div', 'ctl', ui, `<button data-a="snd" aria-label="音效">${SND.on ? '🔊' : '🔇'}</button><button data-a="pause" aria-label="暫停">❚❚</button>`);
+const ctl = el('div', 'ctl', ui, `<button data-a="snd" aria-label="${L('音效')}">${SND.on ? '🔊' : '🔇'}</button><button data-a="pause" aria-label="${L('暫停')}">❚❚</button>`);
 const gauges = el('div', 'gauges', ui);
 const acts = el('div', 'acts', ui);
 const lbls = el('div', 'lbls', ui);
@@ -458,7 +459,7 @@ const fing = el('div', 'finger', ui, '👆');
 const toastE = el('div', 'toast', ui);
 const ov = el('div', 'ov', document.body);
 let toastT = 0;
-function toast(s, k) { toastE.textContent = s; toastE.className = 'toast on' + (k ? ' ' + k : ''); toastT = 2.2; }
+function toast(s, k) { toastE.textContent = L(s); toastE.className = 'toast on' + (k ? ' ' + k : ''); toastT = 2.2; }
 function floatText(s, x, y, cls) { const e = el('div', 'ft' + (cls ? ' ' + cls : ''), fx, s); e.style.left = x + 'px'; e.style.top = y + 'px'; setTimeout(() => e.remove(), 1200); }
 function setStep(id) {
   G.step = id; const i = STEPS.findIndex(s => s[0] === id);
@@ -472,7 +473,7 @@ function gaugeBox(id, title) { return el('div', 'g', gauges, `<div class="t">${L
 function setGauge(id, val, zone, label, grad) {
   const b = $('#' + id + 'b'); if (!b) return; b.querySelector('.mk').style.left = clamp(val, 0, 1) * 100 + '%';
   const z = b.querySelector('.zone'); if (zone) { z.style.display = ''; z.style.left = zone[0] * 100 + '%'; z.style.width = (zone[1] - zone[0]) * 100 + '%'; } else z.style.display = 'none';
-  if (grad) b.style.background = grad; $('#' + id + 'v').textContent = label || '';
+  if (grad) b.style.background = grad; $('#' + id + 'v').textContent = L(label || '');
 }
 // 手指示範
 let fingSpec = null, fingT = 0;
@@ -598,7 +599,7 @@ STEP.mix = {
     btn('下一步：倒上鐵板 →', 'next');
     this.labels(); texSoon(); fingSpec = () => Object.keys(G.mix).length || drag ? null : { kind: 'tap', a: toScreen(trayPos.cab.clone().setY(0.2)) };
   },
-  labels() { lbls.innerHTML = ''; MIX.forEach(m => { const e = label(m.n + (G.mix[m.k] ? ' ×' + G.mix[m.k] : ''), trayPos[m.k].clone().add(new THREE.Vector3(0, 0, 0.27)), G.mix[m.k] ? 'on' : ''); }); },
+  labels() { lbls.innerHTML = ''; MIX.forEach(m => { const e = label(L(m.n) + (G.mix[m.k] ? ' ×' + G.mix[m.k] : ''), trayPos[m.k].clone().add(new THREE.Vector3(0, 0, 0.27)), G.mix[m.k] ? 'on' : ''); }); },
   refresh() {
     const ks = Object.keys(G.mix); $('#mixn').textContent = ks.length + ' ' + L('樣');
     $('#mixl').innerHTML = ks.length ? ks.map(k => `<span>${L(MIXN[k])}${G.mix[k] > 1 ? '×' + G.mix[k] : ''}</span>`).join('') : `<span class="dim">${L('還沒加料，也可以只吃麵糊')}</span>`;
@@ -729,7 +730,7 @@ const oilI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 8, 6), std(
 const porks = []; // 鋪上去的豬五花
 STEP.cook = {
   enter() {
-    setStep('cook'); { const s = doughStats(); camAt(new THREE.Vector3(s.cx * 0.5, 0, 0.45 + s.cz * 0.3), 4.35); } flow = 0.25; G.heat = 1; G.cookT = 0;
+    setStep('cook'); { const s = doughStats(); camAt(new THREE.Vector3(s.cx * 0.5, 0, 0.86 + s.cz * 0.3), 4.6); } flow = 0.25; G.heat = 1; G.cookT = 0;
     desc('底面在煎了！把豬五花拖到麵糊上，也可以蓋鍋蓋悶一下。邊緣變金黃就可以翻面');
     carry(spats[shapeSp], SP_REST[shapeSp], 0.5, 0.3, null, new THREE.Euler(0, Math.PI - 0.12, 0));
     gaugeBox('cook', '熟度（底面）'); el('div', 'g wide', gauges, `<div class="t">${L('豬五花')}<em id="porkn">0 ${L('片')}</em></div><div class="t">${L('鍋蓋')}<em id="lidn">${L('沒蓋')}</em></div>`);
@@ -867,7 +868,7 @@ const loose = [];
 const ptMem = { last: null };
 STEP.sauce = {
   enter() {
-    setStep('sauce'); { const c = flipG.position; camAt(new THREE.Vector3(lerp(c.x, -0.12, 0.5), 0, 0.5 + c.z * 0.3), 3.75); } G.heat = 0.25; desc('火轉小了。點前面的醬料，用手指在大阪燒上刷醬、畫美乃滋，想怎麼畫都可以');
+    setStep('sauce'); { const c = flipG.position; camAt(new THREE.Vector3(lerp(c.x, -0.12, 0.5), 0, 0.78 + c.z * 0.3), 4.0); } G.heat = 0.25; desc('火轉小了。點前面的醬料，用手指在大阪燒上刷醬、畫美乃滋，想怎麼畫都可以');
     porkPlate.visible = false; lidO.visible = false; ['sauce', 'mayo', 'hot'].forEach((k, i) => showTool(k, i * 0.08)); selectTool('sauce');
     gaugeBox('sc', '御好燒醬'); gaugeBox('my', '美乃滋'); btn('下一步：撒料 →', 'next');
     this.labels(); this.refresh();
@@ -1097,7 +1098,9 @@ function judge() {
   const has = k => !!r.mix[k];
   const main = r.kinds >= 9 ? '什錦全餐' : r.pork && has('kim') ? '豚泡菜' : has('mochi') && has('chz') ? '麻糬起司' : has('mnt') && has('chz') ? '明太子起司' : (has('ebi') + has('ika') + has('tako') >= 2) ? '海鮮' : r.pork >= 3 ? '豬五花' : has('tako') ? '章魚' : has('ebi') ? '蝦仁' : has('ika') ? '魷魚' : has('chz') ? '起司' : has('corn') ? '玉米' : has('kim') ? '泡菜' : r.pork ? '豬肉' : has('cab') ? '高麗菜' : '原味';
   const suf = G.folded ? '半月' : r.round >= 0.9 ? '圓月' : r.area > 3.0 ? '巨無霸' : r.area < 1.2 ? '迷你' : '';
-  r.name = pre + main + suf + '大阪燒';
+  // 菜名照各語言的語序組起來
+  const part = (LANG === 'id' ? ['大阪燒', main, suf, pre] : [pre, main, suf, '大阪燒']).map(k => L(k)).filter(Boolean);
+  r.name = part.join(LANG === 'zh-Hant' || LANG === 'zh-Hans' || LANG === 'ja' ? '' : ' ');
   return r;
 }
 // ---------- 結算畫面 ----------
@@ -1117,14 +1120,14 @@ function result() {
 function showResult() {
   const r = G.res, isNew = r.isNew, best = r.best, say = r.say;
   const row = (k, n) => `<div class="sr"><span>${L(n)}</span><b>${'★'.repeat(r.stars[k])}<i>${'★'.repeat(5 - r.stars[k])}</i></b></div>`;
-  const ing = [...Object.keys(r.mix).map(k => L(MIXN[k])), r.pork ? L('豬五花') + '×' + r.pork : ''].filter(Boolean).join('、') || L('只有麵糊');
+  const ing = [...Object.keys(r.mix).map(k => L(MIXN[k])), r.pork ? L('豬五花') + '×' + r.pork : ''].filter(Boolean).join(L('、')) || L('只有麵糊');
   ov.className = 'ov on res'; ov.innerHTML = `<div class="rcard">
     <div class="rk rk${r.rank}">${r.rank}</div>
     <div class="rn">${L(r.name)}</div>
     <div class="re">${r.end.e} ${L('結局')}：<b>${L(r.end.t)}</b>${isNew ? `<span class="new">NEW!</span>` : ''}</div>
-    <div class="rs">「${L(say)}」</div>
+    <div class="rs">${L('「{0}」', L(say))}</div>
     <div class="rsc">${row('batter', '麵糊')}${row('cook', '火候')}${row('flip', '翻面')}${row('shape', '形狀')}${row('sauce', '醬汁')}${row('deco', '擺盤')}</div>
-    <div class="rsum">${L('分數')} <b>${r.score}</b>${best ? `<span class="new">${L('新紀錄')}</span>` : ''}　<small>${L('用料')}：${ing}</small></div>
+    <div class="rsum">${L('分數')} <b>${r.score}</b>${best ? `<span class="new">${L('新紀錄')}</span>` : ''}　<small>${L('用料')}${L('：')}${ing}</small></div>
     <div class="rb"><button data-a="card">📸 ${L('存成卡片')}</button><button data-a="again">🔁 ${L('再做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button><button data-a="exit">${INGAME ? '🏠 ' + L('離開') : '🏠 ' + L('標題')}</button></div></div>`;
 }
 function makeCard() {
@@ -1136,13 +1139,14 @@ function makeCard() {
   x.fillStyle = '#f0a24a'; x.font = 'bold 120px sans-serif'; x.fillText(r.rank, 750, 210);
   x.fillStyle = '#fff6e0'; x.font = 'bold 40px "Noto Sans CJK TC",sans-serif'; wrap(x, L(r.name), 750, 280, 420, 48);
   x.font = '28px "Noto Sans CJK TC",sans-serif'; x.fillStyle = '#ffc27a'; x.fillText(`${r.end.e} ${L(r.end.t)}`, 750, 400);
-  x.fillStyle = '#e9d8bf'; x.font = '24px "Noto Sans CJK TC",sans-serif'; wrap(x, `「${L(r.say)}」`, 750, 450, 420, 34);
+  x.fillStyle = '#e9d8bf'; x.font = '24px "Noto Sans CJK TC",sans-serif'; wrap(x, L('「{0}」', L(r.say)), 750, 450, 420, 34);
   x.fillStyle = '#fff6e0'; x.font = 'bold 30px sans-serif'; x.fillText(`${L('分數')} ${r.score}`, 750, 560);
   x.font = '20px "Noto Sans CJK TC",sans-serif'; x.fillStyle = '#bfa88a'; const d = new Date(); x.fillText(`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}　#${SV.n}`, 750, 650);
   const url = c.toDataURL('image/jpeg', 0.9);
   const box = el('div', 'cardv', ov, `<img src="${url}" alt=""><p>${L('長按圖片可以存到相簿，或按下載')}</p><div class="rb"><a download="okonomiyaki-${SV.n}.jpg" href="${url}"><button>⬇ ${L('下載')}</button></a><button data-a="cardx">${L('關閉')}</button></div>`);
 }
-function wrap(x, s, X, Y, w, lh) { let line = '', y = Y; for (const ch of s) { if (x.measureText(line + ch).width > w) { x.fillText(line, X, y); line = ch; y += lh; } else line += ch; } x.fillText(line, X, y); }
+// 有空格的語言照單字換行，中日文照字換行
+function wrap(x, s, X, Y, w, lh) { let line = '', y = Y; for (const ch of (/[A-Za-z] |[\uac00-\ud7a3] /.test(s) ? s.match(/\S+\s*/g) : s)) { if (x.measureText(line + ch).width > w) { x.fillText(line, X, y); line = ch; y += lh; } else line += ch; } x.fillText(line, X, y); }
 function book() {
   const th = thumbs();
   ov.className = 'ov on book'; ov.innerHTML = `<div class="bk"><h2>📖 ${L('大阪燒圖鑑')} <small>${Object.keys(SV.e).length} / ${ENDINGS.length}</small></h2><div class="bgrid">${ENDINGS.map(e => SV.e[e.id] ? `<div class="be"><div class="bi">${th[e.id] ? `<img src="${th[e.id]}" alt="">` : e.e}</div><b>${e.e} ${L(e.t)}</b><small>×${SV.e[e.id]}</small></div>` : `<div class="be lock"><div class="bi">？</div><b>？？？</b><small>${L(e.h)}</small></div>`).join('')}</div><p class="bst">${L('做過')} ${SV.n} ${L('份')}・${L('最高分')} ${SV.best}</p><div class="rb"><button data-a="bookx">${L('關閉')}</button></div></div>`;
@@ -1181,7 +1185,7 @@ function resetWorld() {
 porkPlate.visible = false; lidO.visible = false;
 function startGame() { ov.className = 'ov'; ov.innerHTML = ''; resetWorld(); STEP.batter.enter(); }
 function exitGame() { try { if (INGAME && parent !== window) { parent.postMessage({ type: 'okfx' }, location.origin); return; } } catch (e) {} resetWorld(); title(); }
-const hqTxt = () => L('畫質') + '：' + (HQ ? L('高畫質') : L('流暢')), perfTxt = () => L('顯示順暢度') + '：' + (PERF ? L('開') : L('關'));
+const hqTxt = () => L('畫質') + L('：') + (HQ ? L('高畫質') : L('流暢')), perfTxt = () => L('顯示順暢度') + L('：') + (PERF ? L('開') : L('關'));
 function pause() {
   ov.className = 'ov on pz'; ov.innerHTML = `<div class="bk small"><h2>${L('暫停')}</h2><div class="rb col"><button data-a="resume" class="go">${L('繼續')}</button><button data-a="restart">${L('重新做這一份')}</button><button data-a="totitle">${L('回標題')}</button><button data-a="hq">${hqTxt()}</button><button data-a="perf">${perfTxt()}</button>${INGAME ? `<button data-a="exit">🏠 ${L('離開')}</button>` : ''}</div></div>`;
   G.paused = true;

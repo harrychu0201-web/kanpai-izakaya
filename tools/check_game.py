@@ -19,7 +19,7 @@
   islandbig 新版大島：模型載入、⚙️ 畫質按鈕、自動找路走到沙灘／碼頭／小丘頂腳踩地面、?oldisland 退回舊版
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
   homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、睡蓮池釣淡水魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
-  oko       御好燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
+  oko       大阪燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
   wagashi   和果子屋（作者限定）：一般玩家看不到入口；一天 6 位客人跑三檔難度、完美／普通品／超時、打烊隔夜食材、型拔成功與碎掉、裝飾、圖鑑、返回、存檔
   tepfix    炎舞鐵板燒：下架／上架、對話框上的提示看得到、燒焦時間
   keys      電腦鍵盤出餐：1～6 鐵板、Q／W 啤酒、同鍵再按送給等最久的客人、暫停時無效
@@ -2062,7 +2062,7 @@ def sc_barbuy(b, base):
         c.close()
 
 
-# ------------------------------------------------------------------ 御好燒店（作者／管理員限定）：從麵糊開始自己加料
+# ------------------------------------------------------------------ 大阪燒店（作者／管理員限定）：從麵糊開始自己加料
 OK_KEYS = ['okosaka', 'okhiro', 'okmoji', 'okmoder']
 OK_TILE = {'bat': 'okBat', 'cab': 'okCab', 'spr': 'okSpr', 'pork': 'okPork', 'nood': 'okNood', 'egg': 'okEgg',
            'mc': 'okMc', 'spat': 'okSpat', 'sauce': 'okSauce', 'mayo': 'okMayo', 'top': 'okTop'}
@@ -2118,7 +2118,7 @@ def sc_oko(b, base):
         c.dismiss_modals()
         c.click('[data-act=cont]', wait=900)
         if c.page.evaluate("CUR") != 'oko':
-            raise AssertionError('御好燒：作者繼續營業後沒有進到御好燒店（CUR=%s）' % c.page.evaluate("CUR"))
+            raise AssertionError('御好燒：作者繼續營業後沒有進到大阪燒店（CUR=%s）' % c.page.evaluate("CUR"))
         c.click('[data-act=start]', wait=1200)
         c.dismiss_modals()
         c.expect_clean('御好燒開店')
@@ -3234,28 +3234,30 @@ def sc_homekeep(b, base):
 
 
 def sc_okf(b, base):
-    """大阪燒工坊（2026-12-10，取代御好燒店入口）：作者在開店前畫面真實點擊「御好燒店」卡片 → 全螢幕 iframe
+    """大阪燒工坊（2026-12-10，取代大阪燒店入口）：一般玩家（沒登入、還沒開店）花 ¥4,000,000 解鎖大阪燒店，再點「進大阪燒店」 → 全螢幕 iframe
     dev/okonomi3d/okonomi.html?ingame 載入 → 點「開始做一份」→ 真實點擊麵粉盒舀一匙進碗 → 圖鑑進度寫進主存檔 okf 欄位、
     其他欄位不動 → 暫停選單「離開」關掉 iframe、回到開店前畫面。完整做一份的流程太久，另外手動實玩。"""
     seed = dict(SEED_SAVE)
-    seed.update({'oko': {'up': {}}, 'where': 'oko', 'menu': {k: 1 for k in OK_KEYS}})
+    seed.pop('oko', None); seed['coins'] = 5000000
     c = Ctx(b, base, seed=False)
     c.ctx.add_init_script("if(!localStorage.getItem('__okseed')){localStorage.setItem('%s',%s);localStorage.setItem('%s',%s);localStorage.setItem('__okseed','1')}"
                           % (SAVE_KEY, json.dumps(json.dumps(seed)), REC_KEY, json.dumps(json.dumps(SEED_REC))))
     c.open()
     try:
         c.dismiss_modals()
-        # 2026-12-10 使用者選 B：開店前畫面的「御好燒店」卡片直接進 3D，舊的開店接客版沒有入口
-        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};ST=load();showDayIntro()")
+        c.page.evaluate("ST=load();showDayIntro()")
         c.page.wait_for_timeout(600)
-        if not c.has('.modal .shopc[data-town=oko][data-act=okfree]'):
-            raise AssertionError('大阪燒工坊：開店前畫面的御好燒店卡片沒有接到 3D（data-act=okfree）\n%s' % c.diag())
-        if c.page.evaluate("CUR") == 'oko':
-            raise AssertionError('大阪燒工坊：舊的御好燒店開店接客版不該再被選到')
-        coins0 = c.page.evaluate("JSON.parse(localStorage.getItem('%s')).coins" % SAVE_KEY)
-        c.click('.modal .shopc[data-town=oko]', wait=800)
+        if not c.has('.modal [data-town=oko][data-act=okohome]'):
+            raise AssertionError('大阪燒店：一般玩家在開店前畫面看不到解鎖按鈕\n%s' % c.diag())
+        c.click('.modal [data-town=oko][data-act=okohome]', wait=700)
+        c.click('.modal [data-act=buyoko]', wait=900)
+        got = c.page.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('%s'));return [s.coins,!!s.oko]})()" % SAVE_KEY)
+        if got != [1000000, True]:
+            raise AssertionError('大阪燒店：花 400 萬解鎖後存檔不對 %s' % got)
+        coins0 = got[0]
+        c.click('.modal [data-act=okfree]', wait=800)
         if not c.has('#okf3 iframe'):
-            raise AssertionError('大阪燒工坊：點「自己做一份」沒有出現 3D 畫面（#okf3 iframe）\n%s' % c.diag())
+            raise AssertionError('大阪燒工坊：按「進大阪燒店」沒有出現 3D 畫面（#okf3 iframe）\n%s' % c.diag())
         t0 = time.time(); f = None
         while f is None or not f.evaluate("!!window.__okfOK"):
             if time.time() - t0 > 40:
@@ -3293,8 +3295,8 @@ def sc_okf(b, base):
             raise AssertionError('大阪燒工坊：接客收入沒有進錢包')
         fr.locator('.ctl button[data-a=pause]').click(); c.page.wait_for_timeout(500)
         fr.locator('button[data-a=exit]').click(); c.page.wait_for_timeout(900)
-        if c.has('#okf3') or not c.has('.modal .shopc[data-town=oko]'):
-            raise AssertionError('大阪燒工坊：「離開」沒有關掉 3D 畫面回到開店前畫面\n%s' % c.diag())
+        if c.has('#okf3') or not c.has('.modal [data-act=okfree]'):
+            raise AssertionError('大阪燒工坊：「離開」沒有關掉 3D 畫面回到進店前的視窗\n%s' % c.diag())
         c.expect_clean('大阪燒工坊')
     finally:
         c.close()
