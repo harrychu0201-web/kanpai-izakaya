@@ -88,6 +88,23 @@ html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"H
 .cardv{position:fixed;inset:0;background:rgba(10,5,3,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:20}
 .cardv img{max-width:92vw;max-height:72vh;border-radius:12px;box-shadow:0 8px 30px #000;-webkit-touch-callout:default;user-select:auto;pointer-events:auto}
 .cardv p{margin:0;font-size:14px;opacity:.85}
+.tkt{position:fixed;left:max(10px,env(safe-area-inset-left));top:80px;z-index:4;pointer-events:none;background:rgba(30,16,10,.85);border:1px solid rgba(255,200,140,.4);border-radius:14px;padding:3px 12px;font-size:13.5px;font-weight:800;white-space:nowrap}
+.tkt em{font-style:normal;color:#ff9d8a}
+.ov.shop{background:rgba(15,6,2,.35)}
+.guest{position:absolute;left:4vw;bottom:0;height:86vh;max-width:36vw;object-fit:contain;object-position:bottom}
+.scard{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(500px,58vw);max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;background:rgba(30,16,10,.9);border:1px solid rgba(255,200,140,.4);border-radius:18px;padding:12px 16px}
+.rcard.scard{width:min(500px,58vw);max-height:calc(100vh - 16px)}
+.scard .who{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#ffc27a}
+.scard .say{margin:7px 0;font-size:18px;font-weight:800;line-height:1.4}
+.scard .mem{margin:6px 0 0;font-size:13.5px;opacity:.9}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tags i{font-style:normal;font-weight:900;font-size:14px;background:#f3dfb8;color:#4a2a14;border-radius:8px;padding:3px 9px}.tags i.no{background:#7c2d22;color:#ffe3da}
+.scard .rb button{min-width:0;flex:1 1 0;min-height:46px}.scard .rb button.go{flex:2 1 0;min-width:0;font-size:17px}
+.mid{display:flex;gap:12px;align-items:center}.mid img{width:44%;border-radius:10px;border:2px solid #b08a5c}
+.chk{font-size:14px;line-height:1.5}.chk .st{color:#ffc84a}.chk .st u{text-decoration:none;color:#5a4030}
+.pay{margin:6px 0 8px;font-size:15px}.pay b{font-size:24px;color:#ffd45a}.pay b.zero{font-size:18px;color:#ff9d8a}.pay small{float:right;opacity:.8;margin-top:6px}
+.tot b{font-size:28px;color:#ffd45a}
+.ov.title .tt{padding:10px 24px 10px}.ov.title .tt .tl{font-size:28px}.ov.title .tt h1{font-size:28px;margin:2px 0}.ov.title .tt p{margin:0 0 8px;font-size:13px}.ov.title .tt small{margin-top:6px}
 .err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:17px}
 </style>
 </head>
@@ -96,6 +113,6 @@ html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"H
 <div class="vig"></div>
 <div id="ui"></div>
 <script>window.addEventListener('error',function(e){if(!window.__okfOK&&!document.querySelector('.err')){var d=document.createElement('div');d.className='err';d.innerHTML='無法顯示 3D 畫面<br><small>'+(e.message||'')+'</small>';document.body.appendChild(d)}});</script>
-<script src="okonomi-76d14d89.js"></script>
+<script src="okonomi-c56dc295.js"></script>
 </body>
 </html>

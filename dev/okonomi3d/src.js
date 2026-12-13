@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { MIX, MIXN, SAUCES, TOPS, ENDINGS, ENDN } from './data.js';
 import * as M from './models.js';
+import { createShop } from './shop.js';
+import IMGS from './guests.gen.js';
 const { rnd, rr, std, mesh, tex } = M;
 const L = s => s; // 之後補多國語言時換成查表（介面先只有繁中）
 
@@ -1110,7 +1112,7 @@ function result() {
   const isNew = !SV.e[r.end.id]; SV.e[r.end.id] = (SV.e[r.end.id] || 0) + 1; SV.n++; const best = r.score > SV.best; SV.best = Math.max(SV.best, r.score); save();
   isNew ? SND.fanfare() : SND.ding(); r.isNew = isNew; r.best = best; r.say = r.end.say[Math.floor(rnd() * r.end.say.length)];
   setTimeout(() => { const c = shot(320), t = document.createElement('canvas'); t.width = 160; t.height = 120; const x = t.getContext('2d'), sw = c.height * 4 / 3; x.drawImage(c, (c.width - sw) / 2, 0, sw, c.height, 0, 0, 160, 120); if (isNew || !thumbs()[r.end.id]) putThumb(r.end.id, t.toDataURL('image/jpeg', 0.7)); }, 600);
-  showResult();
+  if (SHOP.S.on) SHOP.served(r); else showResult();
 }
 function showResult() {
   const r = G.res, isNew = r.isNew, best = r.best, say = r.say;
@@ -1147,7 +1149,7 @@ function book() {
 }
 function title() {
   G.step = 'title'; camTo('title'); setStep('title'); hud.style.display = dots.style.display = 'none'; camOrbit = 0;
-  ov.className = 'ov on title'; ov.innerHTML = `<div class="tt"><div class="tl">🥞</div><h1>${L('大阪燒工坊')}</h1><p>${L('自己調麵糊、挑料、翻面、畫醬。每一份都是獨一無二的')}</p><div class="rb col"><button data-a="start" class="go">${L('開始做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button>${INGAME ? `<button data-a="exit">🏠 ${L('離開')}</button>` : ''}</div>${SV.n ? `<small>${L('做過')} ${SV.n} ${L('份')}・${L('最高分')} ${SV.best}</small>` : ''}</div>`;
+  ov.className = 'ov on title'; ov.innerHTML = `<div class="tt"><div class="tl">🥞</div><h1>${L('大阪燒工坊')}</h1><p>${L('自己調麵糊、挑料、翻面、畫醬。每一份都是獨一無二的')}</p><div class="rb col"><button data-a="shop" class="go">🏮 ${L('開門接客')}</button><button data-a="start">${L('自由做一份')}</button><button data-a="book">📖 ${L('圖鑑')} ${Object.keys(SV.e).length}/${ENDINGS.length}</button>${INGAME ? `<button data-a="exit">🏠 ${L('離開')}</button>` : ''}</div>${SV.n ? `<small>${L('做過')} ${SV.n} ${L('份')}・${L('最高分')} ${SV.best}</small>` : ''}</div>`;
 }
 // 標題畫面：鐵板上擺一份做好的大阪燒（醬、美乃滋格紋、柴魚在跳）
 function titleDemo() {
@@ -1188,6 +1190,8 @@ function pause() {
 let drag = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; SND.tap();
+  if (SHOP.act(a)) return;
+  if (a === 'totitle' || a === 'start' || a === 'again') SHOP.close();
   if (a === 'next') { const S = STEP[G.step]; if (S && S.next) S.next(); }
   else if (a === 'snd') b.textContent = SND.toggle() ? '🔊' : '🔇';
   else if (a === 'pause') pause();
@@ -1203,7 +1207,7 @@ document.addEventListener('click', e => {
   else if (a === 'cardx') { const c = ov.querySelector('.cardv'); if (c) c.remove(); }
   else if (a === 'exit') exitGame();
 });
-function result2() { showResult(); } // 從圖鑑回來：重畫結算（不重複計數）
+function result2() { if (SHOP.S.on) SHOP.show(); else showResult(); } // 從圖鑑回來：重畫結算（不重複計數）
 canvas.addEventListener('pointerdown', e => {
   if (G.paused || ov.classList.contains('on')) return; canvas.setPointerCapture(e.pointerId);
   const S = STEP[G.step]; if (!S) return; const h = hitObj(e.clientX, e.clientY, pickables.filter(o => o.visible && (o.parent && o.parent.visible !== false))), id = h ? pickOf(h.object) : null;
@@ -1247,7 +1251,7 @@ function loop(now) {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastE.className = 'toast'; }
   fingStep(dt); camStep(dt);
   // 標籤跟著鏡頭走
-  placeLabels();
+  placeLabels(); SHOP.place();
   { const pd = performance.now() - pt0; PROF.n++; PROF.sum += pd; PROF.max = Math.max(PROF.max, pd); if (pd > 8) PROF.slow++; }
   renderer.render(scene, camera);
 }
@@ -1263,6 +1267,19 @@ function warmUp() {
   } catch (e) {}
   hid.forEach(o => o.visible = false);
 }
+// ---------- 接客模式 ----------
+const SHOP = createShop({ el, ov, SV, save, imgs: IMGS, hud,
+  start: startGame,
+  backdrop() { resetWorld(); G.step = 'title'; camTo('title'); setStep('title'); hud.style.display = dots.style.display = 'none'; camOrbit = 0; },
+  // 剛做好那一份的照片（只截盤子附近）
+  photo() {
+    const c = shot(960), t = document.createElement('canvas'); t.width = 480; t.height = 360;
+    const k = c.width / W, [px, py] = toScreen(flipG.position), st = doughStats(), [ex] = toScreen(flipG.position.clone().add(new THREE.Vector3(Math.sqrt(st.area / Math.PI), 0, 0)));
+    const sw = Math.min(c.width, Math.abs(ex - px) * k * 2.7), sh = sw * 3 / 4;
+    t.getContext('2d').drawImage(c, clamp(px * k - sw / 2, 0, c.width - sw), clamp(py * k - sh / 2, 0, c.height - sh), sw, sh, 0, 0, 480, 360); return t.toDataURL('image/jpeg', 0.88);
+  },
+  pay(n) { if (store && store.pay) store.pay(n); },
+});
 titleDemo(); title(); updateBowl(); warmUp(); requestAnimationFrame(loop); window.__okfOK = true;
 
 // ---------- 測試用（tools/check_game.py） ----------
