@@ -59,6 +59,19 @@ html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"H
 .tt h1{margin:6px 0 4px;font-size:34px;letter-spacing:2px;color:#fff3dc;text-shadow:0 2px 0 #7a3a10}
 .tt p{margin:0 0 12px;font-size:15px;opacity:.9}
 .tt small{display:block;margin-top:10px;opacity:.75}
+.boomwarn,.boomstamp{position:fixed;left:50%;top:96px;transform:translateX(-50%) rotate(-3deg);z-index:6;pointer-events:none;background:#e2452f;color:#fff;border:3px solid #fff2d8;border-radius:16px;padding:8px 20px;font-size:20px;font-weight:900;white-space:nowrap;box-shadow:0 4px 14px #0008;animation:boompop .35s ease-out}
+.boomstamp{top:14px;font-size:34px;padding:4px 30px}
+@keyframes boompop{0%{scale:.3}70%{scale:1.15}100%{scale:1}}
+.ov.boom{background:none}
+.boomttl{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%) rotate(-4deg);background:#e2452f;color:#fff;border:4px solid #fff2d8;border-radius:18px;padding:3px 28px;font-size:30px;font-weight:900;white-space:nowrap}
+.bub{position:absolute;box-sizing:border-box;border-radius:16px;padding:9px 13px;font-size:15px;font-weight:800;line-height:1.5;box-shadow:0 4px 14px #0007;width:min(250px,29vw);animation:boompop .35s ease-out}
+.bub small{display:block;font-size:12px;opacity:.75}
+.bub.guestsay{left:max(12px,env(safe-area-inset-left));top:64px;background:#fff6e4;color:#3a1d0e}
+.bub.boss{right:max(12px,env(safe-area-inset-right));top:96px;background:#3a2417;color:#ffe9c4;border:2px solid #c9925a}
+.ov.boom .guest{left:max(6px,env(safe-area-inset-left));height:calc(100vh - 160px);max-width:26vw}
+.boombtn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.boombtn button{min-height:48px;min-width:170px;padding:0 20px;border-radius:14px;border:3px solid #2a1810;background:#fff6e0;color:#3a1e0c;font-size:16px;font-weight:900;font-family:inherit;box-shadow:0 3px 0 #0006;cursor:pointer}
+.boombtn button.go{background:#f0a24a;border-color:#6b3515}
 .rb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .rb.col{flex-direction:column;align-items:center}
 .rb button{min-height:48px;min-width:150px;padding:0 16px;border-radius:14px;border:3px solid #2a1810;background:#fff6e0;color:#3a1e0c;font-size:16px;font-weight:900;box-shadow:0 3px 0 #0006;cursor:pointer;font-family:inherit}
@@ -122,6 +135,6 @@ html:not([lang^="zh"]) .lbl{font-size:10.5px;padding-left:4px;padding-right:4px;
 <div class="vig"></div>
 <div id="ui"></div>
 <script>window.addEventListener('error',function(e){if(!window.__okfOK&&!document.querySelector('.err')){var d=document.createElement('div');d.className='err';d.innerHTML='無法顯示 3D 畫面<br><small>'+(e.message||'')+'</small>';document.body.appendChild(d)}});</script>
-<script src="okonomi-c91ea5cd.js"></script>
+<script src="okonomi-82c35706.js"></script>
 </body>
 </html>

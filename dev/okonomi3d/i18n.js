@@ -2395,5 +2395,264 @@ export const DICT = {
 "ja": "ちょっと変だけど、おいしい",
 "ko": "좀 이상하지만 맛있어요",
 "id": "Agak aneh, tapi enak"
+},
+"碗快裝不下了…你確定？": {
+"zh-Hans": "碗快装不下了…你确定？",
+"en": "The bowl is almost full… sure?",
+"ja": "ボウルがもう限界…本当に？",
+"ko": "그릇이 넘치겠어요… 정말요?",
+"id": "Mangkuknya hampir penuh… yakin?"
+},
+"爆滿啦！": {
+"zh-Hans": "爆满啦！",
+"en": "Overflow!",
+"ja": "大あふれ！",
+"ko": "터졌다!",
+"id": "Luber!"
+},
+"老闆": {
+"zh-Hans": "老板",
+"en": "Chef",
+"ja": "店主",
+"ko": "사장님",
+"id": "Koki"
+},
+"硬著頭皮端出去 →": {
+"zh-Hans": "硬着头皮端出去 →",
+"en": "Serve it anyway →",
+"ja": "開き直って出す →",
+"ko": "눈 딱 감고 내기 →",
+"id": "Sajikan saja →"
+},
+"料爆滿，沒煎就端出來": {
+"zh-Hans": "料爆满，没煎就端出来",
+"en": "Overflowed, served uncooked",
+"ja": "具があふれて焼かずに提供",
+"ko": "재료 폭발, 굽지도 않고 냄",
+"id": "Luber, disajikan mentah"
+},
+"上次那座料山…我還在消化": {
+"zh-Hans": "上次那座料山…我还在消化",
+"en": "That topping mountain… I'm still digesting it",
+"ja": "この前の具の山…まだ消化中です",
+"ko": "지난번 재료 산… 아직 소화 중이에요",
+"id": "Gunung isian kemarin… masih kucerna"
+},
+"今天不要再堆一座山了喔": {
+"zh-Hans": "今天不要再堆一座山了哦",
+"en": "No mountains today, please",
+"ja": "今日は山にしないでくださいね",
+"ko": "오늘은 산 쌓지 마세요",
+"id": "Hari ini jangan bikin gunung lagi ya"
+},
+"老闆，我點的不是生菜沙拉吧？": {
+"zh-Hans": "老板，我点的不是生菜沙拉吧？",
+"en": "Chef, I didn't order a salad, did I?",
+"ja": "店主、サラダは頼んでませんよね？",
+"ko": "사장님, 저 샐러드 시킨 거 아니죠?",
+"id": "Koki, aku nggak pesan salad, kan?"
+},
+"整座山都是炸麵衣？！": {
+"zh-Hans": "整座山都是炸面衣？！",
+"en": "A whole mountain of tempura crumbs?!",
+"ja": "天かすの山！？",
+"ko": "튀김 부스러기로 산을?!",
+"id": "Segunung remah tempura?!"
+},
+"好紅！光看我就在流口水了": {
+"zh-Hans": "好红！光看我就在流口水了",
+"en": "So red! My mouth waters just looking",
+"ja": "真っ赤！見るだけでよだれが",
+"ko": "새빨개! 보기만 해도 침 나와",
+"id": "Merah banget! Lihat saja sudah ngiler"
+},
+"我是來吃大阪燒還是來吃蔥的？": {
+"zh-Hans": "我是来吃大阪烧还是来吃葱的？",
+"en": "Is this okonomiyaki or a pile of scallions?",
+"ja": "お好み焼き？それともネギを食べに来た？",
+"ko": "오코노미야키야, 파 먹으러 온 거야?",
+"id": "Ini okonomiyaki atau makan daun bawang?"
+},
+"這是大阪燒？這是蝦子的聚會吧！": {
+"zh-Hans": "这是大阪烧？这是虾子的聚会吧！",
+"en": "Okonomiyaki? This is a shrimp convention!",
+"ja": "お好み焼き？エビの集会でしょ！",
+"ko": "오코노미야키? 새우 정모잖아!",
+"id": "Okonomiyaki? Ini reuni udang!"
+},
+"這麼多圈圈，魷魚全家都到了嗎？": {
+"zh-Hans": "这么多圈圈，鱿鱼全家都到了吗？",
+"en": "So many rings. Is the whole squid family here?",
+"ja": "輪っかだらけ、イカ一家勢ぞろい？",
+"ko": "링이 잔뜩, 오징어 가족 다 모였나?",
+"id": "Banyak cincin, sekeluarga cumi datang?"
+},
+"章魚燒店走錯棚了喔？": {
+"zh-Hans": "章鱼烧店走错棚了哦？",
+"en": "Did a takoyaki stall wander in?",
+"ja": "たこ焼き屋と間違えた？",
+"ko": "타코야키 가게 잘못 온 거 아니야?",
+"id": "Salah masuk dari kedai takoyaki ya?"
+},
+"這是爆米花的前身嗎！": {
+"zh-Hans": "这是爆米花的前身吗！",
+"en": "Is this popcorn before popping?!",
+"ja": "ポップコーンになる前！？",
+"ko": "이거 팝콘 되기 전이야?!",
+"id": "Ini cikal bakal popcorn?!"
+},
+"起司多到我看不見盤子了！": {
+"zh-Hans": "起司多到我看不见盘子了！",
+"en": "So much cheese I can't see the plate!",
+"ja": "チーズで皿が見えない！",
+"ko": "치즈 때문에 접시가 안 보여!",
+"id": "Kejunya sampai piringnya hilang!"
+},
+"這麼多麻糬，我要嚼到打烊嗎？": {
+"zh-Hans": "这么多麻糬，我要嚼到打烊吗？",
+"en": "All that mochi, do I chew until closing?",
+"ja": "お餅こんなに、閉店まで噛むの？",
+"ko": "떡이 이만큼, 문 닫을 때까지 씹어?",
+"id": "Mochi sebanyak ini, kunyah sampai tutup?"
+},
+"光用看的舌頭就麻了！": {
+"zh-Hans": "光用看的舌头就麻了！",
+"en": "My tongue tingles just looking!",
+"ja": "見るだけで舌がしびれる！",
+"ko": "보기만 해도 혀가 얼얼해!",
+"id": "Lihat saja lidahku sudah kebas!"
+},
+"明太子不用錢嗎？！": {
+"zh-Hans": "明太子不用钱吗？！",
+"en": "Is the mentaiko free?!",
+"ja": "明太子はタダなの！？",
+"ko": "명란은 공짜야?!",
+"id": "Mentaikonya gratis ya?!"
+},
+"麵糊表示：我只是個陪襯": {
+"zh-Hans": "面糊表示：我只是个陪衬",
+"en": "Batter says: I'm just an extra",
+"ja": "生地「私はただの脇役です」",
+"ko": "반죽: 저는 그냥 들러리예요",
+"id": "Adonan bilang: aku cuma figuran"
+},
+"我也不知道它怎麼長成這樣的…": {
+"zh-Hans": "我也不知道它怎么长成这样的…",
+"en": "No idea how it ended up like this…",
+"ja": "どうしてこうなったのか…",
+"ko": "저도 왜 이렇게 됐는지…",
+"id": "Aku juga nggak tahu kok jadi begini…"
+},
+"份量滿分，形狀請不要問": {
+"zh-Hans": "分量满分，形状请不要问",
+"en": "Full marks for size. Don't ask about shape",
+"ja": "量は満点、形は聞かないで",
+"ko": "양은 만점, 모양은 묻지 마세요",
+"id": "Porsi sempurna, bentuk jangan ditanya"
+},
+"碗比我先放棄了": {
+"zh-Hans": "碗比我先放弃了",
+"en": "The bowl gave up before I did",
+"ja": "ボウルが先に降参した",
+"ko": "그릇이 먼저 포기했어요",
+"id": "Mangkuknya menyerah duluan"
+},
+"這份叫做誠意！": {
+"zh-Hans": "这份叫做诚意！",
+"en": "This is what you call generosity!",
+"ja": "これが誠意ってやつ！",
+"ko": "이게 바로 정성!",
+"id": "Ini namanya ketulusan!"
+},
+"我是開大阪燒店，不是開菜園啊": {
+"zh-Hans": "我是开大阪烧店，不是开菜园啊",
+"en": "I run a griddle, not a vegetable farm",
+"ja": "うちは畑じゃないんだけど",
+"ko": "우리 가게는 밭이 아닌데",
+"id": "Aku buka kedai, bukan kebun sayur"
+},
+"天かす整包倒完了…": {
+"zh-Hans": "天かす整包倒完了…",
+"en": "There goes the whole bag of crumbs…",
+"ja": "天かす一袋なくなった…",
+"ko": "튀김 부스러기 한 봉지 끝…",
+"id": "Sekantong remah habis…"
+},
+"紅薑比麵糊還多，好紅啊": {
+"zh-Hans": "红姜比面糊还多，好红啊",
+"en": "More pickled ginger than batter. So red",
+"ja": "生地より紅しょうが、真っ赤だ",
+"ko": "반죽보다 생강이 많네, 새빨개",
+"id": "Jahenya lebih banyak dari adonan"
+},
+"今天的蔥，一次用完了": {
+"zh-Hans": "今天的葱，一次用完了",
+"en": "That was all of today's scallions",
+"ja": "今日のネギ、使い切った",
+"ko": "오늘 쓸 파를 다 썼네",
+"id": "Daun bawang hari ini habis sekaligus"
+},
+"這不是大阪燒，是蝦子的聚會": {
+"zh-Hans": "这不是大阪烧，是虾子的聚会",
+"en": "Not okonomiyaki. A shrimp convention",
+"ja": "お好み焼きじゃなくてエビの集会だ",
+"ko": "오코노미야키가 아니라 새우 정모네",
+"id": "Bukan okonomiyaki, ini reuni udang"
+},
+"魷魚全家都到齊了": {
+"zh-Hans": "鱿鱼全家都到齐了",
+"en": "The whole squid family showed up",
+"ja": "イカ一家、全員集合",
+"ko": "오징어 가족 전원 집합",
+"id": "Sekeluarga cumi lengkap"
+},
+"章魚燒店看到會哭": {
+"zh-Hans": "章鱼烧店看到会哭",
+"en": "A takoyaki stall would cry",
+"ja": "たこ焼き屋が泣くぞ",
+"ko": "타코야키 가게가 울겠다",
+"id": "Kedai takoyaki bisa nangis"
+},
+"再加熱就要變爆米花了": {
+"zh-Hans": "再加热就要变爆米花了",
+"en": "One more bit of heat and it's popcorn",
+"ja": "火を入れたらポップコーンだ",
+"ko": "불 올리면 팝콘 되겠다",
+"id": "Dipanaskan jadi popcorn"
+},
+"起司的本月預算沒了": {
+"zh-Hans": "起司的本月预算没了",
+"en": "There goes this month's cheese budget",
+"ja": "今月のチーズ代が消えた",
+"ko": "이번 달 치즈 예산 끝",
+"id": "Anggaran keju bulan ini ludes"
+},
+"這一份要嚼到打烊": {
+"zh-Hans": "这一份要嚼到打烊",
+"en": "You'd be chewing this until closing",
+"ja": "閉店まで噛むことになる",
+"ko": "문 닫을 때까지 씹어야겠네",
+"id": "Ngunyahnya sampai tutup"
+},
+"整間店都是泡菜味了": {
+"zh-Hans": "整间店都是泡菜味了",
+"en": "The whole shop smells of kimchi",
+"ja": "店中キムチの匂いだ",
+"ko": "가게가 온통 김치 냄새",
+"id": "Sekedai bau kimchi"
+},
+"明太子很貴耶…": {
+"zh-Hans": "明太子很贵耶…",
+"en": "Mentaiko isn't cheap…",
+"ja": "明太子、高いんだぞ…",
+"ko": "명란 비싼데…",
+"id": "Mentaiko itu mahal…"
+},
+"麵糊呢？麵糊去哪了？": {
+"zh-Hans": "面糊呢？面糊去哪了？",
+"en": "Where's the batter gone?",
+"ja": "生地はどこ行った？",
+"ko": "반죽은 어디 갔지?",
+"id": "Adonannya ke mana?"
 }
 };

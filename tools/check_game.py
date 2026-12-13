@@ -3276,6 +3276,16 @@ def sc_okf(b, base):
                 raise AssertionError('大阪燒工坊：真實點擊麵粉盒沒有舀到麵粉')
             c.page.wait_for_timeout(300)
         c.page.screenshot(path='/tmp/check-okf.png')
+        # 爆滿彩蛋（2026/12/14）：料加到爆點會跳過煎、直接出料山，再做一份回得去
+        f.evaluate("__okf._dbg.go('mix')"); c.page.wait_for_timeout(1500)
+        for _ in range(f.evaluate("__okf.G.lim")):
+            x, y = f.evaluate("__okf.pos('mix:cab')")
+            box = c.page.locator('#okf3 iframe').bounding_box()
+            c.page.mouse.click(box['x'] + x, box['y'] + y); c.page.wait_for_timeout(200)
+        fr.locator('.ov.boom').wait_for(timeout=60000)
+        fr.locator('.ov.boom [data-a=again]').click()
+        if f.evaluate("__okf.step") != 'batter':
+            raise AssertionError('大阪燒工坊：爆滿後按「再做一份」沒有回到調麵糊')
         # 存檔橋：寫進主存檔的 okf，錢不能被動到
         f.evaluate("parent.okfStore.put(JSON.stringify({n:3,best:77,e:{classic:2}}))")
         sv = c.page.evaluate("JSON.parse(localStorage.getItem('%s'))" % SAVE_KEY)

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { MIX, MIXN, SAUCES, TOPS, ENDINGS, ENDN } from './data.js';
 import * as M from './models.js';
 import { createShop } from './shop.js';
+import { createBoom, rollLimit, handfuls, roast, WARN, LIM_MAX } from './boom.js';
 import IMGS from './guests.gen.js';
 import { L, LANG } from './i18n.js';
 const { rnd, rr, std, mesh, tex } = M;
@@ -216,7 +217,8 @@ MIX.forEach((m, i) => {
 // 料不限把數；畫面上的料堆、麵糊份量最多算到這幾把（手機才不會卡、麵糊不會滿出鐵板）
 const PILE = 3;
 // 碗裡已經加的料
-const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, m.hand * PILE); im.count = 0; im.frustumCulled = false; im.castShadow = true; bowl.add(im); inBowl[m.k] = { im, list: [] }; });
+const inBowl = {}; MIX.forEach(m => { const im = new THREE.InstancedMesh(PGEO[m.k], PMAT, Math.max(m.hand, 9) * LIM_MAX); im.count = 0; im.frustumCulled = false; im.castShadow = true; bowl.add(im); inBowl[m.k] = { im, list: [] }; });
+const BOOM = createBoom({ scene, M, PGEO, PMAT, MIX });
 // 豬五花盤
 const porkPlate = new THREE.Group(); porkPlate.position.set(0.75, 0, 1.68); scene.add(porkPlate);
 porkPlate.add(M.mesh(new THREE.CylinderGeometry(0.5, 0.44, 0.04, 36).translate(0, 0.02, 0), std(0xe9e1d0, { roughness: 0.3 })));
@@ -437,7 +439,7 @@ function randInDough() { const s = doughStats(); for (let t = 0; t < 200; t++) {
 let G = null;
 function newGame() {
   G = { step: 'title', flour: 0, dashi: 0, eggs: 0, mixQ: 0, over: 0, stirAng: 0, mix: {}, vol0: 0, poured: 0, pourDone: false, shaped: 0, pork: 0, lid: 0, lidOn: false, cookT: 0,
-    b1: 0, b2: 0, flip: '', flipN: 0, folded: false, flew: false, topCooked: false, porkB: 0, keepAdd: 0, keepMax: null, sauceCov: 0, mayoCov: 0, nori: 0, kat: 0, tgin: 0, tool: '', round: 0, heat: 0, hintFlags: {} };
+    b1: 0, b2: 0, flip: '', flipN: 0, folded: false, flew: false, topCooked: false, porkB: 0, keepAdd: 0, keepMax: null, sauceCov: 0, mayoCov: 0, nori: 0, kat: 0, tgin: 0, tool: '', round: 0, heat: 0, hintFlags: {}, lim: rollLimit(), wob: 0 };
   mixCount = {};
   G.mixQ2 = 0;
 }
@@ -506,9 +508,45 @@ function updateBowl() {
   for (let j = 0; j < n; j++) { const a = j * 2.4 + G.stirAng * (0.6 + (j % 5) * 0.1), d = 0.05 + ((j * 37) % 100) / 100 * (L0.r - 0.08); o.position.set(Math.cos(a) * d, L0.y + 0.008, Math.sin(a) * d); o.scale.setScalar(0.6 + (j % 3) * 0.3); o.updateMatrix(); lumpI.setMatrixAt(j, o.matrix); }
   lumpI.instanceMatrix.needsUpdate = true;
   // 碗裡的料跟著液面、跟著攪拌轉
-  for (const m2 of MIX) { const B = inBowl[m2.k]; B.list.forEach((p, j) => { const a = p.a + G.stirAng * 0.8 * p.sp; o.position.set(Math.cos(a) * p.d * L0.r, L0.y + 0.012 - p.sink * G.mixQ2 * 0.03, Math.sin(a) * p.d * L0.r); o.rotation.set(p.rx, p.ry + G.stirAng * 0.5, 0); o.scale.setScalar(p.fly ? p.fs : 1); if (p.fly) o.position.copy(p.fly); o.updateMatrix(); B.im.setMatrixAt(j, o.matrix); }); B.im.count = B.list.length; B.im.instanceMatrix.needsUpdate = true; }
+  for (const m2 of MIX) { const B = inBowl[m2.k]; B.list.forEach((p, j) => { const a = p.a + G.stirAng * 0.8 * p.sp; o.position.set(Math.cos(a) * p.d * p.R, L0.y + 0.012 + p.up - p.sink * G.mixQ2 * 0.03, Math.sin(a) * p.d * p.R); o.rotation.set(p.rx, p.ry + G.stirAng * 0.5, 0); o.scale.setScalar(p.fly ? p.fs : 1); if (p.fly) o.position.copy(p.fly); o.updateMatrix(); B.im.setMatrixAt(j, o.matrix); }); B.im.count = B.list.length; B.im.instanceMatrix.needsUpdate = true; }
 }
 const STEP = {};
+// ---------- 爆滿 ----------
+let warnE = null, warnT = 0;
+function warn(s) { clearWarn(); warnE = el('div', 'boomwarn', document.body, '⚠️ ' + L(s) + ' 💦'); warnT = setTimeout(clearWarn, 1500); }
+function clearWarn() { clearTimeout(warnT); if (warnE) warnE.remove(); warnE = null; }
+// 過一段遊戲時間再做（暫停會跟著停；重開了就不做）
+function later(t, fn) { const g = G; anim(t, () => {}, () => { if (G === g) fn(); }); }
+function burstBowl() {
+  setStep('boom'); drag = null; chop.visible = false; clearWarn(); clearTimeout(texTimer); SHOP.hide();
+  later(0.55, () => {
+    SND.thud(); SND.whoosh(); camShake = 1.4; G.wob = 0; bowl.rotation.z = 0;
+    el('div', 'boomstamp', document.body, '💥 ' + L('爆滿啦！'));
+    MIX.forEach(m => inBowl[m.k].list.forEach(p => {
+      const a = rnd() * 7, L0 = batterLevel(), from = p.fly ? p.fly.clone() : new THREE.Vector3(Math.cos(p.a) * p.d * p.R, L0.y + p.up, Math.sin(p.a) * p.d * p.R), to = new THREE.Vector3(Math.cos(a) * rr(0.7, 2.2), rr(-0.1, 0.1), Math.sin(a) * rr(0.7, 1.8)), h = rr(0.5, 1.6);
+      p.gone = true; p.fly = from.clone(); anim(rr(0.5, 0.8), k => { p.fly.lerpVectors(from, to, k); p.fly.y += Math.sin(Math.PI * k) * h; });
+    }));
+  });
+  later(1.45, () => {
+    BOOM.clear(); MIX.forEach(m => { inBowl[m.k].list.length = 0; inBowl[m.k].im.count = 0; });
+    [flour, pit, basket, bowl, trayG, porkPlate, ...eggsIn].forEach(o => o.visible = false); dish.visible = true; spot2.intensity = 34;
+    const heap = BOOM.mound(G.mix, 0, 2.2); camAt(new THREE.Vector3(0, 0.55, 2.2), 4.7);
+    anim(0.55, k => { heap.position.y = (1 - k * k) * 1.6; }, () => { SND.plop(); camShake = 0.6; puff(new THREE.Vector3(0, 0.7, 2.2), 0xf3e6c6, 10); });
+  });
+  later(2.9, () => { document.querySelectorAll('.boomstamp').forEach(e => e.remove()); boomScreen(); });
+}
+function boomPhoto() {
+  const c = shot(960), t = document.createElement('canvas'); t.width = 480; t.height = 360;
+  const k = c.width / W, [x, y] = toScreen(new THREE.Vector3(0, 0.6, 2.2)), [x2] = toScreen(new THREE.Vector3(1.4, 0.6, 2.2));
+  const sw = Math.min(c.width, c.height * 4 / 3, Math.abs(x2 - x) * 2.3 * k), sh = sw * 3 / 4;
+  t.getContext('2d').drawImage(c, clamp(x * k - sw / 2, 0, c.width - sw), clamp(y * k - sh / 2, 0, c.height - sh), sw, sh, 0, 0, 480, 360); return t.toDataURL('image/jpeg', 0.88);
+}
+function boomScreen() {
+  const say = roast(G.mix); SND.ding();
+  if (SHOP.S.on) { SHOP.boom(say, boomPhoto()); return; }
+  ov.className = 'ov on boom'; ov.innerHTML = `<div class="boomttl">💥 ${L('爆滿啦！')}</div><div class="bub boss"><small>${L('老闆')}</small>${say.self}<br>${say.boss}</div>
+    <div class="boombtn"><button data-a="again" class="go">🔁 ${L('再做一份')}</button><button data-a="exit">${INGAME ? '🏠 ' + L('離開') : '🏠 ' + L('標題')}</button></div>`;
+}
 STEP.batter = {
   enter() {
     setStep('batter'); camTo('batter'); G.mixQ2 = 0;
@@ -609,15 +647,19 @@ STEP.mix = {
     if (!id || !id.startsWith('mix:')) return; const k = id.slice(4), m = MIX.find(x => x.k === k);
     G.mix[k] = (G.mix[k] || 0) + 1; mixCount[k] = Math.min(PILE, G.mix[k]); focus(trayPos[k].clone().add(BOWL0).multiplyScalar(0.5).setY(0.2), 2.9, 1.4); G.mixQ2 = Math.max(0, (G.mixQ2 || 0) - 0.3); SND.tap();
     const B = inBowl[k], from = trayPos[k].clone().setY(0.3), L0 = batterLevel();
-    if (B.list.length >= m.hand * PILE) B.list.splice(0, m.hand); // 料堆到上限就不再長高，舊的一把讓位給新的一把
-    for (let j = 0; j < m.hand; j++) {
-      const p = { a: rnd() * 7, d: Math.sqrt(rnd()) * 0.85, rx: rr(-.4, .4), ry: rnd() * 6, sp: rr(0.6, 1.4), sink: rnd(), fly: from.clone().sub(BOWL0).divideScalar(BS), fs: 1 };
-      B.list.push(p); const to = new THREE.Vector3(Math.cos(p.a) * p.d * L0.r, L0.y + 0.02, Math.sin(p.a) * p.d * L0.r), f0 = p.fly.clone(), dl = j * 0.025;
-      anim(0.5 + dl, kk => { const e = ease(clamp((kk * (0.5 + dl) - dl) / 0.5, 0, 1)); p.fly.lerpVectors(f0, to, e); p.fly.y += Math.sin(Math.PI * e) * 0.5; }, () => { p.fly = null; });
+    // 料一直往上疊（2026/12/14 爆滿彩蛋）：加愈多堆愈高、愈往碗邊攤
+    const T = handfuls(G.mix), grow = clamp((T - 3) / 16, 0, 1), rad = lerp(L0.r, 0.47, grow), n = Math.max(m.hand, 9);
+    for (let j = 0; j < n; j++) {
+      const d = Math.sqrt(rnd()) * 0.9, up = grow * 0.55 * Math.pow(1 - d * d * 0.85, 0.9) * (j % 2 ? rr(0.75, 1) : rnd());
+      const p = { a: rnd() * 7, d, R: rad, up, rx: rr(-.6, .6) * (1 + grow), ry: rnd() * 6, sp: rr(0.6, 1.4), sink: rnd(), fly: from.clone().sub(BOWL0).divideScalar(BS), fs: 1 };
+      B.list.push(p); const to = new THREE.Vector3(Math.cos(p.a) * d * rad, L0.y + 0.02 + up, Math.sin(p.a) * d * rad), f0 = p.fly.clone(), dl = j * 0.02;
+      anim(0.5 + dl, kk => { if (!p.fly || p.gone) return; const e = ease(clamp((kk * (0.5 + dl) - dl) / 0.5, 0, 1)); p.fly.lerpVectors(f0, to, e); p.fly.y += Math.sin(Math.PI * e) * 0.5; }, () => { if (!p.gone) p.fly = null; });
     }
     setTimeout(() => { SND.plop(); puff(BOWL0.clone().setY(0.4 * BS), 0xf3e6c6, 4); }, 480);
     floatText('+ ' + L(m.n), ...toScreen(BOWL0.clone().setY(0.7 * BS)));
     this.refresh(); texSoon();
+    if (T >= G.lim) burstBowl();
+    else if (T >= G.lim - WARN) { G.wob = 1; BOOM.drop(k, BOWL0.x, BOWL0.z); warn('碗快裝不下了…你確定？'); SND.shake(); }
   },
   down(id, x, y) {
     const p = planeAt(x, y, 0.3 * BS); if (p && p.distanceTo(new THREE.Vector3(BOWL0.x, 0.3 * BS, BOWL0.z)) < 0.6 * BS) { drag = { kind: 'stir', last: null }; chop.visible = true; focus(BOWL0.clone().setY(0.2), 2.3, 1); return true; }
@@ -641,7 +683,9 @@ const GRIP = { y: 0.38, z: 1.18 }; // 把手（握的地方）離刀口的高度
 const pourZone = mesh(new THREE.RingGeometry(0.58, 0.62, 48).rotateX(-Math.PI / 2).scale(1, 1, 0.43), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.35, depthWrite: false }), false, false); pourZone.position.set(GX0 + GW / 2, TOP + 0.003, GZ0 + GD / 2); pourZone.visible = false; scene.add(pourZone);
 STEP.pour = {
   enter() {
-    setStep('pour'); camTo('tep'); desc('拖著碗到鐵板上，麵糊會落在手指上方一點的地方。整塊鐵板哪裡都能倒，邊倒邊移動可以畫出形狀，分開倒會變成好幾塊');
+    setStep('pour'); camTo('tep'); clearWarn(); BOOM.clear(); G.wob = 0; bowl.rotation.z = 0;
+    MIX.forEach(m => inBowl[m.k].list.forEach(p => { p.up *= 0.2; })); updateBowl(); // 倒的時候料山壓平，不會浮在碗上面
+    desc('拖著碗到鐵板上，麵糊會落在手指上方一點的地方。整塊鐵板哪裡都能倒，邊倒邊移動可以畫出形狀，分開倒會變成好幾塊');
     // 麵糊總量：麵粉、高湯、蛋、料都算
     const bulk = Object.keys(G.mix).reduce((s, k) => s + MIX.find(m => m.k === k).bulk * Math.min(PILE, G.mix[k]), 0);
     const units = G.flour * 1 + G.dashi * 2.5 + G.eggs * 0.3 + bulk * 4; G.vol0 = units * 0.0324; G.poured = 0;
@@ -1171,7 +1215,7 @@ function titleDemo() {
   G.flip = 'ok'; G.flipN = 1;
 }
 function resetWorld() {
-  newGame(); doughG.visible = false; F.fill(0); dirtyF(); for (const k in pieceSets) pieceSets[k].list.length = 0; layoutPieces();
+  clearWarn(); document.querySelectorAll('.boomstamp').forEach(e => e.remove()); BOOM.clear(); newGame(); doughG.visible = false; F.fill(0); dirtyF(); for (const k in pieceSets) pieceSets[k].list.length = 0; layoutPieces();
   acts.style.visibility = ''; porkOn.color.setRGB(1, 1, 1); porks.forEach(m => { m.geometry.dispose(); doughG.remove(m); }); porks.length = 0;
   while (porkStack.length < 8) { const s = mesh(porkGeo(0.78, 0.2, (u) => 0.02 * Math.cos(u * 4)), porkMat); const i = porkStack.length; s.position.set(rr(-0.05, 0.05), 0.05 + i * 0.016, (i % 4 - 1.5) * 0.12); s.rotation.y = rr(-0.15, 0.15); porkPlate.add(pickable(s, 'pork')); porkStack.push(s); }
   loose.forEach(m => scene.remove(m)); loose.length = 0; porkOn.color.set(0xffffff); kats.length = 0; gins.length = 0; noris.length = 0; bubs.length = 0;
@@ -1206,7 +1250,7 @@ document.addEventListener('click', e => {
   else if (a === 'totitle') { resetWorld(); title(); }
   else if (a === 'start' || a === 'again') startGame();
   else if (a === 'book') book();
-  else if (a === 'bookx') { if (G.res && G.step === 'result') result2(); else title(); }
+  else if (a === 'bookx') { if ((G.res && G.step === 'result') || (G.step === 'boom' && SHOP.S.on)) result2(); else title(); }
   else if (a === 'card') makeCard();
   else if (a === 'cardx') { const c = ov.querySelector('.cardv'); if (c) c.remove(); }
   else if (a === 'exit') exitGame();
@@ -1245,7 +1289,9 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000) * TS; last = now; if (G.paused) { renderer.render(scene, camera); return; } T += dt;
   if (drag && drag.px != null && drag.kind !== 'tap' && drag.kind !== 'x') { const S = STEP[G.step]; if (S && S.move) S.move(drag.px, drag.py, dt); }
   for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; const k = Math.min(1, a.t / a.d); a.fn(k); if (k >= 1) { anims.splice(i, 1); if (a.done) a.done(); } }
-  if (G.step === 'batter' || G.step === 'mix') updateBowl();
+  if (G.step === 'batter' || G.step === 'mix' || G.step === 'boom') updateBowl();
+  // 快爆了：碗一直微微抖，剛加料那下抖比較大
+  if (G.step === 'mix' || G.step === 'boom') { const near = G.step === 'mix' && handfuls(G.mix) >= G.lim - WARN; G.wob = Math.max(0, G.wob - dt * 1.2); bowl.rotation.z = near ? Math.sin(T * 22) * (0.006 + G.wob * 0.035) : 0; }
   cookStep(dt); steamStep(dt); decoStep(dt, T);
   paintAcc += dt; if (paintDirty && paintAcc > 0.066) { paintDirty = 0; paintAcc = 0; paintTex.needsUpdate = true; }
   if (G.step === 'result' || G.step === 'title') camOrbit += dt * 0.25;
@@ -1287,6 +1333,7 @@ const SHOP = createShop({ el, ov, SV, save, imgs: IMGS, hud,
     t.getContext('2d').drawImage(c, clamp((x0 + x1) / 2 - sw / 2, 0, c.width - sw), clamp((y0 + y1) / 2 - sh / 2, 0, c.height - sh), sw, sh, 0, 0, 480, 360); return t.toDataURL('image/jpeg', 0.88);
   },
   pay(n) { if (store && store.pay) store.pay(n); },
+  mix: () => G.mix,
 });
 titleDemo(); title(); updateBowl(); warmUp(); requestAnimationFrame(loop); window.__okfOK = true;
 

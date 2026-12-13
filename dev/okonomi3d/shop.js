@@ -40,6 +40,7 @@ export function createShop(C) {
   const MEM = {
     bad: ['上次放了我不要的料…這次拜託了', '上次那個我不能吃的…你還記得吧？'], fly: ['上次它飛起來那一下，我笑到現在', '今天還會表演飛天嗎？'],
     burn: ['上次那個焦的…這次拜託了', '上次有點焦，今天火小一點喔'], raw: ['上次裡面還沒熟，今天煎久一點喔', '上次是半熟流心版…'],
+    boom: ['上次那座料山…我還在消化', '今天不要再堆一座山了喔'],
     miss: ['上次少了我要的料喔', '這次不要漏掉我點的喔'], great: ['上次那份超好吃，我又來了！', '我跟朋友炫耀過上次的照片了'],
   };
   const regs = () => (SV.reg && typeof SV.reg === 'object' ? SV.reg : (SV.reg = {}));
@@ -126,6 +127,25 @@ export function createShop(C) {
     remember(o.who, r, j);
     show();
   }
+  // 爆滿了硬端出去：沒煎沒醬，只給一點點錢（放了不要的料照樣生氣不付）
+  function boom(line, photo) {
+    const o = S.order;
+    ov.className = 'ov on boom'; ov.innerHTML = `<div class="boomttl">💥 ${L('爆滿啦！')}</div><img class="guest" src="${img(o.who, 'worry')}" alt="">
+      <div class="bub guestsay"><small>${L(o.name)}</small>${line.guest}</div><div class="bub boss"><small>${L('老闆')}</small>${line.boss}</div>
+      <div class="boombtn"><button data-a="sboom" class="go">${L('硬著頭皮端出去 →')}</button></div>`;
+    S.pending = { line, photo, mix: Object.assign({}, C.mix()) };
+  }
+  function serveBoom() {
+    const o = S.order, p = S.pending; if (!p) return; S.pending = null;
+    const r = { mix: p.mix, boom: true }, gotWant = (p.mix[o.want] || 0) >= o.n, bad = !!p.mix[o.no];
+    const j = { gotWant, gotTop: false, bad, met: gotWant ? 1 : 0, pay: bad ? 0 : gotWant ? 3000 : 2000, mood: bad ? 'angry' : 'worry', perfect: false };
+    if (j.pay) C.pay(j.pay);
+    S.total += j.pay; S.i++; S.last = { r, j, o, photo: p.photo, say: bad ? comment(r, j) : p.line.guest };
+    ticket.style.display = 'none';
+    regs()[o.who] = bad ? 'bad' : 'boom'; save();
+    show();
+  }
+  function hide() { ticket.style.display = 'none'; }
   function show() {
     const { r, j, o, photo, say } = S.last, end = S.i >= PER_DAY;
     const mark = v => (v ? '✅' : '❌'), star = k => '★'.repeat(r.stars[k]) + `<u>${'★'.repeat(5 - r.stars[k])}</u>`;
@@ -135,7 +155,7 @@ export function createShop(C) {
       <div class="say">${L('「{0}」', say)}</div>
       <div class="mid"><img src="${photo}" alt=""><div class="chk">
         <div>${mark(j.gotWant)} ${wantTxt(o)}</div><div>${mark(j.gotTop)} ${topTxt(o)}</div><div>${mark(!j.bad)} ${L('沒放{0}', L(MIXN[o.no]))}</div>
-        <div class="st">${L('火候')} ${star('cook')}</div><div class="st">${L('醬汁')} ${star('sauce')}</div><div class="st">${L('形狀')} ${star('shape')}</div></div></div>
+        ${r.boom ? `<div class="st">💥 ${L('料爆滿，沒煎就端出來')}</div>` : `<div class="st">${L('火候')} ${star('cook')}</div><div class="st">${L('醬汁')} ${star('sauce')}</div><div class="st">${L('形狀')} ${star('shape')}</div>`}</div></div>
       <div class="pay">${j.pay ? `${L('餐費＋小費')} <b>${money(j.pay)}</b>` : `<b class="zero">${L('生氣走掉了，沒付錢')}</b>`}<small>${L('今天共 {0}', money(S.total))}</small></div>
       <div class="rb">${end ? `<button data-a="sclose" class="go">${L('打烊')}</button>` : `<button data-a="snext" class="go">${L('下一位客人 →')}</button><button data-a="sclose">${L('打烊')}</button>`}${j.perfect ? `<button data-a="sshare">${L('📸 分享照片')}</button>` : `<button data-a="book">📖 ${L('圖鑑')}</button>`}</div></div>`;
   }
@@ -151,10 +171,11 @@ export function createShop(C) {
     if (a === 'shop') open();
     else if (a === 'scook') cook();
     else if (a === 'snext') next();
+    else if (a === 'sboom') serveBoom();
     else if (a === 'sclose') summary();
     else if (a === 'sshare') share();
     else return false;
     return true;
   }
-  return { S, act, open, close, served, show, place, flew };
+  return { S, act, open, close, served, show, place, flew, boom, hide };
 }
