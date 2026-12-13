@@ -4675,13 +4675,13 @@ function warmIcon(key){const b=key.split(':')[0];
   if(SUKEYS.includes(b)&&!SU_SASH[b]&&!SU_SAL[b]&&b!=='vanillaice')return sv(plateG()+`<g transform="translate(12 -3) scale(.76)">${suG(b,'done')}</g>`);
   return icon(key)}
 function warmHTML(){
-  const n=warmN(),m=n,tw=L.warmT.w,sw=(tw-8)/n,ic=Math.min(54,sw-6);
-  let s=`<svg viewBox="0 0 ${tw} 54" style="position:absolute;inset:0"><rect x="2" y="6" width="${tw-4}" height="46" rx="10" fill="#d7dce2" stroke="${O}" stroke-width="3"/><rect x="8" y="12" width="${tw-16}" height="34" rx="6" fill="#ffd9a0" opacity=".55"/><path d="M8 44h${tw-16}" stroke="#ff8a3a" stroke-width="3" opacity=".6"/></svg>`;
+  const n=warmN(),m=n,tw=L.warmT.w,sw=(tw-8)/n,big=L.warmT.h>54,h=big?74:54,ic=big?Math.min(68,sw-4):Math.min(54,sw-6);
+  let s=`<svg viewBox="0 0 ${tw} ${h}" style="position:absolute;inset:0"><rect x="2" y="6" width="${tw-4}" height="${h-8}" rx="10" fill="#d7dce2" stroke="${O}" stroke-width="3"/><rect x="8" y="12" width="${tw-16}" height="${h-20}" rx="6" fill="#ffd9a0" opacity=".55"/><path d="M8 ${h-10}h${tw-16}" stroke="#ff8a3a" stroke-width="3" opacity=".6"/></svg>`;
   for(let i=0;i<m;i++){const x=4+i*sw;
     const w=R.warm[i];
-    s+=`<div class="st slot" data-warm="${i}" style="left:${x+3}px;top:2px;width:${sw-6}px;height:50px">${w?`<div style="position:absolute;left:50%;top:${-8+(54-ic+8)/2}px;width:${ic}px;height:${ic-8}px;transform:translateX(-50%)">${warmIcon(w.key)}</div><span style="position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:9px;line-height:11px;font-weight:700;color:#fff;background:rgba(40,28,20,.78);border-radius:4px;white-space:nowrap;overflow:hidden">${T(WARM_NAME[w.key]||(ITEMS[w.key]&&ITEMS[w.key].zh)||'')}</span>`:''}</div>`}
+    s+=`<div class="st slot" data-warm="${i}" style="left:${x+(big?2:3)}px;top:2px;width:${sw-(big?4:6)}px;height:${h-4}px">${w?`<div style="position:absolute;left:50%;top:${-8+(h-ic+8)/2}px;width:${ic}px;height:${ic-8}px;transform:translateX(-50%)">${warmIcon(w.key)}</div><span style="position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:${big?12:9}px;line-height:${big?14:11}px;font-weight:700;color:#fff;background:rgba(40,28,20,.78);border-radius:4px;white-space:nowrap;overflow:hidden">${T(WARM_NAME[w.key]||(ITEMS[w.key]&&ITEMS[w.key].zh)||'')}</span>`:''}</div>`}
   const used=R.warm.slice(0,m).filter(Boolean).length;
-  return s+`<span class="lbl" style="bottom:-10px">${T(CUR!=='sushi'&&n>=5?'保溫台（不會焦）':'保溫台')} ${used}/${m}</span>`;
+  return s+`<span class="lbl" style="bottom:${big?-18:-10}px">${T(CUR!=='sushi'&&n>=5?'保溫台（不會焦）':'保溫台')} ${used}/${m}</span>`;
 }
 const GUNW=66;
 function gunAlert(){return !!(R&&!R.aim&&R.rob&&(R.rob.st==='in'||R.rob.st==='threat'))}
@@ -4758,7 +4758,14 @@ function fryerHTML(){
   return s+`<span class="lbl">${T('油鍋')}</span>`+lockDiv(ITEMS.karaage.day);
 }
 function buildStations(){
-  {const wn=warmN();let sw=LAY==='port'?(wn>9?30:40):(wn>9?48:60);const k=L.warmT.k||1,cx=LAY==='port'?209.6:482+(W-960)/2;let ww=wn*sw+8,x=cx-ww*k/2;
+  if(isPhone()&&LAY!=='port'){ /* 手機：每格加寬到 72、高 74，左邊留槍（和壽司順序提示）、右邊不蓋垃圾桶和切換廚房鈕，放不下才縮格子 */
+    const wn=warmN(),k=L.warmT.k||1,gw=GUNW*k,gap=16;delete L.gunT;
+    const left=8+(ST.weapon?gw+gap:0)+(CUR==='sushi'?84*k+8:0),
+      right=Math.min(W-8,(CUR==='sushi'||CUR==='tep'||CUR==='oko'||CUR==='bar')&&L.trash2?L.trash2.x-6:1e9,L.pgbtn&&pages().length>1?L.pgbtn.x-6:1e9);
+    const sw=Math.min(72,Math.floor(((right-left)/k-8)/wn)),ww=wn*sw+8,x=Math.max(left,Math.min(right-ww*k,482+(W-960)/2-ww*k/2));
+    if(ST.weapon)L.gunT={x:x-gw-gap,y:KY-54,w:GUNW,h:54,k};
+    L.warmT=Object.assign({},L.warmT,{x,w:ww,y:KY-74,h:74})}
+  else{const wn=warmN();let sw=LAY==='port'?(wn>9?30:40):(wn>9?48:60);const k=L.warmT.k||1,cx=LAY==='port'?209.6:482+(W-960)/2;let ww=wn*sw+8,x=cx-ww*k/2;
     delete L.gunT;
     /* 壽司店／鐵板燒／御好燒的垃圾桶跟保溫台在同一排（保溫台右邊）：保溫台買到 9 格、12 格以後會變寬蓋住垃圾桶，所以右邊界不能超過垃圾桶左邊；先往左靠，不夠再縮小格子 */
     const trR=(CUR==='sushi'||CUR==='tep'||CUR==='oko'||CUR==='bar')&&L.trash2?L.trash2.x-6:1e9,gw0=ST.weapon?GUNW*k+(LAY==='port'?26:64):0;
@@ -4768,7 +4775,7 @@ function buildStations(){
       L.gunT={x:x-gw-gap,y:L.warmT.y,w:GUNW,h:54,k}}
     L.warmT=Object.assign({},L.warmT,{w:ww,x})}
   /* 海風壽司：順序提示做成檯面上的按鈕，放在槍的左邊（沒有槍時，也留出槍的位置再往左放），手指比較好按 */
-  delete L.suord;if(CUR==='sushi'){const sk=L.warmT.k||1,ow=84,bx=(L.gunT?L.gunT.x:L.warmT.x-GUNW*sk-64)-ow-8;if(bx>=8)L.suord={x:bx,y:L.warmT.y,w:ow,h:54,k:sk}}
+  delete L.suord;if(CUR==='sushi'){const sk=L.warmT.k||1,ow=84,big=L.warmT.h>54,bx=(L.gunT?L.gunT.x:big?L.warmT.x:L.warmT.x-GUNW*sk-64)-(big?ow*sk:ow)-8;if(bx>=8)L.suord={x:bx,y:big?KY-54:L.warmT.y,w:ow,h:54,k:sk}}
   delete L.brbook;delete L.brshow;
   const host=$('stations');host.innerHTML='';cache.clear();
   for(const k in L){const r=L[k],el=document.createElement('div');el.className=k==='pgbtn'?'pgbtn':'st'+(['grill','fryer','ing','warmT','tap','board','teppan','tempura','deco2','rmpan','maki','sal','mpot','bowls','rmtop','rfry','tyaki','lamen','tsk','tako','tama','onig','tpn'].includes(k)?' host':'');el.id='st-'+k;if(k!=='pgbtn')el.dataset.st=k;
@@ -5497,7 +5504,7 @@ function at(r,dx,dy){const k=r.k||1;return {x:r.x+dx*k,y:r.y+dy*k}}
 function srcCenter(h){
   if(h.src==='grill')return at(L.grill,10+h.i*GW+22,90);
   if(h.src==='fryer')return at(L.fryer,12+h.i*38+18,60);
-  if(h.src==='warm'){const sw=(L.warmT.w-8)/warmN();return at(L.warmT,4+h.i*sw+sw/2,26)}
+  if(h.src==='warm'){const sw=(L.warmT.w-8)/warmN();return at(L.warmT,4+h.i*sw+sw/2,L.warmT.h>54?36:26)}
   if(h.src==='tap')return at(L.tap,tapsN()===1?50:25+h.i*50,130);
   if(h.src==='board')return at(L.board,64,boardsN()===1?64:32+h.i*65);
   if(h.src==='teppan')return at(L.teppan,12+h.i*TW+TW/2,90);
@@ -7599,6 +7606,8 @@ function loop(now){
   stmT+=dt;if(stmT>(TOUCH?.3:.1)){stmT=0;steamTick()}
 }
 const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+/* 手機（觸控且螢幕短邊 <600）：保溫台放大好點（2026/12/14 玩家回報太小），電腦、平板維持原尺寸 */
+function isPhone(){return TOUCH&&Math.min(screen.width,screen.height)<600}
 /* 瀏覽器允許的話直接鎖橫向（不需要全螢幕就能鎖的才有用；Threads／IG 內建瀏覽器多半不行，那邊靠畫面上的 #rot 遮罩擋住直式）。不會呼叫全螢幕，所以不會跳「退出全螢幕」提示 */
 (function(){const x=document.getElementById('iaX');if(x)x.addEventListener('click',function(){const b=document.getElementById('iaBox');if(b)b.hidden=true;try{sessionStorage.setItem('izakaya-iabox','1')}catch(e){}})})();
 function lockLand(){try{if(TOUCH&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
@@ -10027,13 +10036,13 @@ function cxFlip(g,q,now){if(g.f)return q.st==='burnt'?'':'<i class="cxok">✨</i
 const cxFC=(g,q,now)=>!g.f&&q.st==='raw'&&now-g.t>=CO_FOOD[g.k].cook*CO_FLIP0?' cx-fl':'';
 function cxBar(q){if(q.st==='burnt')return `<span class="cxburn">焦了</span>`;return `<i class="cxbar"><i style="width:${Math.round(Math.max(0,Math.min(100,q.pct))/4)*4}%;background:${q.st==='raw'?'#ffc65a':q.pct>40?'#5fb33a':'#e0412c'}"></i></i>`}
 function cxBox(r,cmd,inner,lab,extra){return `<button class="cxs" data-co="${cmd}" style="left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px">${inner}${lab?`<span class="cxl">${lab}</span>`:''}${extra||''}</button>`}
-function cxSkel(L,pg){const w=L.warm,tw=w[2];pg=pg||1;
+function cxSkel(L,pg){const wh=isPhone()?64:54,w=[L.warm[0],L.warm[1],L.warm[2],wh],tw=w[2];pg=pg||1;
   let g=`<rect x="2" y="8" width="246" height="166" rx="12" fill="#2a2a2e" stroke="${O}" stroke-width="4"/><rect x="10" y="16" width="230" height="150" rx="6" fill="#3a1206"/>`;
   for(let i=0;i<30;i++)g+=`<ellipse cx="${18+(i*37)%216}" cy="${26+(i*53)%134}" rx="10" ry="7" fill="${i%3?'#1a0a04':'#ff6a1a'}" opacity="${i%3?1:.8}"/>`;
   g+=`<rect x="10" y="16" width="230" height="150" fill="#ff5a10" opacity=".18"/>`;for(let i=0;i<9;i++)g+=`<path d="M10 ${26+i*17}h230" stroke="#8a9098" stroke-width="2.5"/>`;
   const basket=`<rect x="3" y="8" width="30" height="72" rx="4" fill="none" stroke="#5a5f66" stroke-width="3"/><path d="M3 30h30M3 52h30M13 8v72M23 8v72" stroke="#5a5f66" stroke-width="1.5"/>`;
   return `<div class="cxk" style="width:${L.W}px;height:${L.H}px">`
-   +cxBox(w,'wm',sv(`<rect x="2" y="6" width="${tw-4}" height="46" rx="10" fill="#d7dce2" stroke="${O}" stroke-width="3"/><rect x="8" y="12" width="${tw-16}" height="34" rx="6" fill="#ffd9a0" opacity=".55"/><path d="M8 44h${tw-16}" stroke="#ff8a3a" stroke-width="3" opacity=".6"/>`,`0 0 ${tw} 54`),'',`<span class="cxpart" id="cxp-wm"></span>`)
+   +cxBox(w,'wm',sv(`<rect x="2" y="6" width="${tw-4}" height="${wh-8}" rx="10" fill="#d7dce2" stroke="${O}" stroke-width="3"/><rect x="8" y="12" width="${tw-16}" height="${wh-20}" rx="6" fill="#ffd9a0" opacity=".55"/><path d="M8 ${wh-10}h${tw-16}" stroke="#ff8a3a" stroke-width="3" opacity=".6"/>`,`0 0 ${tw} ${wh}`),'',`<span class="cxpart" id="cxp-wm"></span>`)
    +(pg===1?(''
    +`<div class="cxs" style="left:${L.grill[0]}px;top:${L.grill[1]}px;width:250px;height:182px;cursor:default">${sv(g,'0 0 250 182')}<div class="cxpart" id="cxp-gr"></div><span class="cxl">燒烤台</span></div>`
    +cxRawSk('neg',L.rawN)+cxRawSk('tsu',L.rawT)
@@ -10090,8 +10099,8 @@ function cxTabsHtml(S,now,pg){return coVen(S).pgs.map((n,ix)=>{let lv=0;CO_PG[n]
 function cxRawSk(k,r){const g=CXK[k];return cxBox(r,'raw:'+k,sv(`<rect x="4" y="10" width="64" height="72" rx="8" fill="#c9ced4" stroke="${O}" stroke-width="3"/>${[0,1,2].map(i=>`<g transform="translate(${8+i*19} 13) scale(.48 .45)">${cxSk(g,'raw')}</g>`).join('')}`,'0 0 72 90'),CO_FOOD[k].n)}
 function cxRawC(r){return cxBox(r,'raw:kara',sv(`<path d="M10 10h116q-4 40-58 40q-54 0-58-40z" fill="#c9ced4" stroke="${O}" stroke-width="3"/><g transform="translate(10 -28)">${cxKa('raw',8,0)}</g><g transform="translate(44 -30)">${cxKa('raw',8,0)}</g>`,'0 0 136 58'),'生雞肉（唐揚）')}
 function cxTrash(r){return cxBox(r,'tr',sv(`<rect x="4" y="6" width="120" height="40" rx="10" fill="#5a5f66" stroke="${O}" stroke-width="3"/><path d="M48 16h32M58 16v-4h12v4M52 16l3 24h18l3-24" fill="#8a9098" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>`,'0 0 128 52'),'丟掉手上的')}
-function cxParts(S,now,L,pg){pg=pg||1;const tw=L.warm[2],n=CO_WARM,sw=(tw-8)/n,ic=Math.min(54,sw-6),gw=57;
-  let wm='';S.wm.forEach((w,i)=>{if(w)wm+=`<span class="cxwi" style="left:${4+i*sw+(sw-ic)/2}px;top:${(54-ic)/2-2}px;width:${ic}px;height:${ic}px">${cxIcon(w.k)}${w.f?'<i class="cxok">✨</i>':''}</span>`});
+function cxParts(S,now,L,pg){pg=pg||1;const tw=L.warm[2],n=CO_WARM,sw=(tw-8)/n,wh=isPhone()?64:54,ic=Math.min(wh===64?62:54,sw-6),gw=57;
+  let wm='';S.wm.forEach((w,i)=>{if(w)wm+=`<span class="cxwi" style="left:${4+i*sw+(sw-ic)/2}px;top:${(wh-ic)/2-(wh===64?5:2)}px;width:${ic}px;height:${ic}px">${cxIcon(w.k)}${w.f?'<i class="cxok">✨</i>':''}</span>`});
   wm+=`<span class="cxl">保溫台 ${S.wm.filter(Boolean).length}/${n}　點這裡放進去</span>`;
   let gr='';S.gr.forEach((g,i)=>{if(!g){gr+=`<button class="cxs cxslot" data-co="eg:${i}" style="left:${11+i*gw}px;top:14px;width:${gw-2}px;height:154px"></button>`;return}const q=coPct(g,now);gr+=`<button class="cxs cxslot${q.st==='done'?' cx-ok':''}${cxFC(g,q,now)}" data-co="kg:${i}" style="left:${11+i*gw}px;top:14px;width:${gw-2}px;height:154px">${sv(cxSk(CXK[g.k],q.st),'0 0 40 150')}${cxBar(q)}${cxFlip(g,q,now)}</button>`});
   let fr='';S.fr.forEach((f,i)=>{if(!f){fr+=`<button class="cxs cxslot" data-co="ef:${i}" style="left:${12+i*38}px;top:20px;width:36px;height:86px"></button>`;return}const q=coPct(f,now);let inner=`<g transform="translate(-13 2) scale(.6)">${cxKa(q.st)}</g><g transform="translate(-13 30) scale(.6)">${cxKa(q.st)}</g>`;
