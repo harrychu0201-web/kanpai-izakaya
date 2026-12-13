@@ -1476,7 +1476,7 @@ def sc_bar(b, base):
           for(const k of BRKEYS){const r=BXR[k],it=ITEMS[k];if(!r||!it){o.push(k+':缺 BXR/ITEMS');continue}
             if(!BXJP[k])o.push(k+':缺日文點酒短句');if(!BXG[r.g]||!BXTP[r.t]||(r.ice&&!BXI[r.ice]))o.push(k+':杯子／冰／溫度不存在');
             const ml=r.st.filter(x=>x[0]==='m'||x[0]==='top'||x[0]==='dash');if(!ml.length)o.push(k+':沒有任何材料');
-            for(const x of ml){if(!BXL[x[1]])o.push(k+':材料不存在 '+x[1]);else if(BXNOIMG.includes(x[1])&&!['brimo','bryuzuhot','brmatcha','bruji'].includes(k)&&0)o.push(k)}
+            for(const x of ml){if(!BXL[x[1]])o.push(k+':材料不存在 '+x[1]);else if(!BXA[x[1]]&&x[0]!=='dash')o.push(k+':材料沒有圖 '+x[1])}
             for(const g of r.opt)if(!BXGAR[g])o.push(k+':配料不存在 '+g);
             for(const cd of r.cond){if(cd.startsWith('g:')){if(!BXGAR[cd.slice(2)]||!BXCZ[cd]||!BXC[cd])o.push(k+':客人條件沒有對應 '+cd)}
               else if(!BXC[cd])o.push(k+':未知客人條件 '+cd);
@@ -2280,6 +2280,37 @@ def sc_barnew(b, base):
             c.page.evaluate("R.t=DAYLEN*.3;R.lastCall=false")
             bx_finish_cust(c)
         c.expect_clean('月影酒吧新酒譜')
+    finally:
+        c.close()
+
+
+def sc_baroff(b, base):
+    """2026/12/14 玩家回報：酒吧只上架抹茶雞尾酒、芋燒酎熱水割、柚子酒熱水割時，客人卻點下架的酒（當時熱水、抹茶沒有圖，這 3 款被排除在點單外）。"""
+    only = ['brmatcha', 'brimo', 'bryuzuhot']
+    seed = dict(SEED_SAVE)
+    seed.update({'bar': {'up': {}, 'tut': 1}, 'where': 'bar', 'menu': {k: 1 for k in BAR_KEYS}})
+    c = Ctx(b, base, seed=False)
+    c.ctx.add_init_script("if(!localStorage.getItem('__barseed')){localStorage.setItem('%s',%s);localStorage.setItem('%s',%s);localStorage.setItem('__barseed','1')}"
+                          % (SAVE_KEY, json.dumps(json.dumps(seed)), REC_KEY, json.dumps(json.dumps(SEED_REC))))
+    c.open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'check-admin',name:'Author Check',photo:''};showHome()")
+        c.page.wait_for_timeout(500)
+        c.dismiss_modals()
+        c.click('[data-act=cont]', wait=900)
+        c.page.evaluate("(o)=>{BRKEYS.forEach(k=>ST.menu[k]=1);ST.bar.bot=ST.bar.bot||{};BXCABS.forEach(l=>ST.bar.bot[l]=1);ST.soff={};BRKEYS.filter(k=>!o.includes(k)).forEach(k=>ST.soff[k]=1);save()}", only)
+        c.click('[data-act=start]', wait=900)
+        got = c.page.evaluate("(()=>{const n=new Set(BX.q.map(o=>o.k)),q=[];for(let i=0;i<600;i++){const o=bxGen(q);n.add(o.k);q.push(o);if(q.length>6)q.shift()}return [...n].sort()})()")
+        if got != sorted(only):
+            raise AssertionError('月影酒吧：只上架 3 款時，客人點到的是 %s' % got)
+        for k in only:
+            c.page.evaluate("(k)=>{R.t=DAYLEN*.3;R.lastCall=false;BX.vnOff=true;BX.tut=false;BX.q.splice(BX.i,BX.q.length,{k,c:['none'],who:'ren'});bxArrive()}", k)
+            c.page.wait_for_timeout(300)
+            if not bx_make(c):
+                raise AssertionError('月影酒吧：%s 照做沒過關\n%s' % (k, c.diag()))
+            bx_finish_cust(c)
+        c.expect_clean('月影酒吧只上架熱水割與抹茶')
     finally:
         c.close()
 
@@ -4712,7 +4743,7 @@ def sc_day1(b, base):
 
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
