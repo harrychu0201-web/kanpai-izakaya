@@ -1,0 +1,62 @@
+name: Leaderboard rank table
+
+# 每小時把各排行榜的分數排好寫進 lb-rank 分支的 rank.json，遊戲用它算「100 名以後」的名次和百分比。
+# 只有分數，沒有暱稱、uid。玩家從 GitHub 讀，不算 Firebase 下載量；本工作每次讀一次 lb（約 0.6 MB）。
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lb-rank.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lb-rank
+  cancel-in-progress: false
+
+jobs:
+  rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build rank table
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -n "$FIREBASE_SA" ] || { echo "FIREBASE_SA secret is missing" >&2; exit 1; }
+          WORK="$RUNNER_TEMP/lbrank"
+          mkdir -p "$WORK" && cd "$WORK"
+          npm init -y >/dev/null
+          npm install --silent firebase-admin@12
+          printf '%s' "$FIREBASE_SA" > sa.json
+          cat > rank.mjs <<'JS'
+          import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+          import { initializeApp, cert } from 'firebase-admin/app';
+          import { getDatabase } from 'firebase-admin/database';
+          const sa = JSON.parse(readFileSync('sa.json', 'utf8'));
+          initializeApp({ credential: cert(sa), databaseURL: 'https://kanpai-izakaya-default-rtdb.firebaseio.com' });
+          const rows = Object.values((await getDatabase().ref('lb').once('value')).val() || {});
+          if (!rows.length) { console.error('lb 是空的，不覆蓋舊名次表'); process.exit(1); }
+          const boards = Object.fromEntries(['best', 'earned', 'days', 'chal', 'chalh', 'fc'].map(f =>
+            [f, rows.map(r => r && r[f]).filter(v => typeof v === 'number').sort((a, b) => b - a)]));
+          mkdirSync('out', { recursive: true });
+          writeFileSync('out/rank.json', JSON.stringify({ at: Date.now(), boards }));
+          console.log('筆數：' + rows.length);
+          process.exit(0);
+          JS
+          node rank.mjs
+          rm -f sa.json
+          cd out
+          git init -q && git checkout -q --orphan lb-rank
+          git config user.name lb-rank && git config user.email lb-rank@users.noreply.github.com
+          git add rank.json && git commit -q -m "rank table"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lb-rank

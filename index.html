@@ -8242,23 +8242,6 @@ async function cloudInit1(){
         const rows=await rt((rd,r)=>rd.get(rd.query(rd.ref(r,'lb'),rd.orderByChild(f),...(asc?[rd.startAt(1),rd.limitToFirst(n)]:[rd.limitToLast(n)]))).then(s=>{const a=[];s.forEach(c=>{a.push(Object.assign({uid:c.key},c.val()))});return a}));
         const all=rows.filter(x=>typeof x[f]==='number'&&(!asc||x[f]>0));
         return all.sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f]).slice(0,n)},
-      // every player on one board (for rank + percentile): pages of 100 by the field, walking backwards with endBefore(value,key)
-      all:async(f,dir)=>{const asc=dir==='asc';
-        /* download saver: every board used to walk the whole lb node by itself (7 tabs = 7 full scans); scan once (ordered by 'earned', which every row has) and derive each board from the shared copy for 3 minutes */
-        let A=window.__LBALL;
-        if(!A||!A.rows||Date.now()-A.t>180000){
-          const p=(A&&A.p&&Date.now()-A.pt<60000)?A.p:(async()=>{
-            const pages=await rt(async (rd,r)=>{const out=[];let cur=null;
-              for(;;){const c=[rd.orderByChild('earned')];if(cur)c.push(rd.endBefore(cur.v,cur.k));c.push(rd.limitToLast(100));
-                const s=await rd.get(rd.query(rd.ref(r,'lb'),...c));const pg=[];s.forEach(x=>{pg.push(Object.assign({uid:x.key},x.val()))});
-                if(!pg.length)break;out.push(pg);if(pg.length<100)break;const v0=pg[0].earned;if(typeof v0!=='number')break;cur={v:v0,k:pg[0].uid}}
-              return out});
-            return [].concat(...pages.reverse())})();
-          window.__LBALL=A={t:A&&A.t||0,rows:A&&A.rows||null,p,pt:Date.now()};
-          try{const rows=await p;window.__LBALL={t:Date.now(),rows}}catch(e){if(window.__LBALL&&window.__LBALL.p===p)window.__LBALL=A.rows?{t:A.t,rows:A.rows}:null;throw e}
-          A=window.__LBALL}
-        const all=A.rows.filter(x=>typeof x[f]==='number'&&(!asc||x[f]>0));
-        return all.slice().sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f])},
       /* 點食成金 on the board: putLb replaces the whole row, so a device without its own 點食成金 copy used to wipe fc; read what the server already has (lb row and cloud save, whichever is larger) */
       lbFcSrv:uid=>rt((rd,r)=>Promise.all([rd.get(rd.ref(r,'lb/'+uid+'/fc')).then(x=>+x.val()||0).catch(()=>null),rd.get(rd.ref(r,'saves/'+uid+'/fc')).then(x=>{try{return +JSON.parse(x.val()).e||0}catch(e){return 0}}).catch(()=>null)]).then(a=>{if(a[0]==null&&a[1]==null)throw new Error('lbfc');const m=Math.max(a[0]||0,a[1]||0);return isFinite(m)&&m>=1?Math.round(m):0})), /* the board row (lb/…/fc) is not readable by the published rules, so a denied read used to fail every upload for players with 點食成金 points; fall back to the player's own save copy */
       /* putLb replaces the whole row, so read what the server has first and keep the higher score for each board (lbMerge); if that read fails, do not write at all */
@@ -8704,9 +8687,8 @@ async function lbPush(u,force){const d=lbEntry();if(!d||!CL.api.putLb)return;{le
   Object.keys(sent).forEach(f=>delete LB.bad.m[f]);res.bad.forEach(x=>LB.bad.m[x.k]={t:Date.now(),why:x.why});
   if(sent.fc>=1)LB.fcs={u:u.uid,v:sent.fc};
   /* update my own row in every cached board in place (no full re-download); merge so a rejected field never removes what the server already has */
-  try{const row=rows=>lbMerge(rows.find(x=>x.uid===u.uid),Object.assign({uid:u.uid},sent,{at:Date.now()}));
-    const A=window.__LBALL;if(A&&A.rows){const nr=row(A.rows),i=A.rows.findIndex(x=>x.uid===u.uid);if(i>=0)A.rows[i]=nr;else A.rows.push(nr)}
-    Object.keys(LB.cache).forEach(f=>{const c=LB.cache[f],tb=LBT.find(x=>x[0]===f);if(!c||!c.rows||!tb||typeof sent[f]!=='number')return;const asc=tb[2]==='asc';const nr=row(c.rows),rows=c.rows.filter(x=>x.uid!==u.uid);if(!asc||nr[f]>0)rows.push(nr);rows.sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f]);c.rows=rows})}catch(e){}
+  try{Object.keys(LB.cache).forEach(f=>{const c=LB.cache[f],tb=LBT.find(x=>x[0]===f);if(!c||!c.rows||!tb||c.uid!==u.uid||typeof sent[f]!=='number')return;const asc=tb[2]==='asc';
+      const nr=lbMerge(c.rows.find(x=>x.uid===u.uid)||c.own,Object.assign({uid:u.uid},sent,{at:Date.now()})),rows=c.rows.filter(x=>x.uid!==u.uid);if(!asc||nr[f]>0)rows.push(nr);rows.sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f]);c.rows=rows.slice(0,LB_TOP);c.own=nr})}catch(e){}
   const fail=Object.keys(LB.bad.m).filter(f=>f in d);
   if(fail.length)throw new Error(fail.map(f=>{const tb=LBT.find(x=>x[0]===f);return (tb?T(tb[1]):f)+' ('+LB.bad.m[f].why+')'}).join(', '))}
 const lbVal=(t,v)=>t==='fc'?(window.fcFmt?window.fcFmt(v):String(v)):t==='chal'||t==='chalh'?chTime(v):t==='dex'?T('{0} 種',v):t==='days'?T('{0} 天',v):yen(v);
@@ -8714,13 +8696,19 @@ const lbHead=tb=>`<h2>${T('排行榜')}</h2><div class="lbtabs">${LBT.filter(x=>
 /* ===== manual scores (owner only): for a player whose own upload keeps failing. Stored in notice/lbman/<name>, merged into the board;
    hidden again once the player's own upload under the same name (with or without 管理員) reaches that score ===== */
 const lmNm=x=>String(x||'').replace(/管理[員员]/g,'').trim();
-async function lbWithMan(f,dir){const asc=dir==='asc';let rows=await CL.api.all(f,dir);let man={};try{if(CL.api.lbMan)man=await CL.api.lbMan()}catch(e){}
+async function lbWithMan(f,dir){const asc=dir==='asc';let rows=await CL.api.top(f,dir,LB_TOP);let man={};try{if(CL.api.lbMan)man=await CL.api.lbMan()}catch(e){}
   Object.keys(man||{}).forEach(k=>{const m=man[k];if(!m||!m.name||typeof m[f]!=='number'||!(m[f]>0))return;
     /* only match a real row when the name is unique: two players with the same nickname must never lose their score to a manual entry */
     const hits=rows.filter(r=>lmNm(r.name)===lmNm(m.name));const real=hits.length===1?hits[0]:null;if(real&&(asc?real[f]<=m[f]:real[f]>=m[f]))return;
     if(real)rows=rows.filter(r=>r!==real);
     rows.push({uid:'man:'+k,name:m.name,[f]:m[f]})});
-  return rows.sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f])}
+  return rows.sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f]).slice(0,LB_TOP)}
+/* 100 名以後的名次表：GitHub 每小時把各榜分數排好（只有分數）放在 lb-rank 分支，不走 Firebase 下載。
+   2026-12-13 之前是整個 lb 分批讀，某批回 99 筆就以為讀完，3900 多人只讀到 199 人 */
+const LB_RANK_URL='https://raw.githubusercontent.com/harrychu0201-web/kanpai-izakaya/lb-rank/rank.json';
+async function lbSnap(){if(LB.snap&&Date.now()-LB.snap.t<600000)return LB.snap.d;let d=null;
+  try{d=await Promise.race([fetch(LB_RANK_URL+'?h='+Math.floor(Date.now()/600000)).then(r=>r.ok?r.json():null),new Promise(r=>setTimeout(r,5000,null))])}catch(e){}
+  if(d)LB.snap={t:Date.now(),d};return d}
 const LBMAN_F=[['chal','無限挑戰',1],['chalh','極限挑戰',1],['best','單日淨利',0],['earned','累計營收',0],['days','最長營業',0]];
 async function showLbMan(){if(!isAdmin())return;modal(`<h2>手動登錄成績</h2><p>載入中${LDD}</p>`);let man={};
   try{man=await CL.api.lbMan()}catch(e){modal(`<h2>手動登錄成績</h2><p>讀取失敗：${esc(String((e&&(e.code||e.message))||e))}</p><div class="btns"><button class="btn" data-act="lb">返回排行榜</button></div>`);return}
@@ -8764,20 +8752,26 @@ async function showLB(){if(!LBT.some(x=>x[0]===LB.tab))LB.tab='best';if(!CL.api&
   else if(!mine){const bn=nickBad(loadRec().nick);foot=`<div class="lbme"><span>${bn?T('你的暱稱「{0}」含有保留字（作者、官方、admin 等），無法上榜或聊天，請改個名字。',esc(loadRec().nick)):T('取個暱稱就能加入排行榜。')}</span><button class="btn" data-act="nick">${T(bn?'改暱稱':'取暱稱')}</button></div>`}
   else foot=`<div class="lbme"><span>${T('你的暱稱：{0}',esc(mine.name))}${chs?`<br><small style="color:#e0412c">${T('這個存檔用過測試面板的功能，不會上排行榜。')}</small>`:''}${LB.err?`<br><small style="color:#e0412c">${T('排行榜上傳失敗：{0}',esc(LB.err))}</small>`:''}</span><button class="btn alt" data-act="nick">${T('改暱稱')}</button></div>`;
   const f=tb[0],asc=tb[2]==='asc';
-  // rank + percentile are worked out from the whole board, so they stay right beyond the top 50
-  const rk=(all,N)=>{const mRow=me&&all.find(r=>r.uid===me.uid);const mv=mRow?mRow[f]:null; /* 雲端沒有就不給名次，不拿手機裡的分數去排 */
+  // 前 100 名用即時榜算；100 名以後拿自己在雲端的分數去對名次表
+  const rk=c=>{if(!me)return null;const inTop=c.rows.find(r=>r.uid===me.uid),row=inTop||c.own,mv=row?row[f]:null; /* 雲端沒有就不給名次 */
     if(typeof mv!=='number'||(asc&&!(mv>0)))return null;
-    const better=all.filter(r=>asc?r[f]<mv:r[f]>mv).length,worse=all.filter(r=>asc?r[f]>mv:r[f]<mv).length;
-    const total=N,others=total-1;
-    return {v:mv,rank:better+1,total,pct:others>0?Math.floor(worse/others*1000)/10:null,all:worse===others,out:better+1>LB_TOP}};
-  const rkTxt=x=>!x?'':x.total<2?T('目前只有你一位上榜。'):x.all?T('第 {0} 名（共 {1} 人），超過全部其他玩家！',x.rank,x.total):T('第 {0} 名（共 {1} 人），超過 {2}% 的玩家',x.rank,x.total,x.pct);
-  const mineRk=()=>{const x=LB.cache[f]&&rk(LB.cache[f].rows,LB.cache[f].rows.length);return x};
+    const up=(a,b)=>asc?a<b:a>b,vals=c.snap&&c.snap.boards&&c.snap.boards[f];let rank,total=null,worse=0;
+    if(inTop||c.rows.length<LB_TOP){const better=c.rows.filter(r=>up(r[f],mv)).length;rank=better+1;
+      if(c.rows.length<LB_TOP){total=c.rows.length+(inTop?0:1);worse=c.rows.filter(r=>up(mv,r[f])).length}
+      else if(vals){total=Math.max(vals.length,c.rows.length);worse=total-better-c.rows.filter(r=>r[f]===mv).length}}
+    else{if(!vals)return {v:mv,rank:null,out:true};rank=Math.max(LB_TOP+1,vals.filter(x=>up(x,mv)).length+1);total=Math.max(vals.length,rank);worse=Math.min(vals.filter(x=>up(mv,x)).length,total-rank)}
+    const others=total-1;
+    return {v:mv,rank,total,pct:others>0?Math.floor(worse/others*1000)/10:null,all:worse===others,out:rank>LB_TOP,old:!inTop&&c.rows.length>=LB_TOP}};
+  const rkTxt=x=>!x?'':x.rank==null?T('100 名以後'):(x.total==null?T('第 {0} 名',x.rank):x.total<2?T('目前只有你一位上榜。'):x.all?T('第 {0} 名（共 {1} 人），超過全部其他玩家！',x.rank,x.total):T('第 {0} 名（共 {1} 人），超過 {2}% 的玩家',x.rank,x.total,x.pct))+(x.old?T('（名次約每小時更新）'):'');
+  const mineRk=()=>LB.cache[f]&&rk(LB.cache[f]);
   const foot0=foot;
   const btns=`<div class="btns"><button class="btn" data-act="${LB.fcb?'fc':LB.ch?'chback':'closem'}">${T('返回')}</button>${isAdmin()&&!LB.ch?'<button class="btn alt" data-act="lbman">✏️ 手動登錄成績</button>':''}</div>`;
-  const draw=body=>{if((HOME||LB.ch)&&LB.tab===f){const x=mineRk();const note=!mine||chs||!LB.cache[f]?'':x?rkTxt(x):mine[f]>0?T('這項成績還沒上傳成功，暫時沒有名次'):'';const ft=note?foot0.replace('</span>',`<br><small>${note}</small></span>`):foot0;modal(head+`<div class="lblist">${body}</div>`+ft+btns);{const tb=document.querySelector('.lbtabs'),on=tb&&tb.querySelector('.stab.on');if(on)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}}};
+  const draw=body=>{if((HOME||LB.ch)&&LB.tab===f){const x=mineRk();const note=!mine||chs||!LB.cache[f]?'':x?rkTxt(x):LB.err&&mine[f]>0?T('這項成績還沒上傳成功，暫時沒有名次'):'';const ft=note?foot0.replace('</span>',`<br><small>${note}</small></span>`):foot0;modal(head+`<div class="lblist">${body}</div>`+ft+btns);{const tb=document.querySelector('.lbtabs'),on=tb&&tb.querySelector('.stab.on');if(on)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}}};
   const c=LB.cache[f];
-  if(!c||Date.now()-c.t>180000){draw(`<p>${ldg(T('載入中…'))}</p>`);
-    try{if(!CL.api)throw 0;LB.cache[f]={t:Date.now(),rows:await lbWithMan(f,tb[2])}}catch(e){console.warn('lb',e);draw(`<p>${T('排行榜載入失敗，請稍後再試。')}</p><p style="font-size:12px;color:#8a5a34;word-break:break-all">${esc(String((e&&(e.code||e.message))||e))}</p>`);return}}
+  if(!c||c.uid!==(me&&me.uid)||Date.now()-c.t>180000){draw(`<p>${ldg(T('載入中…'))}</p>`);
+    try{if(!CL.api)throw 0;const [top,snap]=await Promise.all([lbWithMan(f,tb[2]),lbSnap()]);
+      let own=null;if(me&&!top.some(r=>r.uid===me.uid))own=await CL.api.lbGetOne(me.uid).catch(()=>null);
+      LB.cache[f]={t:Date.now(),uid:me&&me.uid,rows:top,own,snap}}catch(e){console.warn('lb',e);draw(`<p>${T('排行榜載入失敗，請稍後再試。')}</p><p style="font-size:12px;color:#8a5a34;word-break:break-all">${esc(String((e&&(e.code||e.message))||e))}</p>`);return}}
   const all=LB.cache[f].rows,rows=all.slice(0,50);
   let body=rows.length?rows.map((r,i)=>`<div class="lbrow ${me&&r.uid===me.uid?'me':''}"><b>${i<3?['🥇','🥈','🥉'][i]:i+1}</b><span>${esc(r.name||'?')}</span><em>${lbVal(f,r[f])}</em></div>`).join(''):`<p>${T('還沒有人上榜，快來搶第一！')}</p>`;
   const x=mineRk();
@@ -8791,7 +8785,7 @@ async function saveNick(){const i=$('nickin');if(!i)return;const v=i.value.repla
   if(!v){const e=$('nickerr');e.textContent=T('暱稱不能空白');e.hidden=false;return}
   if(nickBad(v)){const e=$('nickerr');e.textContent=T('暱稱不能包含「作者」「官方」「admin」等保留字');e.hidden=false;return}
   const r=loadRec();r.nick=v;saveRec(r);LB.cache={};await cloudUpload(true);if(CHT.back){CHT.back=false;showChat()}else if(PF.back){PF.back=false;showProfile()}else showLB()}
-Object.assign(I18N['en'],{'這項成績還沒上傳成功，暫時沒有名次':'This score has not uploaded yet, so there is no rank for now'});Object.assign(I18N['ja'],{'這項成績還沒上傳成功，暫時沒有名次':'この記録はまだアップロードされていないため、順位はありません'});Object.assign(I18N['ko'],{'這項成績還沒上傳成功，暫時沒有名次':'이 기록은 아직 업로드되지 않아 순위가 없어요'});Object.assign(I18N['id'],{'這項成績還沒上傳成功，暫時沒有名次':'Skor ini belum berhasil diunggah, jadi belum ada peringkat'});Object.assign(I18N['zh-Hans'],{'這項成績還沒上傳成功，暫時沒有名次':'这项成绩还没上传成功，暂时没有名次'});Object.assign(I18N['en'],{'未上榜':'Not ranked'});Object.assign(I18N['ja'],{'未上榜':'圏外'});Object.assign(I18N['ko'],{'未上榜':'순위 밖'});Object.assign(I18N['id'],{'未上榜':'Tidak masuk peringkat'});Object.assign(I18N['zh-Hans'],{'未上榜':'未上榜'});
+Object.assign(I18N['en'],{'這項成績還沒上傳成功，暫時沒有名次':'This score has not uploaded yet, so there is no rank for now'});Object.assign(I18N['ja'],{'這項成績還沒上傳成功，暫時沒有名次':'この記録はまだアップロードされていないため、順位はありません'});Object.assign(I18N['ko'],{'這項成績還沒上傳成功，暫時沒有名次':'이 기록은 아직 업로드되지 않아 순위가 없어요'});Object.assign(I18N['id'],{'這項成績還沒上傳成功，暫時沒有名次':'Skor ini belum berhasil diunggah, jadi belum ada peringkat'});Object.assign(I18N['zh-Hans'],{'這項成績還沒上傳成功，暫時沒有名次':'这项成绩还没上传成功，暂时没有名次'});Object.assign(I18N['en'],{'100 名以後':'Outside the top 100','第 {0} 名':'Rank {0}','（名次約每小時更新）':' (rank updates about hourly)'});Object.assign(I18N['ja'],{'100 名以後':'100位より下','第 {0} 名':'{0}位','（名次約每小時更新）':'（順位は約1時間ごとに更新）'});Object.assign(I18N['ko'],{'100 名以後':'100위 밖','第 {0} 名':'{0}위','（名次約每小時更新）':' (순위는 약 1시간마다 갱신)'});Object.assign(I18N['id'],{'100 名以後':'Di luar 100 besar','第 {0} 名':'Peringkat {0}','（名次約每小時更新）':' (peringkat diperbarui sekitar tiap jam)'});Object.assign(I18N['zh-Hans'],{'100 名以後':'100 名以后','第 {0} 名':'第 {0} 名','（名次約每小時更新）':'（名次约每小时更新）'});Object.assign(I18N['en'],{'未上榜':'Not ranked'});Object.assign(I18N['ja'],{'未上榜':'圏外'});Object.assign(I18N['ko'],{'未上榜':'순위 밖'});Object.assign(I18N['id'],{'未上榜':'Tidak masuk peringkat'});Object.assign(I18N['zh-Hans'],{'未上榜':'未上榜'});
 /* ===== friends: add by code, ranking among friends, visit a friend's shop, one gift per friend per day (all Realtime Database) =====
    fcode/<CODE>=uid · friends/<me>/<friend>=t · freq/<friend>/<me>=t (pending add, accepted when the friend opens this tab)
    gifts/<to>/<from>={t,a,d} · gclaim/<me>/<from>=d · lbx/<uid> = public snapshot of a player's shop (shown when visited) */
