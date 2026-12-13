@@ -827,7 +827,7 @@ STEP.flip = {
       b1Avg = avgB(B1); b2Avg = avgB(B2); updatePork(); updateDough(true); layoutPieces(); STEP.cook.refresh();
       SND.thud(); camShake = kind === 'fly' ? 1.6 : 0.6; steamBurst(flipG.position.clone().setY(TOP + 0.2), kind === 'ok' ? 14 : 10);
       anim(0.35, k => { const q = Math.sin(k * Math.PI); flipG.scale.set(1 + q * 0.06, 1 - q * 0.25, 1 + q * 0.06); }, () => flipG.scale.set(1, 1, 1));
-      if (kind === 'fly') { this.scatter(); camAt(new THREE.Vector3(flipG.position.x, 0, flipG.position.z + 0.4), 3.5); }
+      if (kind === 'fly') { SHOP.flew(); this.scatter(); camAt(new THREE.Vector3(flipG.position.x, 0, flipG.position.z + 0.4), 3.5); }
       const [sx, sy] = toScreen(flipG.position.clone().setY(TOP + 0.5));
       floatText(kind === 'ok' ? L('漂亮！完美翻面！') : kind === 'fold' ? L('啊，折起來了…') : L('飛、飛出去了！！'), sx, sy, kind === 'ok' ? 'big' : 'oops');
       if (kind === 'ok') { SND.ding(); const fl = el('div', 'flash', ui); setTimeout(() => fl.remove(), 700); }
@@ -1274,9 +1274,13 @@ const SHOP = createShop({ el, ov, SV, save, imgs: IMGS, hud,
   // 剛做好那一份的照片（只截盤子附近）
   photo() {
     const c = shot(960), t = document.createElement('canvas'); t.width = 480; t.height = 360;
-    const k = c.width / W, [px, py] = toScreen(flipG.position), st = doughStats(), [ex] = toScreen(flipG.position.clone().add(new THREE.Vector3(Math.sqrt(st.area / Math.PI), 0, 0)));
-    const sw = Math.min(c.width, Math.abs(ex - px) * k * 2.7), sh = sw * 3 / 4;
-    t.getContext('2d').drawImage(c, clamp(px * k - sw / 2, 0, c.width - sw), clamp(py * k - sh / 2, 0, c.height - sh), sw, sh, 0, 0, 480, 360); return t.toDataURL('image/jpeg', 0.88);
+    // 用大阪燒的中心和半徑來框（折成半月、飛過之後中心會偏）
+    const k = c.width / W, st = doughStats(), rad = Math.sqrt(st.area / Math.PI), xs = [], ys = [];
+    doughG.updateWorldMatrix(true, false); const mid = doughG.localToWorld(new THREE.Vector3(st.cx, 0, st.cz));
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const [u, v] = toScreen(new THREE.Vector3(mid.x + dx * rad, mid.y + 0.1, mid.z + dz * rad)); xs.push(u * k); ys.push(v * k); }
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sw = Math.min(c.width, c.height * 4 / 3, Math.max(x1 - x0, (y1 - y0) * 4 / 3) * 1.3), sh = sw * 3 / 4;
+    t.getContext('2d').drawImage(c, clamp((x0 + x1) / 2 - sw / 2, 0, c.width - sw), clamp((y0 + y1) / 2 - sh / 2, 0, c.height - sh), sw, sh, 0, 0, 480, 360); return t.toDataURL('image/jpeg', 0.88);
   },
   pay(n) { if (store && store.pay) store.pay(n); },
 });
@@ -1284,6 +1288,7 @@ titleDemo(); title(); updateBowl(); warmUp(); requestAnimationFrame(loop); windo
 
 // ---------- 測試用（tools/check_game.py） ----------
 window.__okf = {
+  shop: SHOP, flip: k => STEP.flip.doFlip(k), result: () => result(),
   get step() { return G.step; }, get G() { return G; },
   pos(name) { // 物件在畫面上的位置
     const m = { flour: flour.position.clone().setY(0.25), pitcher: PIT0.clone().setY(0.3), egg: basket.position.clone().setY(0.1), bowl: (G.step === 'pour' ? bowl.position : BOWL0).clone().setY(0.3), pork: porkPlate.position.clone().setY(0.12), lid: LID0.clone().setY(0.1) };

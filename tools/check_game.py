@@ -3281,6 +3281,16 @@ def sc_okf(b, base):
             raise AssertionError('大阪燒工坊：圖鑑進度沒寫進主存檔 okf，或錢被動到（%s）' % sv.get('okf'))
         if f.evaluate("JSON.parse(parent.okfStore.get()).e.classic") != 2:
             raise AssertionError('大阪燒工坊：讀回主存檔的 okf 不對')
+        # 接客模式（2026-12-13）：回標題 → 開門接客 → 點單 → 開始做 → 收入寫進錢包
+        fr.locator('.ctl button[data-a=pause]').click(); c.page.wait_for_timeout(500)
+        fr.locator('button[data-a=totitle]').click(); c.page.wait_for_timeout(700)
+        fr.locator('button[data-a=shop]').click(); c.page.wait_for_timeout(900)
+        fr.locator('button[data-a=scook]').click(); c.page.wait_for_timeout(1200)
+        if f.evaluate("__okf.step") != 'batter' or not f.evaluate("!!document.querySelector('.tkt').offsetHeight"):
+            raise AssertionError('大阪燒工坊：接客「開始做」沒有進到調麵糊或沒有顯示點單')
+        f.evaluate("parent.okfStore.pay(100)")
+        if c.page.evaluate("JSON.parse(localStorage.getItem('%s')).coins" % SAVE_KEY) != coins0 + 100:
+            raise AssertionError('大阪燒工坊：接客收入沒有進錢包')
         fr.locator('.ctl button[data-a=pause]').click(); c.page.wait_for_timeout(500)
         fr.locator('button[data-a=exit]').click(); c.page.wait_for_timeout(900)
         if c.has('#okf3') or not c.has('.modal .shopc[data-town=oko]'):
