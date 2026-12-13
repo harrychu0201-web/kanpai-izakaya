@@ -4667,7 +4667,40 @@ def sc_sharewg(b, base):
         ctx.close()
 
 
-SCENARIOS = [('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+def sc_day1(b, base):
+    """第 1 天節奏（2026/12/14）：居酒屋本店第 1 天一天 2 分鐘、開場與收尾客人約 4.5 秒一位；第 2 天維持原樣。"""
+    c = Ctx(b, base, seed=False)
+    c.ctx.add_init_script("if(!localStorage.getItem('__d1')){localStorage.setItem('%s',JSON.stringify({tut:1}));localStorage.setItem('__d1','1')}" % REC_KEY)
+    c.open()
+    try:
+        ev = c.page.evaluate
+        c.dismiss_modals()
+        c.click('[data-act=newgame]', wait=900)
+        for _ in range(4):
+            if c.has('[data-act=start]'):
+                break
+            c.page.locator('.modal .btn').first.click()
+            c.page.wait_for_timeout(700)
+        c.click('[data-act=start]', wait=1200)
+        if ev("[ST.day,CUR,DAYLEN,R.quota]") != [1, 'iz', 120, 12]:
+            raise AssertionError('第 1 天長度或客數不對：%s' % ev("[ST.day,CUR,DAYLEN,R.quota]"))
+        if not ev("R.cool>3&&R.cool<5.7"):
+            raise AssertionError('第 1 天開場客人間隔不是約 4.5 秒（R.cool=%s）' % ev("R.cool"))
+        c.page.screenshot(path='/tmp/day1.png')
+        ev("R.t=DAYLEN*.9;R.cool=0;R.seats.forEach((x,i)=>{if(x){x.el&&x.el.remove();R.seats[i]=null}})")
+        c.page.wait_for_timeout(400)
+        if not ev("R.cool>2.9&&R.cool<5.7"):
+            raise AssertionError('第 1 天收尾客人間隔不是約 4.5 秒（R.cool=%s）' % ev("R.cool"))
+        ev("closeModal();ST.day=2;startDay()")
+        c.page.wait_for_timeout(1000)
+        if ev("DAYLEN") != 159 or not ev("R.cool>5.5"):
+            raise AssertionError('第 2 天不該變：DAYLEN=%s cool=%s' % (ev("DAYLEN"), ev("R.cool")))
+        c.expect_clean('第 1 天節奏')
+    finally:
+        c.close()
+
+
+SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]

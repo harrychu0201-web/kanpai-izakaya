@@ -1135,6 +1135,10 @@ function keepScroll(){const c=document.querySelector('.card');shopScroll=c?c.scr
 function hasDec(id){return id==='noren'?!!(ST&&((ST.up&&ST.up.decor)||(ST.dec&&ST.dec.noren))):!!(ST&&ST.dec&&ST.dec[id])}
 function patMult(){if(CUR==='oko')return 1.4;if(CUR==='tep'||CUR==='bar')return 1;if(CUR==='sushi')return 1+SDECOR.reduce((s,d)=>s+(sdec(d.id)?d.b:0),0);if(CUR==='rm')return 1+RDECOR.reduce((s,d)=>s+(rmDec(d.id)?d.b:0),0);return 1+DECOR.reduce((s,d)=>s+(hasDec(d.id)?d.b:0),0)}
 let DAYLEN=159,RUSH=[1.9,1.3,.75,.62,1.0,.72,1.1,1.8];
+/* 2026-12-14 作者：第一天太慢、新玩家容易走掉。只有居酒屋本店第 1 天：一天 2 分鐘，開場兩個鐘頭和最後一段客人來密一點（約 4.5 秒一位） */
+const RUSH1=[1.0,1.0,.75,.62,1.0,.72,1.1,1.0];
+function isDay1(){return !chOn()&&!DEMO&&CUR==='iz'&&!!ST&&ST.day===1}
+function dayBase(){return isDay1()?120:159}
 const PERIOD=h=>chOn()?T(h<2?'續攤尖峰':h<5?'深夜':h<7?'清晨':h<11?'早上':h<14?'午餐尖峰':h<16?'下午':h<18?'傍晚':h<20?'晚餐尖峰':h<21?'飯後':h<22.5?'續攤尖峰':'深夜'):T(h<18?'傍晚':h<20?'晚餐尖峰':h<21?'飯後':h<22.5?'續攤尖峰':h<lastHr()?'深夜':'打烊前');
 function lastHr(){return 24+20/60+((R&&R.extH)||0)}
 function hourNow(){if(chOn())return CHG.h0+R.t/DAYLEN*24;return 16+Math.min(1,R.t/DAYLEN)*(8.5+((R&&R.extH)||0))}
@@ -4893,7 +4897,7 @@ function layoutBubbles(force){if(!R)return;const g=$('game');if(!g)return;
 function quotaOf(d){return Math.min(24,6+d*2)}
 function startDay(){SHOPHOME=false;pastSave();achDay();DAYLEN=159;setTimeout(()=>sfx('open'),80);$('game').classList.remove('aim');
   closeModal();
-  setCur(ST.where);if(CUR==='rm'&&ST.rm)ST.rm.seen=true;
+  setCur(ST.where);DAYLEN=dayBase();if(CUR==='rm'&&ST.rm)ST.rm.seen=true;
   if(CUR==='sushi'&&ST.sushi&&!SUKEYS.some(has)){ST.menu=ST.menu||{};ST.menu.tamagonigiri=1;save()} /* 壽司店一道菜都沒有時（舊存檔／菜單被清空）補回玉子握壽司，不然客人生不出來、營業會卡住 */
   const quota=expectedCust();
   const un=unlocked(ST.day),avg=un.reduce((s,k)=>s+ITEMS[k].price*ITEMS[k].w,0)/un.reduce((s,k)=>s+ITEMS[k].w,0);
@@ -4901,7 +4905,7 @@ function startDay(){SHOPHOME=false;pastSave();achDay();DAYLEN=159;setTimeout(()=
   R={t:0,quota,closed:false,spawned:0,lost:0,served:0,earned:0,seats:new Array(seatsN()).fill(null),cool:.8,held:null,
      taps:[{st:'empty',t:0},{st:'empty',t:0}],grill:new Array(5).fill(null),fryer:new Array(3).fill(null),warm:new Array(12).fill(null),teppan:new Array(4).fill(null),tempura:new Array(3).fill(null),boards:[emptyBoard(),emptyBoard()],lastBoard:0,rmpan:new Array(rpanN()).fill(null),rfry:new Array(5).fill(null),tyaki:new Array(3).fill(null),lamen:new Array(2).fill(null),tsk:new Array(2).fill(null),tako:new Array(3).fill(null),tama:new Array(2).fill(null),onig:new Array(2).fill(null),tpn:new Array(tpnN()).fill(null),tpc:0,maki:new Array(makiN()).fill(null),sal:new Array(SU_SALN).fill(null),mpot:new Array(mpotN()).fill(null),bowls:new Array(bowlsN()).fill(null),lastBowl:0,oden:{n:0,cook:[]},where:CUR,wage:CUR==='rm'?rmWages():CUR==='sushi'?suWages():CUR==='tep'?tpWages():CUR==='oko'||CUR==='bar'?0:wages(),rent:rentOf(),staffT:1,helpT:1,
      goals:[Math.round(P*.42/100)*100,Math.round(P*.65/100)*100,Math.round(P*.85/100)*100],cost:0,stolen:0,fines:0,aim:false,rob:null,ev:evNow(),paused:false,over:false};
-  const pre=ST.pre&&ST.pre.day===ST.day?ST.pre:null;if(pre){if(pre.ext){R.extH=pre.ext;DAYLEN+=pre.ext*159/8.5}if(pre.nb&&!propBlocked('nb'))R.fxNb=1;if(pre.fast&&!propBlocked('fast'))R.fxFast=1;if(pre.tip)R.fxTip=1;if(pre.pt)R.ptHeld=pre.pt;
+  const pre=ST.pre&&ST.pre.day===ST.day?ST.pre:null;if(pre){if(pre.ext){R.extH=pre.ext;DAYLEN+=pre.ext*dayBase()/8.5}if(pre.nb&&!propBlocked('nb'))R.fxNb=1;if(pre.fast&&!propBlocked('fast'))R.fxFast=1;if(pre.tip)R.fxTip=1;if(pre.pt)R.ptHeld=pre.pt;
     {const bk=['nb','fast'].filter(k=>pre[k]&&propBlocked(k));if(bk.length){const rc=loadRec();rc.inv=rc.inv||{};bk.forEach(k=>{rc.inv[k]=(rc.inv[k]||0)+1});saveRec(rc);cloudUpload(true);setTimeout(()=>toast(T('海風壽司用不到{0}，已退回背包',bk.map(k=>T(PROPS[k].n)).join('、'))),700)}}
     ST.pre=null}
   KP=1;ST.fresh=(ST.fresh||[]).filter(k=>ITEMS[k]&&(ITEMS[k].shop||'iz')!==CUR&&ITEMS[k].shop!=='both');save();
@@ -4967,7 +4971,7 @@ function step(dt){
   {const al=R.pgAl||(R.pgAl={});pages().forEach(p=>{const lv=pgLevel(p),was=al[p]||0;if(lv>was){sfx('alarm');if(p!==KP)toast(T(lv===2?'{0}要翻面了！':'{0}快焦了！',pgName(p)))}al[p]=lv})}
   R.cool-=dt;
   const hr=hourNow();
-  if((chOn()||hr<lastHr())&&R.cool<=0&&R.seats.some(x=>!x)&&!(CHEAT()&&evNow().nocust)){spawn();R.cool=rnd(.75,1.25)*baseGap()*(chOn()?chRush(hr):RUSH[Math.min(7,Math.floor(hr-16))])}
+  if((chOn()||hr<lastHr())&&R.cool<=0&&R.seats.some(x=>!x)&&!(CHEAT()&&evNow().nocust)){spawn();R.cool=rnd(.75,1.25)*baseGap()*(chOn()?chRush(hr):(isDay1()?RUSH1:RUSH)[Math.min(7,Math.floor(hr-16))])}
   if(!chOn()&&hr>=lastHr()&&!R.lastCall){R.lastCall=true;toast(T('最後點餐！不再接新客人'))}
   evStep(dt,hr);
   R.seats.forEach(c=>{if(!c)return;c.t+=dt;
@@ -5446,7 +5450,7 @@ function showAch(tab){achFrSync();const c0=curCard(),top=c0&&!tab?c0.scrollTop:0
 function useProp(k){if(!R||R.over||R.settled||!PROPS[k]||PROPS[k].auto)return;if(propBlocked(k)){toast(T('海風壽司用不到{0}，這個道具先留著',T(PROPS[k].n)));return}const r=loadRec(),inv=r.inv||{};if(!(inv[k]>0))return;
   if(k==='nb'){if(R.fxNb){toast(T('這一局已經用過不焦符了'));return}R.fxNb=1}
   else if(k==='pt'){if(!R.seats.some(c=>c)){toast(T('現在沒有客人'));return}R.seats.forEach(c=>{if(c)c.pat=c.max})}
-  else if(k==='ext'){if(chOn()){toast(T('無限挑戰不打烊，不用延長營業'));return}if((R.extH||0)>=3){toast(T('營業時間已經延到上限了'));return}R.t=Math.min(R.t,DAYLEN);R.lastCall=false;R.extH=(R.extH||0)+1;DAYLEN+=159/8.5} /* 打烊時間過了客人還沒走，R.t 會超過 DAYLEN：先拉回打烊那一刻再延長，不然多出來的 1 小時早就過完、接不到客人（2026/12/04 玩家回報要用兩張才有效） */
+  else if(k==='ext'){if(chOn()){toast(T('無限挑戰不打烊，不用延長營業'));return}if((R.extH||0)>=3){toast(T('營業時間已經延到上限了'));return}R.t=Math.min(R.t,DAYLEN);R.lastCall=false;R.extH=(R.extH||0)+1;DAYLEN+=dayBase()/8.5} /* 打烊時間過了客人還沒走，R.t 會超過 DAYLEN：先拉回打烊那一刻再延長，不然多出來的 1 小時早就過完、接不到客人（2026/12/04 玩家回報要用兩張才有效） */
   else if(k==='fast'){if(R.fxFast){toast(T('這一局速熟符已經在生效了'));return}R.fxFast=1;fastCook();renderStations()}
   else if(k==='tip'){if(R.fxTip){toast(T('這一局加倍小費已經在生效了'));return}R.fxTip=1}
   r.inv[k]--;{const a=r.ax=r.ax||{};a.us=(a.us||0)+1}saveRec(r);cloudUpload(true);achSoon();toast(T('使用了 {0}',PROPS[k].n));
@@ -6639,7 +6643,7 @@ function extendDay(){
   const u=R.undo;ST=JSON.parse(u.st);saveRec(JSON.parse(u.rec));
   const r2=loadRec();r2.inv.ext--;{const a=r2.ax=r2.ax||{};a.us=(a.us||0)+1}saveRec(r2);achSoon();
   R.t=Math.min(R.t,u.dayLen); /* 最後的客人拖過打烊時間才走，R.t 會超過原本的打烊點；拉回打烊那一刻，延長的 1 小時才是完整的（不然第一張券接不到客人） */
-  R.extH=(R.extH||0)+1;DAYLEN=u.dayLen+159/8.5;
+  R.extH=(R.extH||0)+1;DAYLEN=u.dayLen+dayBase()/8.5;
   R.settled=false;R.over=false;R.lastCall=false;R.undo=null;R.paused=false;
   save();cloudUpload(true);renderHUD();closeModal();last=performance.now();
   if(CUR==='bar')barResume();
