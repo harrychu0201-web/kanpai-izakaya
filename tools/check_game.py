@@ -739,6 +739,57 @@ def sc_fcsync(b, base):
         c.close()
 
 
+def sc_arcade(b, base):
+    """遊戲廳（2026-12-16）：舊的扭蛋機（每抽花日圓、連抽）、拉霸機、彈珠台、幸運籤要和夏祭並存；每個入口都用真實點擊開得起來、花錢真的扣、夏祭三頁可切換、能回到遊戲廳。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        c.page.evaluate('arcWallet(100000)')
+        w0 = c.page.evaluate('arcWallet(0)')
+        if w0 < 50000:
+            raise AssertionError('測試錢包設不進去：%s' % w0)
+        for act in ('arcslot', 'arcpin', 'omk', 'gacha', 'fair'):
+            c.page.evaluate('showArcade()')
+            c.page.wait_for_timeout(300)
+            if not c.page.query_selector('.modal [data-act=%s]' % act):
+                raise AssertionError('遊戲廳沒有 %s 的按鈕' % act)
+        # 扭蛋機：單抽扣 ¥300、連抽 10
+        c.page.evaluate('showArcade()'); c.page.wait_for_timeout(300)
+        c.click('.modal [data-act=gacha]', wait=600)
+        before = c.page.evaluate('arcWallet(0)')
+        c.click('.modal [data-act=gachapull]', wait=3500)
+        after = c.page.evaluate('arcWallet(0)')
+        if after > before - 300 + 400 or before - after < 0:
+            raise AssertionError('扭蛋機單抽後錢包不對：前 %s 後 %s' % (before, after))
+        if not c.page.query_selector('.modal [data-act=gachamulti]'):
+            raise AssertionError('扭蛋機沒有連抽按鈕')
+        c.click('.modal [data-act=gachamulti][data-n="10"]', wait=4000)
+        c.click('.modal [data-act=arcade]', wait=500)
+        # 彈珠台下注：投一顆
+        c.click('.modal [data-act=arcpin]', wait=600)
+        c.click('.modal [data-act=arcdrop]', wait=3500)
+        c.click('.modal [data-act=arcade]', wait=500)
+        # 幸運籤
+        c.click('.modal [data-act=omk]', wait=600)
+        c.click('.modal [data-act=omkdraw]', wait=2500)
+        c.page.evaluate('showArcade()'); c.page.wait_for_timeout(300)
+        # 拉霸機
+        c.click('.modal [data-act=arcslot]', wait=600)
+        c.click('.modal [data-act=arcspin]', wait=3500)
+        c.click('.modal [data-act=arcade]', wait=500)
+        # 夏祭：三頁切換、回遊戲廳
+        c.click('.modal [data-act=fair]', wait=800)
+        for i in (1, 2, 0):
+            c.click('#matsu [data-page="%d"]' % i, wait=800)
+            if c.page.evaluate("document.querySelector('#matsu [aria-current=true]').dataset.page") != str(i):
+                raise AssertionError('夏祭沒切到第 %d 頁' % i)
+        c.click('#matsu [data-act=arcade]', wait=500)
+        if not c.page.query_selector('.modal [data-act=fair]'):
+            raise AssertionError('夏祭按返回沒有回到遊戲廳')
+        c.expect_clean('遊戲廳')
+    finally:
+        c.close()
+
+
 def sc_ach_backfill(b, base):
     """舊存檔（成就還沒推出時就已經達成條件）：重新載入後，能從存檔推回來的成就要自動補記錄並通知，不能要玩家重玩。"""
     c = Ctx(b, base, style='old').open()
@@ -4743,7 +4794,7 @@ def sc_day1(b, base):
 
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
