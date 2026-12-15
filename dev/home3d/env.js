@@ -458,10 +458,12 @@ export function makeEnv(o) {
     { name: '高', cap: 2.25, grass: 1, near: 80, far: 125, lod: 60, fog: .0011 },
   ];
   const QS = { mode: 'auto', tier: mobile ? 1 : 2, scale: 1, bad: 0, t0: 0, fps: 60 };
+  /* 上次在這台手機畫面記憶體爆掉（WebGL 被系統收回）：一週內直接從低畫質開始，不要再爆一次 */
+  try { if (mobile && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) QS.tier = 0; } catch (_) { }
   if (Q.has('isq')) { QS.mode = 'fixed'; QS.tier = +Q.get('isq'); }
   let W = 1, Hh = 1, fogNight = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TIERS[QS.tier].cap) * QS.scale;
-  function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); for (const c of COMPOSERS) c.setSize(W, Hh); camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
+  function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); COMPOSERS.forEach((c, i) => { if (i !== QS.tier) c.setSize(1, 1, false); }); COMPOSERS[QS.tier].setSize(W, Hh, false);   /* 只有正在用的畫質佔全尺寸的畫面暫存，另外兩組縮到 1×1，手機少吃一大塊記憶體（composer.setSize 會連畫布一起改，所以正在用的那組最後設，畫布才是對的大小） */ camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
   function applyTier() { taaReset(); PK.x = 1e9; const t = TIERS[QS.tier]; const lq = QS.tier === 0; if (!!water.material.defines?.LOWQ !== lq) { water.material.defines = lq ? { LOWQ: '' } : {}; water.material.needsUpdate = true; } scene.fog.density = t.fog * (1 + fogNight * .6); if (grassField) grassField.geometry.instanceCount = Math.round(grassField.userData.max * t.grass); resize(); }
   function setScale(v) { QS.scale = Math.max(.8, Math.min(1, v)); resize(); }
   const QORDER = ['auto', 2, 1, 0];

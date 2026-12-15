@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { NPCS, PAIRS, KIND } from './npcs.js';
 import { makeChibi, specKey, CHIBI_ON } from '../home3d/chibi.js';
+import { legMat, legLoad, legTick } from '../home3d/legs.js';
 
 const FONT = "'Zen Maru Gothic','Noto Sans TC','Noto Sans JP','PingFang TC','Microsoft JhengHei',sans-serif";
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -309,8 +310,8 @@ export function start(o) {
     const geo = new PlaneGeometry(1, 1); geo.translate(0, .5, 0);
     const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: 0xf2ebf2 });
     const m = new Mesh(geo, mat); grp.add(m);
-    p = { grp, m, mat, h, h0, ar: .8, w: h * .8, x: 0, z: 0, face: 1, ph: Math.random() * 7, alpha: 1, isMe, moving: false };
-    loadTex(src, t => { mat.map = t; mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
+    p = { grp, m, mat, h, h0, ar: .8, w: h * .8, x: 0, z: 0, face: 1, ph: Math.random() * 7, alpha: 1, isMe, moving: false }; legMat(mat, p);
+    loadTex(src, t => { mat.map = t; legLoad(p, t.image, src); mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
     }
     const sh = new Mesh(new CircleGeometry(.5, 16), new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: .8 })); sh.rotation.x = -Math.PI / 2; sh.position.y = .22; scene.add(sh); p.sh = sh;
     people.push(p); return p;
@@ -564,7 +565,7 @@ export function start(o) {
         if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * 10); }
         p.grp.position.set(p.x, .18, p.z); p.m.rotation.y = p.hd; p.m.scale.setScalar(h * .9); p.ch.update(p.moving, p.ph * .5, t);
         const tr = (p.isMe ? me.alpha : p.alpha) < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
-      } else { p.grp.position.set(p.x, bob + .18, p.z); p.m.rotation.set(0, S.yaw, tilt * p.face); p.m.scale.set(w * p.face * (2 - sq), h * sq, 1); }
+      } else { legTick(p, walk); p.grp.position.set(p.x, bob + .18, p.z); p.m.rotation.set(0, S.yaw, tilt * p.face); p.m.scale.set(w * p.face * (2 - sq), h * sq, 1); }
       p.mat.opacity = p.isMe ? me.alpha : p.alpha; p.sh.position.set(p.x, .2, p.z); p.sh.scale.set(w * .75, w * .42, 1); p.sh.material.opacity = .7 * (p.isMe ? me.alpha : p.alpha);
       if (p.bub) { p.bub.position.set(p.x, h + .62 * PS + Math.sin(t * 2.3 + p.ph) * .07, p.z); const bs = 1 + Math.sin(t * 3 + p.ph) * .04; p.bub.scale.set(.95 * PS * bs, .83 * PS * bs, 1); p.bub.visible = p.hidden === false && p.state !== 'talk' && p.state !== 'enter' && p.state !== 'exit' ? true : false; }
     }

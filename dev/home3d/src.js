@@ -13,6 +13,7 @@ import { NPCS, KIND } from '../town3d/npcs.js';
 import { FPPREF } from './island.js';
 import { ITEMS, IT, CATS, HCATS, FLOORS, WALLS, build, lam, bas, ctex, rrect, GLOW, FONT, kready } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
+import { legMat, legLoad, legTick } from './legs.js';
 import { AV_ON, makeAvatar } from './avatar.js';
 /* 家具模型解析完才算載入好（index.html 的 loadHome3D 會等它） */
 export const ready = kready;
@@ -492,9 +493,9 @@ export function start(o) {
   }
   function bill(p, src, tint) {
     const geo = new PlaneGeometry(1, 1); geo.translate(0, .5, 0);
-    const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: tint || 0xf4eef0 });
+    const mat = new MeshBasicMaterial({ transparent: true, alphaTest: .04, color: tint || 0xf4eef0 }); legMat(mat, p);
     const m = new Mesh(geo, mat); p.grp.add(m); p.m = m; p.mat = mat; p.ch = null; p.ar = .8; p.w = p.h * .8;
-    loadTex(src, t => { mat.map = t; mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
+    loadTex(src, t => { mat.map = t; legLoad(p, t.image, src); mat.needsUpdate = true; p.ar = t.image.width / t.image.height; p.w = p.h * p.ar; });
   }
   function mkPerson(src, h, opt) {
     opt = opt || {};
@@ -1112,7 +1113,7 @@ export function start(o) {
       const w = p.w, h = p.h, walk = p.moving ? 1 : 0, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01, sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
       const sleep = p.state === 'sleep' ? Math.sin(t * 1.2) * .015 : 0;
       if (p.ch) { p.mat.opacity = p.alpha == null ? 1 : p.alpha; chibiStep(p, dt, t, p.state === 'talk' ? me : null); p.grp.position.set(p.x, p.y || 0, p.z); p.sh.position.set(p.x, .025, p.z); p.sh.scale.set(h * .5, h * .34, 1); }
-      else {
+      else { legTick(p, walk && !p.pose);
       p.grp.position.set(p.x, (p.y || 0) + bob, p.z); p.m.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), tilt * p.face + sleep);  /* 對每個人算轉向，第一人稱才不會看到側面一條線 */ p.m.scale.set(w * p.face * (2 - sq), h * sq, 1);
       p.mat.opacity = p.alpha == null ? 1 : p.alpha; p.sh.position.set(p.x, .025, p.z); p.sh.scale.set(w * .7, w * .4, 1);
       }
