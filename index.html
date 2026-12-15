@@ -691,6 +691,63 @@ html,body,#game,#homeLayer{-webkit-user-select:none;user-select:none;-webkit-tou
 </style>
 <style>html,body{margin:0;overscroll-behavior:none}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <script data-goatcounter="https://kanpai-izakaya.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+.card:has(>#fcRoot),.card:has(>.regulars){width:800px;max-height:94dvh;max-width:96%;padding:12px 17px;gap:9px;border:5px solid #66351f;border-radius:15px;box-shadow:inset 0 0 0 2px #dea35b,0 9px 25px #210b0788;background:repeating-linear-gradient(0deg,#b3895a0e 0 1px,transparent 1px 4px),#fff1d4}
+#fcRoot .fc-grid{grid-template-columns:39% minmax(0,1fr)}
+#fcRoot .fc-left{background:#163e40;color:#fff4d7;border:3px solid #41241b;box-shadow:inset 0 0 0 1px #d8a255;overflow:hidden}
+#fcRoot .fc-coinrow b,#fcRoot .fc-next,#fcRoot .fc-rate{color:#ffdb92}
+#fcRoot .fc-wrap{isolation:isolate;width:calc(100% + 18px);overflow:hidden;border-block:3px solid #512619}
+.fcBooth{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fcRoot .fc-dish{position:relative;height:86%;top:6%;width:65%;padding:0;display:grid;place-items:center;container-type:size;filter:drop-shadow(0 4px 2px #37150665)}
+#fcDish svg{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.fcPlate{font-size:min(61cqw,67cqh);position:relative}
+.fcPlate:after{content:"";position:absolute;bottom:-9%;left:-20%;width:140%;height:32%;border-radius:50%;background:#f8eccc;box-shadow:0 4px #286366,inset 0 0 0 4px #79b8b1;z-index:-1}
+.fcCook{opacity:0}.staffed .fcCook{opacity:1;animation:fcWork 1.45s ease-in-out infinite alternate}
+#fcDish:before,#fcDish:after{content:"";position:absolute;top:9%;left:40%;width:6%;height:20%;border-radius:50%;box-shadow:-3px 0 3px #fff9db;animation:fcSteam 2s infinite;pointer-events:none}
+#fcDish:after{left:61%;animation-delay:-1s}
+@keyframes fcWork{to{transform:translate(-6px,5px)}}
+@keyframes fcSteam{to{transform:translate(7px,-24px) rotate(32deg);opacity:0}}
+#fcRoot .fc-it{background:linear-gradient(98deg,#ffe7bb,#fffaf0 46%);border:1px solid #c89559;box-shadow:0 2px #be854c55;padding:6px 9px}
+#fcRoot .fc-ie{background:#fff9e9;box-shadow:0 0 0 1px #cd935d;border-radius:50%;display:grid;place-items:center;width:38px;height:38px;font-size:21px}
+.fc-ie svg{width:89%;height:89%}
+#fcRoot .fc-h{display:flex;align-items:center;gap:7px;letter-spacing:1px}
+#fcRoot .fc-h:after{content:"";height:1px;flex:1;background:#bc7c47}
+#fcRoot .fc-tab.on{background:#1a5552}
+#fcRoot .fc-buy:not(.poor){background:#b43b24;color:white}
+.card:has(>.regulars){border-color:#593022;padding-left:38px;background:radial-gradient(ellipse at 12px 12px,#381e14 3px,#b4824d 4px,transparent 5px) 0 0/24px 24px repeat-y,linear-gradient(90deg,#cda170 22px,#ffe6b9 23px,transparent 34px),repeating-linear-gradient(#fff3d8 0 22px,#ead7b9 23px)}
+.card h2.regulars{font-size:24px;display:flex;align-items:center;gap:12px;margin:0;border-bottom:2px solid #985037;padding-bottom:5px}
+.regulars:before{content:"常";border:2px solid;border-radius:5px;transform:rotate(-8deg);font-size:18px;line-height:1.3;padding:1px 3px}
+.regulars span{margin-left:auto}
+.regulars~.dex{gap:13px 9px;grid-template-columns:repeat(7,minmax(0,1fr));margin:5px 0}
+.regulars~.dex .dex-c{position:relative;border:1px solid #c7a983;background:#fffdf4;border-radius:2px;box-shadow:1px 3px 4px #4b291f38;transform:rotate(-2deg);padding:5px;min-width:0}
+.regulars~.dex .dex-c:nth-child(even){transform:rotate(2deg)}
+.regulars~.dex .dex-c:before{content:"";position:absolute;top:-5px;width:42%;height:10px;background:repeating-linear-gradient(45deg,#edb05aab 0 4px,#ffdb84c7 4px 8px);z-index:1}
+.regulars~.dex .dex-c:nth-child(3n):before{background:#6baea9ae}
+.regulars~.dex .dex-c img{background:linear-gradient(#a8d1bf,#f6da94);height:clamp(45px,15vh,80px);max-width:100%}
+.regulars~.dex .lock img{filter:brightness(0) opacity(.36)}
+.regulars~.dex .lock{background:#eadbbf;color:#916f4e}
+.regulars~.dex .on{outline:2px solid #be462c;transform:rotate(0)}
+.regulars~.dex .dex-c span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.regulars~.dex-d{position:relative;border:1px dashed #bd8258;border-radius:3px;background:#fffaf0}
+.regulars~.dex-d img{transform:rotate(-3deg);background:#edd4a7;border:5px solid white;box-shadow:1px 3px 6px #45291440}
+.regulars~.dex-d time{color:#a44228;font: bold 13px monospace}
+.regulars~.dex .dex-new{z-index:2;right:-4px;top:2px;border:2px solid #b72f1c;background:#fff2d9;color:#b72f1c;transform:rotate(10deg);animation:stampIn .32s ease-out}
+@keyframes stampIn{from{opacity:0;transform:scale(1.7) rotate(-20deg)}}
+.regulars~.btns{margin:0;gap:6px}
+.regulars~.btns .btn{padding:5px 10px;font-size:14px}
+@media(max-height:480px){.card:has(>.regulars),.card:has(>#fcRoot){padding-block:8px;gap:6px}.regulars+p{margin:0}.regulars~.dex .dex-c{padding:3px}#fcRoot .fc-grid{height:calc(94dvh - 70px)}}
+@media(max-width:720px){#fcRoot .fc-grid{grid-template-columns:34% minmax(0,1fr)}#fcRoot .fc-tab{white-space:normal;line-height:1.1;font-size:11px}#fcRoot .fc-top{flex-wrap:wrap}#fcRoot .fc-x{padding-inline:6px}.regulars~.dex{gap:11px 5px}}
+@media(max-width:600px){.regulars~.dex{grid-template-columns:repeat(4,minmax(0,1fr))}#fcRoot .fc-grid{grid-template-columns:1fr;grid-template-rows:auto minmax(220px,1fr);height:auto}#fcRoot .fc-left{display:flex;height:225px}#fcRoot .fc-wrap{height:auto}#fcRoot .fc-list{max-height:250px}}
+@media(prefers-reduced-motion:reduce){.staffed .fcCook,#fcDish:before,#fcDish:after,.regulars~.dex .dex-new{animation:none}}
+.regulars~.dex-d time{display:block;margin:3px 0 6px}
+.regulars~.dex .lock img{background:transparent}
+body:has(#fcRoot) #achBar{left:max(20vw,calc(50vw - 225px));max-width:34vw}
+body:has(#fcRoot) #achBar .ab-in{padding:4px 8px;gap:4px}
+body:has(#fcRoot) #achBar .ab-tx em{font-size:11px}
+#fcRoot .fc-wrap .pop{pointer-events:none}
+#fcRoot .fc-coinrow b{overflow-wrap:anywhere}
+@media(max-height:480px) and (min-width:601px){#fcRoot .fc-h{margin:0;font-size:12px}#fcRoot .fc-it{padding:3px 6px}#fcRoot .fc-list{gap:4px}}
+</style>
 </head>
 <body>
 <noscript><div style="padding:16px;font:16px/1.6 sans-serif;color:#f3dfb4;background:#24140c">乾杯！居酒屋 Kanpai Izakaya — 請開啟 JavaScript 來玩 / Please enable JavaScript to play.<br>客服信箱 Email: <a href="mailto:kanpaiizakaya.game@gmail.com" style="color:#f3dfb4">kanpaiizakaya.game@gmail.com</a> ・ <a href="privacy.html" style="color:#f3dfb4">隱私權政策 Privacy</a></div></noscript>
@@ -4940,7 +4997,7 @@ function spawn(){
   const look=R.forceLook||((hg||sg)?pick(MOBS):pickChar());R.forceLook=null;
   const c={seat:i,look,hg,sg,critic:look.spr==='kuroda'&&evNow().ev==='critic'&&!R.criticDone,order,filled:order.map(()=>false),pat:max,max,st:'in',t:0,fig:'ok',taken:true /* 不用接單：客人一來店員就看得到、會自己下廚 */};
   c.tr=TRAITS[look.spr]||{};if(c.tr.pat){c.max*=c.tr.pat;c.pat=c.max}
-  R.seats[i]=c;R.spawned++;sfx('door');if(c.look.spr&&PROF[c.look.spr]&&!DEMO){const rr=loadRec();rr.met=rr.met||{};if(!rr.met[c.look.spr]){dxsPrep(rr);rr.met[c.look.spr]=1;saveRec(rr);achSoon()}}
+  R.seats[i]=c;R.spawned++;sfx('door');if(c.look.spr&&PROF[c.look.spr]&&!DEMO){const rr=loadRec();rr.met=rr.met||{};if(!rr.met[c.look.spr]){dxsPrep(rr);rr.met[c.look.spr]=1;rr.metDates=rr.metDates||{};rr.metDates[c.look.spr]=new Date().toLocaleDateString("sv-SE");saveRec(rr);achSoon()}}
   const el=document.createElement('div');el.className='cust walk';el.style.setProperty('--bd',-(Math.random()*3).toFixed(2)+'s');el.dataset.seat=i;el.dataset.m='ok';if(c.look.spr){el.classList.add('sp');el.dataset.c=c.look.spr;if(c.look.mob)el.classList.add('mob')}{const tx=seatX(i,seatsN())-80;el.style.left=tx+'px';el.style.transform=`translateX(${-(tx+170)}px)`}
   if(!c.critic&&Math.random()<BONUSP){const ex=bonusPick(order);
     if(ex){c.extra=ex;
@@ -6209,12 +6266,12 @@ function homeDotOn(act){try{
   if(act==='notice')return !!noticeDue();
 }catch(e){}return false}
 function homeDots(){if(!HOME)return;document.querySelectorAll('.sideb[data-act],.noticefab[data-act]').forEach(b=>{const on=homeDotOn(b.dataset.act),d=b.querySelector(':scope>.rdot');if(on&&!d)b.insertAdjacentHTML('afterbegin','<i class="rdot"></i>');else if(!on&&d)d.remove()});try{syncRewardDot()}catch(e){}}
-function showDex(){const met=metSet(),n=CHARS.filter(c=>met[c.spr]).length,nwC=dxsNew('c:'),nwM=dxsNew('m:').length,nwH=dxsNew('h:').length;
+function showDex(){const dates=loadRec().metDates||{},met=metSet(),n=CHARS.filter(c=>met[c.spr]).length,nwC=dxsNew('c:'),nwM=dxsNew('m:').length,nwH=dxsNew('h:').length;
   const sel=DEXSEL&&met[DEXSEL]?DEXSEL:null,c=sel&&CHARS.find(x=>x.spr===sel),p=sel&&PROF[sel];
   const Q=LANG==='en'?['“','”']:LANG==='zh-Hans'?['“','”']:LANG==='ko'?['“','”']:['「','」'];
-  modal(`<h2>${T('圖鑑')} <span style="font-size:16px;color:#7a4a2a">${T('已遇見 {0} / {1}',n,CHARS.length)}</span></h2>
-  ${sel?`<div class="dex-d"><img src="${SPR[sel].happy}" alt=""><div><b>${T(c.name)}</b><small>${T(p[0])}</small><p>${T(p[1])}</p><p class="q">${Q[0]}${T(p[2].replace(/^「|」$/g,''))}${Q[1]}</p><p class="fav">${T('愛點：{0}',T(p[3]))}</p></div></div>`:`<p style="font-size:14px">${T('在店裡遇見的常客會登記在這裡，點頭像看介紹。')}</p>`}
-  <div class="dex">${CHARS.map(x=>met[x.spr]?`<button class="dex-c ${x.spr===sel?'on':''}" data-act="dex" data-id="${x.spr}">${nwC.includes('c:'+x.spr)?'<i class="dex-new">NEW</i>':''}<img src="${SPR[x.spr].ok}" alt=""><span>${T({kuroda:'黑田',nakamura:'課長',ryuji:'龍二',sachiko:'幸子'}[x.spr]||x.name.split(' ').pop())}</span></button>`:`<div class="dex-c lock"><img src="${SPR[x.spr].ok}" alt=""><span>？？？</span></div>`).join('')}</div>
+  modal(`<h2 class="regulars">${T('圖鑑')} <span style="font-size:16px;color:#7a4a2a">${T('已遇見 {0} / {1}',n,CHARS.length)}</span></h2>
+  ${sel?`<div class="dex-d"><img src="${SPR[sel].happy}" alt=""><div><b>${T(c.name)}</b>${/^\d{4}-\d{2}-\d{2}$/.test(dates[sel])?'<time>'+esc(dates[sel])+'</time>':''}<small>${T(p[0])}</small><p>${T(p[1])}</p><p class="q">${Q[0]}${T(p[2].replace(/^「|」$/g,''))}${Q[1]}</p><p class="fav">${T('愛點：{0}',T(p[3]))}</p></div></div>`:`<p style="font-size:14px">${T('在店裡遇見的常客會登記在這裡，點頭像看介紹。')}</p>`}
+  <div class="dex">${CHARS.map(x=>met[x.spr]?`<button class="dex-c ${x.spr===sel?'on':''}" data-act="dex" data-id="${x.spr}">${nwC.includes('c:'+x.spr)?'<i class="dex-new">NEW</i>':''}<img src="${SPR[x.spr].ok}" alt=""><span>${T({kuroda:'黑田',nakamura:'課長',ryuji:'龍二',sachiko:'幸子'}[x.spr]||x.name.split(' ').pop())}</span></button>`:`<div class="dex-c lock"><img src="${SPR[x.spr].ok}" alt=""><span>${String(CHARS.indexOf(x)+1).padStart(2,'0')} · ?</span></div>`).join('')}</div>
   <div class="btns"><button class="btn alt" data-act="mishapdex" style="position:relative">😵 ${T('事故圖鑑')}${nwM?'<i class="rdot" style="top:-6px;right:-6px"></i>':''}</button><button class="btn alt" data-act="holdex" style="position:relative">🎉 ${T('節日客圖鑑')}${nwH?'<i class="rdot" style="top:-6px;right:-6px"></i>':''}</button>${sgSeen()?`<button class="btn alt" data-act="sgdex" style="position:relative">🕵️ ${T('神祕訪客')}${dxsNew('s:').length?'<i class="rdot" style="top:-6px;right:-6px"></i>':''}</button>`:''}<button class="btn alt" data-act="calendar">📅 ${T('日曆')}</button><button class="btn" data-act="closem">${T('返回')}</button></div>`)}
 const PF={back:false};
 function showProfile(){const r=loadRec(),me=CL.user;
@@ -7882,6 +7939,7 @@ function mergeRec(a,b){const pj=s=>{try{return s?JSON.parse(s)||{}:{}}catch(e){r
   ['maxDay','maxCoins','earned','bankrupt','bestDay','chal','chalh'].forEach(k=>{const v=Math.max(x[k]||0,y[k]||0);if(v)o[k]=v});
   {const a=x.ownDay||0,b=y.ownDay||0;if(a||b)o.ownDay=a&&b?Math.min(a,b):a||b}
   ['owned','tut'].forEach(k=>{if(x[k]||y[k])o[k]=true});o.met=Object.assign({},x.met||{},y.met||{});
+  if(x.metDates||y.metDates){o.metDates={};for(const {spr} of CHARS){const ds=[x.metDates?.[spr],y.metDates?.[spr]].filter(v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v));if(ds.length)o.metDates[spr]=ds.sort()[0]}}
   /* 扭蛋 (2026-11-14): was not merged, so the local copy replaced the cloud collection wholesale (a device with an older/empty gacha wiped it). Keep the higher count per item and the higher pity counter from either side */
   if(x.gacha||y.gacha){const gx=x.gacha||{},gy=y.gacha||{},gc={};[gx.c||{},gy.c||{}].forEach(h=>{for(const k in h)gc[k]=Math.max(gc[k]||0,h[k]||0)});o.gacha=Object.assign({},gy,gx,{c:gc,p:Math.max(gx.p||0,gy.p||0)})}
   {const inv={};[x.inv||{},y.inv||{}].forEach(h=>{for(const k in h)inv[k]=Math.max(inv[k]||0,h[k]||0)});if(Object.keys(inv).length)o.inv=inv}
@@ -10814,9 +10872,44 @@ function buy(kind,i){
   s.c-=f.cost;s[kind][i]+=f.n;calc();checkAch();
   const v=visCounts();FC.sig=v.vh+','+v.vt;renderList();upd(true);save();
 }
+// Illustrated kitchen. Rebuild the illustration only at a tier or staffing change.
+function fcStudio(i){
+ const name=FOODS[i][1], ink='#48231d';
+ const svg=body=>'<svg aria-hidden="true" viewBox="0 0 160 128" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>';
+ const grains=Array.from({length:44},(_,j)=>{const a=j*2.4,r=Math.sqrt(j/44);return '<ellipse rx="4" ry="2" fill="'+(j%3?'#f2ddb2':'#fff')+'" transform="translate('+(80+47*r*Math.cos(a))+' '+(42+22*r*Math.sin(a))+') rotate('+j*47+')"/>'}).join('');
+ if(name==='白飯')return svg(`<ellipse cx="80" cy="114" rx="57" ry="8" fill="#472017" opacity=".4" stroke="none"/>
+ <path fill="#fff2ca" d="M54 89H106V111Q80 121 54 111Z"/>
+ <path fill="#175461" d="M16 55Q21 105 80 108Q139 105 144 55Z"/>
+ <path fill="#268991" stroke="none" d="M21 59Q28 98 84 99Q119 96 126 60"/>
+ <path d="M22 72Q80 102 138 72M34 88Q80 110 126 88" stroke="#ffe6ad" stroke-width="2"/>
+ <path d="M42 82l4 9 4-6 5 8 5-6 6 8 6-7 7 8 6-8 7 7 6-8 6 6 6-9 5 5 4-8" stroke="#ffe6ad" stroke-width="2"/>
+ <ellipse cx="80" cy="54" rx="65" ry="19" fill="#ffefce"/>
+ <path fill="#fff9e6" d="M21 54Q19 45 28 41Q28 32 38 31Q40 20 52 22Q59 12 69 16Q80 7 92 15Q104 12 110 23Q124 21 124 32Q136 33 134 44Q143 49 138 55Q84 81 21 54Z"/>
+ <g stroke="none">${grains}</g><path d="M40 47l6-3m58 8 6 2M56 54l4 2m31-29 5-3" stroke="#cda87b"/>
+ <path fill="#ce4032" d="M64 32Q63 20 80 18Q98 19 96 34Q93 44 79 43Q64 43 64 32Z"/><path stroke="#ffac83" stroke-width="5" d="M72 28l5-3"/>
+ <path stroke="#fff" opacity=".6" stroke-width="4" d="M32 74l5 8"/>`);
+ if(name==='飯糰')return svg('<ellipse cx="80" cy="110" rx="63" ry="12" fill="#284f51"/><path fill="#fff6db" d="M20 85Q26 61 61 21Q80 2 99 21Q134 62 140 85Q147 114 80 111Q10 114 20 85Z"/><g transform="translate(0 19)" stroke="none">'+grains+'</g><path fill="#244441" d="M54 68H106L109 111H51Z"/><path d="M61 74v29m8-28v11" stroke="#618673"/>');
+ const key=({'煎餃':'gyoza','拉麵':'ramen','關東煮':'oden','鯛魚燒':'taiyaki','烤串':'negima','章魚燒':'takoyaki','炒飯':'friedrice'})[name];
+ if(key)try{const art=icon(key);if(art&&art.includes('<svg'))return art}catch(e){}
+ return '<span class="fcPlate">'+FOODS[i][0]+'</span>';
+}
+function fcUtensil(k,i,emoji){
+ const fork=i===1;
+ if(k==='t'&&i<3)return '<svg viewBox="0 0 44 44" fill="#faeccb" stroke="#4b2c23" stroke-width="2.3" stroke-linecap="round" transform="rotate(35)">'+(i===2?'<path fill="#c56136" d="M13 3h5l1 38zM25 3h5l-4 38z"/>':'<rect x="19" y="15" width="6" height="27" rx="3" fill="#cc6641"/>'+(fork?'<path d="M14 3v11q8 10 16 0V3M19 3v10m6-10v10"/>':'<ellipse cx="22" cy="11" rx="8" ry="10"/><path stroke="#ca9871" d="M18 12q0-5 4-6"/>'))+'</svg>';
+ if(k==='h'&&i===0)return '<svg viewBox="0 0 44 44" stroke="#4b2c23" stroke-width="2" fill="#be5230"><path d="M5 21h34l-4 16H9Z"/><path fill="#ffd67d" d="M3 19h38v5H3Z"/><path d="M12 5v15M22 2v18M32 5v15"/><rect x="8" y="8" width="8" height="8" rx="2"/><rect x="18" y="5" width="8" height="9" rx="2"/><rect x="28" y="8" width="8" height="8" rx="2"/></svg>';
+ return emoji;
+}
+const fcBooth=`<svg class="fcBooth" viewBox="0 0 260 150" preserveAspectRatio="none" aria-hidden="true">
+<defs><radialGradient id="fcGlow"><stop stop-color="#ffdb81"/><stop offset="1" stop-color="#c25929"/></radialGradient><pattern id="fcPane" width="29" height="33" patternUnits="userSpaceOnUse"><rect width="29" height="33" fill="none" stroke="#743421" stroke-width="3"/></pattern></defs>
+<rect width="260" height="150" fill="url(#fcGlow)"/><rect width="260" height="100" fill="url(#fcPane)"/>
+<path d="M0 0H260V31Q230 40 208 30V0L204 32Q175 41 155 32V0L152 30Q123 40 103 32V0L100 30Q78 40 52 32V0L48 30Q29 42 0 33Z" fill="#183e43" stroke="#432317" stroke-width="2"/>
+<path d="M0 28Q23 34 45 25M56 26Q76 33 96 25M107 26Q127 33 147 25M159 26Q180 33 199 26M212 25Q238 32 260 25" fill="none" stroke="#deb772"/>
+<g stroke="#56271c" stroke-width="3"><path d="M25 0V48"/><rect x="14" y="33" width="22" height="51" rx="4" fill="#42241e"/><rect x="6" y="38" width="38" height="41" rx="15" fill="#ed5033"/><path d="M9 48h32M7 56h36M7 63h36M10 70h30" stroke="#ffb469"/><path d="M0 98H260V150H0" fill="#bd6339"/><path d="M0 102H260M0 122H260M0 146H260" stroke="#733723"/><path d="M0 105H260M0 125H260M7 134h53M207 114h42M86 138h39" stroke="#ef9a54"/></g>
+<g class="fcCook" stroke="#48231d" stroke-width="2.5" stroke-linejoin="round" fill="#fff1ca"><path d="M198 97V64L199 46L214 55H230L243 46L245 72V97Z"/><path d="M198 65q21 6 46 0v-9h-46Z" fill="#e15b39"/><path d="M211 75v3m22-3v3m-15 3 4 3 4-3" fill="none" stroke-linecap="round"/><ellipse cx="207" cy="96" rx="8" ry="5"/><ellipse cx="236" cy="96" rx="8" ry="5"/></g></svg>`;
+
 function shopHTML(){
   const v=visCounts();
-  const row=(kind,it,i)=>`<div class="fc-it"><div class="fc-ie">${it.e}</div><div class="fc-info"><div class="fc-nm">${T(it.n)} <em id="fco${kind}${i}"></em></div><small id="fcd${kind}${i}"></small></div><button class="fc-buy" data-act="fcbuy" data-k="${kind}" data-i="${i}" id="fcb${kind}${i}"></button></div>`;
+  const row=(kind,it,i)=>`<div class="fc-it"><div class="fc-ie">${fcUtensil(kind,i,it.e)}</div><div class="fc-info"><div class="fc-nm">${T(it.n)} <em id="fco${kind}${i}"></em></div><small id="fcd${kind}${i}"></small></div><button class="fc-buy" data-act="fcbuy" data-k="${kind}" data-i="${i}" id="fcb${kind}${i}"></button></div>`;
   return `<div class="fc-h">🍳 ${T('工具')}</div>${TOOLS.slice(0,v.vt).map((t,i)=>row('t',t,i)).join('')}<div class="fc-h">👨‍🍳 ${T('幫手')}</div>${HELPERS.slice(0,v.vh).map((h,i)=>row('h',h,i)).join('')}`;
 }
 function updShop(){
@@ -10914,7 +11007,9 @@ function upd(light){
   set('fcPT',T('每次點擊 {0}',fmt(FC.pt)));
   set('fcPS',T('每秒 {0}',fmt(FC.ps)));
   set('fcName',dishName(L));
-  const d=document.getElementById('fcDish');const em=FOODS[TIERS[Math.min(TIERS.length-1,Math.floor(L/PER))]][0];if(d&&d.textContent!==em)d.textContent=em;
+  const d=document.getElementById('fcDish');const tier=TIERS[Math.min(TIERS.length-1,Math.floor(L/PER))];
+  if(d&&d.dataset.tier!==String(tier)){d.innerHTML=fcStudio(tier);d.dataset.tier=tier;d.setAttribute('aria-label',T(FOODS[tier][1]))}
+  if(d)d.parentNode.classList.toggle('staffed',nHelp()>0);
   const bar=document.getElementById('fcBar');
   if(L>=MAXLV){if(bar)bar.style.width='100%';set('fcNext',T('已進化到頂點！'))}
   else{const prev=L===0?0:LV0*Math.pow(LVR,L-1),next=LV0*Math.pow(LVR,L);
@@ -10958,9 +11053,9 @@ function open(){
   if(off>=30&&FC.ps>0){const g=FC.ps*off*OFFLINE;s.c+=g;s.e+=g;offTxt=T('你不在的時候，幫手賺了 {0} 食券',fmt(g));calc();FC.lv=level(s.e)}
   checkAchSilent();
   const v=visCounts();FC.sig=v.vh+','+v.vt;
-  modal(`<style>${CSS}</style><div id="fcRoot" class="fc"><div class="fc-top"><h2>🍙 ${T('點食成金')}</h2><span class="fc-cl" id="fcCl" data-act="fccloud"></span><button class="btn alt fc-x" data-act="fclb">🏆 ${T('排行榜')}</button><button class="btn alt fc-x" data-act="arcade">${T('返回')}</button></div>
+  modal(`<style>${CSS}</style><div id="fcRoot" class="fc"><div class="fc-top">${T('點食成金')}</h2><span class="fc-cl" id="fcCl" data-act="fccloud"></span><button class="btn alt fc-x" data-act="fclb">🏆 ${T('排行榜')}</button><button class="btn alt fc-x" data-act="arcade">${T('返回')}</button></div>
 <div class="fc-grid"><div class="fc-left"><div class="fc-coinrow"><b id="fcCoin">0</b><small>${T('食券')}</small></div><div class="fc-rate"><span id="fcPT"></span><span id="fcPS"></span></div>
-<div class="fc-wrap" id="fcWrap"><div class="fc-dish" id="fcDish">🍚</div><div class="fc-msg" id="fcMsg"></div></div>
+<div class="fc-wrap" id="fcWrap">${fcBooth}<div class="fc-dish" id="fcDish">🍚</div><div class="fc-msg" id="fcMsg"></div></div>
 <div class="fc-name" id="fcName"></div><div class="fc-bar"><i id="fcBar"></i></div><div class="fc-next" id="fcNext"></div></div>
 <div class="fc-right"><div class="fc-tabs"><button class="fc-tab" data-act="fctab" data-t="shop">${T('商店')}</button><button class="fc-tab" data-act="fctab" data-t="up" id="fcTup"></button><button class="fc-tab" data-act="fctab" data-t="dex" id="fcTdex"></button><button class="fc-tab" data-act="fctab" data-t="ach" id="fcTach"></button></div>
 <div class="fc-qty" id="fcQty"><button class="fc-q" data-act="fcqty" data-q="1">×1</button><button class="fc-q" data-act="fcqty" data-q="10">×10</button><button class="fc-q" data-act="fcqty" data-q="100">×100</button><button class="fc-q" data-act="fcqty" data-q="max">${T('最多')}</button></div>
