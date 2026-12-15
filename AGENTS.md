@@ -32,6 +32,8 @@
 4. **兩位都不能繞過作者**：動工前的改動清單仍要等作者同意。
 5. 規則檔有兩份（`CLAUDE.md`、`AGENTS.md`），改規則要兩份一起改，不然會不一致。
 6. `HANDOFF.md` 是公開的：不要寫金鑰、密碼、作者的個人資料。
+7. 先看 [共用記憶](MEMORY.md)、[任務](TASKS.md) 和 [近期變更](CHANGELOG.md)，再看交接單裡等自己回覆的會議。任務以交接單登記為準，接手與結案同步任務表，結案補變更紀錄。所有文件都公開，只記可公開摘要。
+8. Harry 要開會時，在 [交接單](HANDOFF.md) 按會議流程輪流署名。只有本人實際提出的意見才可署名，不替另一方發言。討論不授權實作。送出前重讀最新版本，有新留言就合併保留，不強制覆寫。
 
 ## 基本資料
 - repo：`harrychu0201-web/kanpai-izakaya`，分支 `main`；線上網址：https://harrychu0201-web.github.io/kanpai-izakaya/（GitHub Pages，push 到 main 就部署）
