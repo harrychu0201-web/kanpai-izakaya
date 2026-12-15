@@ -11,7 +11,9 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-（目前沒有）
+### C01 共用文件與創意會議（2026-12-15）
+- 負責人 Codex，進行中。Harry 已同意補齊共用文件，保留原規則。
+- 範圍為 AGENTS.md、CLAUDE.md、HANDOFF.md、TASKS.md、MEMORY.md、CHANGELOG.md。
 
 ## 已完成
 （目前沒有）
