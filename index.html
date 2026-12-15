@@ -6493,9 +6493,12 @@ function gachaGrid(g){
   return '<div class="gacha-grid">'+GACHA_ITEMS.map(it=>{const k=(g.c||{})[it.id]||0;
     return `<button class="gacha-cell${k?'':' off'}" data-act="gachaitem" data-id="${it.id}" style="border-color:${GACHA_COL[it.r]}" aria-label="${k?it.n:'？？？'}">${k?it.e:'❔'}${k>1?`<span class="gk">${k}</span>`:''}</button>`}).join('')+'</div>'
 }
-const GACHA_CSS=`<style>.gacha-cap{font-size:72px;text-align:center;margin:12px 0 4px;min-height:1.2em}.gacha-cap.shake{animation:gshake .12s linear 6}@keyframes gshake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}.gacha-scroll{max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;margin:10px 0;padding:4px 4px 8px;border:2px solid #d9c3a0;border-radius:10px;background:#fffdf5}.gacha-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.gacha-cell{position:relative;border:1.5px solid;border-radius:8px;background:#fff8e6;padding:8px 0;font-size:28px;line-height:1.2;cursor:pointer;font-family:inherit;color:inherit;min-width:0}.gacha-cell.off{background:#eee;opacity:.75;font-size:20px}.gacha-cell .gk{position:absolute;right:3px;bottom:1px;font-size:11px;color:#7a4a2a;font-weight:bold}.gacha-det{background:#fff8e6;border:2px solid #7a4a2a;border-radius:10px;padding:8px;margin-top:6px;text-align:center;font-size:14px;line-height:1.5}.gacha-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.gacha-tbl td,.gacha-tbl th{border-bottom:1px solid #d9c3a0;padding:3px 2px;text-align:left}</style>`;
+const GACHA_CSS=`<style>.gacha-cap.win{animation:gwin .45s ease-in-out 3}@keyframes gwin{50%{transform:scale(1.25);filter:drop-shadow(0 0 18px #ffd34d)}}.gacha-cap{font-size:72px;text-align:center;margin:12px 0 4px;min-height:1.2em}.gacha-cap.shake{animation:gshake .12s linear 6}@keyframes gshake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}.gacha-scroll{max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;margin:10px 0;padding:4px 4px 8px;border:2px solid #d9c3a0;border-radius:10px;background:#fffdf5}.gacha-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.gacha-cell{position:relative;border:1.5px solid;border-radius:8px;background:#fff8e6;padding:8px 0;font-size:28px;line-height:1.2;cursor:pointer;font-family:inherit;color:inherit;min-width:0}.gacha-cell.off{background:#eee;opacity:.75;font-size:20px}.gacha-cell .gk{position:absolute;right:3px;bottom:1px;font-size:11px;color:#7a4a2a;font-weight:bold}.gacha-det{background:#fff8e6;border:2px solid #7a4a2a;border-radius:10px;padding:8px;margin-top:6px;text-align:center;font-size:14px;line-height:1.5}.gacha-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.gacha-tbl td,.gacha-tbl th{border-bottom:1px solid #d9c3a0;padding:3px 2px;text-align:left}</style>`;
 let GMODE='c';
 const GACHA_SECRET_PRICE=1000;
+/* 2026-12-16 扭蛋機像彩票：每抽（一般機）另外判定一次中獎金；不再退重複的錢。秘密扭蛋機不變 */
+const GACHA_PRIZES=[{w:0.5,v:5000,n:'大獎'},{w:4.5,v:1000,n:'中獎'},{w:15,v:500,n:'小獎'}];
+function gachaPrize(){const r=Math.random()*100;let a=0;for(const p of GACHA_PRIZES){a+=p.w;if(r<a)return p}return null}
 const GACHA_COMBOS=[{n:'海之味',items:['squid','shrimp','fish']},{n:'居酒屋三寶',items:['beer','kushi','takoyaki']},{n:'神社參拜',items:['torii','bell','furin']}];
 function gachaCombos(g){const c=(g&&g.c)||{};return GACHA_COMBOS.map(cb=>{const have=cb.items.filter(id=>c[id]>0).length;return {n:cb.n,items:cb.items,have,done:have===cb.items.length}})}
 function gachaSecretOpen(g){return gachaCombos(g).every(x=>x.done)}
@@ -6511,7 +6514,7 @@ function showGacha(secret){
   GMODE=secret?'x':'c';
   const g=loadRec().gacha||{c:{},p:0};
   const price=secret?GACHA_SECRET_PRICE:GACHA_PRICE;
-  const desc=secret?T('只會抽到秘密款，四種機率相同，沒有保底。'):T('每顆 ¥{0}。重複的會換成錢包的錢；連續 {1} 顆沒有超稀有，下一顆保證超稀有。',GACHA_PRICE,GACHA_PITY);
+  const desc=secret?T('只會抽到秘密款，四種機率相同，沒有保底。'):T('每顆 ¥{0}。每抽另外有機會中獎金（見機率表）；連續 {1} 顆沒有超稀有，下一顆保證超稀有。',GACHA_PRICE,GACHA_PITY);
   const sub=secret?'':`<p id="gPity" style="font-size:13px;text-align:center">${T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-(g.p||0)))}</p>`;
   const extra=secret?'':`<div id="gCombo">${gachaComboHTML(g)}</div><div id="gSecret" style="text-align:center;margin:6px 0">${gachaSecretHTML(g)}</div>`;
   const back=secret?`<button class="btn alt" data-act="gacha">${T('返回')}</button>`:`<button class="btn alt" data-act="arcade">${T('返回')}</button>`;
@@ -6521,13 +6524,13 @@ function showGachaItem(id){
   const it=GACHA_ITEMS.find(x=>x.id===id);if(!it)return;
   const k=((loadRec().gacha||{}).c||{})[id]||0;
   const el=document.getElementById('gDetail');if(!el)return;
-  el.innerHTML=`<div class="gacha-det"><div style="font-size:40px">${k?it.e:'❔'}</div><b>${k?it.n:'？？？'}</b><div style="color:${GACHA_COL[it.r]};font-weight:bold">${T('稀有度：{0}',GACHA_NAME[it.r])}</div><div>${it.r==='x'?T('只會從秘密扭蛋機抽到，每種機率相同'):T('每顆出現機率：{0}%',gachaPct(it).toFixed(2))}</div><div>${T('重複退幣：¥{0}',it.v)}</div><div>${k?T('已收藏 {0} 個',k):T('還沒收藏')}</div></div>`;
+  el.innerHTML=`<div class="gacha-det"><div style="font-size:40px">${k?it.e:'❔'}</div><b>${k?it.n:'？？？'}</b><div style="color:${GACHA_COL[it.r]};font-weight:bold">${T('稀有度：{0}',GACHA_NAME[it.r])}</div><div>${it.r==='x'?T('只會從秘密扭蛋機抽到，每種機率相同'):T('每顆出現機率：{0}%',gachaPct(it).toFixed(2))}</div>${it.r==='x'?`<div>${T('重複退幣：¥{0}',it.v)}</div>`:''}<div>${k?T('已收藏 {0} 個',k):T('還沒收藏')}</div></div>`;
 }
 function showGachaTable(){
   const el=document.getElementById('gTable');if(!el)return;
   if(el.innerHTML){el.innerHTML='';return}
-  const rows=['s','r','c'].map(r=>{const n=GACHA_ITEMS.filter(x=>x.r===r).length;return `<tr><td style="color:${GACHA_COL[r]};font-weight:bold">${GACHA_NAME[r]}</td><td>${T('{0} 種',n)}</td><td>${GACHA_RATE[r]}%</td><td>${(GACHA_RATE[r]/n).toFixed(2)}%</td><td>¥${GACHA_ITEMS.find(x=>x.r===r).v}</td></tr>`}).join('');
-  el.innerHTML=`<div class="gacha-det" style="text-align:left"><b>${T('機率表')}</b><table class="gacha-tbl"><tr><th>${T('稀有度')}</th><th>${T('種類')}</th><th>${T('整體')}</th><th>${T('每種')}</th><th>${T('重複退幣')}</th></tr>${rows}</table><div style="font-size:12px;margin-top:6px">${T('保底：連續 {0} 顆沒有超稀有，下一顆一定是超稀有（抽到超稀有時重算）。',GACHA_PITY-1)}</div></div>`;
+  const rows=['s','r','c'].map(r=>{const n=GACHA_ITEMS.filter(x=>x.r===r).length;return `<tr><td style="color:${GACHA_COL[r]};font-weight:bold">${GACHA_NAME[r]}</td><td>${T('{0} 種',n)}</td><td>${GACHA_RATE[r]}%</td><td>${(GACHA_RATE[r]/n).toFixed(2)}%</td>${GMODE==='x'?`<td>¥${GACHA_ITEMS.find(x=>x.r===r).v}</td>`:''}</tr>`}).join('');
+  el.innerHTML=`<div class="gacha-det" style="text-align:left"><b>${T('機率表')}</b><table class="gacha-tbl"><tr><th>${T('稀有度')}</th><th>${T('種類')}</th><th>${T('整體')}</th><th>${T('每種')}</th>${GMODE==='x'?`<th>${T('重複退幣')}</th>`:''}</tr>${rows}</table>${GMODE==='x'?'':`<div style="font-size:12px;margin-top:6px">${T('每抽另外判定中獎：')}${GACHA_PRIZES.map(p=>T(p.n)+' '+yen(p.v)+' '+p.w+'%').join('　')}</div>`}<div style="font-size:12px;margin-top:6px">${T('保底：連續 {0} 顆沒有超稀有，下一顆一定是超稀有（抽到超稀有時重算）。',GACHA_PITY-1)}</div></div>`;
   el.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function gachaPullMany(n){
@@ -6536,7 +6539,7 @@ function gachaPullMany(n){
   let w=arcWallet(0);const w0=w;
   const rec=loadRec(),g=rec.gacha||{c:{},p:0};g.c=g.c||{};g.p=g.p||0;
   const before=gachaCombos(g),wasOpen=before.every(x=>x.done);
-  let cur=before,pulls=0,news=0,dups=0,refund=0,rare=0,lastIt=null;const done=[];
+  let cur=before,pulls=0,news=0,dups=0,refund=0,rare=0,lastIt=null,prizes=0,prizeSum=0;const done=[];
   while(pulls<n&&w>=price){
     w-=price;pulls++;
     let rr;
@@ -6545,7 +6548,8 @@ function gachaPullMany(n){
     if(!secret)g.p=rr==='s'?0:g.p+1;
     const pool=GACHA_ITEMS.filter(x=>x.r===rr),it=pool[Math.floor(Math.random()*pool.length)];
     const dup=(g.c[it.id]||0)>0;g.c[it.id]=(g.c[it.id]||0)+1;
-    if(dup){dups++;refund+=it.v;w+=it.v}else news++;
+    if(dup){dups++;if(secret){refund+=it.v;w+=it.v}}else news++;
+    if(!secret){const pz=gachaPrize();if(pz){prizes++;prizeSum+=pz.v;w+=pz.v}}
     if(rr==='s'||rr==='x')rare++;
     const after=gachaCombos(g);after.forEach((x,i)=>{if(x.done&&!cur[i].done)done.push(x.n)});
     cur=after;lastIt=it;
@@ -6555,14 +6559,14 @@ function gachaPullMany(n){
   const a=rec.ax=rec.ax||{};a.gp=(a.gp||0)+pulls;rec.gacha=g;saveRec(rec);achSoon();
   if(CL.user)lbPush(CL.user).catch(()=>{});
   const unlockedNow=!secret&&!wasOpen&&cur.every(x=>x.done);
-  const cap=document.getElementById('gcap');if(cap&&lastIt)cap.textContent=lastIt.e;
+  const cap=document.getElementById('gcap');if(cap&&lastIt)cap.textContent=lastIt.e;if(cap&&prizes){cap.classList.remove('win');void cap.offsetWidth;cap.classList.add('win')}
   arcShowW();
   const pityEl=document.getElementById('gPity');if(pityEl)pityEl.textContent=T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-g.p));
   const gg=document.getElementById('gGrid');if(gg)gg.innerHTML=gachaGrid(g);
   const cb=document.getElementById('gCombo');if(cb)cb.innerHTML=gachaComboHTML(g);
   const sb=document.getElementById('gSecret');if(sb)sb.innerHTML=gachaSecretHTML(g);
   const sg=net>=0?'+':'−';
-  let msg=T('連抽 {0} 顆：新收藏 {1}、重複退 {2}、超稀有以上 {3} 顆，淨 {4}',pulls,news,yen(refund),rare,sg+yen(Math.abs(net)));
+  let msg=secret?T('連抽 {0} 顆：新收藏 {1}、重複退 {2}、超稀有以上 {3} 顆，淨 {4}',pulls,news,yen(refund),rare,sg+yen(Math.abs(net))):T('連抽 {0} 顆：新收藏 {1}、中獎 {2} 次共 {3}、超稀有以上 {4} 顆，淨 {5}',pulls,news,prizes,yen(prizeSum),rare,sg+yen(Math.abs(net)));
   if(pulls<n)msg+=T('（錢包不夠，只抽了 {0} 顆）',pulls);
   done.forEach(x=>{msg+=T(' 🎉集齊「{0}」！',x)});
   if(unlockedNow)msg+=T(' 🔓秘密扭蛋機解鎖了！');
@@ -6573,6 +6577,7 @@ function gachaPull(){
   const secret=GMODE==='x',price=secret?GACHA_SECRET_PRICE:GACHA_PRICE;
   if(!arcCanPay(price)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
   ARC.busy=true;arcWallet(-price);arcShowW();sfx('click');
+  const pz=secret?null:gachaPrize();
   const cap=document.getElementById('gcap');if(cap){cap.textContent=secret?'🎁':'🥚';cap.classList.add('shake')}
   const rec=loadRec(),g=rec.gacha||{c:{},p:0};
   g.c=g.c||{};g.p=g.p||0;
@@ -6590,14 +6595,15 @@ function gachaPull(){
   if(CL.user)lbPush(CL.user).catch(()=>{}); /* dex count goes to the 扭蛋圖鑑 board when it changes */
   setTimeout(()=>{
     if(cap){cap.classList.remove('shake');cap.textContent=it.e}
-    let back=0;if(dup){back=it.v;arcWallet(back)}
-    sfx(rr==='s'||rr==='x'?'star':rr==='r'?'done':'pick');
+    let back=0;if(dup&&secret){back=it.v;arcWallet(back)}
+    if(pz){arcWallet(pz.v);if(cap)cap.classList.add('win')}
+    sfx(pz||rr==='s'||rr==='x'?'star':rr==='r'?'done':'pick');
     ARC.busy=false;arcShowW();
     const pityEl=document.getElementById('gPity');if(pityEl)pityEl.textContent=T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-g.p));
     const gg=document.getElementById('gGrid');if(gg)gg.innerHTML=gachaGrid(g);
     const cb=document.getElementById('gCombo');if(cb)cb.innerHTML=gachaComboHTML(g);
     const sb=document.getElementById('gSecret');if(sb)sb.innerHTML=gachaSecretHTML(g);
-    let msg=T('[{0}] {1}！',GACHA_NAME[rr],it.n)+(dup?T('（重複，退回 {0}）',yen(back)):T('（新收藏！）'));
+    let msg=T('[{0}] {1}！',GACHA_NAME[rr],it.n)+(dup?(secret?T('（重複，退回 {0}）',yen(back)):T('（重複）')):T('（新收藏！）'))+(pz?' '+T('🎊 中獎！{0}',yen(pz.v)):'');
     newly.forEach(x=>{msg+=T(' 🎉集齊「{0}」！',x.n)});
     if(unlockedNow)msg+=T(' 🔓秘密扭蛋機解鎖了！');
     arcMsg(msg);
@@ -11306,6 +11312,14 @@ const L=['zh-Hans','en','ja','ko','id'];
 const D={
 '點食成金':['点食成金','Tap Tap Tasty','点食成金','점식성금','Ketuk Jadi Emas'],
 '夏祭':['夏祭','Summer Festival','夏祭り','여름 축제','Festival Musim Panas'],
+'每顆 ¥{0}。每抽另外有機會中獎金（見機率表）；連續 {1} 顆沒有超稀有，下一顆保證超稀有。':['每颗 ¥{0}。每抽另外有机会中奖金（见概率表）；连续 {1} 颗没有超稀有，下一颗保证超稀有。','¥{0} per capsule. Every pull also has a chance to win prize money (see the odds table); after {1} without a super-rare, the next is guaranteed.','1個¥{0}。毎回、賞金が当たるチャンスも（確率表を参照）。超レアが{1}個出ないと次は必ず超レア。','한 번에 ¥{0}. 매번 상금에 당첨될 수도 있어요(확률표 참고). 초희귀가 {1}번 안 나오면 다음은 확정이에요.','¥{0} per kapsul. Tiap tarik juga bisa menang hadiah uang (lihat tabel peluang); jika {1} kali tanpa super langka, berikutnya pasti super langka.'],
+'（重複）':['（重复）','(duplicate)','（重複）','(중복)','(duplikat)'],
+'🎊 中獎！{0}':['🎊 中奖！{0}','🎊 You won {0}!','🎊 当たり！{0}','🎊 당첨! {0}','🎊 Menang {0}!'],
+'連抽 {0} 顆：新收藏 {1}、中獎 {2} 次共 {3}、超稀有以上 {4} 顆，淨 {5}':['连抽 {0} 颗：新收藏 {1}、中奖 {2} 次共 {3}、超稀有以上 {4} 颗，净 {5}','Pulled {0}: new {1}, won {2} times for {3}, super-rare+ {4}, net {5}','{0}回：新規{1}、当選{2}回で{3}、超レア以上{4}回、収支{5}','{0}회: 신규 {1}, {2}번 당첨 {3}, 초희귀 이상 {4}회, 순이익 {5}','Tarik {0}x: baru {1}, menang {2} kali senilai {3}, super langka+ {4}, bersih {5}'],
+'每抽另外判定中獎：':['每抽另外判定中奖：','Prize roll on every pull: ','毎回の当選判定：','매번 당첨 추첨: ','Undian hadiah tiap tarik: '],
+'小獎':['小奖','Small prize','小当たり','소상','Hadiah kecil'],
+'中獎':['中奖','Prize','当たり','당첨','Hadiah'],
+'大獎':['大奖','Jackpot','大当たり','대상','Jackpot'],
 '遊戲廳「點食成金」累計賺到的食券，越多越前面。':['游戏厅“点食成金”累计赚到的食券，越多越靠前。','Total meal tickets earned in the arcade game "Tap Tap Tasty" — the more, the higher.','ゲームコーナー「点食成金」で稼いだ食券の累計。多いほど上位！','게임장 "점식성금"에서 모은 식권 누적량이에요. 많을수록 높은 순위!','Total kupon makan dari game "Ketuk Jadi Emas" — makin banyak, makin tinggi.'],
 '排行榜':['排行榜','Leaderboard','ランキング','랭킹','Peringkat'],
 '食券':['食券','Meal tickets','食券','식권','Kupon makan'],

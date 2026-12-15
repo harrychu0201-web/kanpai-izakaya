@@ -755,14 +755,29 @@ def sc_arcade(b, base):
         # 扭蛋機：單抽扣 ¥300、連抽 10
         c.page.evaluate('showArcade()'); c.page.wait_for_timeout(300)
         c.click('.modal [data-act=gacha]', wait=600)
+        # 一般扭蛋機像彩票：沒中獎＝只扣 ¥300（重複不退錢）；中獎＝加上獎金；整個流程用真實點擊
+        c.page.evaluate('window.gachaPrize=()=>null')
         before = c.page.evaluate('arcWallet(0)')
         c.click('.modal [data-act=gachapull]', wait=3500)
         after = c.page.evaluate('arcWallet(0)')
-        if after > before - 300 + 400 or before - after < 0:
-            raise AssertionError('扭蛋機單抽後錢包不對：前 %s 後 %s' % (before, after))
+        if before - after != 300:
+            raise AssertionError('沒中獎時單抽應該剛好扣 ¥300（重複也不退錢）：前 %s 後 %s' % (before, after))
+        c.page.evaluate('window.gachaPrize=()=>({v:1000,n:"中獎"})')
+        before = c.page.evaluate('arcWallet(0)')
+        c.click('.modal [data-act=gachapull]', wait=3500)
+        after = c.page.evaluate('arcWallet(0)')
+        if after - before != 700:
+            raise AssertionError('中獎 ¥1,000 的單抽應該淨賺 ¥700：前 %s 後 %s' % (before, after))
+        if '中獎' not in c.page.evaluate("document.getElementById('arcMsg').textContent"):
+            raise AssertionError('中獎時訊息沒有顯示中獎')
+        c.page.evaluate('window.gachaPrize=()=>({v:500,n:"小獎"})')
+        before = c.page.evaluate('arcWallet(0)')
+        c.click('.modal [data-act=gachamulti][data-n="10"]', wait=4000)
+        after = c.page.evaluate('arcWallet(0)')
+        if after - before != 10 * (500 - 300):
+            raise AssertionError('連抽 10 顆每顆小獎 ¥500 應該淨賺 ¥2,000：前 %s 後 %s' % (before, after))
         if not c.page.query_selector('.modal [data-act=gachamulti]'):
             raise AssertionError('扭蛋機沒有連抽按鈕')
-        c.click('.modal [data-act=gachamulti][data-n="10"]', wait=4000)
         c.click('.modal [data-act=arcade]', wait=500)
         # 彈珠台下注：投一顆
         c.click('.modal [data-act=arcpin]', wait=600)
