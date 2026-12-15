@@ -772,10 +772,10 @@ def sc_sponsor(b, base):
         if c.has('[data-act=tstpanel]') or c.has('[data-act=tstspon]'):
             raise AssertionError('一般玩家的畫面上出現了作者專用的測試入口')
         if not c.has('.sponttl [data-act=spon]'):
-            raise AssertionError('一般玩家首頁標題旁沒有「捐貓糧」入口')
+            raise AssertionError('一般玩家首頁標題旁沒有「支持」入口')
         c.click('.sponttl [data-act=spon]')
         txt = c.page.evaluate("(document.querySelector('.modal')||{innerText:''}).innerText")
-        for need in ('捐貓糧', '贊助一串烤串', 'NT$50', '贊助一碗味噌拉麵', 'NT$100', '贊助一份和牛', 'NT$300',
+        for need in ('支持', '贊助一串烤串', 'NT$50', '贊助一碗味噌拉麵', 'NT$100', '贊助一份和牛', 'NT$300',
                      '自訂金額', 'NT$30 起', '付款前先知道', '為什麼開設斗內功能', '爸媽和幾位熱心的朋友', '多人連線、排行榜、聊天室、多人模式和美術', '超過 1000 次', '謝謝每一位玩家', '半個創作者', '更新、之後的素材授權、嘗試製作更有趣好玩的遊戲', '想收到我手寫的感謝卡', '付款頁的留言欄', '就能領卡', '感謝名單', '一藍拉麵', '王柚心', '要顯示的名字', '想退款怎麼辦', '7 天內'):
             if need not in txt:
                 raise AssertionError('贊助頁缺少內容：%s' % need)
