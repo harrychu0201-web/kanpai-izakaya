@@ -6230,12 +6230,12 @@ const ARC={slotBet:200,pinBet:200,SYM:['🍺','🍢','🍣','🍙','💴'],PINMU
 function arcWallet(delta){const s=load();if(!s)return 0;if(delta){s.coins=Math.max(0,(s.coins||0)+delta);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}touchLocal()}return s.coins||0}
 const arcCanPay=b=>arcWallet(0)>=b;
 function arcShowW(){const e=document.getElementById('arcW');if(e)e.textContent=T('錢包：{0}',yen(arcWallet(0)))}
-const EGG_PRIZE=3000,EGG_KEY='izakaya-arc-egg';
+const EGG_MUL=6/* 2026-12-15 玩家回報：彩蛋原本固定 3000，下注 100 連轉會無限賺；改成下注的 6 倍 */,EGG_KEY='izakaya-arc-egg';
 function arcEggTick(){let e=null;try{e=JSON.parse(localStorage.getItem(EGG_KEY))}catch(x){}
   if(!e||!e.next)e={c:0,next:50+Math.floor(Math.random()*51)};e.c++;let hit=false;
   if(e.c>=e.next){hit=true;e.c=0;e.next=50+Math.floor(Math.random()*51)}
   try{localStorage.setItem(EGG_KEY,JSON.stringify(e))}catch(x){}if(hit)achEgg('arc');return hit}
-function arcMsg(t){const e=document.getElementById('arcMsg');if(ARC.eggHit){ARC.eggHit=false;t='🎁 彩蛋！+'+yen(EGG_PRIZE)+' '+t}if(e)e.textContent=t}
+function arcMsg(t){const e=document.getElementById('arcMsg');if(ARC.eggHit){ARC.eggHit=false;t='🎁 彩蛋！+'+yen(ARC.eggAmt||0)+' '+t}if(e)e.textContent=t}
 const ARC_STEP=100,ARC_CAP=10000;
 const arcBetOf=g=>g==='pin'?ARC.pinBet:ARC.slotBet;
 function arcBetMax(){return Math.max(ARC_STEP,Math.min(ARC_CAP,Math.floor(arcWallet(0)/ARC_STEP)*ARC_STEP))}
@@ -6428,16 +6428,16 @@ function arcSpinMany(n){
   if(ARC.busy)return;const bet=ARC.slotBet;let w=arcWallet(0);const w0=w;
   let spins=0,win=0,eggs=0,jp=0,last=null;
   while(spins<n&&w>=bet){
-    w-=bet;spins++;if(arcEggTick()){w+=EGG_PRIZE;eggs++}
+    w-=bet;spins++;if(arcEggTick()){w+=bet*EGG_MUL;eggs++}
     const res=[0,0,0].map(()=>Math.floor(Math.random()*5));last=res;
     const [a,b,c]=res,same=a===b&&b===c;if(same&&a===4){jp++;achEgg('jp')}
-    const m=same?(a===4?40:6):(a===b||b===c||a===c)?1:0;
+    const m=same?(a===4?30:5):(a===b||b===c||a===c)?1:0;
     if(m){w+=m*bet;win+=m*bet}
   }
   if(!spins){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
   const net=w-w0;if(net)arcWallet(net);achBump('sl',spins);
   const reels=[...document.querySelectorAll('#arcReels span')];if(last)reels.forEach((r,i)=>{r.textContent=ARC.SYM[last[i]]});
-  arcShowW();sfx(jp?'star':win>=bet*6?'done':'pick');
+  arcShowW();sfx(jp?'star':win>=bet*5?'done':'pick');
   const sg=net>=0?'+':'−';
   let t=T('連轉 {0} 次：下注 {1}、中獎 {2}、彩蛋 {3} 次、大獎 {4} 次，淨 {5}',spins,yen(bet*spins),yen(win),eggs,jp,sg+yen(Math.abs(net)));
   if(spins<n)t+=T('（錢包不夠，只轉了 {0} 次）',spins);
@@ -6447,7 +6447,7 @@ function arcPinMany(n){
   if(ARC.busy)return;const bet=ARC.pinBet;let w=arcWallet(0);const w0=w;
   let balls=0,back=0,eggs=0,top=0,lastK=-1;const mx=Math.max(...ARC.PINMUL);
   while(balls<n&&w>=bet){
-    w-=bet;balls++;if(arcEggTick()){w+=EGG_PRIZE;eggs++}
+    w-=bet;balls++;if(arcEggTick()){w+=bet*EGG_MUL;eggs++}
     let k=0;for(let i=0;i<8;i++)k+=Math.random()<.5?1:0;
     const m=ARC.PINMUL[k],pay=Math.round(bet*m);if(m===mx){top++;achEgg('pinj')}
     if(pay){w+=pay;back+=pay}lastK=k;
@@ -6465,7 +6465,7 @@ function showArcSlot(){modal(`${ARC_CSS}<h2>${T('拉霸機')}</h2><div class="ar
 function arcSpin(){
   if(ARC.busy)return;const bet=ARC.slotBet;
   if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
-  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){arcWallet(EGG_PRIZE);ARC.eggHit=true;arcShowW();sfx('star')}
+  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
   achBump('sl');
   const res=[0,0,0].map(()=>Math.floor(Math.random()*5));
   const reels=[...document.querySelectorAll('#arcReels span')];
@@ -6473,10 +6473,10 @@ function arcSpin(){
   reels.forEach((r,i)=>setTimeout(()=>{clearInterval(timers[i]);r.textContent=ARC.SYM[res[i]];sfx('pick')},900+i*450));
   setTimeout(()=>{
     const [a,b,c]=res,same=a===b&&b===c;if(same&&a===4)achEgg('jp');
-    const m=same?(a===4?40:6):(a===b||b===c||a===c)?1:0;
+    const m=same?(a===4?30:5):(a===b||b===c||a===c)?1:0;
     const win=m*bet;
     if(win)arcWallet(win);
-    sfx(m>=6?'star':m?'done':'nope');
+    sfx(m>=5?'star':m?'done':'nope');
     ARC.busy=false;arcShowW();
     arcMsg(same&&a===4?T('🎉 三個 💴！大獎 {0}！',yen(win)):same?T('三個一樣！拿到 {0}',yen(win)):m?T('兩個一樣，退回本金'):T('沒中，再來一把！'));
   },900+2*450+250);
@@ -6494,7 +6494,7 @@ function arcPinDraw(ball,hi){
 function arcDrop(){
   if(ARC.busy)return;const bet=ARC.pinBet;
   if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
-  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){arcWallet(EGG_PRIZE);ARC.eggHit=true;arcShowW();sfx('star')}
+  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
   achBump('pb');
   const dirs=[];let k=0;for(let i=0;i<8;i++){const r=Math.random()<.5?1:0;dirs.push(r);k+=r}
   const pts=[[150,12]];let off=0;
