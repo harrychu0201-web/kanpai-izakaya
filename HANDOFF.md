@@ -14,6 +14,8 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C06 · 扭蛋機改彩票玩法 · Claude
+- Harry 同意（選 A）後完成：一般扭蛋機每抽另外判定中獎（小獎 ¥500 15%／中獎 ¥1,000 4.5%／大獎 ¥5,000 0.5%），不再退重複的錢；秘密扭蛋機不變（仍退錢）。index.html、tools/check_game.py（arcade 情境用強制中獎／沒中獎驗錢包差額，單抽與連抽 10）、sw.js v1075，verify_live 通過。與 Codex 的 C05（島嶼，preview 分支）不同檔案範圍，rebase 無衝突。沒測：中獎閃光動畫的實際畫面、真機手感。
 ### C04 · 遊戲廳接回舊玩法 · Claude
 - Harry 同意後完成：舊扭蛋機（每抽 ¥300、連抽）、拉霸機、彈珠台下注、幸運籤接回遊戲廳；夏祭改成獨立「🎆 夏祭」入口並存，夏祭內容未動。index.html、tools/check_game.py（新增 arcade 情境，真實點擊測全部入口與花費）、sw.js v1074，verify_live 通過。844x390 截圖看過選單沒擠版。沒測：真機手感、成就是否因夏祭上線期間少計。
 ### C03 · 免費夏祭 · Codex
