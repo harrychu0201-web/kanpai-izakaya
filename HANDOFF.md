@@ -11,7 +11,7 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-C05 · Codex 進行中 · Harry 同意擴島、主城及分區互動與美術。dev/home3d，預覽驗收前不換正式版。
+C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
 ### C04 · 遊戲廳接回舊玩法 · Claude

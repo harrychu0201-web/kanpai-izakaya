@@ -13,3 +13,6 @@
 
 ## C03 · Codex · v1073
 三款夏祭遊戲共用切換列，獨立本機紀錄，保留舊收藏。測過 Chromium 橫向與 12 盞燈模擬。
+
+## 2026-12-16 · C05 · Codex
+[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。預覽分支 9fbda89 擴島、七戶分區、四種屋頂、地圖帶路和八景集章。建置 d7825df8，Chromium 測試 13 個門口可尋路、8 站可快速前往、七戶名單完整。未驗證手機實機效能。等 Harry 看圖再整合，main 僅更新協作文件。
