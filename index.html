@@ -8367,6 +8367,8 @@ async function cloudInit1(){
       noticeVoteSet:(nid,uid,v)=>rt((rd,r)=>rd.set(rd.ref(r,'noticevote/'+nkey(nid)+'/'+uid),v)),
       isPoster:uid=>rt((rd,r)=>rd.get(rd.ref(r,'posters/'+uid)).then(s=>s.val()===true)),
       noticeVoteAll:nid=>rt((rd,r)=>rd.get(rd.ref(r,'noticevote/'+nkey(nid))).then(s=>{const o={seen:0,up:0,down:0};s.forEach(c=>{const v=c.val();o.seen++;if(v===1)o.up++;else if(v===-1)o.down++});return o})),
+      donViewSet:uid=>rt((rd,r)=>rd.set(rd.ref(r,'donview/'+uid),1)),
+      donViewCount:()=>rt((rd,r)=>rd.get(rd.ref(r,'donview')).then(sn=>{let n=0;sn.forEach(()=>{n++});return n})),
       // 'notice' keeps the latest post at its top level (older game versions read it) and every post, edited or not, under notice/hist/<id>
       setNotice:d=>rt((rd,r)=>{const u={};['id','title','text','sign'].forEach(k=>{u['notice/'+k]=d[k]==null?'':d[k]});u['notice/hist/'+String(d.id).replace(/[.#$\[\]\/]/g,'_')]=d;return rd.update(rd.ref(r),u)}),
       editNotice:(d,top)=>rt((rd,r)=>{const u={};u['notice/hist/'+String(d.id).replace(/[.#$\[\]\/]/g,'_')]=d;if(top)['id','title','text','sign'].forEach(k=>{u['notice/'+k]=d[k]==null?'':d[k]});return rd.update(rd.ref(r),u)}),
@@ -9483,7 +9485,7 @@ function sponBtn(){return `<button class="langbtn sponfab" data-act="spon">${T('
 function sponPanel(){
   const mail=SPON_EMAIL,ml=`<a href="mailto:${mail}">${mail}</a>`,adm=isAdmin();
   const tier=(n,a)=>`<a class="btn alt sponB" href="${SPON_URL}" target="_blank" rel="noopener"><b>${T(n)}</b><small>${a}</small></a>`;
-  modal(`<h2>${T('捐貓糧')}🙏</h2><div class="spon">
+  modal(`<h2>${T('捐貓糧')}🙏</h2><div id="donvbox"></div><div class="spon">
   <p>${T('乾杯！居酒屋永遠免費，沒有內購，也不會因為沒贊助就少玩任何東西～想留下一點心意的話，歡迎在這裡支持我！')}</p>
   <h3>${T('贊助用途')}</h3>
   <p>${T('伺服器與 Firebase 的營運費用、程式開發與維護、更新、之後的素材授權、嘗試製作更有趣好玩的遊戲，以及作者學習用的參考書和資料～抱歉因為經費真的很吃緊，所以另外如果贊助金額足夠多的話會把一部分捐給慈善機構！真的很感謝各位🙇‍♀️')}</p>
@@ -9502,7 +9504,11 @@ function sponPanel(){
   <ul><li>${T('贊助不會換到道具、解鎖內容或任何特權')}</li><li>${T('未滿 18 歲，請先讓家長或監護人知道並同意')}</li><li>${T('付款頁由綠界提供，卡號只交給綠界，這個遊戲碰不到')}</li><li>${T('付完款綠界會寄通知信，信上的訂單編號請留著，之後查詢或退款要用')}</li><li>${T('想收到我手寫的感謝卡～請在付款頁的留言欄寫上 email（請確認收得到信）！忘了寫也沒關係，寄信到 {0}，告訴我付款時間和金額就能領卡～想上感謝名單的話，也請寫上要顯示的名字，沒寫就不放～',ml)}</li><li>${T('轉帳和超商繳費有期限，逾期自動作廢，不會扣款')}</li></ul>
   <h3>${T('想退款怎麼辦')}</h3>
   <ul><li>${T('付款後 7 天內（含第 7 天）：不用說原因，直接退全額')}</li><li>${T('超過 7 天：只有重複扣款、金額輸入錯誤，或不是你本人同意的付款（例如被別人拿去刷）才能退')}</li><li>${T('寄信到 {0}，標題寫「贊助退款」，內容附上訂單編號、付款日期、金額、付款方式、退款原因',ml)}</li><li>${T('刷卡的話只留卡號末四碼，完整卡號和背面安全碼千萬不要寄')}</li><li>${T('收到信後 3 個工作天內回信確認；刷卡退款多半 7 到 14 個工作天入帳，轉帳或超商付款的話，會請你提供本人帳戶，確認後 7 個工作天內匯回')}</li></ul>
-  </div><div class="btns">${adm&&SPONTST?`<button class="btn alt" data-act="tstpanel">返回測試面板</button>`:''}<button class="btn" data-act="closem">${T('關閉')}</button></div>`)}
+  </div><div class="btns">${adm&&SPONTST?`<button class="btn alt" data-act="tstpanel">返回測試面板</button>`:''}<button class="btn" data-act="closem">${T('關閉')}</button></div>`);donViewTrack()}
+/* 2026-12-15 捐貓糧頁看過人數：登入的玩家打開頁面時寫一次 donview/<uid>=1（每個帳號每台裝置只寫一次）；只有作者能讀、頁面頂端才顯示人數（見 database.rules.json） */
+async function donViewTrack(){if(!CL.api||!CL.user)return;const u=CL.user.uid,k='izakaya-donv-'+u;
+  try{if(!lsGet(k)){await CL.api.donViewSet(u);lsSet(k,'1')}}catch(e){}
+  if(isAdmin()){try{const n=await CL.api.donViewCount(),b=$('donvbox');if(b)b.innerHTML=`<p class="nvstat">👀 ${n} 人看過這一頁（只有你看得到，只算有登入 Google 的玩家）</p>`}catch(e){}}}
 function tstPanel(){
   const o=load(),f=(o&&o.tforce)||{};
   modal(`<h2>🧪 測試面板</h2><div class="tstp">
