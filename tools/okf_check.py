@@ -71,6 +71,8 @@ def main():
             if pg.evaluate('__okf.G.mix.cab||0') != 1: FAIL.append('拖料進碗沒有加到')
             pg.mouse.click(*pos('mix:ebi')); wait(1500)
             if pg.evaluate('__okf.G.mix.ebi||0') != 1: FAIL.append('點料沒有加到')
+            for k in ('ika', 'tako', 'corn', 'chz', 'mochi', 'kim', 'mnt'): pg.mouse.click(*pos('mix:' + k)); wait(900)
+            wait(1500); snap('2c-mix-many'); check(pg, 'mix-many', ['bowl'] + mixes)
             pg.evaluate("__okf._dbg.go('pour')"); wait(); snap('3-pour'); check(pg, 'pour', ['bowl'])
             pg.evaluate(DOUGH); pg.evaluate("__okf._dbg.go('cook')"); wait(); snap('4-cook'); check(pg, 'cook', ['porkPlate', 'lid', 'dough'])
             pg.evaluate("__okf.flip('ok')"); wait(4000)

@@ -468,6 +468,7 @@ function toast(s, k) { toastE.textContent = L(s); toastE.className = 'toast on' 
 function floatText(s, x, y, cls) { const e = el('div', 'ft' + (cls ? ' ' + cls : ''), fx, s); e.style.left = x + 'px'; e.style.top = y + 'px'; setTimeout(() => e.remove(), 1200); }
 function setStep(id) {
   G.step = id; const i = STEPS.findIndex(s => s[0] === id);
+  spats.forEach(s => { s.visible = !['batter', 'mix', 'pour', 'boom'].includes(id); }); // 前面幾步用不到鏟子，放在畫面邊緣會被切掉、被量表蓋住
   hud.classList.toggle('slim', ['cook', 'flip', 'sauce', 'top'].includes(id));
   hud.style.display = dots.style.display = i >= 0 && id !== 'plate' ? '' : 'none';
   if (i >= 0) { $('#sn').textContent = i + 1; $('#st').textContent = L(STEPS[i][1]); [...dots.children].forEach((d, j) => d.className = j < i ? 'on' : j === i ? 'now' : ''); }
@@ -641,10 +642,10 @@ STEP.mix = {
     btn('下一步：倒上鐵板 →', 'next');
     this.labels(); texSoon(); fingSpec = () => Object.keys(G.mix).length || drag ? null : { kind: 'tap', a: toScreen(trayPos.cab.clone().setY(0.2)) };
   },
-  labels() { lbls.innerHTML = ''; MIX.forEach(m => { const e = label(L(m.n) + (G.mix[m.k] ? ' ×' + G.mix[m.k] : ''), trayPos[m.k].clone().add(new THREE.Vector3(0, 0, 0.27)), G.mix[m.k] ? 'on' : ''); }); },
+  labels() { lbls.innerHTML = ''; MIX.forEach(m => { const e = label(L(m.n) + (G.mix[m.k] ? '×' + G.mix[m.k] : ''), trayPos[m.k].clone().add(new THREE.Vector3(0, 0, 0.27)), G.mix[m.k] ? 'on' : ''); }); },
   refresh() {
     const ks = Object.keys(G.mix); $('#mixn').textContent = ks.length + ' ' + L('樣');
-    $('#mixl').innerHTML = ks.length ? ks.map(k => `<span>${L(MIXN[k])}${G.mix[k] > 1 ? '×' + G.mix[k] : ''}</span>`).join('') : `<span class="dim">${L('還沒加料，也可以只吃麵糊')}</span>`;
+    $('#mixl').innerHTML = ks.length ? ks.slice(0, 6).map(k => `<span>${L(MIXN[k])}${G.mix[k] > 1 ? '×' + G.mix[k] : ''}</span>`).join('') + (ks.length > 6 ? `<span>+${ks.length - 6}</span>` : '') : `<span class="dim">${L('還沒加料，也可以只吃麵糊')}</span>`;
     this.labels();
   },
   tap(id, at) {
