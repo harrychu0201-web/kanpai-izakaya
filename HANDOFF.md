@@ -14,6 +14,8 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C11 · 說明文字縮短 · Claude
+- Harry 同意 10 段全改：屋台開店、二號廚房、月影酒吧、大阪燒、鐵板燒、壽司兩段、屋台店員兩級、鐵板師傅一級（含既有的多語言）。index.html。語法檢查、屋台商店橫向手機看過二號廚房；其他段落未逐一看畫面。營業說明長文未改，待 Harry 同意。
 ### C10 · 拉麵台／沾麵台菜色要另購說清楚 · Claude
 - Harry 同意（玩家回報買了拉麵台找不到擔擔麵）：兩個台的說明縮短並註明另購（五語言）；台已買、菜沒買的卡片排到屋台菜單最上面。index.html。測過橫向手機：排序、解鎖擔擔麵、設備頁說明。
 ### C09 · 招牌菜試玩廚房（樣品）· Claude
