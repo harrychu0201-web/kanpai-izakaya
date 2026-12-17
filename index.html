@@ -7096,7 +7096,7 @@ document.addEventListener('click',e=>{
   else if(act==='arcadetown'){ARCTOWN=TOWNBACK||'townback';showArcade()}
   else if(act==='arcreturn'){const b=ARCTOWN;ARCTOWN=null;if(b==='shopback')branchPick();else townWhere()}
   else if(/^wg[a-z0-9]*$/.test(act)){if(window.wgAct)wgAct(act,a)}
-  else if(/^fc(buy|tab|qty|up|claim|claimall|cloud|lb)?$/.test(act))fcAct(act,a);
+  else if(/^fc(buy|tab|qty|up|claim|claimall|cloud|lb|new|newok)?$/.test(act))fcAct(act,a);
   else if(act==='arcslot')showArcSlot();
   else if(act==='arcpin')showArcPin();
   else if(act==='omk')showOmikuji();
@@ -8506,7 +8506,7 @@ async function cloudInit1(){
         const all=rows.filter(x=>typeof x[f]==='number'&&(!asc||x[f]>0));
         return all.sort((a,b)=>asc?a[f]-b[f]:b[f]-a[f]).slice(0,n)},
       /* 點食成金 on the board: putLb replaces the whole row, so a device without its own 點食成金 copy used to wipe fc; read what the server already has (lb row and cloud save, whichever is larger) */
-      lbFcSrv:uid=>rt((rd,r)=>Promise.all([rd.get(rd.ref(r,'lb/'+uid+'/fc')).then(x=>+x.val()||0).catch(()=>null),rd.get(rd.ref(r,'saves/'+uid+'/fc')).then(x=>{try{return +JSON.parse(x.val()).e||0}catch(e){return 0}}).catch(()=>null)]).then(a=>{if(a[0]==null&&a[1]==null)throw new Error('lbfc');const m=Math.max(a[0]||0,a[1]||0);return isFinite(m)&&m>=1?Math.round(m):0})), /* the board row (lb/…/fc) is not readable by the published rules, so a denied read used to fail every upload for players with 點食成金 points; fall back to the player's own save copy */
+      lbFcSrv:uid=>rt((rd,r)=>Promise.all([rd.get(rd.ref(r,'lb/'+uid+'/fc')).then(x=>+x.val()||0).catch(()=>null),rd.get(rd.ref(r,'saves/'+uid+'/fc')).then(x=>{try{return window.fcBest(JSON.parse(x.val()))}catch(e){return 0}}).catch(()=>null)]).then(a=>{if(a[0]==null&&a[1]==null)throw new Error('lbfc');const m=Math.max(a[0]||0,a[1]||0);return isFinite(m)&&m>=1?Math.round(m):0})), /* the board row (lb/…/fc) is not readable by the published rules, so a denied read used to fail every upload for players with 點食成金 points; fall back to the player's own save copy */
       /* putLb replaces the whole row, so read what the server has first and keep the higher score for each board (lbMerge); if that read fails, do not write at all */
       putLb:async(uid,d)=>{const cur=await CL.api.lbGetOne(uid);const m=lbMerge(cur,d);return rt((rd,r)=>rd.set(rd.ref(r,'lb/'+uid),m))},
       lbMan:()=>rt((rd,r)=>rd.get(rd.ref(r,'notice/lbman')).then(s=>s.val()||{})),
@@ -8929,7 +8929,7 @@ for(const l in A){if(I18N[l])Object.assign(I18N[l],{'你的暱稱「{0}」含有
 const LB_KEEP=['chal','chalh','best','earned','days','fc'];
 function lbMerge(cur,d){const m=Object.assign({},cur&&typeof cur==='object'?cur:{},d);for(const k of LB_KEEP){const a=cur&&typeof cur[k]==='number'?cur[k]:null,b=typeof d[k]==='number'?d[k]:null;if(a!=null&&(b==null||a>b))m[k]=a}return m}
 function lbEntry(){const r=loadRec();
-  if(!r.nick||nickBad(r.nick))return null;const d={name:r.nick,best:Math.max(0,Math.round(r.bestDay||0)),earned:Math.max(0,Math.round(r.earned||0))};if(r.maxDay>0&&!isAdmin())d.days=Math.round(r.maxDay); /* the author's test runs (1000+ days) stay off the 最長營業 board */if(r.chal>0)d.chal=Math.round(r.chal);if(r.chalh>0)d.chalh=Math.round(r.chalh);const dx=gachaDex(r.gacha);if(dx>0)d.dex=dx;{let fe=0;try{fe=+JSON.parse(localStorage.getItem('izakaya-fc-v1')||'null').e||0}catch(e){}if(fe>=1&&isFinite(fe))d.fc=Math.round(fe)}return d} /* 點食成金累計賺取（只讀、不改它的存檔）*/
+  if(!r.nick||nickBad(r.nick))return null;const d={name:r.nick,best:Math.max(0,Math.round(r.bestDay||0)),earned:Math.max(0,Math.round(r.earned||0))};if(r.maxDay>0&&!isAdmin())d.days=Math.round(r.maxDay); /* the author's test runs (1000+ days) stay off the 最長營業 board */if(r.chal>0)d.chal=Math.round(r.chal);if(r.chalh>0)d.chalh=Math.round(r.chalh);const dx=gachaDex(r.gacha);if(dx>0)d.dex=dx;{let fe=0;try{fe=window.fcBest(JSON.parse(localStorage.getItem('izakaya-fc-v1')||'null'))}catch(e){}if(fe>=1&&isFinite(fe))d.fc=Math.round(fe)}return d} /* 點食成金累計賺取（只讀、不改它的存檔）*/
 /* 2026-12-13 玩家回報「有名次但榜上沒有我」：以前整筆上傳被擋一次就把 天數／圖鑑／無限／極限／點食成金 一起丟掉、還當成成功。
    現在先寫必要欄位，其他一項一項補，只有被擋的那項失敗，並把原因丟給呼叫端（打開排行榜時顯示並重試） */
 const LB_OPT=['days','dex','chal','chalh','fc'],LB_RETRY_MS=600000;
@@ -10911,9 +10911,14 @@ const FCP={uid:null,t:null,at:0,busy:false,st:'',err:'',n:0,rt:null};
 const pg=o=>o&&typeof o==='object'?{e:+o.e>0?+o.e:0,tp:+o.tp>0?+o.tp:0}:{e:0,tp:0};
 const gt=(a,b)=>a.e>b.e||(a.e===b.e&&a.tp>b.tp);
 const laOf=o=>o&&typeof o==='object'&&+o.la>0?+o.la:0;
+const rdOf=o=>o&&typeof o==='object'&&+o.rd>0?+o.rd:0; /* rd = 第幾次開新局 */
+/* best = 各局累計賺取的最高紀錄（排行榜用，開新局不會變低） */
+const bestOf=o=>o&&typeof o==='object'?Math.max(+o.best>0?+o.best:0,+o.e>0?+o.e:0):0;
+window.fcBest=bestOf;
 /* should copy a replace copy b? (parsed objects) */
 function fcWins(a,b){
-  const A=pg(a),B=pg(b);if(!a||(!A.e&&!A.tp))return false;if(!b)return true;
+  const A=pg(a),B=pg(b),ra=rdOf(a),rb=rdOf(b);if(a&&b&&ra!==rb)return ra>rb; /* 玩家開新局：局數大的勝，不然歸零會被舊進度蓋回去 */
+  if(!a||(!A.e&&!A.tp&&!ra))return false;if(!b)return true;
   const la=laOf(a),lb=laOf(b);
   if(la&&lb&&la!==lb){const n=la>lb?A:B,o=la>lb?B:A;if(n.e>=o.e*0.5)return la>lb}
   return gt(A,B);
@@ -10936,7 +10941,7 @@ function cloudBadge(){
 async function flush(force){
   if(FCP.busy||typeof CL==='undefined'||!CL.user||CL.user.uid!==FCP.uid||!CL.api||!CL.api.fcPut)return;
   let raw=null,o=null;try{raw=localStorage.getItem(KEY);o=JSON.parse(raw)}catch(e){}
-  const p=pg(o);if(!raw||(!p.e&&!p.tp)){FCP.st='ok';cloudBadge();return}
+  const p=pg(o);if(!raw||(!p.e&&!p.tp&&!rdOf(o))){FCP.st='ok';cloudBadge();return}
   FCP.busy=true;FCP.at=Date.now();FCP.st='sync';cloudBadge();
   try{const x=await CL.api.fcPut(FCP.uid,raw,cur=>fcWins(pj(cur),o));FCP.st='ok';FCP.err='';FCP.n=0;
     if(x&&x.ok===false&&x.cur){FCP.busy=false;window.fcCloud.sync(x.cur,FCP.uid)} /* the cloud copy is newer: take it instead of reporting 已同步 over a stale copy */
@@ -10961,12 +10966,14 @@ window.fcCloud={
     try{lo=JSON.parse(localStorage.getItem(KEY))}catch(e){}
     try{co=cs?JSON.parse(cs):null}catch(e){}
     const L=pg(lo),C=pg(co);FCP.uid=uid;
+    const best=Math.max(bestOf(lo),bestOf(co)),keepBest=lo&&co&&rdOf(lo)!==rdOf(co); /* 兩份不同局：最高紀錄帶到勝出的那份 */
+    if(keepBest){lo.best=best;co.best=best}
     if(co&&fcWins(co,lo)){
       if(L.e>0||L.tp>0){try{const b=pg(JSON.parse(localStorage.getItem('izakaya-fc-bak')));if(!gt(b,L))localStorage.setItem('izakaya-fc-bak',localStorage.getItem(KEY))}catch(e){try{localStorage.setItem('izakaya-fc-bak',localStorage.getItem(KEY))}catch(x){}}}
       co.ts=Date.now();
       try{localStorage.setItem(KEY,JSON.stringify(co))}catch(e){return}
       if(FC.s&&document.getElementById('fcRoot')){FC.s=load();calc();FC.lv=level(FC.s.e);checkAchSilent();renderList();tabLabels();upd(false);FC.last=Date.now();say(T('已從雲端同步你的進度'))}
-    }else if(fcWins(lo,co)){flush()}
+    }else if(fcWins(lo,co)){if(keepBest){try{localStorage.setItem(KEY,JSON.stringify(lo))}catch(e){}if(FC.s)FC.s.best=best}flush()}
   }
 };
 function fmt(n){
@@ -11246,7 +11253,7 @@ function open(){
   if(off>=30&&FC.ps>0){const g=FC.ps*off*OFFLINE;s.c+=g;s.e+=g;offTxt=T('你不在的時候，幫手賺了 {0} 食券',fmt(g));calc();FC.lv=level(s.e)}
   checkAchSilent();
   const v=visCounts();FC.sig=v.vh+','+v.vt;
-  modal(`<style>${CSS}</style><div id="fcRoot" class="fc"><div class="fc-top">${T('點食成金')}</h2><span class="fc-cl" id="fcCl" data-act="fccloud"></span><button class="btn alt fc-x" data-act="fclb">🏆 ${T('排行榜')}</button><button class="btn alt fc-x" data-act="arcade">${T('返回')}</button></div>
+  modal(`<style>${CSS}</style><div id="fcRoot" class="fc"><div class="fc-top">${T('點食成金')}</h2><span class="fc-cl" id="fcCl" data-act="fccloud"></span><button class="btn alt fc-x" data-act="fcnew">🔄 ${T('開新局')}</button><button class="btn alt fc-x" data-act="fclb">🏆 ${T('排行榜')}</button><button class="btn alt fc-x" data-act="arcade">${T('返回')}</button></div>
 <div class="fc-grid"><div class="fc-left"><div class="fc-coinrow"><b id="fcCoin">0</b><small>${T('食券')}</small></div><div class="fc-rate"><span id="fcPT"></span><span id="fcPS"></span></div>
 <div class="fc-wrap" id="fcWrap">${fcBooth}<div class="fc-dish" id="fcDish">🍚</div><div class="fc-msg" id="fcMsg"></div></div>
 <div class="fc-name" id="fcName"></div><div class="fc-bar"><i id="fcBar"></i></div><div class="fc-next" id="fcNext"></div></div>
@@ -11268,6 +11275,21 @@ function checkAchSilent(){
   ACH.forEach(a=>{if(!s.ach[a.id]&&achVal(a)>=a.v){s.ach[a.id]=1;hit=true}});
   if(hit)calc();
 }
+/* 玩家要求「開新局」：全部歸零（含圖鑑、成就），舊局備份在本機 izakaya-fc-rounds，排行榜用 best 保留最高分 */
+function askNew(){
+  save();clearInterval(FC.timer);FC.timer=null;
+  modal(`<h2>${T('開新局？')}</h2><p>${T('食券、幫手、圖鑑、成就全部歸零～排行榜保留最高分！')}</p><div class="btns"><button class="btn" data-act="fcnewok">${T('確定')}</button><button class="btn alt" data-act="fc">${T('取消')}</button></div>`);
+}
+function newRound(){
+  const old=load();
+  try{let a=[];try{a=JSON.parse(localStorage.getItem('izakaya-fc-rounds'))||[]}catch(e){}a.push(old);localStorage.setItem('izakaya-fc-rounds',JSON.stringify(a))}
+  catch(e){open();say(T('無法備份，沒有歸零～'));return}
+  const s={...def(),rd:rdOf(old)+1,best:bestOf(old),la:Date.now()};if(old.cheat)s.cheat=old.cheat;
+  FC.s=s;FC.qty=1;
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  open();say(T('新的一局開始！'));
+  FCP.at=0;clearTimeout(FCP.t);FCP.t=null;flush();
+}
 window.fcAct=function(act,a){
   if(act!=='fc')touch();
   if(act==='fc')open();
@@ -11276,6 +11298,8 @@ window.fcAct=function(act,a){
   else if(act==='fcclaim'){claim(a.dataset.id);save();pushQuick()}
   else if(act==='fcclaimall'){claimAll();save();pushQuick()}
   else if(act==='fccloud')manual();
+  else if(act==='fcnew')askNew();
+  else if(act==='fcnewok')newRound();
   else if(act==='fclb'){save();LB.tab='fc';LB.ch=0;LB.fcb=1;showLB()}
   else if(act==='fctab'){FC.tab=a.dataset.t;renderList(true)}
   else if(act==='fcqty'){FC.qty=a.dataset.q==='max'?'max':+a.dataset.q;renderList()}
@@ -11338,6 +11362,13 @@ const CSS=`.fc{display:flex;flex-direction:column;gap:8px;color:var(--soot)}
 const L=['zh-Hans','en','ja','ko','id'];
 const D={
 '點食成金':['点食成金','Tap Tap Tasty','点食成金','점식성금','Ketuk Jadi Emas'],
+'開新局':['开新局','New run','最初から','새 게임','Mulai baru'],
+'開新局？':['开新局？','Start a new run?','最初からやり直す？','새로 시작할까요?','Mulai dari awal?'],
+'食券、幫手、圖鑑、成就全部歸零～排行榜保留最高分！':['食券、帮手、图鉴、成就全部归零～排行榜保留最高分！','Tickets, helpers, dex and goals all reset~ Your best leaderboard score stays!','食券・助っ人・図鑑・実績はすべてリセット～ランキングの最高記録は残ります！','식권·도우미·도감·업적이 모두 초기화돼요~ 랭킹 최고 점수는 유지!','Kupon, pembantu, koleksi & prestasi direset~ Skor terbaik di peringkat tetap!'],
+'確定':['确定','OK','OK','확인','OK'],
+'取消':['取消','Cancel','キャンセル','취소','Batal'],
+'新的一局開始！':['新的一局开始！','New run started!','新しいゲーム開始！','새 게임 시작!','Permainan baru dimulai!'],
+'無法備份，沒有歸零～':['无法备份，没有归零～','Backup failed, nothing was reset~','バックアップできないため、リセットしませんでした～','백업에 실패해 초기화하지 않았어요~','Gagal mencadangkan, tidak direset~'],
 '夏祭':['夏祭','Summer Festival','夏祭り','여름 축제','Festival Musim Panas'],
 '每顆 ¥{0}。每抽另外有機會中獎金（見機率表）；連續 {1} 顆沒有超稀有，下一顆保證超稀有。':['每颗 ¥{0}。每抽另外有机会中奖金（见概率表）；连续 {1} 颗没有超稀有，下一颗保证超稀有。','¥{0} per capsule. Every pull also has a chance to win prize money (see the odds table); after {1} without a super-rare, the next is guaranteed.','1個¥{0}。毎回、賞金が当たるチャンスも（確率表を参照）。超レアが{1}個出ないと次は必ず超レア。','한 번에 ¥{0}. 매번 상금에 당첨될 수도 있어요(확률표 참고). 초희귀가 {1}번 안 나오면 다음은 확정이에요.','¥{0} per kapsul. Tiap tarik juga bisa menang hadiah uang (lihat tabel peluang); jika {1} kali tanpa super langka, berikutnya pasti super langka.'],
 '（重複）':['（重复）','(duplicate)','（重複）','(중복)','(duplikat)'],

@@ -692,6 +692,42 @@ def sc_lyed(b, base):
         c.close()
 
 
+def sc_fcnew(b, base):
+    """點食成金開新局：歸零（含圖鑑成就）、舊局備份、雲端不被舊進度蓋回、排行榜保留最高分。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        c.page.evaluate("""()=>{const old={e:5e6,c:1e5,tp:900,h:[5],t:[3],col:{0:2},ach:{tp1:1},u:{},g:{},cl:{tp1:1},ts:Date.now(),la:Date.now()};
+          localStorage.setItem('izakaya-fc-v1',JSON.stringify(old));window.__cloud=JSON.stringify(old);CL.user={uid:'u_test'};
+          CL.api=new Proxy({fcGet:async()=>window.__cloud,get:async()=>({fc:window.__cloud}),
+            fcPut:async(uid,str,keep)=>{if(keep(window.__cloud))return{ok:false,cur:window.__cloud};window.__cloud=str;return{ok:true,cur:str}}},
+            {get:(o,k)=>k in o?o[k]:(async()=>null)})}""")
+        c.page.evaluate('showArcade()')
+        c.page.wait_for_timeout(400)
+        c.click('.modal [data-act=fc]', wait=1200)
+        c.click('[data-act=fcnew]')
+        c.page.screenshot(path='/tmp/fcnew-ask.png')
+        c.click('.modal [data-act=fc]', wait=800)
+        if c.page.evaluate('FC.s.tp') != 900:
+            raise AssertionError('按取消後進度變了')
+        c.click('[data-act=fcnew]')
+        c.click('[data-act=fcnewok]', wait=1500)
+        c.page.screenshot(path='/tmp/fcnew-after.png')
+        s, cl, n = c.page.evaluate("[FC.s,JSON.parse(window.__cloud),JSON.parse(localStorage.getItem('izakaya-fc-rounds')).length]")
+        for x in (s, cl):
+            if x['e'] >= 5e6 or x['tp'] or sum(x['h']) or x['col'] or x['ach'] or x['cl'] or x['rd'] != 1 or x['best'] < 5e6:
+                raise AssertionError('沒有歸零或沒記最高分：%s' % {k: x.get(k) for k in ('e', 'tp', 'col', 'ach', 'rd', 'best')})
+        if n != 1:
+            raise AssertionError('舊局沒有備份')
+        c.page.evaluate("window.fcCloud.sync(JSON.stringify({e:6e6,tp:999,h:[9],la:Date.now()+999}),'u_test')")
+        c.page.wait_for_timeout(800)
+        r = c.page.evaluate("[FC.s.tp,FC.s.best,window.fcBest(FC.s)]")
+        if r[0] or r[1] < 6e6:
+            raise AssertionError('舊局雲端資料把新局蓋掉或最高分沒保留：%s' % r)
+        c.expect_clean('點食成金開新局')
+    finally:
+        c.close()
+
+
 def sc_fcsync(b, base):
     """點食成金雲端同步（2026-12-02 手機買的東西電腦沒有）：較新的親手操作勝過電腦的離線收益；買東西 2.5 秒內上傳；切到背景立刻上傳；舊存檔（沒有 la）照舊比累計賺取；很久沒開的舊裝置不能蓋掉進度。"""
     c = Ctx(b, base, style='old').open()
@@ -4890,7 +4926,7 @@ def sc_day1(b, base):
 
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
