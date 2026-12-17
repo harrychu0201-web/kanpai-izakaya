@@ -7,6 +7,7 @@
 | C01 | 建立共用文件與會議流程 | Codex | 已完成 | 見 [變更紀錄](CHANGELOG.md) |
 | C02 | 點食成金和常客圖鑑 | Codex | 已完成 | v1072 已驗證 |
 | C03 | 免費夏祭 | Codex | 已完成 | v1073 已驗證 |
+| C09 | 招牌菜試玩廚房（樣品） | Claude | 待 Harry 試玩 | dev/kitchen/kitchen.html |
 | C05 | 擴島與主城 | Codex | 待看圖 | [實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05) |
 
 會議邀請不算派工。[M01](HANDOFF.md#m01) 等待 Claude 回應。

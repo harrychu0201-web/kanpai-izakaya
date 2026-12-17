@@ -28,6 +28,7 @@
   wagashi3dk 和果子屋 新廚房（蒸籠／燒烤／烤箱／冷菓／糖飴）12 種新商品真實點擊做完、商店買與上下架、新手教學、招財貓退款
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
+  kitchen   招牌菜試玩廚房（dev/kitchen）：玩法說明、挑食材、劃一刀切、拖進平底鍋煎熟、拖到盤子、淋醬油、上菜評分、存配方、搜尋與分類
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
   saves     玩完整條路徑後，玩家原本的存檔欄位一個都不能少、不認得的欄位原封不動
 """
@@ -4297,6 +4298,60 @@ def sc_corner(b, base):
         ctx.close()
 
 
+def sc_kitchen(b, base):
+    """招牌菜試玩廚房（dev/kitchen/kitchen.html，2026/12/17 樣品）：全部用真實點擊和拖曳——
+    第一次開會出玩法說明 → 點食材櫃的五花肉 → 從砧板空白處劃過＝切一刀 → 按住拖進平底鍋、等煎熟 → 拖到盤子 → 搜尋醬油、在盤子上劃過淋醬
+    → 完成上菜出現評分和三位客人 → 存成招牌菜、我的招牌菜看得到；分類分頁和小類按得到；按鈕至少 44px。"""
+    ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    P = lambda x, y, z: pg.evaluate('__kt.project(%f,%f,%f)' % (x, y, z))
+    def drag(a, c, n=14):
+        pg.mouse.move(a[0], a[1]); pg.mouse.down()
+        for k in range(1, n + 1):
+            pg.mouse.move(a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n); pg.wait_for_timeout(20)
+        pg.mouse.up(); pg.wait_for_timeout(250)
+    try:
+        pg.goto(base + '/dev/kitchen/kitchen.html', wait_until='load', timeout=60000)
+        pg.wait_for_function('window.__kt', timeout=30000); pg.wait_for_timeout(800)
+        if errs: raise AssertionError('試玩廚房開啟時有 JS 錯誤：%s' % errs[:3])
+        if not pg.locator('#help.on').count(): raise AssertionError('試玩廚房：第一次開沒有出現玩法說明')
+        pg.click('#help [data-a=helpx]'); pg.wait_for_timeout(200)
+        for sel in ('.ibtn', '.foot button', '.tab', '.ing'):
+            for bt in pg.locator(sel).all()[:12]:
+                bb = bt.bounding_box()
+                if bb and (bb['height'] < 44 or bb['width'] < 44): raise AssertionError('試玩廚房的按鈕太小：%s %s' % (sel, bb))
+        pg.click('.tab[data-k=sea]'); pg.wait_for_timeout(150); pg.click('.sub:has-text("貝")'); pg.wait_for_timeout(150)
+        if pg.locator('.ing').count() != pg.evaluate("__kt.ING.filter(i=>i.sub==='貝').length"): raise AssertionError('試玩廚房：海鮮→貝 的食材數量不對')
+        pg.click('.tab[data-k=meat]'); pg.wait_for_timeout(150); pg.click('.ing[data-id=pork_belly]'); pg.wait_for_timeout(300)
+        bp = lambda: pg.evaluate('(()=>{const b=__kt.batches[0],p=b.g.position;return __kt.project(p.x,p.y+0.03,p.z)})()')
+        p = bp(); drag((p[0] - 8, p[1] - 55), (p[0] + 8, p[1] + 45))
+        if pg.evaluate('__kt.batches[0].lv') < 1: raise AssertionError('試玩廚房：從砧板空白處劃過五花肉沒有切開')
+        pan = pg.evaluate('[__kt.ST.pan.x,__kt.ST.pan.z]'); drag(bp(), P(pan[0], 0.05, pan[1]))
+        if pg.evaluate('__kt.batches[0].st.key') != 'pan': raise AssertionError('試玩廚房：五花肉拖不進平底鍋')
+        pg.wait_for_function('__kt.batches[0].d>=0.9', timeout=20000)
+        pl = pg.evaluate('[__kt.ST.plate.x,__kt.ST.plate.z]'); drag(bp(), P(pl[0], 0.03, pl[1]))
+        if pg.evaluate('__kt.batches[0].st.key') != 'plate': raise AssertionError('試玩廚房：五花肉拖不到盤子')
+        pg.fill('#q', '醬油'); pg.wait_for_timeout(200); pg.click('.ing[data-id=soy]'); pg.wait_for_timeout(150)
+        drag(P(pl[0] - 0.3, 0.05, pl[1] + 0.05), P(pl[0] + 0.3, 0.05, pl[1] - 0.05), 24)
+        n = pg.evaluate('(()=>{let n=0;for(const b of __kt.batches)n+=(b.sauce.soy||0);return n})()') + pg.evaluate('__kt.plateSauce().soy||0')
+        if n < 5: raise AssertionError('試玩廚房：拿醬油在盤子上劃過沒有淋上去（%s 滴）' % n)
+        pg.click('#done'); pg.wait_for_timeout(1000)
+        if not pg.locator('#judge.on .gc').count() == 3: raise AssertionError('試玩廚房：完成上菜沒有出現三位客人的評語')
+        name = pg.input_value('#judge .dn')
+        if '五花肉' not in name: raise AssertionError('試玩廚房：菜名沒有主角五花肉（%s）' % name)
+        pg.click('#judge [data-a=save]'); pg.wait_for_timeout(200)
+        if pg.evaluate("JSON.parse(localStorage.getItem('izakaya-kitchen-v1')||'[]').length") != 1: raise AssertionError('試玩廚房：存成招牌菜沒有存到')
+        pg.click('#judge [data-a=again]'); pg.wait_for_timeout(200)
+        if pg.evaluate('__kt.batches.length'): raise AssertionError('試玩廚房：再做一道沒有清空')
+        pg.click('[data-a=book]'); pg.wait_for_timeout(300)
+        if pg.locator('#judge .bi').count() != 1: raise AssertionError('試玩廚房：我的招牌菜看不到剛存的那道')
+        if errs: raise AssertionError('試玩廚房操作時有 JS 錯誤：%s' % errs[:3])
+    finally:
+        ctx.close()
+
+
 def sc_catfix(b, base):
     """招財貓（2026/11/30 玩家回報）：買了招財貓後，拉麵台、壽司、炎舞鐵板燒的畫面都要畫出貓；沒買時不畫（真實切換店面）"""
     c = Ctx(b, base).open()
@@ -4836,7 +4891,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():

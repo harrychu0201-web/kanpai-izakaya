@@ -11,10 +11,11 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-C09 · Claude 進行中 · 招牌菜試玩廚房（玩家自由組合食材做菜）。只新增 `dev/kitchen/`，不動 index.html、不接 Firebase、不 bump sw.js。
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C09 · 招牌菜試玩廚房（樣品）· Claude
+- Harry 同意先做：獨立頁 `dev/kitchen/kitchen.html`，不在遊戲裡、不接 Firebase、沒 bump sw.js。321 種食材（10 大類、小類、搜尋、長按加常用），砧板劃刀切（整個→對半→塊→片→絲→末），平底鍋／鍋子／油鍋／烤網／蒸籠計時煮（生→熟→焦），盤子擺盤、醬瓶淋醬、粉罐撒粉，上菜由三位客人照口味評（火候、味道、擺盤、創意），配方存本機（約 200 bytes）。食材 3D 用約 90 種造型程式生成（`shapes.js`），廚具借用和果子屋模型庫。`check_game.py` 新增 `kitchen` 情境（真實點擊、拖曳）通過。沒確認：真機手感、效能；只有繁中。
 ### C08 · 開店前「店員：上班／休假」 · Claude
 - Harry 指定：居酒屋、屋台、壽司、炎舞鐵板燒、和果子屋開店前畫面加按鈕（有雇店員才顯示）；休假不改原本選的 Lv，Lv 列的「休息」改稱「休假」。index.html、check_game.py；solo、shops 通過。wagashi 情境在改動前就卡在 `wgpresume` 按鈕（未修）。真機未確認。
 ### C07 · 店員 Lv 直接切換、設備／店員分頁 · Claude
