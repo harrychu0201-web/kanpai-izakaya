@@ -11,6 +11,7 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C09 · Claude 進行中 · 招牌菜試玩廚房（玩家自由組合食材做菜）。只新增 `dev/kitchen/`，不動 index.html、不接 Firebase、不 bump sw.js。
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
