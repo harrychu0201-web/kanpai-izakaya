@@ -14,6 +14,9 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C07 · 店員 Lv 直接切換、設備／店員分頁 · Claude
+- Harry 同意後完成：居酒屋、屋台、壽司、炎舞鐵板燒的店員在商店點買過的 Lv 即切換（含「休息」），存 `ST.lvsel`，舊的「休假」「店員：休息」沿用；開店前「店員：幫忙／休息」按鈕與認真度的「休假」拿掉（全店休息仍 +30% 小費）；「設備・店員」拆成兩頁。和果子屋店員沒改。index.html、tools/check_game.py（solo、shops 情境通過）。沒測：真機手感。
+- 既有問題（未改）：shopgun 情境找不到 `okohome`（大阪燒入口已改成 `okfree`），檢查腳本待更新。
 ### C06 · 扭蛋機改彩票玩法 · Claude
 - Harry 同意（選 A）後完成：一般扭蛋機每抽另外判定中獎（小獎 ¥500 15%／中獎 ¥1,000 4.5%／大獎 ¥5,000 0.5%），不再退重複的錢；秘密扭蛋機不變（仍退錢）。index.html、tools/check_game.py（arcade 情境用強制中獎／沒中獎驗錢包差額，單抽與連抽 10）、sw.js v1075，verify_live 通過。與 Codex 的 C05（島嶼，preview 分支）不同檔案範圍，rebase 無衝突。沒測：中獎閃光動畫的實際畫面、真機手感。
 ### C04 · 遊戲廳接回舊玩法 · Claude

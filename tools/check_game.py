@@ -4648,44 +4648,55 @@ def sc_fsask(b, base):
 
 
 def sc_solo(b, base):
-    """開店前「店員：幫忙／休息」：四家店真實點擊切換；休息＝薪水 0、店員不動、記得住；沒雇店員看不到按鈕"""
+    """店員 Lv 直接切換（2026-12-17）：四家店「店員」分頁真實點擊；休息＝薪水 0、店員不動、記得住；切 Lv.1 薪水跟著變；開店前不再有按鈕"""
     c = Ctx(b, base).open()
     try:
         c.dismiss_modals()
         c.click('[data-act=cont]', wait=900)
-        if c.has('.modal [data-act=solo]'):
-            raise AssertionError('沒雇店員卻看得到切換鈕\n' + c.diag())
         c.page.evaluate("""ST.coins=9e6;ST.up.waiter=1;ST.up.helper=1;ST.up.chef=1;ST.up.waiterLv=3;ST.up.helperLv=3;ST.up.chefLv=3;
-          ST.rm={up:{staff:3,staff2:3,staff3:3},seen:true,menu:{}};ST.sushi={up:{staff:3},seen:true,nv:1,tut:true,tutAsk:true,menu:{}};ST.tep={up:{staff:3},menu:{}};save()""")
-        for shop, pay in (('iz', 'wages()'), ('rm', 'rmWages()'), ('sushi', 'suWages()'), ('tep', 'tpWages()')):
+          ST.rm={up:{staff:3,staff2:3,staff3:3},seen:true,menu:{}};ST.sushi={up:{staff:3},seen:true,nv:1,tut:true,tutAsk:true,menu:{}};ST.tep={up:{staff:3},menu:{}};ST.solo={rm:1};save()""")
+        if c.page.evaluate("rmWages()") != 0:
+            raise AssertionError('舊存檔「店員：休息」沒有沿用')
+        shops = (('iz', 'wages()', ('waiter', 'helper', 'chef'), "SHOPTAB='staff';showShop()"),
+                 ('rm', 'rmWages()', ('rmstaff', 'rmstaff2', 'rmstaff3'), "SHOPTAB='rstaff';showShop()"),
+                 ('sushi', 'suWages()', ('sushistaff',), "SUTAB='staff';sushiHome()"),
+                 ('tep', 'tpWages()', ('tepstaff',), "TPTAB='staff';tepHome()"))
+        def pick(k, n):
+            c.click('.modal [data-act=lvsel][data-id=%s][data-n="%d"]' % (k, n), wait=500)
+        for shop, pay, keys, openshop in shops:
             c.page.evaluate("ST.where='%s';showDayIntro()" % shop)
             c.page.wait_for_timeout(500)
-            if c.page.evaluate("CUR") != shop or not c.has('.modal [data-act=solo]'):
-                raise AssertionError('%s 開店前沒有切換鈕\n%s' % (shop, c.diag()))
-            if not c.page.evaluate(pay) > 0 or c.page.evaluate("soloOn()"):
-                raise AssertionError('%s 預設應該是店員幫忙' % shop)
-            c.click('.modal [data-act=solo]', wait=600)
+            if c.has('.modal [data-act=solo]'):
+                raise AssertionError('開店前還有舊的店員按鈕')
+            c.page.evaluate(openshop)
+            c.page.wait_for_timeout(400)
+            for k in keys:
+                pick(k, 3)
+            full = c.page.evaluate(pay)
+            for k in keys:
+                pick(k, 1)
+            low = c.page.evaluate(pay)
+            if not 0 < low < full:
+                raise AssertionError('%s 切 Lv.1 薪水沒變：%s -> %s' % (shop, full, low))
+            for k in keys:
+                pick(k, 0)
             if not c.page.evaluate("soloOn()") or c.page.evaluate(pay) != 0 or c.page.evaluate("shopHasStaff()"):
-                raise AssertionError('%s 切到休息後店員還在上班或領薪水' % shop)
-            if c.page.evaluate("JSON.parse(localStorage.getItem('%s')).solo" % SAVE_KEY) is None:
+                raise AssertionError('%s 全部休息後店員還在上班或領薪水' % shop)
+            if not c.page.evaluate("JSON.parse(localStorage.getItem('%s')).lvsel" % SAVE_KEY):
                 raise AssertionError('切換沒有存檔')
             c.page.screenshot(path='/tmp/solo-%s.png' % shop)
+            c.page.evaluate("showDayIntro()")
+            c.page.wait_for_timeout(500)
             c.click('.modal [data-act=start]', wait=900)
             if c.has('#fsAskCard'):
                 c.click('[data-act=fsno]', wait=900)
             c.page.wait_for_timeout(9000)
             if c.page.evaluate("R.wage") != 0 or c.page.evaluate("[...document.querySelectorAll('.pill.staff')].filter(e=>e.textContent.startsWith('店員')).length"):
                 raise AssertionError('%s 營業中店員仍在' % shop)
-            busy = c.page.evaluate("[...(R.grill||[]),...(R.tpn||[]),...(R.mpot||[]),...(R.maki||[]),...(R.sal||[])].filter(Boolean).length")
-            if busy:
+            if c.page.evaluate("[...(R.grill||[]),...(R.tpn||[]),...(R.mpot||[]),...(R.maki||[]),...(R.sal||[])].filter(Boolean).length"):
                 raise AssertionError('%s 店員休息卻自己下料了' % shop)
             c.expect_clean('店員休息 %s' % shop)
             c.page.evaluate("R=null")
-        c.page.evaluate("ST.where='iz';showDayIntro()")
-        c.page.wait_for_timeout(500)
-        c.click('.modal [data-act=solo]', wait=600)
-        if c.page.evaluate("soloOn()") or not c.page.evaluate("wages()") > 0:
-            raise AssertionError('切回幫忙失敗')
     finally:
         c.close()
 
