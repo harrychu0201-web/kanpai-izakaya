@@ -2,6 +2,9 @@
 
 每筆記日期、任務、署名、影響範圍、驗證與未確認事項。歷史提交可查 Git 紀錄。
 
+## 2026-12-17 · C08 · Claude
+各店開店前加「店員：上班／休假」，Lv 列「休息」改稱「休假」。index.html、tools/check_game.py、sw.js；solo、shops 通過，真機未確認。
+
 ## 2026-12-17 · C07 · Claude
 店員 Lv 直接切換（含休息）、商店「設備」「店員」分頁、移除開店前店員按鈕與「休假」。影響 index.html、tools/check_game.py、sw.js；solo、shops 檢查通過。真機未確認。
 

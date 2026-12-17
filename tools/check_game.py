@@ -4657,6 +4657,7 @@ def sc_solo(b, base):
           ST.rm={up:{staff:3,staff2:3,staff3:3},seen:true,menu:{}};ST.sushi={up:{staff:3},seen:true,nv:1,tut:true,tutAsk:true,menu:{}};ST.tep={up:{staff:3},menu:{}};ST.solo={rm:1};save()""")
         if c.page.evaluate("rmWages()") != 0:
             raise AssertionError('舊存檔「店員：休息」沒有沿用')
+        c.page.evaluate("ST.solo={};save()")
         shops = (('iz', 'wages()', ('waiter', 'helper', 'chef'), "SHOPTAB='staff';showShop()"),
                  ('rm', 'rmWages()', ('rmstaff', 'rmstaff2', 'rmstaff3'), "SHOPTAB='rstaff';showShop()"),
                  ('sushi', 'suWages()', ('sushistaff',), "SUTAB='staff';sushiHome()"),
@@ -4666,8 +4667,14 @@ def sc_solo(b, base):
         for shop, pay, keys, openshop in shops:
             c.page.evaluate("ST.where='%s';showDayIntro()" % shop)
             c.page.wait_for_timeout(500)
-            if c.has('.modal [data-act=solo]'):
-                raise AssertionError('開店前還有舊的店員按鈕')
+            label = lambda: c.page.evaluate("document.querySelector('.modal [data-act=solo]').textContent")
+            before = c.page.evaluate(pay)
+            c.click('.modal [data-act=solo]', wait=500)
+            if '休假' not in label() or c.page.evaluate(pay) != 0:
+                raise AssertionError('%s 開店前按休假沒生效' % shop)
+            c.click('.modal [data-act=solo]', wait=500)
+            if '上班' not in label() or c.page.evaluate(pay) != before:
+                raise AssertionError('%s 按回上班沒有回到原本的 Lv' % shop)
             c.page.evaluate(openshop)
             c.page.wait_for_timeout(400)
             for k in keys:
@@ -4697,6 +4704,14 @@ def sc_solo(b, base):
                 raise AssertionError('%s 店員休息卻自己下料了' % shop)
             c.expect_clean('店員休息 %s' % shop)
             c.page.evaluate("R=null")
+        c.page.evaluate("ST.wgown=1;ST.wg={staff:{girl:1,boy:0},rest:{girl:0,boy:0}};save();wgAct('wg')")
+        c.page.wait_for_timeout(500)
+        for want in (1, 0):
+            c.click('.modal [data-act=wgduty]', wait=500)
+            got = c.page.evaluate("JSON.parse(localStorage.getItem('%s')).wg.rest.girl" % SAVE_KEY)
+            if got != want:
+                raise AssertionError('和果子屋開店前按鈕沒存到：%s' % got)
+        c.page.screenshot(path='/tmp/solo-wg.png')
     finally:
         c.close()
 

@@ -14,6 +14,8 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C08 · 開店前「店員：上班／休假」 · Claude
+- Harry 指定：居酒屋、屋台、壽司、炎舞鐵板燒、和果子屋開店前畫面加按鈕（有雇店員才顯示）；休假不改原本選的 Lv，Lv 列的「休息」改稱「休假」。index.html、check_game.py；solo、shops 通過。wagashi 情境在改動前就卡在 `wgpresume` 按鈕（未修）。真機未確認。
 ### C07 · 店員 Lv 直接切換、設備／店員分頁 · Claude
 - Harry 同意後完成：居酒屋、屋台、壽司、炎舞鐵板燒的店員在商店點買過的 Lv 即切換（含「休息」），存 `ST.lvsel`，舊的「休假」「店員：休息」沿用；開店前「店員：幫忙／休息」按鈕與認真度的「休假」拿掉（全店休息仍 +30% 小費）；「設備・店員」拆成兩頁。和果子屋店員沒改。index.html、tools/check_game.py（solo、shops 情境通過）。沒測：真機手感。
 - 既有問題（未改）：shopgun 情境找不到 `okohome`（大阪燒入口已改成 `okfree`），檢查腳本待更新。
