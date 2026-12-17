@@ -7260,8 +7260,7 @@ document.addEventListener('click',e=>{
   else if(act==='calendar')showCalendar();
   else if(act==='closem'){if(SETBACK){showSndModal(false);return}closeModal();if(FR.dirty){FR.dirty=0;showHome()}}
   else if(act==='chopen')showChallenge();else if(act==='chstart')chStart(false);else if(act==='chstarth')chStart(true);else if(act==='home')showHome();
-  else if(act==='fsyes'||act==='fsno'){try{localStorage.setItem('izakaya-fsask','1');if(act==='fsyes')localStorage.setItem('izakaya-fs','1')}catch(e){}closeModal();startGo()}
-  else if(act==='start'){if(fsNeedAsk()){fsAsk();return}startGo()}
+  else if(act==='start'){startGo()}
   else if(act==='iostipok'){closeModal();if(R&&IOSTIPR)R.paused=false;IOSTIPR=false;try{localStorage.setItem('izakaya-iostip','1')}catch(e){}}
   else if(act==='next'||act==='back'){if(SHOPHOME){SHOPHOME=false;showHome()}else advance(1)}
   else if(act==='retry'){ST.pendingNext=false;save();showDayIntro()}
@@ -7865,12 +7864,9 @@ function isPhone(){return TOUCH&&Math.min(screen.width,screen.height)<600}
 (function(){const x=document.getElementById('iaX');if(x)x.addEventListener('click',function(){const b=document.getElementById('iaBox');if(b)b.hidden=true;try{sessionStorage.setItem('izakaya-iabox','1')}catch(e){}})})();
 function lockLand(){try{if(TOUCH&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
 lockLand();addEventListener('pointerup',lockLand,{once:true});
-/* 全螢幕改成玩家在「設定」裡自己開（預設關）：requestFullscreen 一呼叫 Chrome 就會跳「如要退出全螢幕模式…」提示，網頁沒辦法關掉它，玩家反映很礙眼。 */
-function FSPREF(){try{return localStorage.getItem('izakaya-fs')==='1'}catch(e){return false}}
-/* 2026-12-11 使用者選 B：全螢幕仍預設關，但 Android 觸控玩家第一次按「開店營業」時問一次（按「全螢幕」在同一下點擊裡叫出全螢幕；選「不用」或點空白處以後不再問，之後可在設定裡開） */
+/* 2026-12-18 使用者要求改回「點一下就全螢幕」（接受 Chrome 的退出提示）：Android 觸控預設開，設定裡可關。自己關掉過（'0'）或在舊詢問卡選過「不用」的玩家維持關閉 */
+function FSPREF(){try{const v=localStorage.getItem('izakaya-fs');return v!==null?v==='1':localStorage.getItem('izakaya-fsask')!=='1'}catch(e){return true}}
 function startGo(){goFS();startDay();if(chOn())DAYLEN=159*24/8.5;playReset();refitBurst();let seen=false;try{seen=localStorage.getItem('izakaya-iostip')==='1'}catch(e){}if(IOS&&!STANDALONE&&!seen)setTimeout(()=>{if(R&&!TUT)iosTip()},400)}
-function fsNeedAsk(){if(!TOUCH||IOS||FSPREF())return false;try{return localStorage.getItem('izakaya-fsask')!=='1'}catch(e){return false}}
-function fsAsk(){const h=HOME&&$('homeModal');(h||$('modalLayer')).innerHTML=`<div class="modal" data-rcp="fsno" data-close="${T('點空白處關閉')}"><div class="card" id="fsAskCard"><h2>📱 ${T('要全螢幕玩嗎？')}</h2><p>${T('全螢幕會把手機上方的狀態列和瀏覽器網址列藏起來，畫面比較大～之後也可以在「設定」裡開關')}</p><div class="btns"><button class="btn" data-act="fsyes">${T('全螢幕')}</button><button class="btn alt" data-act="fsno">${T('不用')}</button></div></div></div>`}
 function goFS(){if(!TOUCH||IOS||!FSPREF()||document.fullscreenElement||document.webkitFullscreenElement)return;
   /* manifest display:"fullscreen" only stops Chrome drawing its own address bar — it does NOT hide the Android status bar or nav bar by itself (confirmed on device: both stayed visible on launch from an installed icon). Only the real Fullscreen API actually hides them, so always call it on first touch instead of skipping when display-mode already reports fullscreen. */
   const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f)return;try{const p=f.call(e,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}catch(x){}}

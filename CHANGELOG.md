@@ -2,6 +2,9 @@
 
 每筆記日期、任務、署名、影響範圍、驗證與未確認事項。歷史提交可查 Git 紀錄。
 
+## 2026-12-18 · C13 · Claude
+Android 改回點一下就全螢幕（可在設定關閉），拿掉詢問卡。index.html、tools/check_game.py、sw.js。真機未確認。
+
 ## 2026-12-17 · C09 · Claude
 新增招牌菜試玩廚房樣品 dev/kitchen/（獨立頁，不影響遊戲、無資料庫費用）。tools/check_game.py 新增 kitchen 情境並通過。真機未確認，只有繁中。
 

@@ -14,6 +14,8 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C13 · 點一下就全螢幕 · Claude
+- Harry 同意改回：Android 觸控預設全螢幕，拿掉詢問卡；自己關掉或選過「不用」的維持關閉。index.html、tools/check_game.py（fsask 改寫）。沒測：Android 真機。
 ### C12 · 點食成金開新局 · Claude
 - Harry 同意（圖鑑、成就一起歸零；排行榜保留最高分）：上方「🔄 開新局」＋確認視窗（五語言）。存檔新增 `rd`（局數，大的勝）、`best`（各局最高累計）；舊局備份在本機 `izakaya-fc-rounds`。index.html、tools/check_game.py（新增 fcnew）。fcnew、fcsync、lbmerge 通過，844x390 看過畫面。沒測：真的雲端與兩台裝置、真機。
 ### C11 · 說明文字縮短 · Claude

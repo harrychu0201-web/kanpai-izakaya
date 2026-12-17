@@ -4667,73 +4667,32 @@ def sc_chatemo(b, base):
 
 
 def sc_fsask(b, base):
-    """全螢幕詢問（2026-12-11 使用者選 B）：全螢幕仍預設關；Android 觸控玩家第一次按「開店營業」先跳「要全螢幕玩嗎？」，
-    按「全螢幕」會在同一下點擊叫出全螢幕並開店、記住設定；按「不用」直接開店且不再問；點空白處等於不用。iPhone 和桌機不問。全部真實點擊。"""
+    """點一下就全螢幕（2026-12-18）：Android 觸控預設開，第一下點擊呼叫 requestFullscreen，不再跳詢問卡；
+    自己關掉過、或舊詢問卡選過「不用」的維持關閉；iPhone、桌機不呼叫。全部真實點擊。"""
     A = PROFILES['Android 橫向 915x412']
-    def to_card(c):
-        c.dismiss_modals()
-        c.click('[data-act=cont]', wait=900)
-    def card_up(c):
-        return c.page.is_visible('#fsAskCard')
-    # 1. 按「全螢幕」
-    c = Ctx(b, base, style='new', profile=A, fsask=True).open()
-    try:
-        if c.page.evaluate("localStorage.getItem('izakaya-fs')==='1'"):
-            raise AssertionError('全螢幕應該預設關閉')
-        to_card(c)
-        c.click('[data-act=start]', wait=600)
-        if not card_up(c):
-            raise AssertionError('Android 第一次按開店營業沒有跳全螢幕詢問')
-        if c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
-            raise AssertionError('詢問還沒回答就開店了')
-        c.page.evaluate("window.__fsc=0;const o=Element.prototype.requestFullscreen;Element.prototype.requestFullscreen=function(){__fsc++;return o?o.apply(this,arguments).catch(()=>{}):Promise.resolve()}")
-        c.click('#fsAskCard [data-act=fsyes]', wait=2500)
-        if c.page.evaluate('__fsc') < 1:
-            raise AssertionError('按「全螢幕」沒有呼叫 requestFullscreen')
-        if c.page.evaluate("localStorage.getItem('izakaya-fs')!=='1'||localStorage.getItem('izakaya-fsask')!=='1'"):
-            raise AssertionError('按「全螢幕」沒有記住設定')
-        if card_up(c) or not c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
-            raise AssertionError('按「全螢幕」後沒有開店')
-        c.expect_clean('全螢幕詢問：按全螢幕')
-    finally:
-        c.close()
-    # 2. 按「不用」，再開一次店不再問
-    c = Ctx(b, base, style='new', profile=A, fsask=True).open()
-    try:
-        to_card(c)
-        c.click('[data-act=start]', wait=600)
-        c.click('#fsAskCard [data-act=fsno]', wait=2500)
-        if c.page.evaluate("localStorage.getItem('izakaya-fs')==='1'||localStorage.getItem('izakaya-fsask')!=='1'"):
-            raise AssertionError('按「不用」設定不對')
-        if not c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
-            raise AssertionError('按「不用」後沒有開店')
-        day_to_home(c)
-        to_card(c)
-        c.click('[data-act=start]', wait=2500)
-        if card_up(c) or not c.page.evaluate('typeof R!=="undefined"&&!!R&&!HOME'):
-            raise AssertionError('選過「不用」之後又問了一次')
-        c.expect_clean('全螢幕詢問：按不用')
-    finally:
-        c.close()
-    # 3. 點空白處＝不用
-    c = Ctx(b, base, style='new', profile=A, fsask=True).open()
-    try:
-        to_card(c)
-        c.click('[data-act=start]', wait=600)
-        c.page.mouse.click(450, 380)  # 卡片下方的空白處（左上角是 HUD 的天數牌）
-        c.page.wait_for_timeout(2500)
-        if card_up(c) or not c.page.evaluate("typeof R!=='undefined'&&!!R&&!HOME&&localStorage.getItem('izakaya-fsask')==='1'"):
-            raise AssertionError('點空白處應該等於「不用」並開店')
-    finally:
-        c.close()
-    # 4. iPhone、桌機不問
-    for name in ('iPhone 橫向 844x390', '桌機 1366x768'):
-        c = Ctx(b, base, style='new', profile=PROFILES[name], fsask=True).open()
+    spy = ("window.__fsc=0;const o=Element.prototype.requestFullscreen;Element.prototype.requestFullscreen="
+           "function(){__fsc++;return o?o.apply(this,arguments).catch(()=>{}):Promise.resolve()}")
+    cases = [('Android 全新', A, {}, True), ('Android 自己關掉', A, {'izakaya-fs': '0'}, False),
+             ('Android 選過不用', A, {'izakaya-fsask': '1'}, False),
+             ('iPhone', PROFILES['iPhone 橫向 844x390'], {}, False), ('桌機', PROFILES['桌機 1366x768'], {}, False)]
+    for name, prof, ls, want in cases:
+        c = Ctx(b, base, style='new', profile=prof, fsask=True)
+        c.ctx.add_init_script(spy + ';const d=%s;for(const k in d)localStorage.setItem(k,d[k])' % json.dumps(ls))
+        c.page.close()
+        c.page = c.ctx.new_page()
+        c.page.on('pageerror', lambda e, c=c: c.errors.append('pageerror: %s' % e))
         try:
-            to_card(c)
+            c.open()
+            c.dismiss_modals()
+            c.click('[data-act=cont]', wait=900)
             c.click('[data-act=start]', wait=2000)
-            if card_up(c):
-                raise AssertionError('%s 不應該問全螢幕' % name)
+            if c.page.is_visible('#fsAskCard'):
+                raise AssertionError('%s：不該再跳全螢幕詢問卡' % name)
+            if (c.page.evaluate('__fsc') > 0) != want:
+                raise AssertionError('%s：requestFullscreen 次數不對 %s' % (name, c.page.evaluate('__fsc')))
+            if not c.page.evaluate("typeof R!=='undefined'&&!!R&&!HOME"):
+                raise AssertionError('%s：沒有開店' % name)
+            c.expect_clean('點一下全螢幕：' + name)
         finally:
             c.close()
 
