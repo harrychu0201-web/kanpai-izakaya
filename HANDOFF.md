@@ -13,6 +13,9 @@
 ## 進行中
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
+### C14 · Codex · 進行中
+- 遊戲廳四項改純觀賞擺設，index.html、sw.js。
+
 ## 已完成
 ### C13 · 點一下就全螢幕 · Claude
 - Harry 同意改回：Android 觸控預設全螢幕，拿掉詢問卡；自己關掉或選過「不用」的維持關閉。index.html、tools/check_game.py（fsask 改寫）。沒測：Android 真機。
