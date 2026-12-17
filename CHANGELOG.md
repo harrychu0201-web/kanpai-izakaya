@@ -2,6 +2,9 @@
 
 每筆記日期、任務、署名、影響範圍、驗證與未確認事項。歷史提交可查 Git 紀錄。
 
+## 2026-12-18 · C15 · Claude
+招牌菜工房重做 dev/kitchen/：市場買菜、冰箱、爐台、炸鍋、電鍋、烤箱、真切法。tools/check_game.py kitchen 情境改寫並通過。不動遊戲本體、無資料庫費用。真機未確認，只有繁中。
+
 ## 2026-12-18 · C13 · Claude
 Android 改回點一下就全螢幕（可在設定關閉），拿掉詢問卡。index.html、tools/check_game.py、sw.js。真機未確認。
 

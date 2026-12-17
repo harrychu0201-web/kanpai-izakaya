@@ -1,14 +1,17 @@
-/* 招牌菜試玩廚房（2026-12-17，作者 Harry 同意先做樣品）— dev/kitchen/kitchen.html
-   一句話：315 種食材隨便抓、自己切、自己決定煎煮炸烤蒸多久、淋醬撒粉擺盤，做出全世界只有你做得出的招牌菜，客人照他的口味評。
-   這一版是「試玩樣品」：不在遊戲裡、不接 Firebase（零費用）；配方只存在這台裝置。
-   畫面：C 暖燈夜攤（深色木桌、暖色聚光燈、四周壓暗、柔和寫實材質、不加黑外框）。
-   流程：右邊食材櫃挑 → 落在砧板（液體、醬、粉直接拿在手上）→ 從砧板空白處劃過食材＝切一刀（整個→對半→塊→片→絲→末）
-         → 按住食材拖進 平底鍋（煎）／鍋子（煮）／油鍋（炸）／烤網（烤）／蒸籠（蒸），或直接拖到盤子（生）
-         → 鍋上有進度條（生→熟→焦），隨時拖出來；盤子上可以再拖著擺 → 拿醬瓶在盤子上劃＝淋醬、拿粉罐劃＝撒 → 完成上菜，三位客人照自己的口味評 */
+/* 招牌菜工房（試玩樣品，第二版）— dev/kitchen/kitchen.html
+   2026-12-18 Harry 看過第一版後要求：食材去市場／超商買、要有冰箱烤箱炸鍋電鍋像真的廚房、切東西要自己切、介面不要單調、以後這個廚房「什麼都不能自動完成」。
+   一句話：自己去買、自己切、自己控制火候，做出全世界只有你做得出的招牌菜，客人照他的口味評。
+   畫面：C 暖燈夜攤。鏡頭一次只看一件事（切菜、爐台、炸鍋、電鍋、烤箱、餐桌各一個近景），廚房總覽只是選單。
+   流程：🛒市場買 → 🧊冰箱拿到手上（畫面下排）→ 砧板上手指劃線＝刀口 → 開火／加水／拖進去／自己看顏色拿出來 → 🍽餐桌擺盤、淋醬撒粉 → 上菜。
+   不在遊戲裡、不接 Firebase（零費用）；錢包、冰箱、配方只存在這台裝置。
+   規則：這個廚房裡沒有任何動作可以自動完成（沒有自動切、自動煮好、自動出餐）。 */
 import * as THREE from 'three';
 import { createModels } from '../wagashi3d/models.js';
 import { createDishes } from '../wagashi3d/dishes.js';
 import { createShapes } from './shapes.js';
+import { createAppliances } from './appl.js';
+import { sliceGeometry } from './cut.js';
+import { STALLS, START_CASH } from './market.js';
 import { CATS, ING, BY, POUR, SHAKE } from './data.js';
 import IMGS from '../okonomi3d/guests.gen.js';
 import { createJudge } from './judge.js';
@@ -44,14 +47,13 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1d100b); scene.fog = new THREE.Fog(0x1d100b, 6, 11);
 const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 40);
 let W = 1, H = 1, DRAWER = 0;
+const VIEWS = {}; // 鏡頭位置在下面 world 之後定義；resize 時用
+let curCam = { p: new THREE.Vector3(0, 4, 5), l: new THREE.Vector3(0, 0.2, 0.2) }, camT = null, camTo = null, viewName = 'over';
+function aspectK() { return clamp(2.16 / (W / H), 1, 1.9); }
 function resize() {
-  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
-  DRAWER = $('#drawer').getBoundingClientRect().width; // 右邊食材櫃蓋住的寬度：把 3D 畫面的中心移到左邊可見的區域
-  camera.aspect = W / H; const vis = W - DRAWER; camera.setViewOffset(W, H, DRAWER / 2, 0, W, H);
-  // 可見區越窄，鏡頭越遠，確保整排廚具都看得到
-  const need = 4.55, fovH = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * (vis / W)); const dist = clamp(need / 2 / Math.tan(fovH / 2) * 1.0, 3.4, 7);
-  camera.position.set(0.05, dist * 0.78, dist * 0.66 + 0.35); camera.lookAt(0.05, 0, 0.12); camera.updateProjectionMatrix();
+  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); applyCam();
 }
+function applyCam() { const v = VIEWS[viewName]; if (!v) return; const k = aspectK(); const l = curCam.l, p = curCam.p; camera.position.set(l.x + (p.x - l.x) * k, l.y + (p.y - l.y) * k, l.z + (p.z - l.z) * k); camera.lookAt(l); }
 const MESH = (g, m, sh) => { const x = new THREE.Mesh(g, m); if (sh !== false) { x.castShadow = true; x.receiveShadow = true; } return x; };
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const MD = createModels({ mesh: MESH, canvasTex });
@@ -102,111 +104,126 @@ function cookMat(I) {
 const batterMat = () => { const m = new THREE.MeshStandardMaterial({ color: 0xf4e2b0, roughness: 0.85, bumpMap: MD.crumbTex(), bumpScale: 2, map: MD.crumbTex() }); return m; };
 
 // ---------- 廚具與檯面上的位置 ----------
-const ST = {}; // 站台：board 砧板、plate 盤子、pan 煎、pot 煮、fry 炸、grill 烤、steam 蒸
-function station(key, name, x, z, r, y, verb) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const s = { key, name, verb, g, x, z, r, y, batches: [], hot: 0 }; ST[key] = s; return s; }
+const A = createAppliances({ MD, MESH, canvasTex, D });
+const ST = {}, HITS = [], EXTRA = []; // ST 站台：board 砧板、plate 盤子、pan 煎、pot 煮、fry 炸、oven 烤、steam 電鍋
+function station(key, name, x, z, r, y, verb) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const s = { key, name, verb, g, x, z, r, y, batches: [], sc: 1, ox: 0, oz: 0 }; ST[key] = s; return s; }
+const collect = g => g.traverse(o => { if (o.userData && o.userData.tag && !HITS.includes(o)) HITS.push(o); });
 { // 砧板（刀放在旁邊）
-  const s = station('board', '砧板', -1.4, 0.58, 0.5, 0.1, '切'); add(s.g, MD.cuttingBoard(1.12, 0.72));
-  const k = knifeModel(); k.position.set(0.22, 0.11, 0.3); k.rotation.y = 0.15; s.g.add(k); s.knife = k; s.knifeHome = k.position.clone();
+  const s = station('board', '砧板', -1.3, 0.75, 0.62, 0.1, '切'); add(s.g, MD.cuttingBoard(1.12, 0.72));
+  const k = knifeModel(); k.position.set(0.7, 0.11, 0.05); k.rotation.y = 1.2; s.g.add(k); s.knife = k; s.knifeHome = k.position.clone(); s.knifeRot = k.rotation.y;
 }
-{ // 盤子：主角，放大
-  const s = station('plate', '盤子', 0.34, 0.6, 0.56, 0.03, '擺'); const p = MD.plate(0.66, { rim: 0x2c3a58, body: 0x4a6ea8 }); s.g.add(p); s.plateMesh = p; // 深藍釉盤：食物顏色比較跳
-}
-function cookware(key, name, verb, x, build, r, y, sc) { const s = station(key, name, x, -0.62, r * sc, y * sc, verb); const inner = new THREE.Group(); inner.scale.setScalar(sc); s.g.add(inner); build(inner, s); s.sc = sc; return s; }
+{ const s = station('plate', '盤子', 0.7, 0.75, 0.56, 0.03, '擺'); const p = MD.plate(0.66, { rim: 0x2c3a58, body: 0x4a6ea8 }); s.g.add(p); s.plateMesh = p; }
+function cookware(key, name, verb, x, build, r, y, sc, gy) { const s = station(key, name, x, -0.62, r * sc, y * sc + (gy || 0), verb); const inner = new THREE.Group(); inner.scale.setScalar(sc); s.g.add(inner); s.g.position.y = gy || 0; build(inner, s); s.sc = sc; s.inner = inner; return s; }
 cookware('pan', '平底鍋', '煎', -1.74, (g, s) => { // 鑄鐵平底鍋：厚底、外翻鍋緣、木柄（柄朝左後，不擋盤子）
   add(g, MESH(lathe([[0, 0.012], [0.36, 0.012], [0.4, 0.03], [0.43, 0.1], [0.445, 0.11], [0.43, 0.115], [0.41, 0.1], [0.385, 0.045], [0.35, 0.03], [0, 0.03]], 48), M.iron()));
   const oil = MESH(new THREE.CircleGeometry(0.35, 40), std({ color: 0x2a1a10, roughness: 0.15, metalness: 0.3 }), false); oil.rotation.x = -Math.PI / 2; oil.position.y = 0.032; g.add(oil);
-  const h = new THREE.Group(); h.position.set(-0.43, 0.09, -0.06); h.rotation.y = 0.25; g.add(h); add(h, MESH(rbox(0.14, 0.04, 0.05, 0.015), M.iron()), -0.06, 0, 0); add(h, MESH(new THREE.CylinderGeometry(0.03, 0.034, 0.36, 12), M.wood('#5a3418', '#2a1408')), -0.3, 0.025, 0).rotation.z = Math.PI / 2 + 0.12;
-  stove(g, 0.48);
-}, 0.34, 0.035, 0.92);
+  const h = new THREE.Group(); h.position.set(-0.43, 0.09, -0.06); h.rotation.y = 0.25; g.add(h); add(h, MESH(rbox(0.14, 0.04, 0.05, 0.015), M.iron()), -0.06, 0, 0); add(h, MESH(new THREE.CylinderGeometry(0.03, 0.034, 0.36, 12), M.wood('#5a3418', '#2a1408')), -0.3, 0, 0).rotation.z = Math.PI / 2;
+}, 0.34, 0.035, 0.92, 0.1);
 cookware('pot', '鍋子', '煮', -0.88, (g, s) => { // 雪平鍋＋滾水
   add(g, MESH(lathe([[0, 0], [0.33, 0], [0.36, 0.02], [0.37, 0.27], [0.385, 0.285], [0.36, 0.285], [0.35, 0.04], [0, 0.04]], 48), mat('yuki2', () => std({ color: 0xd8d0c4, metalness: 0.85, roughness: 0.3, bumpMap: MD.powderTex('#888'), bumpScale: 0.5 }))));
   add(g, MESH(new THREE.CylinderGeometry(0.032, 0.032, 0.44, 10), M.wood('#a8764a', '#5a3818')), -0.58, 0.24, 0).rotation.z = Math.PI / 2 - 0.25;
   const w = MESH(new THREE.CircleGeometry(0.345, 40), std({ color: 0xbcd4d8, roughness: 0.05, transparent: true, opacity: 0.55, envMapIntensity: 1.6 }), false); w.rotation.x = -Math.PI / 2; w.position.y = 0.2; g.add(w); s.water = w;
-  stove(g, 0.42);
-}, 0.3, 0.16, 0.88);
-cookware('fry', '油鍋', '炸', -0.02, (g, s) => { // 深的炸鍋：厚鐵鍋＋金黃色油面＋瀝油架
-  add(g, MESH(lathe([[0, 0], [0.32, 0], [0.36, 0.03], [0.39, 0.3], [0.41, 0.32], [0.385, 0.32], [0.36, 0.05], [0, 0.05]], 48), M.iron()));
-  const oil = MESH(new THREE.CircleGeometry(0.375, 40), phys({ color: 0xd8a030, roughness: 0.06, transparent: true, opacity: 0.82, clearcoat: 1, envMapIntensity: 1.5 }), false); oil.rotation.x = -Math.PI / 2; oil.position.y = 0.24; g.add(oil);
-  const rack = MESH(new THREE.TorusGeometry(0.2, 0.008, 6, 30, Math.PI), M.steel()); rack.position.set(0, 0.33, -0.36); rack.rotation.x = Math.PI / 2 - 0.2; g.add(rack);
-  for (let i = 0; i < 7; i++) add(g, MESH(new THREE.CylinderGeometry(0.004, 0.004, 0.4, 5), M.steel()), -0.18 + i * 0.06, 0.335, -0.36).rotation.x = Math.PI / 2;
-  stove(g, 0.46);
-}, 0.3, 0.24, 0.88);
-cookware('grill', '烤網', '烤', 0.84, (g, s) => { D.toasterP(g); }, 0.34, 0.17, 0.9);
-cookware('steam', '蒸籠', '蒸', 1.7, (g, s) => { D.steamerP(g); g.children.forEach(c => { if (c.isSprite) c.visible = false; }); s.lid = g.userData.lid; }, 0.32, 0.36, 0.8);
-function stove(g, r) { // 瓦斯爐架：黑鐵圈＋四爪＋藍火（有東西在煮時才亮）
-  add(g, MESH(new THREE.TorusGeometry(r, 0.018, 6, 36), M.iron()), 0, -0.02).rotation.x = Math.PI / 2;
-  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.4; add(g, MESH(rbox(0.12, 0.03, 0.025, 0.008), M.iron()), Math.cos(a) * (r - 0.04), -0.01, Math.sin(a) * (r - 0.04)).rotation.y = -a; }
-}
+}, 0.3, 0.07, 0.88, 0.1);
+const HOB = {}; { const g = new THREE.Group(); g.position.set(0, 0, -0.62); scene.add(g); A.hobP(g, HOB, [-1.74, -0.88]); collect(g); EXTRA.push(g); HOB.g = g; }
+const FRY = {}; cookware('fry', '炸鍋', '炸', 0.05, (g, s) => { A.fryerP(g, FRY); collect(g); }, 0.3, 0.1, 0.9);
+FRY.by = 0.36; FRY.byT = 0.36; // 炸籃底的高度：0.36＝掛在鉤子上，0.09＝泡在油裡
+const RC = { lidOpen: false, inner: 0, outer: 0, on: false, t: 0, dur: 1, lidK: 0 };
+cookware('steam', '電鍋', '蒸', 1.05, (g, s) => { A.riceP(g, RC); collect(g); }, 0.22, 0.15, 1.0);
+const OV = { open: false, doorK: 0, temp: 0, v: 0 };
+cookware('oven', '烤箱', '烤', 2.3, (g, s) => { D.ovenP(g); OV.door = g.userData.door; const hs = (x, y, z, tag, r) => { const h = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); h.visible = false; h.position.set(x, y, z); h.userData.tag = tag; g.add(h); }; hs(-0.08, 0.45, 0.42, 'odoor', 0.32); hs(0.53, 0.68, 0.42, 'oknob', 0.1); collect(g); }, 0.4, 0.3, 0.9);
+ST.oven.ox = -0.08 * 0.9; ST.oven.oz = 0.03 * 0.9;
+const FR = { g: new THREE.Group(), open: false, k: 0 }; FR.g.position.set(-3.05, 0, -0.62); scene.add(FR.g); A.fridgeP(FR.g); collect(FR.g); FR.door = FR.g.userData.door; EXTRA.push(FR.g);
+// 水壺（內鍋加水）、量杯（外鍋加水）：自己拿起來倒
+const jug = new THREE.Group(), cup = new THREE.Group();
+{ add(jug, MESH(lathe([[0, 0], [0.065, 0], [0.072, 0.012], [0.082, 0.16], [0.07, 0.2], [0.07, 0.215], [0.058, 0.215], [0.058, 0.2]], 24), phys({ color: 0xcfe8ee, roughness: 0.06, transparent: true, opacity: 0.55, clearcoat: 1 })));
+  const hd = MESH(new THREE.TorusGeometry(0.05, 0.008, 6, 14, Math.PI * 1.1), M.steel()); hd.rotation.set(0, 0, -Math.PI / 2 - 0.5); add(jug, hd, 0.085, 0.12); const wt = MESH(new THREE.CylinderGeometry(0.066, 0.062, 0.1, 18), std({ color: 0xb8d8e0, roughness: 0.05, transparent: true, opacity: 0.6 }), false); wt.position.y = 0.07; jug.add(wt);
+  add(cup, MESH(lathe([[0, 0], [0.05, 0], [0.056, 0.008], [0.06, 0.1], [0.064, 0.105], [0.058, 0.105], [0.052, 0.1]], 22), M.steel()));
+  add(cup, MESH(rbox(0.1, 0.014, 0.02, 0.005), M.steel()), 0.1, 0.085, 0); const ow = MESH(new THREE.CylinderGeometry(0.052, 0.05, 0.09, 18), std({ color: 0xb8d8e0, roughness: 0.05, transparent: true, opacity: 0.6 }), false); ow.position.y = 0.05; cup.add(ow);
+  jug.position.set(1.62, 0, -0.2); cup.position.set(0.5, 0, -0.2); scene.add(jug, cup); EXTRA.push(jug, cup);
+  for (const [o, tag, r] of [[jug, 'jug', 0.2], [cup, 'cup', 0.2]]) { const h = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); h.visible = false; h.position.y = 0.09; h.userData.tag = tag; o.add(h); HITS.push(h); o.userData.home = o.position.clone(); } }
 // 刀：鋼刃（刃口薄、刀背厚）＋木柄＋鉚釘
 function knifeModel() { const g = new THREE.Group(); const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.34, 0); sh.quadraticCurveTo(0.42, 0.005, 0.44, 0.04); sh.lineTo(0.41, 0.075); sh.lineTo(0, 0.075); sh.closePath(); const bl = new THREE.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }); const b = MESH(bl, mat('kblade', () => std({ color: 0xdfe3e6, metalness: 0.85, roughness: 0.22, envMapIntensity: 1.6 }))); b.rotation.x = -Math.PI / 2; g.add(b);
   const h = MESH(rbox(0.2, 0.026, 0.04, 0.012), M.wood('#3a2416', '#1a0c06')); h.position.set(-0.1, 0.004, -0.035); g.add(h); for (const x of [-0.05, -0.15]) add(g, MESH(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), M.brass()), x, 0.004, -0.035);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
 
-// ---------- 食材模型（快取） ----------
-const WC = {};
-function wholeOf(I) { return WC[I.id] || (WC[I.id] = SH.whole(I)); }
-const PC = {};
-function pieceOf(I, lv) { const k = I.id + lv; if (!(k in PC)) PC[k] = SH.piece(I, wholeOf(I), lv); return PC[k]; }
-const isTool = I => POUR.has(I.arch) || SHAKE.has(I.arch);
-const MAXLV = I => { const c = wholeOf(I).cut; return c === 'pile' ? 0 : c === 'egg' ? 1 : c === 'berry' ? 2 : 5; };
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 
-// ---------- 一批食材（同一種、同一個切法、同一個煮法） ----------
+// ---------- 食材模型（快取）：整個的幾何放在原點、底貼地（y 最低點＝0），所有切開都從這個「整個」開始 ----------
+const WC = {}, GC = {};
+function wholeOf(I) { return WC[I.id] || (WC[I.id] = SH.whole(I)); }
+function baseGeo(I) { if (GC[I.id]) return GC[I.id]; let g = wholeOf(I).g.clone(); if (g.index) g = g.toNonIndexed(); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.computeBoundingBox(); g.computeBoundingSphere(); return (GC[I.id] = g); }
+const isTool = I => POUR.has(I.arch) || SHAKE.has(I.arch);
+const cutKind = I => wholeOf(I).cut; // solid／round／flat／pile／egg／ring／berry／chunk／mince
+const canCut = I => !['pile', 'mince', 'egg'].includes(cutKind(I));
+const hex6 = c => '#' + new THREE.Color(c || '#e8d8c0').getHexString();
+
+// ---------- 一批食材：同一種、同一個煮法；由很多「塊」組成（每一塊都是自己的網格，切就是把一塊剪成兩塊） ----------
 let BID = 0;
 const batches = [];
 function makeBatch(I) {
-  const b = { id: ++BID, I, lv: 0, d: 0, m: null, hist: [], st: null, g: new THREE.Group(), mat: cookMat(I), bat: 0, wet: 0, sauce: {}, mush: 0 };
-  b.g.userData.batch = b; scene.add(b.g); batches.push(b); build(b); return b;
+  const b = { id: ++BID, I, d: 0, m: null, hist: [], st: null, g: new THREE.Group(), mat: cookMat(I), bat: 0, wet: 0, sauce: {}, mush: 0, cd: 0, meshes: [], cx: 0, cz: 0, cracked: false };
+  b.g.userData.batch = b; b.g.scale.setScalar(SC); b.g.rotation.y = (R() - 0.5) * 0.25; scene.add(b.g); batches.push(b); addPiece(b, baseGeo(I)); return b;
 }
-function build(b) {
-  b.g.clear(); const I = b.I, W = wholeOf(I); const P = b.lv > 0 ? pieceOf(I, b.lv) : null;
-  const geo = P ? P.g : W.g, n = P ? P.n : 1;
-  const im = new THREE.InstancedMesh(geo, b.mat, n); im.castShadow = true; im.receiveShadow = true; im.userData.batch = b; b.im = im; b.n = n; b.g.add(im);
-  if (b.bat) { const bm = new THREE.InstancedMesh(geo, b.batMat || (b.batMat = batterMat()), n); bm.userData.batch = b; b.bim = bm; b.g.add(bm); } else b.bim = null;
-  geo.computeBoundingSphere(); b.rad = geo.boundingSphere.radius; b.pr = P ? P : null;
-  b.local = []; // 每塊的相對位置
-  if (b.st) layout(b, b.st);
+function addPiece(b, geo) { const m = MESH(geo, b.mat); m.userData.batch = b; b.g.add(m); b.meshes.push(m); }
+const pcsOf = b => b.meshes.length;
+// 切幾刀看「塊數」：1塊＝整個，2＝對半，4～7＝塊，8～15＝片，16～31＝絲，32 以上＝末（給評分用）
+const lvOf = b => { const p = pcsOf(b); return p <= 1 ? 0 : Math.min(5, 1 + Math.floor(Math.log2(p) / 1.2)); };
+function bRadius(b) { let r = 0.05; for (const m of b.meshes) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox; r = Math.max(r, Math.hypot(Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x)), Math.max(Math.abs(bb.min.z), Math.abs(bb.max.z)))); } return r * SC; }
+// 被刀劃過的線段（本地座標 xz）和某一塊的外框有沒有相交（刀只切到它劃過的地方）
+function segHitsBox(p0, p1, bb) {
+  let t0 = 0, t1 = 1; const dx = p1.x - p0.x, dz = p1.z - p0.z;
+  for (const [p, q, lo, hi] of [[-dx, p0.x - bb.min.x, 0, 0], [dx, bb.max.x - p0.x, 0, 0], [-dz, p0.z - bb.min.z, 0, 0], [dz, bb.max.z - p0.z, 0, 0]]) { if (Math.abs(p) < 1e-9) { if (q < 0) return false; } else { const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } } }
+  return t0 <= t1;
 }
-// 把一批食材擺進站台：散開、往上疊（落在下面東西的頂上）
-function layout(b, s, cx, cz) {
-  const n = b.n, rad = b.rad * SC; const spread = b.spread = n === 1 ? 0 : Math.min(s.key === 'board' ? 0.14 : s.r * 0.78, 0.02 + Math.sqrt(n) * rad * (b.pr && b.pr.n > 20 ? 0.5 : 0.75));
-  if (cx == null) { cx = 0; cz = 0; const others = s.batches.filter(o => o !== b && o.cx != null); if (others.length && s.key !== 'board') { // 找離其他東西最遠的空位
-      let best = -1; for (let i = 0; i < 24; i++) { const a = i * 2.399, d = s.r * (0.15 + 0.5 * ((i * 0.618) % 1)); const x = Math.cos(a) * d, z = Math.sin(a) * d; const m = Math.min(...others.map(o => Math.hypot(o.cx - x, o.cz - z) - (o.spread || 0))); if (m > best) { best = m; cx = x; cz = z; } } } }
-  if (s.key === 'board') { const i = s.batches.indexOf(b), nb = s.batches.length; cx = nb === 1 ? -0.05 : -0.33 + (i % 3) * 0.3; cz = nb <= 3 ? 0 : -0.15 + Math.floor(i / 3) * 0.3; }
-  const lim = s.r * 0.86; const d0 = Math.hypot(cx, cz); if (d0 > lim - spread) { const k = Math.max(0, lim - spread) / (d0 || 1); cx *= k; cz *= k; }
-  b.cx = cx; b.cz = cz; b.local = [];
-  const placed = []; for (const o of s.batches) if (o !== b && o.local) for (const p of o.local) placed.push([o.cx + p[0], o.cz + p[2], p[1], o.rad * SC]);
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.399 + b.id, d = n === 1 ? 0 : spread * Math.sqrt((i + 0.5) / n);
-    const x = Math.cos(a) * d, z = Math.sin(a) * d; let y = 0;
-    const hh = rad * (b.pr ? 0.5 : 0.35);
-    for (const p of placed) { const dd = Math.hypot(cx + x - p[0], cz + z - p[1]); if (dd < (p[3] + rad) * 0.55) y = Math.max(y, p[2] + p[3] * 0.45); }
-    const flip = b.pr && b.pr.flipUp ? 0 : 0;
-    b.local.push([x, y + hh * (b.pr && b.pr.egg ? 0.2 : 0.6), z, n === 1 && s.key === 'board' ? Math.PI / 2 + (R() - 0.5) * 0.3 : R() * TAU, (R() - 0.5) * (b.pr ? 0.5 : 0.1), flip]); placed.push([cx + x, cz + z, y + hh, rad]);
+const MINT = 0.0045, GAP = 0.004, MAXP = 64;
+// 真的切：劃線的兩個世界座標 → 這一批的本地平面 → 每一塊被劃過的剪成兩塊（切面補上食材的內部顏色）
+function cutBatch(b, w0, w1) {
+  b.g.updateMatrixWorld(true); const p0 = b.g.worldToLocal(w0.clone()), p1 = b.g.worldToLocal(w1.clone());
+  const dx = p1.x - p0.x, dz = p1.z - p0.z, L = Math.hypot(dx, dz); if (L < 1e-5) return 0;
+  const n = new THREE.Vector3(-dz / L, 0, dx / L), d = -(n.x * p0.x + n.z * p0.z);
+  const ext = 0.04; const a = new THREE.Vector3(p0.x - dx / L * ext, 0, p0.z - dz / L * ext), c = new THREE.Vector3(p1.x + dx / L * ext, 0, p1.z + dz / L * ext);
+  const inner = hex6(wholeOf(b.I).inner); let cuts = 0; const out = [];
+  for (const m of b.meshes) {
+    const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    if (b.meshes.length + cuts >= MAXP || !segHitsBox(a, c, g.boundingBox)) { out.push(m); continue; }
+    const r = sliceGeometry(g, n, d, inner);
+    if (!r.a || !r.b || Math.min(r.extA, r.extB) < MINT) { out.push(m); continue; }
+    b.g.remove(m); cuts++;
+    r.a.translate(n.x * GAP, 0, n.z * GAP); r.b.translate(-n.x * GAP, 0, -n.z * GAP);
+    for (const gg of [r.a, r.b]) { gg.computeBoundingBox(); gg.computeBoundingSphere(); const mm = MESH(gg, b.mat); mm.userData.batch = b; b.g.add(mm); out.push(mm); }
   }
-  b.g.position.set(s.x + cx, s.y, s.z + cz); b.g.scale.setScalar(SC); b.home = b.g.position.clone(); place(b);
+  b.meshes = out; return cuts;
 }
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
-function place(b) {
-  const sq = b.mush ? 1 - Math.min(0.35, b.mush) : 1; const sc = b.st && b.st.sc && b.st.key !== 'plate' && b.st.key !== 'board' ? 1 : 1;
-  for (let i = 0; i < b.n; i++) { const p = b.local[i]; _e.set(p[4], p[3], p[4] * 0.5); _q.setFromEuler(_e); _v.set(p[0] / SC, (p[1] + (b.jig ? b.jig[i] || 0 : 0)) / SC, p[2] / SC); _s.set(sc, sc * sq, sc); _m.compose(_v, _q, _s); b.im.setMatrixAt(i, _m); if (b.bim) { _s.set(1.14, 1.2 * sq, 1.14); _m.compose(_v, _q, _s); b.bim.setMatrixAt(i, _m); } }
-  b.im.instanceMatrix.needsUpdate = true; if (b.bim) b.bim.instanceMatrix.needsUpdate = true; b.im.computeBoundingSphere(); if (b.bim) b.bim.computeBoundingSphere();
+function crack(b) { // 打蛋：用「打開的蛋」的形狀換掉整顆（手動點一下，不自動）
+  const W = wholeOf(b.I), P = SH.piece(b.I, W, 1); if (!P) return false; for (const m of b.meshes) b.g.remove(m); b.meshes = []; const g = P.g.clone(); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.computeBoundingBox(); g.computeBoundingSphere(); addPiece(b, g); b.cracked = true; return true;
 }
-function moveTo(b, s, cx, cz) { if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); b.st = s; s.batches.push(b); if (s.verb !== '切' && s.key !== 'plate') { if (b.m !== s.key) { b.m = s.key; b.hist.push(s.key); if (s.key === 'fry' && !b.bat) { b.bat = 1; build(b); } } } layout(b, s, cx, cz); reflowBoard(); if (typeof ui !== 'undefined' && ui) ui.refresh(); }
-function reflowBoard() { const s = ST.board; s.batches.forEach(o => { if (!dragB || dragB !== o) layout(o, s); }); }
-function removeBatch(b) { if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); scene.remove(b.g); batches.splice(batches.indexOf(b), 1); }
+
+// ---------- 把一批放到站台上 ----------
+const SLOT = [[0, 0], [-0.3, 0.12], [0.3, -0.12], [-0.3, -0.14], [0.3, 0.14], [0, 0.2]];
+function put(b, s, lx, lz) {
+  if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); b.st = s; if (!s.batches.includes(b)) s.batches.push(b); b.g.visible = true;
+  const i = s.batches.indexOf(b); let cx = 0, cz = 0;
+  if (s.key === 'plate') { cx = lx || 0; cz = lz || 0; if (lx == null) { const o = s.batches.filter(q => q !== b); if (o.length) { const a = i * 2.4; cx = Math.cos(a) * 0.2; cz = Math.sin(a) * 0.2; } } }
+  else if (s.key === 'board') { const sl = SLOT[Math.min(i, SLOT.length - 1)]; cx = s.batches.length === 1 ? 0 : sl[0]; cz = s.batches.length === 1 ? 0 : sl[1]; }
+  else if (s.batches.length > 1) { const a = i * 2.2 + 0.5; cx = Math.cos(a) * s.r * 0.35; cz = Math.sin(a) * s.r * 0.35; }
+  const d0 = Math.hypot(cx, cz), lim = s.r * 0.86; if (d0 > lim) { cx *= lim / d0; cz *= lim / d0; }
+  b.cx = cx; b.cz = cz; b.g.position.set(s.x + s.ox + cx, s.y, s.z + s.oz + cz);
+  if (s.verb !== '切' && s.key !== 'plate') { const hk = s.key === 'oven' ? 'grill' : s.key; if (b.m !== hk) { b.m = hk; b.hist.push(hk); } }
+  b.rad = bRadius(b);
+}
+function removeBatch(b) { if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); scene.remove(b.g); batches.splice(batches.indexOf(b), 1); for (const k of ['_drop', '_dust', '_flake', '_gold']) if (b[k]) b[k] = null; }
+const inHand = () => batches.filter(b => !b.st);
+function toHand(b) { if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); b.st = null; b.g.visible = false; ui.tray(); }
 
 // 煮的速度（幾秒熟）、會不會焦
-const COOK = { pan: { t: 7, char: 1.35, brown: 1 }, pot: { t: 9, mush: 1.9, pale: 0.25 }, fry: { t: 6, char: 1.45, brown: 0.6 }, grill: { t: 8, char: 1.3, brown: 1.1 }, steam: { t: 10, mush: 2.2, pale: 0.15 } };
-const NOCOOK = I => isTool(I) || I.flags.includes('d') && ['dollop', 'scoop', 'bar', 'chip', 'sprinkle', 'blossom', 'wafer'].includes(I.arch);
+const COOK = { pan: { t: 7, char: 1.35, brown: 1 }, pot: { t: 9, mush: 1.9, pale: 0.25 }, fry: { t: 6, char: 1.45, brown: 0.8 }, oven: { t: 8, char: 1.3, brown: 1.1 }, steam: { t: 10, mush: 2.2, pale: 0.15 } };
+const HKEY = { grill: 'oven' };
 function tint(b) {
   const U = b.mat.userData.U, d = b.d; U.uCook.value = clamp(d, 0, 1);
-  let brown = 0, ch = 0, pale = 0; for (const h of b.hist) { const c = COOK[h]; if (c.brown) brown = Math.max(brown, clamp((d - 0.45) * 0.55, 0, 0.32) * c.brown); if (c.pale) pale = Math.max(pale, c.pale * clamp(d, 0, 1)); }
-  if (b.cd) ch = clamp((b.cd - 0) / 0.8, 0, 0.92);
-  U.uBrown.value = b.bat ? 0 : brown; U.uChar.value = ch; U.uPale.value = pale;
-  b.mat.roughness = b.wet ? 0.22 : 0.5;
-  if (b.batMat) { const t = clamp(d, 0, 1.4); b.batMat.color.setRGB(lerp(0.96, 0.78, t), lerp(0.88, 0.5, t), lerp(0.69, 0.16, t)).multiplyScalar(1 - clamp(b.cd / 0.8, 0, 0.85)); }
+  let brown = 0, ch = 0, pale = 0; for (const h of b.hist) { const c = COOK[HKEY[h] || h]; if (!c) continue; if (c.brown) brown = Math.max(brown, clamp((d - 0.45) * 0.55, 0, 0.34) * c.brown); if (c.pale) pale = Math.max(pale, c.pale * clamp(d, 0, 1)); }
+  if (b.cd) ch = clamp(b.cd / 0.8, 0, 0.92);
+  U.uBrown.value = brown; U.uChar.value = ch; U.uPale.value = pale; b.mat.roughness = b.wet ? 0.22 : 0.5;
 }
-
 // ---------- 淋醬、撒粉（點在食材或盤子上，跟著那個東西走） ----------
 const dropGeo = new THREE.SphereGeometry(1, 8, 6), dustGeo = new THREE.BoxGeometry(1, 1, 1), flakeGeo = new THREE.PlaneGeometry(1, 0.8);
 const sauceMat = new THREE.MeshStandardMaterial({ roughness: 0.12, envMapIntensity: 1.6 }), dustMat = new THREE.MeshStandardMaterial({ roughness: 0.9 }), flakeMat = new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, metalness: 0 }), goldMat = new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 1, color: 0xffd060, side: THREE.DoubleSide });
@@ -257,53 +274,6 @@ const stream = MESH(new THREE.CylinderGeometry(0.006, 0.01, 1, 8, 1, true), sauc
 function holdTool(I) { dropTool(); const g = toolModel(I); g.position.set(ST.plate.x + 0.55, 0.6, ST.plate.z - 0.1); scene.add(g); tool = { I, g, pouring: 0 }; ui.tool(I); SND.tap(); }
 function dropTool() { if (!tool) return; scene.remove(tool.g); tool = null; stream.visible = false; ui.tool(null); }
 
-// ---------- 鍋上方的進度條、名牌（HTML，跟著 3D 位置） ----------
-const labels = {};
-for (const k of ['board', 'pan', 'pot', 'fry', 'grill', 'steam', 'plate']) { const s = ST[k]; const e = el('div', 'stlab' + (k === 'plate' ? ' pl' : '') + (k === 'board' ? ' nobar' : ''), $('#labels'), `<b>${s.verb}</b><span>${s.name}</span><i class="bar"><em></em></i><small></small>`); labels[k] = e; }
-function updLabels() {
-  for (const k in labels) { const s = ST[k], e = labels[k]; _v.set(s.x, 0, s.z + (k === 'plate' ? s.r + 0.1 : k === 'board' ? 0.36 : s.r + 0.16)); _v.project(camera); const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H; e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`;
-    if (s.verb === '切' || k === 'plate') { e.classList.toggle('has', s.batches.length > 0); continue; }
-    const bs = s.batches; e.classList.toggle('has', bs.length > 0); if (!bs.length) continue;
-    const d = Math.max(...bs.map(b => b.d)), cd = Math.max(...bs.map(b => b.cd || 0)), c = COOK[k];
-    const st = cd > 0.25 ? ['焦了！', 'burnt'] : d >= 1.6 && c.mush ? ['煮爛了', 'over'] : d >= 1 ? ['熟了', 'done'] : d >= 0.6 ? ['快好了', 'near'] : ['生的', 'raw'];
-    e.querySelector('em').style.width = clamp(d / 1.6, 0, 1) * 100 + '%'; e.querySelector('small').textContent = st[0]; e.dataset.s = st[1];
-  }
-}
-
-// ---------- 點、拖、劃 ----------
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-let dragB = null, dragOff = null, swipe = null, pdown = null;
-function setPtr(e) { const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
-function hitBatch() { const ims = batches.map(b => b.im); const h = ray.intersectObjects(ims, false)[0]; if (h) return { b: h.object.userData.batch, p: h.point, inst: h.instanceId };
-  // 沒點正中某一塊：點在一堆切好的東西範圍裡也算拿起整批（小塊很難點準）
-  let best = null, bd = 9; for (const b of batches) { const p = hitPlane(b.g.position.y + 0.02); if (!p) continue; const d = Math.hypot(p.x - b.g.position.x, p.z - b.g.position.z) - (b.spread || 0) - b.rad * SC * 0.6; if (d < bd) { bd = d; best = { b, p }; } } return bd < 0.05 ? best : null; }
-function hitPlane(y) { plane.constant = -y; const p = new THREE.Vector3(); return ray.ray.intersectPlane(plane, p) ? p : null; }
-function nearStation(p) { let best = null, bd = 9; for (const k in ST) { const s = ST[k]; const d = Math.hypot(p.x - s.x, p.z - s.z) - s.r; if (d < bd) { bd = d; best = s; } } return bd < 0.25 ? best : null; }
-const surfaces = () => [ST.plate.plateMesh, ...batches.map(b => b.im)];
-canvas.addEventListener('pointerdown', e => {
-  if (ui.blocked()) return; canvas.setPointerCapture(e.pointerId); setPtr(e); pdown = { x: e.clientX, y: e.clientY, t: performance.now() };
-  if (tool) { tool.pouring = 1; pourAt(); return; }
-  const h = hitBatch();
-  if (h) { dragB = h.b; const p = hitPlane(0.35) || h.p; dragOff = new THREE.Vector3(dragB.g.position.x - p.x, 0, dragB.g.position.z - p.z); dragB.lift = 0; SND.tap(); ui.hint(h.b.st && h.b.st.key === 'board' ? '拖到鍋子＝下鍋煮，拖到盤子＝生的直接上；從砧板空白處劃過＝切' : '拖到別的鍋或盤子；放回砧板可以再切'); return; }
-  const p = hitPlane(0.1); if (p && ST.board.batches.length && Math.hypot(p.x - ST.board.x, p.z - ST.board.z) < 1.5) { swipe = { pts: [p], hit: new Set() }; }
-});
-canvas.addEventListener('pointermove', e => {
-  setPtr(e);
-  if (tool) { if (tool.pouring) pourAt(); else { const p = hitPlane(0.45); if (p) { tool.g.position.lerp(new THREE.Vector3(p.x + 0.1, 0.45, p.z + 0.05), 0.6); tool.g.rotation.set(0, 0, 0); } } return; }
-  if (dragB) { const p = hitPlane(0.35); if (p) { dragB.g.position.set(p.x + dragOff.x, 0.35, p.z + dragOff.z); const s = nearStation(dragB.g.position); for (const k in labels) labels[k].classList.toggle('tgt', s && s.key === k); } return; }
-  if (swipe) { const p = hitPlane(0.1); if (!p) return; swipe.pts.push(p); const k = ST.board.knife; k.position.copy(ST.board.g.worldToLocal(p.clone())).add(new THREE.Vector3(-0.2, 0.06, 0)); k.rotation.set(0, Math.atan2(-(p.z - swipe.pts[Math.max(0, swipe.pts.length - 4)].z), p.x - swipe.pts[Math.max(0, swipe.pts.length - 4)].x) * 0 + 0.15, -0.2);
-    for (const b of ST.board.batches) { const bx = b.g.position.x, bz = b.g.position.z; if (Math.hypot(p.x - bx, p.z - bz) < Math.max(0.07, b.rad * SC * 0.9 + (b.n > 1 ? 0.08 : 0))) swipe.hit.add(b); } }
-});
-function endPtr(e) {
-  if (tool) { tool.pouring = 0; stream.visible = false; tool.g.rotation.set(0, 0, 0); tool.g.position.y = 0.45; return; }
-  if (dragB) { const b = dragB; dragB = null; for (const k in labels) labels[k].classList.remove('tgt'); const s = nearStation(b.g.position); if (s) { const lx = b.g.position.x - s.x, lz = b.g.position.z - s.z; moveTo(b, s, s.key === 'plate' ? lx : null, s.key === 'plate' ? lz : null); SND.plop(); if (s.verb !== '切' && s.key !== 'plate') { if (NOCOOK(b.I)) ui.toast(b.I.name + '：這個通常不用煮喔（照樣幫你放進去了）'); else SND.hiss(); ui.hint(s.name + '在' + s.verb + '：看上面的進度條，熟了就拖出來，太久會' + (COOK[s.key].char ? '焦' : '爛')); } if (s.key === 'plate') ui.hint('擺好了！可以繼續加料，或拿醬瓶在盤子上劃過淋醬'); if (s.key === 'steam' && s.lid) s.lidT = 1; } else { layout(b, b.st); } ui.refresh(); return; }
-  if (swipe) { const sw = swipe; swipe = null; const k = ST.board.knife; k.position.copy(ST.board.knifeHome); k.rotation.set(0, 0.15, 0);
-    const L = sw.pts.length > 1 ? sw.pts[0].distanceTo(sw.pts[sw.pts.length - 1]) : 0; if (L < 0.08 || !sw.hit.size) { if (L > 0.08) ui.hint('刀要劃過食材才切得到喔'); return; }
-    let any = 0; for (const b of sw.hit) { const mx = MAXLV(b.I); if (mx === 0) { ui.toast(b.I.name + '不用切，直接拖去煮或上盤吧'); continue; } if (b.lv >= mx) { ui.toast(b.I.name + '已經切到最細了'); continue; } b.lv++; any = 1; build(b); b.pop = 1; } if (any) { SND.chop(); reflowBoard(); const b = [...sw.hit][0]; ui.hint(b.I.name + '：' + cutName(b) + '（再劃一刀切更細）'); ui.refresh(); } }
-}
-canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-const CUTN = ['整個', '對半', '切塊', '切片', '切絲', '切末'];
-function cutName(b) { const c = wholeOf(b.I).cut; if (c === 'egg') return b.lv ? '打開了' : '整顆'; if (c === 'ring' && b.lv >= 3) return b.lv === 3 ? '切圈' : '細圈'; if (c === 'flat') return ['整片', '撕大片', '撕小片', '切絲', '細絲', '切碎'][b.lv]; return CUTN[b.lv]; }
 // 淋醬／撒粉：從手指位置往下找第一個表面（食材或盤子）
 let lastPour = 0;
 function pourAt() {
@@ -318,37 +288,146 @@ function pourAt() {
   else if (now - lastPour > 40) { lastPour = now; const kind = I.arch === 'flake' ? 'flake' : 'dust'; for (let k = 0; k < (kind === 'flake' ? 1 : 6); k++) { const o = new THREE.Vector3((R() - 0.5) * 0.08, 0, (R() - 0.5) * 0.08); ray.ray.origin.add(o); const h2 = ray.intersectObjects(surfaces(), false)[0]; ray.ray.origin.sub(o); if (!h2) continue; const ow = h2.object.userData.batch || plateOwner; const nn = h2.face ? h2.face.normal.clone().transformDirection(h2.object.matrixWorld) : new THREE.Vector3(0, 1, 0); addDot(ow, kind, h2.point, nn.y < 0.2 ? new THREE.Vector3(0, 1, 0) : nn, I.raw, kind === 'flake' ? 0.03 : I.arch === 'seed' ? 0.011 : I.arch === 'sprinkle' ? 0.01 : 0.005, I); } SND.shake(); }
 }
 
-// ---------- 每一格 ----------
 let last = performance.now(), T = 0; const bubbles = [];
 const bubG = new THREE.SphereGeometry(1, 8, 6), bubM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.55, envMapIntensity: 1.5 });
 const BUB = new THREE.InstancedMesh(bubG, bubM, 120); BUB.count = 0; BUB.frustumCulled = false; scene.add(BUB);
 const steamTex = canvasTex(128, 128, (x, w) => { const r = x.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, w); });
 const puffs = []; for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0 })); s.raycast = () => {}; scene.add(s); puffs.push({ s, life: 0 }); }
 function puff(x, y, z, sz, dark) { const p = puffs.find(p => p.life <= 0); if (!p) return; p.life = 1; p.s.position.set(x + (R() - 0.5) * 0.2, y, z + (R() - 0.5) * 0.2); p.sz = sz; p.s.material.color.set(dark ? 0x3a3430 : 0xffffff); }
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
-  let sizzle = 0; BUB.count = 0;
-  for (const k of ['pan', 'pot', 'fry', 'grill', 'steam']) { const s = ST[k], c = COOK[k];
-    for (const b of s.batches) { if (b === dragB) continue; const sp = (1 + b.lv * 0.22) / c.t * (b.I.cat === 'veg' || b.I.cat === 'fruit' || b.I.cat === 'mush' ? 1.25 : 1); b.d += dt * sp; if (c.char && b.d > c.char) b.cd = (b.cd || 0) + dt * sp * 0.9; if (c.mush && b.d > c.mush) b.mush = (b.d - c.mush) * 0.4; if (k === 'pot' || k === 'steam') b.wet = 1; tint(b);
-      if (k === 'pan' || k === 'grill') { sizzle = Math.max(sizzle, b.cd > 0.2 ? 0.4 : 1); if (R() < dt * (b.cd > 0.2 ? 6 : 2)) puff(s.x, s.y + 0.15, s.z, 0.25, b.cd > 0.2); if (!b.jig) b.jig = []; for (let i = 0; i < b.n; i++) b.jig[i] = Math.max(0, Math.sin(T * 20 + i * 3)) * 0.004; place(b); }
-      if (k === 'fry') { sizzle = Math.max(sizzle, 0.8); }
-      if (k === 'steam' && R() < dt * 4) puff(s.x, 0.75, s.z - 0.05, 0.4); }
-    // 油鍋冒泡、水滾
-    const n = s.batches.length; if ((k === 'fry' || k === 'pot') && n) { for (let i = 0; i < 28 && BUB.count < 120; i++) { const a = i * 2.4 + T * (k === 'fry' ? 3 : 1.2), rr0 = ((i * 0.37 + T * 0.3) % 1) * s.r * 0.9; const life = (T * (k === 'fry' ? 3 : 1.5) + i * 0.13) % 1; _v.set(s.x + Math.cos(a) * rr0, s.y + 0.005 + life * 0.01, s.z + Math.sin(a) * rr0); const sz = (k === 'fry' ? 0.008 : 0.012) * Math.sin(life * Math.PI); _s.set(sz, sz * 0.6, sz); _m.compose(_v, _q.identity(), _s); BUB.setMatrixAt(BUB.count++, _m); } if (k === 'pot' && R() < dt * 3) puff(s.x, s.y + 0.15, s.z, 0.3); if (R() < dt * 4) SND.bubble(); }
-  }
-  BUB.instanceMatrix.needsUpdate = true; SND.sizzle(sizzle);
-  for (const p of puffs) if (p.life > 0) { p.life -= dt * 0.7; p.s.position.y += dt * 0.35; const k = 1 - p.life; p.s.scale.setScalar(p.sz * (0.5 + k)); p.s.material.opacity = Math.sin(p.life * Math.PI) * 0.35; }
-  // 蒸籠蓋：有東西在蒸時掀到後面斜靠
-  const sl = ST.steam.lid; if (sl) { const want = ST.steam.batches.length ? 1 : 0; sl.userData.k = lerp(sl.userData.k || 0, want, 0.08); const k = sl.userData.k; sl.position.set(0, 0.57 - k * 0.12, -k * 0.62); sl.rotation.x = -k * 1.32; }
-  // 剛切的那一刀：塊往外彈一下
-  for (const b of batches) if (b.pop) { b.pop = Math.max(0, b.pop - dt * 3); const k = 1 + Math.sin(b.pop * Math.PI) * 0.25; b.g.scale.setScalar(SC * k); }
-  if (dragB) { dragB.lift = Math.min(1, (dragB.lift || 0) + dt * 6); dragB.g.rotation.z = Math.sin(T * 9) * 0.04; } else for (const b of batches) b.g.rotation.z = 0;
-  updLabels();
-  renderer.render(scene, camera);
-}
-let running = true;
-function loop(now) { if (running) frame(now); requestAnimationFrame(loop); }
 
+// ---------- 場景（一次只看一件事）：鏡頭位置與每個場景裡可以放東西的站台 ----------
+Object.assign(VIEWS, {
+  over: { p: [-0.1, 3.9, 5.2], l: [-0.2, 0.3, 0.1], b: '總覽', t: '廚房總覽', h: '這裡只是選單：點一台機器，鏡頭會靠過去讓你自己動手' },
+  cut: { p: [-1.3, 0.95, 1.4], l: [-1.3, 0.05, 0.7], b: '切菜', t: '切菜', h: '手指在食材上劃過去＝刀口落在那裡；劃得密就切得薄。點一下食材＝拿起來' },
+  stove: { p: [-1.31, 1.45, 0.8], l: [-1.31, 0.15, -0.6], b: '爐台', t: '爐台（煎・煮）', h: '轉前面的旋鈕開火，把食材拖進鍋子，自己看顏色，熟了拖出來' },
+  fry: { p: [0.05, 1.15, 0.5], l: [0.05, 0.22, -0.6], b: '炸鍋', t: '炸鍋', h: '轉旋鈕加熱到夠燙，食材放進炸籃，往下拉炸籃浸進油裡，炸好往上提' },
+  rice: { p: [1.05, 1.35, 0.5], l: [1.05, 0.2, -0.42], b: '電鍋', t: '電鍋', h: '點鍋蓋掀開、食材放內鍋、拿水壺加水到紅線、量杯倒外鍋水、再按開關' },
+  oven: { p: [2.3, 1.3, 0.95], l: [2.3, 0.38, -0.55], b: '烤箱', t: '烤箱', h: '點門打開、把食材拖進去、關門，轉上面的旋鈕設定溫度，自己看顏色' },
+  table: { p: [0.7, 1.9, 2.3], l: [0.7, 0, 0.72], b: '擺盤', t: '餐桌（擺盤上菜）', h: '拖食材到盤子擺好；拿醬瓶、粉罐在盤子上劃過去＝淋醬、撒粉' },
+  fridge: { p: [-2.0, 1.45, 2.3], l: [-2.15, 0.8, -0.45], b: '冰箱', t: '冰箱', h: '點右邊的食材，拿到手上（畫面下面那一排）' },
+});
+const STV = { cut: ['board'], stove: ['pan', 'pot'], fry: ['fry'], rice: ['steam'], oven: ['oven'], table: ['plate'] };
+const DEFST = { cut: 'board', stove: 'pan', fry: 'fry', rice: 'steam', oven: 'oven', table: 'plate' };
+const MENUS = [['cut', '切菜', '🔪', [-1.3, 0.14, 0.78]], ['stove', '爐台', '🔥', [-1.31, 0.62, -0.28]], ['fry', '炸鍋', '🍤', [0.05, 0.62, -0.28]], ['rice', '電鍋', '🍚', [1.05, 0.78, -0.28]], ['oven', '烤箱', '♨', [2.3, 0.92, -0.2]], ['fridge', '冰箱', '🧊', [-3.05, 1.05, -0.2]], ['table', '餐桌', '🍽', [0.7, 0.12, 0.78]]];
+const menuEls = MENUS.map(([v, n, ic, pos]) => { const e = el('button', 'menu' + (v === 'fridge' ? ' cold' : ''), $('#labels'), `<span>${ic} ${n}</span>`); e.dataset.v = v; e.dataset.a = 'view'; return e; });
+const labels = {};
+for (const k of ['pan', 'pot', 'fry', 'oven', 'steam']) labels[k] = el('div', 'stlab', $('#labels'), `<b>${ST[k].verb}</b><i class="bar"><em></em></i><small></small>`);
+const NOCOOK = I => isTool(I) || I.flags.includes('d') && ['dollop', 'scoop', 'bar', 'chip', 'sprinkle', 'blossom', 'wafer'].includes(I.arch);
+
+function easeIO(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function setView(v, instant) {
+  if (v === 'market') { ui.openShop('market'); return; }
+  ui.closeShops(); if (!VIEWS[v]) v = 'over'; const V = VIEWS[v]; viewName = v;
+  camT = instant ? null : { t: 0, from: { p: curCam.p.clone(), l: curCam.l.clone() } }; camTo = { p: new THREE.Vector3(...V.p), l: new THREE.Vector3(...V.l) };
+  if (instant) { curCam.p.copy(camTo.p); curCam.l.copy(camTo.l); applyCam(); }
+  FR.open = v === 'fridge';
+  if (v === 'fridge') ui.openFridge();
+  ui.view(v); SND.tap();
+}
+
+// ---------- 鍋上方的進度條 ----------
+const _p = new THREE.Vector3();
+function proj(x, y, z) { _p.set(x, y, z).project(camera); return [(_p.x * 0.5 + 0.5) * W, (-_p.y * 0.5 + 0.5) * H]; }
+function updLabels() {
+  const over = viewName === 'over';
+  menuEls.forEach((e, i) => { e.style.display = over ? '' : 'none'; if (!over) return; const [x, y] = proj(...MENUS[i][3]); e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`; });
+  for (const k in labels) { const s = ST[k], e = labels[k], bs = s.batches.filter(b => b.g.visible);
+    const show = bs.length && (over || (STV[viewName] || []).includes(k)); e.style.display = show ? '' : 'none'; if (!show) continue;
+    const [x, y] = proj(s.x + s.ox, s.y + (k === 'oven' ? 0.62 : k === 'steam' ? 0.55 : 0.5), s.z + s.oz); e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`;
+    const d = Math.max(...bs.map(b => b.d)), cd = Math.max(...bs.map(b => b.cd || 0)), c = COOK[k];
+    const st = cd > 0.25 ? ['焦了！', 'burnt'] : d >= 1.6 && c.mush ? ['煮爛了', 'over'] : d >= 1 ? ['熟了', 'done'] : d >= 0.6 ? ['快好了', 'near'] : d > 0.02 ? ['生的', 'raw'] : ['還沒開始', 'raw'];
+    e.querySelector('em').style.width = clamp(d / 1.6, 0, 1) * 100 + '%'; e.querySelector('small').textContent = st[0]; e.dataset.s = st[1]; }
+}
+
+// ---------- 點、拖、劃 ----------
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let drag = null, swipe = null, pdown = null, pobj = null, bdrag = null, kdrag = null;
+function setPtr(e) { const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
+function hitPlane(y) { plane.constant = -y; const p = new THREE.Vector3(); return ray.ray.intersectPlane(plane, p) ? p : null; }
+const viewStations = () => (STV[viewName] || []).map(k => ST[k]);
+const viewBatches = () => batches.filter(b => b.st && viewStations().includes(b.st) && b.g.visible);
+function hitBatch() { const ms = viewBatches().flatMap(b => b.meshes); const h = ray.intersectObjects(ms, false)[0]; if (h) return { b: h.object.userData.batch, p: h.point };
+  let best = null, bd = 9; for (const b of viewBatches()) { const p = hitPlane(b.g.position.y + 0.02); if (!p) continue; const d = Math.hypot(p.x - b.g.position.x, p.z - b.g.position.z) - b.rad * 0.7; if (d < bd) { bd = d; best = { b, p }; } } return bd < 0.04 ? best : null; }
+function nearStation(p) { let best = null, bd = 9; for (const s of viewStations()) { const d = Math.hypot(p.x - s.x - s.ox, p.z - s.z - s.oz) - s.r; if (d < bd) { bd = d; best = s; } } return bd < 0.3 ? best : null; }
+const surfaces = () => [ST.plate.plateMesh, ...batches.filter(b => b.st && b.g.visible).flatMap(b => b.meshes)];
+const TAGV = { fridge: ['over'], lid: ['rice'], switch: ['rice'], knob: ['fry'], knob0: ['stove'], knob1: ['stove'], basket: ['fry'], odoor: ['oven'], oknob: ['oven'], jug: ['rice'], cup: ['rice'] };
+function hitTag() { const h = ray.intersectObjects(HITS, false).find(x => (TAGV[x.object.userData.tag] || []).includes(viewName)); return h ? h.object.userData.tag : null; }
+const HOBI = { knob0: 'pan', knob1: 'pot' };
+const HE = { pan: { on: false, v: 0 }, pot: { on: false, v: 0 }, fry: { on: false, v: 0 } };
+
+function toggleHeat(k) { HE[k].on = !HE[k].on; SND.tap(); ui.hint(HE[k].on ? '點火了。看著鍋裡的顏色，熟了就拖出來' : '關火了'); }
+function toggleLid() { RC.lidOpen = !RC.lidOpen; if (RC.lidOpen && RC.on) { RC.on = false; ui.toast('電鍋煮到一半被你掀開了'); } SND.tap(); ui.hint(RC.lidOpen ? '蓋子掀開了：食材放進內鍋、拿水壺加水到紅線、量杯倒外鍋水' : '蓋好了。按前面的開關'); ui.ctx(); }
+function pressSwitch() {
+  if (RC.on) return;
+  if (RC.lidOpen) { ui.toast('先把鍋蓋蓋好'); return; }
+  if (!ST.steam.batches.length) { ui.toast('內鍋是空的'); return; }
+  RC.on = true; RC.t = 0; RC.out0 = RC.outer; RC.dur = RC.outer > 0.02 ? 3 + RC.outer * 12 : 1.6; SND.tap(); ui.hint(RC.outer > 0.02 ? '煮飯中⋯⋯外鍋的水燒乾，開關就會「喀」一聲跳起來' : '外鍋沒有水⋯⋯');
+}
+function toggleDoor() { OV.open = !OV.open; SND.tap(); ui.hint(OV.open ? '門打開了：把食材拖進去，再點一下門關上' : '門關上了。轉上面的旋鈕設定溫度'); }
+
+function onDown(e) {
+  if (ui.blocked()) return; if (e.target !== canvas) return; setPtr(e); pdown = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (tool) { tool.pouring = 1; pourAt(); drag = { kind: 'tool' }; return; }
+  const hb = hitBatch();
+  if (viewName === 'cut') { const p = hitPlane(ST.board.y + 0.02); if (!p) return; swipe = { pts: [p], hit: hb ? hb.b : null, line: null }; return; }
+  if (hb) { startDragBatch(hb.b, hitPlane(0.35) || hb.p); return; }
+  const tg = hitTag(); if (!tg) return;
+  if (tg === 'fridge') setView('fridge'); else if (tg === 'lid') toggleLid(); else if (tg === 'switch') pressSwitch(); else if (tg === 'knob') { toggleHeat('fry'); ui.ctx(); } else if (HOBI[tg]) toggleHeat(HOBI[tg]);
+  else if (tg === 'odoor') toggleDoor();
+  else if (tg === 'oknob') { kdrag = { x: e.clientX, t0: OV.temp }; }
+  else if (tg === 'basket') { bdrag = { y: e.clientY, by: FRY.by, moved: 0 }; }
+  else if (tg === 'jug' || tg === 'cup') { pobj = { o: tg === 'jug' ? jug : cup, kind: tg }; }
+}
+function startDragBatch(b, p) { drag = { kind: 'batch', b, off: new THREE.Vector3(b.g.position.x - p.x, 0, b.g.position.z - p.z), from: b.st, fromX: b.cx, fromZ: b.cz }; b.lifted = true; SND.tap(); }
+function chipDown(b, e) { if (ui.blocked()) return; if (viewName === 'over' || !STV[viewName]) { return false; } e.preventDefault(); setPtr(e); const p = hitPlane(0.35); if (!p) return false; b.g.visible = true; b.g.position.set(p.x, 0.35, p.z); drag = { kind: 'batch', b, off: new THREE.Vector3(0, 0, 0), from: null, chip: true, sx: e.clientX, sy: e.clientY, t: performance.now() }; b.lifted = true; SND.tap(); return true; }
+function onMove(e) {
+  if (!pdown && !drag && !swipe && !pobj && !bdrag && !kdrag) return; setPtr(e);
+  if (drag && drag.kind === 'tool') { pourAt(); return; }
+  if (drag && drag.kind === 'batch') { const p = hitPlane(0.35); if (p) { const b = drag.b; b.g.position.set(p.x + drag.off.x, 0.35, p.z + drag.off.z); const s = nearStation(b.g.position); ui.target(s ? s.key : null, e); } ui.tray(null, e.clientY > H - 78); return; }
+  if (swipe) { const p = hitPlane(ST.board.y + 0.02); if (!p) return; swipe.pts.push(p); const p0 = swipe.pts[0]; const k = ST.board.knife; k.position.copy(ST.board.g.worldToLocal(p.clone())).add(new THREE.Vector3(0.0, 0.05, 0)); k.rotation.set(0, Math.atan2(-(p.z - p0.z), p.x - p0.x) + 0.0, -0.15); drawLine(p0, p); return; }
+  if (kdrag) { OV.temp = clamp(Math.round((kdrag.t0 + (e.clientX - kdrag.x) * 1.1) / 10) * 10, 0, 250); ui.ctx(); return; }
+  if (bdrag) { const dy = e.clientY - bdrag.y; bdrag.moved = Math.max(bdrag.moved, Math.abs(dy)); FRY.by = FRY.byT = clamp(bdrag.by - dy * 0.0042, 0.09, 0.36); return; }
+  if (pobj) { const p = hitPlane(0.42); if (p) pobj.o.position.set(p.x, 0.42, p.z + 0.05); }
+}
+function onUp(e) {
+  if (tool && drag && drag.kind === 'tool') { tool.pouring = 0; stream.visible = false; tool.g.rotation.set(0, 0, 0); tool.g.position.y = 0.45; drag = null; pdown = null; return; }
+  if (drag && drag.kind === 'batch') { const d = drag; drag = null; pdown = null; const b = d.b; b.lifted = false; ui.target(null); ui.tray(null, false);
+    if (d.chip && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) { if (STV[viewName]) dropOn(b, ST[DEFST[viewName]], 0, 0, null); else toHand(b); return; }
+    if (e.clientY > H - 78) { if (b.st) { b.st.batches = b.st.batches.filter(o => o !== b); b.st = null; } toHand(b); SND.plop(); ui.hint('收到手上了'); return; }
+    const s = nearStation(b.g.position);
+    if (!s) { if (d.from) put(b, d.from, d.fromX, d.fromZ); else toHand(b); return; }
+    dropOn(b, s, b.g.position.x - s.x - s.ox, b.g.position.z - s.z - s.oz, d.from, d.fromX, d.fromZ); return; }
+  if (swipe) { const sw = swipe; swipe = null; pdown = null; hideLine(); const k = ST.board.knife; const L = sw.pts[0].distanceTo(sw.pts[sw.pts.length - 1]);
+    if (L < 0.07) { k.position.copy(ST.board.knifeHome); k.rotation.set(0, ST.board.knifeRot, 0); if (sw.hit) tapBatch(sw.hit); return; }
+    doCut(sw); return; }
+  if (bdrag) { const d = bdrag; bdrag = null; if (d.moved < 6) FRY.byT = FRY.by > 0.22 ? 0.09 : 0.36; else FRY.byT = FRY.by < 0.22 ? 0.09 : 0.36; SND.plop(); ui.hint(FRY.byT < 0.2 ? (HE.fry.v < 0.7 ? '油還不夠熱，先等一下再炸比較酥' : '浸進油裡了，看著顏色，炸好往上提') : '提起來了'); pdown = null; return; }
+  if (kdrag) { kdrag = null; pdown = null; ui.hint(OV.temp >= 100 ? '烤箱 ' + OV.temp + '°C。關好門，自己看顏色' : '溫度太低烤箱不會熱'); return; }
+  if (pobj) { pobj = null; pdown = null; return; }
+  pdown = null;
+}
+function tapBatch(b) { // 砧板上點一下：蛋＝打開，其他＝拿起來放到手上
+  if (cutKind(b.I) === 'egg' && !b.cracked) { crack(b); b.rad = bRadius(b); SND.chop(); ui.hint('蛋打開了。再點一下可以拿起來'); return; }
+  toHand(b); SND.plop(); ui.hint('拿到手上了（畫面下面那一排）'); ui.tray(); ui.refresh(); }
+function dropOn(b, s, lx, lz, from, fx, fz) {
+  if (s.key === 'oven' && !OV.open) { ui.toast('烤箱門還關著，先點門打開'); if (from) put(b, from, fx, fz); else toHand(b); return; }
+  if (s.key === 'steam' && !RC.lidOpen) { ui.toast('鍋蓋還蓋著，先點鍋蓋掀開'); if (from) put(b, from, fx, fz); else toHand(b); return; }
+  if (s.key === 'steam' && RC.on) { ui.toast('電鍋正在煮'); if (from) put(b, from, fx, fz); else toHand(b); return; }
+  put(b, s, s.key === 'plate' ? lx : null, s.key === 'plate' ? lz : null); SND.plop();
+  if (s.verb !== '切' && s.key !== 'plate' && NOCOOK(b.I)) ui.toast(b.I.name + '：這個通常不用煮喔');
+  ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '擺好了。可以拖著調整位置，拿醬瓶粉罐在上面劃' : s.verb === '切' ? '手指劃過食材＝切' : '放進去了。自己看著進度與顏色，好了拖出來');
+}
+// 切：手指劃的線就是刀口。劃完刀往下剁一下（動畫），食材才分開
+let knifeAnim = null;
+function doCut(sw) {
+  const p0 = sw.pts[0], p1 = sw.pts[sw.pts.length - 1], k = ST.board.knife; const bs = ST.board.batches.filter(b => b.g.visible); let total = 0, none = [];
+  for (const b of bs) { if (!canCut(b.I)) { none.push(b); continue; } total += cutBatch(b, p0, p1); }
+  k.position.copy(ST.board.knifeHome); k.rotation.set(0, ST.board.knifeRot, 0);
+  if (total) { SND.chop(); knifeAnim = { t: 0, p: p1.clone() }; ui.hint('切了 ' + total + ' 刀。再劃一刀繼續切，點一下食材拿起來'); for (const b of bs) { b.rad = bRadius(b); b.g.updateMatrixWorld(true); } ui.refresh(); }
+  else { const hit = bs.find(b => !canCut(b.I)); if (hit && cutKind(hit.I) === 'egg') ui.toast('蛋要用點的打開'); else if (hit) ui.toast(hit.I.name + '不用切'); else ui.toast('刀要劃過食材才切得到（太薄的邊不切）'); }
+}
+const lineM = new THREE.Mesh(new THREE.BoxGeometry(1, 0.004, 0.007), new THREE.MeshBasicMaterial({ color: 0xfff0b0, toneMapped: false, transparent: true, opacity: 0.9 })); lineM.visible = false; lineM.renderOrder = 5; scene.add(lineM);
+function drawLine(a, b) { const L = a.distanceTo(b); lineM.visible = L > 0.02; lineM.position.set((a.x + b.x) / 2, ST.board.y + 0.2, (a.z + b.z) / 2); lineM.scale.set(Math.max(L, 0.001), 1, 1); lineM.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); }
+function hideLine() { lineM.visible = false; }
 // ---------- 食材縮圖（同一套 3D 模型，畫進小圖給食材櫃用） ----------
 const TS = 112, thumbRT = new THREE.WebGLRenderTarget(TS, TS, { samples: 4 }); thumbRT.texture.colorSpace = THREE.SRGBColorSpace;
 const tScene = new THREE.Scene(); tScene.environment = scene.environment; tScene.add(new THREE.HemisphereLight(0xffe2c8, 0x3a2418, 1.1)); { const l = new THREE.DirectionalLight(0xffe0c0, 1.8); l.position.set(-1, 3, 2); tScene.add(l); const l2 = new THREE.DirectionalLight(0x9ab0ff, 0.5); l2.position.set(2, 1, -2); tScene.add(l2); }
@@ -365,83 +444,174 @@ function thumb(I) {
   return (thumbCache[I.id] = tc.toDataURL('image/png'));
 }
 
+// ---------- 每一格 ----------
+const _tv = new THREE.Vector3();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  if (camTo) { if (camT) { camT.t = Math.min(1, camT.t + dt / 0.7); const k = easeIO(camT.t); curCam.p.lerpVectors(camT.from.p, camTo.p, k); curCam.l.lerpVectors(camT.from.l, camTo.l, k); if (camT.t >= 1) camT = null; } applyCam(); }
+  // 火力：開關是自己轉的，火慢慢上來、慢慢退
+  for (const k of ['pan', 'pot', 'fry']) HE[k].v += ((HE[k].on ? 1 : 0) - HE[k].v) * Math.min(1, dt * (HE[k].on ? 0.7 : 0.4));
+  OV.v += ((OV.temp >= 100 ? OV.temp / 250 : 0) - OV.v) * Math.min(1, dt * 0.5);
+  HOB.flames.forEach((f, i) => { const v = HE[i ? 'pot' : 'pan'].v; f.visible = v > 0.04; f.scale.set(0.6 + 0.4 * v, (0.5 + 0.7 * v) * (0.9 + 0.2 * Math.sin(T * 31 + i * 2)), 0.6 + 0.4 * v); HOB.knobs[i].rotation.z = lerp(HOB.knobs[i].rotation.z, HE[i ? 'pot' : 'pan'].on ? -1.7 : 0, 0.2); });
+  FRY.knob.rotation.y = lerp(FRY.knob.rotation.y, HE.fry.on ? -1.5 : 0, 0.2); FRY.lamp.material.emissiveIntensity = HE.fry.v * 2.2;
+  { const em = mat('ovin2', () => null); if (em) em.emissiveIntensity = 0.1 + OV.v * 1.4; const co = mat('coil', () => null); if (co) co.emissiveIntensity = 0.1 + OV.v * 2.2; }
+  // 炸籃：自己往下拉、往上提
+  if (!bdrag) FRY.by += (FRY.byT - FRY.by) * Math.min(1, dt * 9); FRY.basket.position.y = FRY.by;
+  // 電鍋蓋、開關、水
+  RC.lidK += ((RC.lidOpen ? 1 : 0) - RC.lidK) * Math.min(1, dt * 9); const lk = RC.lidK; RC.lid.position.set(0.5 * lk, 0.41 - 0.2 * lk, 0.36 * lk); RC.lid.rotation.set(0.2 * lk, 0, -0.35 * lk);
+  RC.sw.rotation.x = lerp(RC.sw.rotation.x, RC.on ? 0.55 : 0, 0.35); RC.lamp.material.emissiveIntensity = RC.on ? 1.8 : 0;
+  RC.iwater.visible = RC.inner > 0.02; RC.iwater.position.y = 0.15 + RC.inner * 0.24; RC.owater.visible = RC.outer > 0.02 && RC.lidOpen; RC.owater.position.y = 0.12 + RC.outer * 0.1;
+  if (RC.on) { RC.t += dt; const k = RC.t / RC.dur; RC.outer = Math.max(0, RC.out0 * (1 - k)); if (R() < dt * 5) puff(ST.steam.x, 0.55, ST.steam.z, 0.35); if (RC.t >= RC.dur) { RC.on = false; RC.outer = 0; SND.ding(); ui.toast('喀！開關跳起來了'); ui.hint('跳起來了。掀蓋看看飯好了沒'); for (let i = 0; i < 4; i++) puff(ST.steam.x, 0.55, ST.steam.z, 0.5); } }
+  // 水壺、量杯：拿著倒；放開自己回去
+  for (const [o, kind] of [[jug, 'jug'], [cup, 'cup']]) {
+    if (pobj && pobj.o === o) { const near = Math.hypot(o.position.x - ST.steam.x, o.position.z - ST.steam.z) < 0.28; if (near && !RC.lidOpen) { if (!o.userData.warned) { ui.toast('先點鍋蓋掀開'); o.userData.warned = 1; } } if (near && RC.lidOpen) { o.rotation.z = lerp(o.rotation.z, kind === 'jug' ? 1.0 : 1.1, 0.25); o.position.y = lerp(o.position.y, 0.5, 0.2); if (kind === 'jug') RC.inner = Math.min(1, RC.inner + dt * 0.26); else RC.outer = Math.min(1, RC.outer + dt * 0.4); if (R() < dt * 12) SND.pour(); if (kind === 'jug' && RC.inner > 0.46 && RC.inner < 0.54) ui.hint('到紅線了'); } else o.rotation.z = lerp(o.rotation.z, 0, 0.25); }
+    else { o.userData.warned = 0; o.rotation.z = lerp(o.rotation.z, 0, 0.25); o.position.lerp(o.userData.home, 0.18); }
+  }
+  // 烤箱門
+  OV.doorK += ((OV.open ? 1 : 0) - OV.doorK) * Math.min(1, dt * 8); if (OV.door) OV.door.rotation.x = OV.doorK * 1.32;
+  FR.k += ((FR.open ? 1 : 0) - FR.k) * Math.min(1, dt * 6); FR.door.rotation.y = FR.k * 1.95;
+  // 煮：每一批看自己所在的機器有沒有熱
+  let sizzle = 0; BUB.count = 0;
+  const FAC = { pan: HE.pan.v, pot: HE.pot.v, fry: FRY.by < 0.2 ? HE.fry.v : 0, oven: !OV.open ? OV.v * 250 / 180 : 0, steam: RC.on ? 1 : 0 };
+  for (const k of ['pan', 'pot', 'fry', 'oven', 'steam']) { const s = ST[k], c = COOK[k], f = FAC[k];
+    for (const b of s.batches) { if (drag && drag.b === b) continue;
+      if (f > 0.02) { let mul = 1; if (b.I.arch === 'rice' && k === 'steam') { mul = clamp(RC.inner / 0.45, 0.12, 1); if (RC.inner > 0.8) b.mush = Math.max(b.mush, (RC.inner - 0.8) * 2); }
+        const sp = (1 + lvOf(b) * 0.2) / c.t * (b.I.cat === 'veg' || b.I.cat === 'fruit' || b.I.cat === 'mush' ? 1.25 : 1) * f * mul; b.d += dt * sp; if (c.char && b.d > c.char) b.cd = (b.cd || 0) + dt * sp * 0.9; if (c.mush && b.d > c.mush) b.mush = Math.max(b.mush, (b.d - c.mush) * 0.4); if (k === 'pot' || k === 'steam') b.wet = 1; tint(b);
+        if (k === 'pan') { sizzle = Math.max(sizzle, (b.cd > 0.2 ? 0.4 : 1) * f); if (R() < dt * 2 * f) puff(s.x, s.g.position.y + 0.2, s.z, 0.25, b.cd > 0.2); }
+        if (k === 'fry') sizzle = Math.max(sizzle, 0.8 * f); if (k === 'pot' && R() < dt * 3 * f) puff(s.x, 0.4, s.z, 0.3);
+        if (b.cd > 0.25 && R() < dt * 4) puff(s.x + s.ox, s.g.position.y + 0.3, s.z + s.oz, 0.3, true); }
+      b.g.scale.set(SC, SC * (1 - Math.min(0.35, b.mush || 0)), SC);
+      if (k === 'fry') b.g.position.y = s.g.position.y + (FRY.by + 0.012) * s.sc; }
+    if ((k === 'pot' && HE.pot.v > 0.5) || (k === 'fry' && HE.fry.v > 0.5)) { const nn = k === 'fry' ? 26 : 22; for (let i = 0; i < nn && BUB.count < 120; i++) { const a = i * 2.4 + T * 1.2, r0 = ((i * 0.37 + T * 0.25) % 1) * s.r * 0.9, life = (T * 1.5 + i * 0.13) % 1; _tv.set(s.x + Math.cos(a) * r0, (k === 'fry' ? 0.3 * s.sc : 0.2 * s.sc + 0.1) + life * 0.006, s.z + Math.sin(a) * r0); const sz = (k === 'fry' ? 0.008 : 0.01) * (0.4 + Math.sin(life * Math.PI)); _m.compose(_tv, _q.identity(), _s.set(sz, sz, sz)); BUB.setMatrixAt(BUB.count++, _m); } } }
+  BUB.instanceMatrix.needsUpdate = true; SND.sizzle(sizzle);
+  for (const p of puffs) if (p.life > 0) { p.life -= dt * 0.7; p.s.position.y += dt * 0.35; const k = 1 - p.life; p.s.scale.setScalar(p.sz * (0.5 + k)); p.s.material.opacity = Math.sin(p.life * Math.PI) * 0.35; }
+  // 刀剁下去的一下
+  if (knifeAnim) { const a = knifeAnim; a.t += dt * 5; const k = ST.board.knife; if (a.t >= 1) { knifeAnim = null; k.position.copy(ST.board.knifeHome); k.rotation.set(0, ST.board.knifeRot, 0); } else { k.position.copy(ST.board.g.worldToLocal(a.p.clone())); k.position.y += 0.02 + Math.abs(Math.sin(a.t * Math.PI)) * 0.08; k.rotation.set(0, 0, -0.9 * Math.sin(a.t * Math.PI)); } }
+  for (const b of batches) b.g.rotation.z = b.lifted ? Math.sin(T * 9) * 0.04 : 0;
+  ui.gauges(); updLabels();
+  renderer.render(scene, camera);
+}
+let running = true;
+function loop(now) { if (running) frame(now); requestAnimationFrame(loop); }
+
 // ---------- 介面 ----------
 const judge = createJudge({ ING, BY, IMGS, el, $ });
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const PAN = LS.get('izakaya-kitchen-pantry', {}); // 冰箱：{食材代號: 數量}；調味料買了就一直有（數量只當「有沒有」）
+let CASH = LS.get('izakaya-kitchen-cash', START_CASH), FREE = LS.get('izakaya-kitchen-free', false);
+const STALL_OF = {}, PRICE = {}, LABEL = {};
+for (const s of STALLS) for (const it of s.items) if (BY[it[0]]) { STALL_OF[it[0]] = s; PRICE[it[0]] = it[1]; if (it[2]) LABEL[it[0]] = it[2]; }
+const nameOf = I => LABEL[I.id] || I.name;
 var ui = (() => {
-  const dr = $('#drawer'), tabs = $('#tabs'), subs = $('#subs'), grid = $('#grid'), q = $('#q');
-  let cat = 'meat', sub = null, fav = loadFav();
-  function loadFav() { try { return JSON.parse(localStorage.getItem('izakaya-kitchen-fav') || '[]'); } catch (e) { return []; } }
-  function saveFav() { try { localStorage.setItem('izakaya-kitchen-fav', JSON.stringify(fav)); } catch (e) {} }
-  const tabList = [['fav', '常用', '★'], ...CATS.map(c => [c[0], c[1], c[2]])];
-  tabList.forEach(([k, n, ic]) => { const b = el('button', 'tab', tabs, `<i>${ic}</i><span>${n}</span>`); b.dataset.k = k; b.onclick = () => { cat = k; sub = null; q.value = ''; render(); SND.tap(); }; });
-  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const t = e.target; io.unobserve(t); queue.push(t); } }, { root: grid, rootMargin: '80px' });
-  const queue = []; setInterval(() => { for (let i = 0; i < 4 && queue.length; i++) { const t = queue.shift(); const I = BY[t.dataset.id]; t.querySelector('img').src = thumb(I); t.classList.add('ok'); } }, 30);
-  function list() {
-    const s = q.value.trim(); if (s) return ING.filter(I => I.name.includes(s) || I.sub.includes(s) || I.id.includes(s.toLowerCase()));
-    if (cat === 'fav') return fav.map(id => BY[id]).filter(Boolean);
-    return ING.filter(I => I.cat === cat && (!sub || I.sub === sub));
-  }
-  function render() {
-    [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.k === cat && !q.value.trim()));
-    subs.innerHTML = ''; const C = CATS.find(c => c[0] === cat);
-    if (C && !q.value.trim() && C[3].length > 1) { const all = el('button', 'sub' + (sub ? '' : ' on'), subs, '全部'); all.onclick = () => { sub = null; render(); }; C[3].forEach(x => { const b = el('button', 'sub' + (sub === x ? ' on' : ''), subs, x); b.onclick = () => { sub = x; render(); SND.tap(); }; }); }
-    grid.innerHTML = ''; const L = list();
-    if (!L.length) el('div', 'empty', grid, cat === 'fav' && !q.value.trim() ? '長按（或右鍵）食材可以加進常用' : '找不到「' + q.value + '」');
-    for (const I of L) { const t = el('button', 'ing', grid, `<img alt=""><span>${I.name}</span>${fav.includes(I.id) ? '<b class="star">★</b>' : ''}${isTool(I) ? '<b class="tl">' + (POUR.has(I.arch) ? '淋' : '撒') + '</b>' : ''}`); t.dataset.id = I.id; if (thumbCache[I.id]) { t.querySelector('img').src = thumbCache[I.id]; t.classList.add('ok'); } else io.observe(t);
-      let lp = 0, tm = null; t.addEventListener('pointerdown', () => { lp = 0; tm = setTimeout(() => { lp = 1; toggleFav(I); }, 550); }); t.addEventListener('pointerup', () => clearTimeout(tm)); t.addEventListener('pointerleave', () => clearTimeout(tm)); t.addEventListener('contextmenu', ev => { ev.preventDefault(); });
-      t.onclick = () => { if (lp) return; pick(I); }; }
-    grid.scrollTop = 0;
-  }
-  function toggleFav(I) { const i = fav.indexOf(I.id); if (i >= 0) fav.splice(i, 1); else fav.unshift(I.id); saveFav(); toast(i >= 0 ? '已從常用拿掉 ' + I.name : '★ 加進常用：' + I.name); render(); }
-  q.addEventListener('input', () => render());
-  function pick(I) {
-    if (isTool(I)) { holdTool(I); hint('拿著' + I.name + '：在盤子或食材上劃過就會' + (POUR.has(I.arch) ? '淋上去' : '撒上去')); return; }
-    if (ST.board.batches.length >= 6) { toast('砧板滿了，先把東西拖去鍋子或盤子'); return; }
-    const b = makeBatch(I); moveTo(b, ST.board); b.pop = 1; SND.plop(); dropTool();
-    const c = wholeOf(I).cut; hint(I.name + (c === 'pile' ? '：不用切，按住拖去鍋子或盤子' : c === 'egg' ? '：從砧板空白處劃過＝打蛋，或整顆拖去煮' : '：從砧板空白處劃過＝切一刀，按住拖去鍋子或盤子')); refresh();
-  }
-  function hint(s) { $('#hint').textContent = s; }
-  let tt = null; function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+  const trayEl = $('#tray'), shopM = $('#market'), shopF = $('#fridge'), ctxEl = $('#ctx');
+  let blocked = false, tt = null, shopOpen = null, fridgeTab = null;
+  const savePan = () => LS.set('izakaya-kitchen-pantry', PAN), saveCash = () => { LS.set('izakaya-kitchen-cash', CASH); };
+  function hint(s) { $('#hint').textContent = s; $('#hint').style.display = s ? '' : 'none'; }
+  function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2300); }
   function tool_(I) { const e = $('#toolchip'); if (!I) { e.classList.remove('on'); return; } e.innerHTML = `<span>手上：${I.name}</span><button data-a="drop">放回</button>`; e.classList.add('on'); }
-  function refresh() { const n = ST.plate.batches.length + Object.keys(plateOwner.sauce).length; $('#done').disabled = ST.plate.batches.length === 0; $('#done').textContent = ST.plate.batches.length ? '完成上菜！' : '盤子還是空的'; }
-  let blocked = false;
-  document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
-    if (k === 'drop') { dropTool(); hint('放回去了'); }
-    else if (k === 'clear') { if (!batches.length && !plateOwner._drop && !plateOwner._dust) return; if (!confirm('清空砧板、鍋子和盤子，重新來過？')) return; clearAll(); }
-    else if (k === 'done') { serve(); }
-    else if (k === 'book') { judge.book(); }
-    else if (k === 'help') { $('#help').classList.add('on'); blocked = true; }
-    else if (k === 'helpx') { $('#help').classList.remove('on'); blocked = false; }
-    else if (k === 'again') { judge.close(); blocked = false; clearAll(); }
-    else if (k === 'back') { judge.close(); blocked = false; }
-    else if (k === 'home') { try { if (parent !== window) parent.postMessage('ktx', '*'); else location.href = '../../'; } catch (er) {} }
-  });
-  return { render, hint, toast, tool: tool_, refresh, blocked: () => blocked || judge.open(), setBlocked: v => { blocked = v; } };
+  function tray(a, drop) {
+    if (a === null) { trayEl.classList.toggle('drop', !!drop); return; }
+    trayEl.innerHTML = ''; for (const b of inHand()) { const c = el('div', 'chip', trayEl, `<img alt="" src="${thumb(b.I)}"><span>${nameOf(b.I)}<small>${pcsOf(b) > 1 ? pcsOf(b) + ' 塊' : '整個'}${b.d > 0.05 ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
+  }
+  function refresh() { const e = $('#done'); const n = ST.plate.batches.length; e.disabled = n === 0; e.textContent = n ? '完成上菜！' : '盤子還是空的'; }
+  // ----- 市場 / 冰箱 的商品格 -----
+  const thumbQ = []; setInterval(() => { for (let i = 0; i < 4 && thumbQ.length; i++) { const t = thumbQ.shift(); if (!t.isConnected) continue; t.querySelector('img').src = thumb(BY[t.dataset.id]); t.classList.add('ok'); } }, 30);
+  function good(parent, I, extra) { const t = el('div', 'gd', parent, `<img alt=""><b>${nameOf(I)}</b>${extra}`); t.dataset.id = I.id; if (thumbCache[I.id]) { t.querySelector('img').src = thumbCache[I.id]; t.classList.add('ok'); } else thumbQ.push(t); return t; }
+  const cart = {}; let stall = STALLS[0].k;
+  const cartSum = () => Object.entries(cart).reduce((a, [id, n]) => a + PRICE[id] * n, 0);
+  function drawMarket() {
+    const S = STALLS.find(s => s.k === stall); shopM.innerHTML = '';
+    const hd = el('div', 'hd', shopM, `<h2>🛒 市場</h2><div class="stalls"></div><button class="ibtn" data-a="shopx" aria-label="關閉">✕</button>`);
+    STALLS.forEach(s => { const b = el('button', s.k === stall ? 'on' : '', hd.querySelector('.stalls'), s.icon + ' ' + s.name); b.style.background = s.color; b.onclick = () => { stall = s.k; drawMarket(); SND.tap(); }; });
+    const bd = el('div', 'bd', shopM), shelf = el('div', 'shelf', bd), side = el('div', 'side', bd);
+    for (const it of S.items) { const I = BY[it[0]]; if (!I) continue; const tool = isTool(I), owned = tool && PAN[I.id];
+      const g = good(shelf, I, `<span class="pr">¥${PRICE[I.id]}</span>${owned ? '<span class="own">已經有了</span>' : ''}<div class="qt"><button data-d="-1" aria-label="少一個">−</button><span>${cart[I.id] || 0}</span><button data-d="1" aria-label="多一個">＋</button></div>`);
+      g.querySelectorAll('button').forEach(bt => bt.onclick = () => { const d = +bt.dataset.d; const n = clamp((cart[I.id] || 0) + d, 0, tool ? 1 : 9); if (n) cart[I.id] = n; else delete cart[I.id]; SND.tap(); g.querySelector('.qt span').textContent = n; side_(side); }); }
+    side_(side);
+  }
+  function side_(side) {
+    const lines = Object.entries(cart).map(([id, n]) => `<div><span>${nameOf(BY[id])} ×${n}</span><span>¥${PRICE[id] * n}</span></div>`).join('') || '<div style="opacity:.6;justify-content:center">籃子是空的</div>';
+    const sum = cartSum(), ok = Object.keys(cart).length && (FREE || sum <= CASH);
+    side.innerHTML = `<h3>🧺 籃子</h3><div class="cart">${lines}</div><div class="sum"><span>合計</span><b>¥${sum}</b></div><div class="sum"><span>錢包</span><b>${FREE ? '不限' : '¥' + CASH}</b></div><label class="free"><input type="checkbox" ${FREE ? 'checked' : ''}> 不限預算（隨便買）</label><button class="pay" ${ok ? '' : 'disabled'}>${!Object.keys(cart).length ? '結帳' : !FREE && sum > CASH ? '錢不夠' : '結帳，放進冰箱'}</button>`;
+    side.querySelector('input').onchange = e => { FREE = e.target.checked; LS.set('izakaya-kitchen-free', FREE); side_(side); };
+    side.querySelector('.pay').onclick = () => { const sum2 = cartSum(); if (!FREE) CASH -= sum2; for (const [id, n] of Object.entries(cart)) PAN[id] = isTool(BY[id]) ? 1 : (PAN[id] || 0) + n; for (const k in cart) delete cart[k]; savePan(); saveCash(); SND.ding(); toast('結帳了' + (FREE ? '' : ' ¥' + sum2) + '，東西放進冰箱了'); drawMarket(); };
+  }
+  function drawFridge() {
+    const groups = STALLS.map(s => ({ s, items: s.items.map(i => BY[i[0]]).filter(I => I && PAN[I.id]) }));
+    const total = groups.reduce((a, g) => a + g.items.length, 0); if (!fridgeTab || !groups.find(g => g.s.k === fridgeTab && g.items.length)) fridgeTab = (groups.find(g => g.items.length) || groups[0]).s.k;
+    shopF.innerHTML = ''; const pn = el('div', 'panel', shopF, `<h3>🧊 冰箱裡有的東西</h3><div class="stalls" style="padding:2px 8px"></div><div class="shelf"></div>`);
+    groups.forEach(g => { const b = el('button', g.s.k === fridgeTab ? 'on' : '', pn.querySelector('.stalls'), `${g.s.icon} ${g.s.name}${g.items.length ? ' ' + g.items.length : ''}`); b.style.background = g.s.color; b.onclick = () => { fridgeTab = g.s.k; drawFridge(); SND.tap(); }; });
+    const shelf = pn.querySelector('.shelf');
+    if (!total) { el('div', 'empty', shelf, '冰箱是空的。<br>先去上面的「🛒 市場」買東西吧'); return; }
+    for (const I of groups.find(g => g.s.k === fridgeTab).items) { const tool = isTool(I); const t = good(shelf, I, tool ? '<span class="own">調味料・拿起來</span>' : `<span class="pr">× ${PAN[I.id]}</span>`); t.onclick = () => take(I); }
+  }
+  function take(I) {
+    if (isTool(I)) { closeShops(); setView('table'); holdTool(I); hint('拿著' + I.name + '：在盤子或食材上劃過就會' + (POUR.has(I.arch) ? '淋上去' : '撒上去')); return; }
+    if (!PAN[I.id]) return; if (inHand().length >= 8) { toast('手上拿不下了，先放去砧板或鍋子'); return; }
+    PAN[I.id]--; if (!PAN[I.id]) delete PAN[I.id]; savePan(); const b = makeBatch(I); b.st = null; b.g.visible = false; SND.plop(); tray(); toast('拿了一個' + nameOf(I) + '（手上 ' + inHand().length + ' 樣）'); drawFridge();
+  }
+  function openShop(k) { closeShops(); shopOpen = k; shopM.classList.add('on'); blocked = true; drawMarket(); }
+  function closeShops() { shopM.classList.remove('on'); shopF.classList.remove('on'); shopOpen = null; blocked = false; if ($('#help').classList.contains('on')) blocked = true; }
+  function openFridge() { shopF.classList.add('on'); blocked = true; drawFridge(); }
+  // ----- 右上角的控制與儀表（每個場景不同；都是手動，沒有自動完成） -----
+  function ctx() {
+    ctxEl.innerHTML = ''; const v = viewName;
+    const btn = (txt, fn, on) => { const b = el('button', 'ctlbtn' + (on ? ' on' : ''), ctxEl, txt); b.onclick = () => { fn(); ctx(); }; return b; };
+    if (v === 'stove') { btn('🔥 平底鍋 ' + (HE.pan.on ? '開' : '關'), () => toggleHeat('pan'), HE.pan.on); btn('🔥 鍋子 ' + (HE.pot.on ? '開' : '關'), () => toggleHeat('pot'), HE.pot.on); }
+    if (v === 'fry') { btn('🔥 加熱 ' + (HE.fry.on ? '開' : '關'), () => toggleHeat('fry'), HE.fry.on); el('div', 'gauge', ctxEl, '<span id="g1">油溫</span><i><em id="g1b"></em></i>'); }
+    if (v === 'oven') { btn(OV.open ? '🚪 關門' : '🚪 開門', toggleDoor, OV.open); const r = el('div', '', ctxEl); r.style.cssText = 'display:flex;gap:6px'; const m = el('button', 'ctlbtn', r, '－'), p = el('button', 'ctlbtn', r, '＋'); m.onclick = () => { OV.temp = clamp(OV.temp - 10, 0, 250); ctx(); }; p.onclick = () => { OV.temp = clamp(OV.temp === 0 ? 100 : OV.temp + 10, 0, 250); ctx(); }; el('div', 'gauge', ctxEl, '<span id="g1"></span><i><em id="g1b"></em></i>'); }
+    if (v === 'rice') { btn(RC.lidOpen ? '🍚 蓋上鍋蓋' : '🍚 掀開鍋蓋', toggleLid, RC.lidOpen); btn('🔘 按下開關', pressSwitch, RC.on); el('div', 'gauge', ctxEl, '<span id="g1"></span><i><em id="g1b"></em></i>'); }
+  }
+  function gauges() {
+    const g1 = $('#g1'); if (!g1) return; const b = $('#g1b');
+    if (viewName === 'fry') { const t = Math.round(25 + 155 * HE.fry.v); g1.textContent = '油溫 ' + t + '°C' + (t >= 170 ? '・夠熱' : ''); b.style.width = HE.fry.v * 100 + '%'; }
+    else if (viewName === 'oven') { g1.textContent = OV.temp ? '設定 ' + OV.temp + '°C（現在 ' + Math.round(25 + OV.v * 250 * 0.9) + '）' : '烤箱關著'; b.style.width = OV.v * 100 + '%'; }
+    else if (viewName === 'rice') { g1.textContent = RC.on ? '煮飯中⋯' : '內鍋水 ' + Math.round(RC.inner * 100) + '%（紅線 50%）・外鍋 ' + Math.round(RC.outer * 100) + '%'; b.style.width = (RC.on ? RC.t / RC.dur : RC.inner) * 100 + '%'; }
+  }
+  const SCN = { market: 'market', fridge: 'fridge', table: 'table' };
+  function view(v) {
+    const V = VIEWS[v] || {}; document.querySelectorAll('#scenes button').forEach(b => b.classList.toggle('on', b.dataset.v === (SCN[v] || (v === 'market' ? 'market' : 'over'))));
+    $('#back').classList.toggle('on', v !== 'over' && v !== 'market'); $('#done').classList.toggle('on', v === 'table');
+    if (v === 'market') { $('#tagb').textContent = '買食材'; $('#tagt').textContent = '市場'; } else { $('#tagb').textContent = V.b || ''; $('#tagt').textContent = V.t || ''; }
+    hint(V.h || ''); ctx(); refresh(); tray(); if (v === 'fridge') { drawFridge(); $('#hint').style.display = 'none'; }
+  }
+  document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); const sv = e.target.closest('#scenes [data-v]'); if (sv && !a) { setView(sv.dataset.v); return; } if (!a) return; const k = a.dataset.a;
+    if (k === 'view') setView(a.dataset.v); else if (k === 'back') setView('over'); else if (k === 'shopx') { closeShops(); setView('over'); }
+    else if (k === 'drop') { dropTool(); hint('放回去了'); }
+    else if (k === 'done') serve(); else if (k === 'book') { judge.book(); blocked = true; }
+    else if (k === 'help') { $('#help').classList.add('on'); blocked = true; } else if (k === 'helpx') { $('#help').classList.remove('on'); blocked = false; }
+    else if (k === 'again') { judge.close(); blocked = false; clearAll(); } else if (k === 'back_') { judge.close(); blocked = false; }
+    else if (k === 'home') { try { if (parent !== window) parent.postMessage('ktx', '*'); else location.href = '../../'; } catch (er) {} } });
+  return { tray, hint, toast, tool: tool_, refresh, target() {}, openShop, closeShops, openFridge, ctx, gauges, view, blocked: () => blocked || shopOpen || judge.open(), setBlocked: v => { blocked = v; }, drawFridge };
 })();
-function clearAll() { dropTool(); for (const b of [...batches]) removeBatch(b); for (const k of ['_drop', '_dust', '_flake', '_gold']) if (plateOwner[k]) { plateOwner.g.remove(plateOwner[k]); plateOwner[k] = null; } plateOwner.sauce = {}; ui.refresh(); ui.hint('從右邊挑食材開始吧'); }
+function clearAll() { dropTool(); for (const b of [...batches]) removeBatch(b); for (const k of ['_drop', '_dust', '_flake', '_gold']) if (plateOwner[k]) { plateOwner.g.remove(plateOwner[k]); plateOwner[k] = null; } plateOwner.sauce = {};
+  HE.pan.on = HE.pot.on = HE.fry.on = false; OV.temp = 0; OV.open = false; RC.lidOpen = false; RC.on = false; RC.inner = RC.outer = 0; FRY.byT = 0.36; CASH = Math.max(CASH, START_CASH); LS.set('izakaya-kitchen-cash', CASH);
+  ui.tray(); ui.refresh(); setView('over'); ui.hint(VIEWS.over.h); }
 
 // ---------- 上菜：拍一張盤子的照片，交給客人評 ----------
 function snapPlate() {
   const s = ST.plate, cam = new THREE.PerspectiveCamera(34, 1, 0.05, 20); cam.position.set(s.x, 1.25, s.z + 0.8); cam.lookAt(s.x, 0.02, s.z + 0.02); const rt = new THREE.WebGLRenderTarget(512, 512, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
-  const hidden = []; for (const k in ST) if (k !== 'plate') { ST[k].g.visible = false; hidden.push(ST[k].g); } for (const b of batches) if (b.st !== s) { b.g.visible = false; hidden.push(b.g); } labels.plate.style.visibility = 'hidden';
+  const hidden = []; for (const k in ST) if (k !== 'plate') { ST[k].g.visible = false; hidden.push(ST[k].g); } for (const g of EXTRA) { g.visible = false; hidden.push(g); } for (const b of batches) if (b.st !== s) { b.g.visible = false; hidden.push(b.g); } $('#labels').style.visibility = 'hidden';
   if (tool) tool.g.visible = false;
   renderer.setRenderTarget(rt); renderer.render(scene, cam); const buf = new Uint8Array(512 * 512 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 512, 512, buf); renderer.setRenderTarget(null); rt.dispose();
-  hidden.forEach(g => (g.visible = true)); labels.plate.style.visibility = ''; if (tool) tool.g.visible = true;
+  hidden.forEach(g => (g.visible = true)); $('#labels').style.visibility = ''; if (tool) tool.g.visible = true;
+  for (const b of batches) if (!b.st) b.g.visible = false;
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), id = x.createImageData(512, 512); for (let y = 0; y < 512; y++) id.data.set(buf.subarray((511 - y) * 2048, (512 - y) * 2048), y * 2048); x.putImageData(id, 0, 0); return c;
 }
 function serve() {
   if (!ST.plate.batches.length) return; dropTool();
-  const items = ST.plate.batches.map(b => ({ id: b.I.id, lv: b.lv, m: b.hist.slice(), d: +b.d.toFixed(2), cd: +(b.cd || 0).toFixed(2), n: b.n, bat: b.bat, sauce: { ...b.sauce } }));
+  const items = ST.plate.batches.map(b => ({ id: b.I.id, lv: lvOf(b), m: b.hist.slice(), d: +b.d.toFixed(2), cd: +(b.cd || 0).toFixed(2), n: pcsOf(b), bat: b.bat, sauce: { ...b.sauce } }));
   const sauce = { ...plateOwner.sauce }; for (const b of ST.plate.batches) for (const k in b.sauce) sauce[k] = (sauce[k] || 0) + b.sauce[k];
-  // 擺盤：每批在盤子上的位置（評分看有沒有散開、有沒有疊高）
-  const spots = ST.plate.batches.map(b => [b.cx, b.cz, Math.max(...b.local.map(p => p[1]))]);
-  const img = snapPlate();
-  ui.setBlocked(true); SND.fan(); judge.show({ items, sauce, spots, img });
+  const spots = ST.plate.batches.map(b => [b.cx, b.cz, 0.05]);
+  const img = snapPlate(); ui.setBlocked(true); SND.fan(); judge.show({ items, sauce, spots, img });
 }
 
 // ---------- 開始 ----------
-ui.render(); ui.refresh(); resize(); addEventListener('resize', resize);
-requestAnimationFrame(loop);
-if (!localStorage.getItem('izakaya-kitchen-help')) { $('#help').classList.add('on'); ui.setBlocked(true); try { localStorage.setItem('izakaya-kitchen-help', '1'); } catch (e) {} }
-// 測試用
-window.__kt = { plateSauce: () => plateOwner.sauce, ST, batches, BY, pick: id => ui.render && (BY[id] && (isTool(BY[id]) ? holdTool(BY[id]) : (() => { const b = makeBatch(BY[id]); moveTo(b, ST.board); return b; })())), moveTo: (b, k) => moveTo(b, ST[k]), cut: (b, n) => { for (let i = 0; i < n; i++) if (b.lv < MAXLV(b.I)) { b.lv++; build(b); } reflowBoard(); }, cook: (b, d) => { b.d = d; tint(b); place(b); }, serve, camera, renderer, scene, thumb, holdTool, dropTool, pourAt: (x, y) => { ptr.set(x, y); ray.setFromCamera(ptr, camera); if (tool) { tool.pouring = 1; pourAt(); tool.pouring = 0; } }, wholeOf, ING, frame: t => frame(t), stop: () => { running = false; }, project: (x, y, z) => { _v.set(x, y, z).project(camera); return [(_v.x * 0.5 + 0.5) * W, (-_v.y * 0.5 + 0.5) * H]; } };
+{ const c = camera; }
+for (const s of ['pan', 'pot', 'fry', 'oven', 'steam']) { }
+resize(); addEventListener('resize', resize);
+canvas.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
+curCam.p.set(...VIEWS.over.p); curCam.l.set(...VIEWS.over.l); camTo = { p: curCam.p.clone(), l: curCam.l.clone() }; viewName = 'over'; applyCam();
+ui.view('over'); ui.tray(); requestAnimationFrame(loop);
+if (!localStorage.getItem('izakaya-kitchen-help2')) { $('#help').classList.add('on'); ui.setBlocked(true); try { localStorage.setItem('izakaya-kitchen-help2', '1'); } catch (e) {} }
+window.__kt = { ST, batches, BY, PAN, RC, OV, HE, FRY, FR, HITS, view: setView, proj, makeBatch, put, toHand, hand: inHand, cashSet: v => { CASH = v; }, pantryAdd: (id, n) => { PAN[id] = (PAN[id] || 0) + (n || 1); }, pcs: pcsOf, camera, lvOf, setBlocked: v => ui.setBlocked(v), judge };

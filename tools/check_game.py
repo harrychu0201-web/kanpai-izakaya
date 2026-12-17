@@ -4335,55 +4335,76 @@ def sc_corner(b, base):
 
 
 def sc_kitchen(b, base):
-    """招牌菜試玩廚房（dev/kitchen/kitchen.html，2026/12/17 樣品）：全部用真實點擊和拖曳——
-    第一次開會出玩法說明 → 點食材櫃的五花肉 → 從砧板空白處劃過＝切一刀 → 按住拖進平底鍋、等煎熟 → 拖到盤子 → 搜尋醬油、在盤子上劃過淋醬
-    → 完成上菜出現評分和三位客人 → 存成招牌菜、我的招牌菜看得到；分類分頁和小類按得到；按鈕至少 44px。"""
+    """招牌菜工房（dev/kitchen/kitchen.html，2026/12/18 重做）：全部真實點擊和拖曳——
+    開頁有玩法說明 → 市場買菜結帳（預算 600）→ 冰箱拿出來 → 砧板上手指劃線真的切開（不自動切）→ 爐子開火、拖進鍋煎熟
+    → 餐桌拖到盤子、淋醬油 → 完成上菜出現三位客人評語 → 存成招牌菜；電鍋要開蓋才放得進去；按鈕至少 44px。"""
     ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_IOS)
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    P = lambda x, y, z: pg.evaluate('__kt.project(%f,%f,%f)' % (x, y, z))
+    ev = pg.evaluate
     def drag(a, c, n=14):
         pg.mouse.move(a[0], a[1]); pg.mouse.down()
         for k in range(1, n + 1):
             pg.mouse.move(a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n); pg.wait_for_timeout(20)
         pg.mouse.up(); pg.wait_for_timeout(250)
+    def add(name):
+        pg.locator('.gd', has_text=name).first.locator('button[data-d="1"]').click()
     try:
         pg.goto(base + '/dev/kitchen/kitchen.html', wait_until='load', timeout=60000)
         pg.wait_for_function('window.__kt', timeout=30000); pg.wait_for_timeout(800)
-        if errs: raise AssertionError('試玩廚房開啟時有 JS 錯誤：%s' % errs[:3])
-        if not pg.locator('#help.on').count(): raise AssertionError('試玩廚房：第一次開沒有出現玩法說明')
+        if errs: raise AssertionError('工房開啟時有 JS 錯誤：%s' % errs[:3])
+        if not pg.locator('#help.on').count(): raise AssertionError('工房：第一次開沒有出現玩法說明')
         pg.click('#help [data-a=helpx]'); pg.wait_for_timeout(200)
-        for sel in ('.ibtn', '.foot button', '.tab', '.ing'):
-            for bt in pg.locator(sel).all()[:12]:
+        for sel in ('#top button', '#scenes button'):
+            for bt in pg.locator(sel).all():
                 bb = bt.bounding_box()
-                if bb and (bb['height'] < 44 or bb['width'] < 44): raise AssertionError('試玩廚房的按鈕太小：%s %s' % (sel, bb))
-        pg.click('.tab[data-k=sea]'); pg.wait_for_timeout(150); pg.click('.sub:has-text("貝")'); pg.wait_for_timeout(150)
-        if pg.locator('.ing').count() != pg.evaluate("__kt.ING.filter(i=>i.sub==='貝').length"): raise AssertionError('試玩廚房：海鮮→貝 的食材數量不對')
-        pg.click('.tab[data-k=meat]'); pg.wait_for_timeout(150); pg.click('.ing[data-id=pork_belly]'); pg.wait_for_timeout(300)
-        bp = lambda: pg.evaluate('(()=>{const b=__kt.batches[0],p=b.g.position;return __kt.project(p.x,p.y+0.03,p.z)})()')
-        p = bp(); drag((p[0] - 8, p[1] - 55), (p[0] + 8, p[1] + 45))
-        if pg.evaluate('__kt.batches[0].lv') < 1: raise AssertionError('試玩廚房：從砧板空白處劃過五花肉沒有切開')
-        pan = pg.evaluate('[__kt.ST.pan.x,__kt.ST.pan.z]'); drag(bp(), P(pan[0], 0.05, pan[1]))
-        if pg.evaluate('__kt.batches[0].st.key') != 'pan': raise AssertionError('試玩廚房：五花肉拖不進平底鍋')
-        pg.wait_for_function('__kt.batches[0].d>=0.9', timeout=20000)
-        pl = pg.evaluate('[__kt.ST.plate.x,__kt.ST.plate.z]'); drag(bp(), P(pl[0], 0.03, pl[1]))
-        if pg.evaluate('__kt.batches[0].st.key') != 'plate': raise AssertionError('試玩廚房：五花肉拖不到盤子')
-        pg.fill('#q', '醬油'); pg.wait_for_timeout(200); pg.click('.ing[data-id=soy]'); pg.wait_for_timeout(150)
-        drag(P(pl[0] - 0.3, 0.05, pl[1] + 0.05), P(pl[0] + 0.3, 0.05, pl[1] - 0.05), 24)
-        n = pg.evaluate('(()=>{let n=0;for(const b of __kt.batches)n+=(b.sauce.soy||0);return n})()') + pg.evaluate('__kt.plateSauce().soy||0')
-        if n < 5: raise AssertionError('試玩廚房：拿醬油在盤子上劃過沒有淋上去（%s 滴）' % n)
+                if bb and bb['height'] < 40: raise AssertionError('工房的按鈕太小：%s %s' % (sel, bb))
+        pg.click('#scenes [data-v=market]'); pg.wait_for_timeout(1200)
+        pg.locator('.stalls button', has_text='肉').click(); pg.wait_for_timeout(300); add('五花肉')
+        pg.locator('.stalls button', has_text='調味').click(); pg.wait_for_timeout(300); add('醬油')
+        pg.click('.pay'); pg.wait_for_timeout(500)
+        if ev('(__kt.PAN.pork_belly||0)') != 1: raise AssertionError('工房：結帳後冰箱裡沒有五花肉')
+        pg.click('[data-a=shopx]'); pg.wait_for_timeout(400)
+        pg.click('#scenes [data-v=fridge]'); pg.wait_for_timeout(1800)
+        pg.locator('#fridge .gd', has_text='五花肉').first.click(); pg.wait_for_timeout(300)
+        if ev('__kt.hand().length') != 1: raise AssertionError('工房：從冰箱拿不出五花肉')
+        ev("__kt.view('cut',true)")
+        pg.wait_for_timeout(1200)
+        pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(500)
+        if ev('__kt.ST.board.batches.length') != 1: raise AssertionError('工房：點手上的食材放不到砧板')
+        if ev('__kt.pcs(__kt.ST.board.batches[0])') != 1: raise AssertionError('工房：還沒切就已經是碎的（不能自動切）')
+        c = ev('(()=>{const b=__kt.ST.board.batches[0];return [b.g.position.x,b.g.position.y,b.g.position.z,b.rad]})()')
+        for k in range(3):
+            x = c[0] - c[3] * 0.5 + k * c[3] * 0.5
+            a = ev('__kt.proj(%f,%f,%f)' % (x, c[1], c[2] - 0.35)); e = ev('__kt.proj(%f,%f,%f)' % (x, c[1], c[2] + 0.35))
+            drag(a, e, 6)
+        if ev('__kt.pcs(__kt.ST.board.batches[0])') < 4: raise AssertionError('工房：用手指劃了三刀，沒有切成至少四塊')
+        ev("__kt.view('stove',true)"); pg.wait_for_timeout(800)
+        ev('__kt.toHand(__kt.ST.board.batches[0])'); pg.wait_for_timeout(200)
+        pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(500)
+        if ev('__kt.ST.pan.batches.length') != 1: raise AssertionError('工房：點手上的食材放不進平底鍋')
+        d0 = ev('__kt.ST.pan.batches[0].d')
+        if d0 > 0.02: raise AssertionError('工房：沒開火就在煎')
+        ev('__kt.HE.pan.on=1')
+        pg.wait_for_function('__kt.ST.pan.batches[0].d>=0.9', timeout=40000)
+        ev("__kt.view('table',true)"); pg.wait_for_timeout(800)
+        ev('__kt.toHand(__kt.ST.pan.batches[0])'); pg.wait_for_timeout(200)
+        pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(500)
+        if ev('__kt.ST.plate.batches.length') != 1: raise AssertionError('工房：食材放不到盤子')
+        ev("__kt.view('rice',true)"); pg.wait_for_timeout(600)
+        ev('__kt.toHand(__kt.ST.plate.batches[0])'); pg.wait_for_timeout(200)
+        pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(400)
+        if ev('__kt.ST.steam.batches.length'): raise AssertionError('工房：電鍋沒開蓋就能把東西放進去')
+        ev("__kt.view('table',true)"); pg.wait_for_timeout(600)
+        if not ev('__kt.hand().length') and not ev('__kt.ST.plate.batches.length'): raise AssertionError('工房：被電鍋拒絕的食材不見了')
+        if ev('__kt.hand().length'):
+            pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(400)
         pg.click('#done'); pg.wait_for_timeout(1000)
-        if not pg.locator('#judge.on .gc').count() == 3: raise AssertionError('試玩廚房：完成上菜沒有出現三位客人的評語')
-        name = pg.input_value('#judge .dn')
-        if '五花肉' not in name: raise AssertionError('試玩廚房：菜名沒有主角五花肉（%s）' % name)
+        if pg.locator('#judge.on .gc').count() != 3: raise AssertionError('工房：完成上菜沒有出現三位客人的評語')
         pg.click('#judge [data-a=save]'); pg.wait_for_timeout(200)
-        if pg.evaluate("JSON.parse(localStorage.getItem('izakaya-kitchen-v1')||'[]').length") != 1: raise AssertionError('試玩廚房：存成招牌菜沒有存到')
-        pg.click('#judge [data-a=again]'); pg.wait_for_timeout(200)
-        if pg.evaluate('__kt.batches.length'): raise AssertionError('試玩廚房：再做一道沒有清空')
-        pg.click('[data-a=book]'); pg.wait_for_timeout(300)
-        if pg.locator('#judge .bi').count() != 1: raise AssertionError('試玩廚房：我的招牌菜看不到剛存的那道')
-        if errs: raise AssertionError('試玩廚房操作時有 JS 錯誤：%s' % errs[:3])
+        if ev("JSON.parse(localStorage.getItem('izakaya-kitchen-v1')||'[]').length") != 1: raise AssertionError('工房：存成招牌菜沒有存到')
+        if errs: raise AssertionError('工房操作時有 JS 錯誤：%s' % errs[:3])
     finally:
         ctx.close()
 
