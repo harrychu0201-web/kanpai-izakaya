@@ -13,10 +13,9 @@
 ## 進行中
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
-### C14 · Codex · 進行中
-- 遊戲廳四項改純觀賞擺設，index.html、sw.js。
-
 ## 已完成
+### C14 · Codex · 四件和風擺設
+- ff2b26e，index.html、sw.js v1082。四個入口改為純觀賞動畫，移除相關投注與獎勵操作、成就。夏祭、點食成金、無限挑戰及其他按鈕未改。Chromium 844×390 點擊、重播、返回、localStorage 比對及 verify_live.sh 通過。未測實機。
 ### C15 · 招牌菜工房重做 · Claude
 - Harry 同意：dev/kitchen/ 重做。市場四攤（菜、肉海鮮、超商、調味，78 樣）＋預算 ¥600 → 買的存冰箱，廚房只能用買過的；真切法（手指劃線＝刀口，間距決定厚薄，切面看得到內部，不自動切；蛋點一下敲開）；冰箱、爐台（平底鍋＋鍋子）、炸鍋（籃子往下拉才炸）、電鍋（開蓋、水加到紅線、外鍋水、開關）、烤箱（門、溫度旋鈕）、餐桌；鏡頭一次只看一件事。動 dev/kitchen/、tools/check_game.py（kitchen 情境改寫、通過）。不動遊戲本體、沒 bump sw.js、沒碰 Firebase。做到：功能、切法實測八種食材。沒做：水槽、微波爐、削皮。待精緻化：盤子貼圖放射紋接縫、冰箱外觀偏幽靈感、烤箱沒有烤盤、炸鍋沒有麵衣。沒確認：真機手感與效能、只有繁中。
 ### C13 · 點一下就全螢幕 · Claude
