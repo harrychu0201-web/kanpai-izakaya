@@ -5349,6 +5349,10 @@ const ACHS=[
   _A('ck7','play','連續簽到 7 天','連續七天都來報到。',r=>AXG(r,'cs'),7,{nb:1,pt:1,ext:1}),
   _A('ck30','play','簽到滿 30 天','累計簽到 30 天（不用連續）。',r=>AXG(r,'ck'),30,{nb:2,pt:2,ext:2}),
   _A('us10','play','道具愛用者','累計使用 10 個道具。',r=>AXG(r,'us'),10,{tip:1}),
+  _A('gp1','play','第一顆扭蛋','在賺外快機轉一次扭蛋。',r=>AXG(r,'gp'),1,{pt:1}),
+  _A('gp30','play','扭蛋上癮','累計轉 30 次扭蛋。',r=>AXG(r,'gp'),30,{nb:1,tip:1}),
+  _A('dx10','play','扭蛋收藏家','扭蛋圖鑑收集 10 種。',r=>gachaDex(r.gacha),10,{pt:1,tip:1}),
+  _A('dxAll','play','扭蛋圖鑑集滿','蒐集齊所有扭蛋，連秘密款也不放過。',r=>gachaDex(r.gacha),()=>GACHA_ITEMS.length,{nb:3,pt:3,ext:3,fast:3,tip:3}),
   /* 補上新玩法的成就：海風壽司、拉麵屋台、節日、遊戲廳、多人、好友、聊天 */
   _A('sx1','shop','海風開張','在海風壽司完整營業 1 天。',r=>AXG(r,'sx'),1,{pt:1}),
   _A('sx10','shop','壽司職人見習','在海風壽司累計營業 10 天。',r=>AXG(r,'sx'),10,{tip:1,ext:1}),
@@ -5366,6 +5370,10 @@ const ACHS=[
   _A('sv30000','cust','服務過 30,000 位客人','累計讓客人滿意離開的人數。',r=>AXG(r,'sv'),30000,{nb:3,pt:3,ext:2,tip:3}),
   _A('hl1','cust','節日開張','在遊戲裡的節日（情人節、萬聖節、聖誕節）營業一次。',r=>Object.keys((r.eg&&r.eg.hl)||{}).length,1,{tip:1}),
   _A('hl3','cust','三大節日全制霸','情人節、萬聖節、聖誕節，三個節日都營業過。',r=>Object.keys((r.eg&&r.eg.hl)||{}).length,3,{nb:2,ext:1,tip:2}),
+  _A('sl50','play','小試手氣','累計轉 50 次拉霸機。',r=>AXG(r,'sl'),50,{tip:1}),
+  _A('sl300','play','拉霸機常客','累計轉 300 次拉霸機。',r=>AXG(r,'sl'),300,{pt:1,tip:2}),
+  _A('pb50','play','彈珠少年','累計丟 50 顆彈珠。',r=>AXG(r,'pb'),50,{tip:1}),
+  _A('pb300','play','彈珠台之王','累計丟 300 顆彈珠。',r=>AXG(r,'pb'),300,{pt:1,tip:2}),
   _A('ck100','play','簽到滿 100 天','累計簽到 100 天（不用連續）。',r=>AXG(r,'ck'),100,{nb:3,pt:3,ext:3}),
   _A('cs30','play','連續簽到 30 天','連續三十天，一天也沒漏掉。',r=>AXG(r,'cs'),30,{nb:2,pt:2,ext:2,fast:2}),
   _A('fb1','play','寫信給作者','在「意見」送出一則給作者的意見。',r=>AXG(r,'fb'),1,{pt:1}),
@@ -5380,6 +5388,7 @@ const ACHS=[
   _A('co50','play','最佳搭檔','累計完成 50 天多人模式的營業。',r=>Math.max(AXG(r,'co'),Object.values(r.cp||{}).reduce((a,b)=>a+(+b||0),0)),50,{nb:3,pt:3,ext:2,tip:2}),
   _A('fc1','play','食券入帳','到遊戲廳玩一次 🍙 點食成金。',r=>AXG(r,'fcopen'),1,{pt:1}),
   _A('us50','play','道具重度使用者','累計使用 50 個道具。',r=>AXG(r,'us'),50,{fast:2,tip:2}),
+  _A('gp100','play','扭蛋大戶','累計轉 100 次扭蛋。',r=>AXG(r,'gp'),100,{nb:2,tip:2}),
   /* 彩蛋：沒解開之前只顯示「？？？」，要自己去發現 */
   _EGG('e_logo','logo','開門見喜','在首頁連點店名招牌 7 下。',{tip:1},'首頁的店名招牌，好像很喜歡被一直摸～'),
   _EGG('e_tap','tap','發呆的老闆','在首頁的空白處亂點 30 下。',{pt:1},'在首頁閒閒沒事，到處戳戳看～'),
@@ -5387,10 +5396,13 @@ const ACHS=[
   _EGG('e_ny','ny','新年第一天','在 1 月 1 日這天開店營業。',{tip:1,ext:1},'一年的最開頭，來開店討個好彩頭～'),
   _EGG('e_xmas','xmas','平安夜的居酒屋','在 12 月 24 日或 25 日開店營業。',{tip:1,nb:1},'有聖誕老人的那幾天，居酒屋也想營業～'),
   _EGG('e_bgm','bgm','音樂鑑賞家','把所有背景音樂都切換過一輪。',{pt:1},'店裡的音樂，每一首都聽聽看～'),
+  _EGG('e_jp','jp','大獎降臨','拉霸機轉出三個 💴。',{nb:2,tip:1},'拉霸機上，最像「錢」的圖案排排站～'),
+  _EGG('e_arc','arc','機器吐出禮物','在賺外快機觸發隱藏的彩蛋獎勵。',{pt:1,tip:1},'賺外快機玩久了，偶爾會送你東西～'),
   _EGG('e_bad','bad','今天不太順','一天之內有 8 位以上客人生氣走掉。',{nb:1},'有時候一天裡，客人一個接一個氣呼呼地走掉～'),
   _EGG('e_lang','lang','環遊世界','把遊戲語言的六種都切換過一輪。',{pt:1,ext:1},'這間店會說好幾種話，全部聽它說一次～'),
   _EGG('e_style','style','畫風鑑賞家','把三種畫風都切換過一輪。',{pt:1},'同一間店換上每一套畫風看看～'),
   _EGG('e_stk','stk','貼圖狂人','在聊天室發過 5 種不同的貼圖。',{tip:1},'聊天室裡，多換幾種貼圖打招呼～'),
+  _EGG('e_pin','pinj','彈珠台大贏家','彈珠落在最邊邊的最高倍率格。',{nb:2,tip:1},'彈珠台上，越靠邊邊的格子越了不起～'),
   _EGG('e_dawn','dawn','早起的鳥兒','在清晨 5 點到 7 點之間（以你裝置的時間為準）開店營業。',{pt:1,nb:1},'天剛亮就起床開店的人，會有好事～'),
   _EGG('e_f13','f13','十三號星期五','在 13 號星期五開店營業。',{tip:1,ext:1},'月曆上某個大家覺得不吉利的星期五～'),
   _EGG('e_fool','fool','愚人節快樂','在 4 月 1 日開店營業。',{pt:1,tip:1},'說什麼都不能當真的那一天～'),
@@ -6283,7 +6295,37 @@ function showProfile(){const r=loadRec(),me=CL.user;
   <h2 style="font-size:20px;margin:4px 0 8px">${T('經營紀錄')}</h2><div class="goalrow" style="flex-direction:column;align-items:flex-start;gap:8px">
   <span>${T('最遠撐到：第 {0} 天',r.maxDay||0)}</span><span>${T('錢包最高：{0}',yen(r.maxCoins||0))}</span><span>${T('累計營收：{0}',yen(r.earned||0))}</span><span>${T('單日最高淨利：{0}',yen(r.bestDay||0))}</span><span>${T('破產次數：{0} 次',r.bankrupt||0)}</span><span>${T('買下店面：{0}',r.ownDay?T('第 {0} 天',r.ownDay):T(r.owned?'做到了！':'還沒'))}</span></div>
   <div class="btns"><button class="btn" data-act="closem">${T('返回')}</button></div>`)}
+/* ===== 賺外快機：拉霸機／彈珠台（只在首頁玩，輸贏都算在存檔的錢包） ===== */
+const ARC={slotBet:200,pinBet:200,SYM:['🍺','🍢','🍣','🍙','💴'],PINMUL:[5,1.8,0.5,0.4,0.25,0.4,0.5,1.8,5],busy:false};
 function arcWallet(delta){const s=load();if(!s)return 0;if(delta){s.coins=Math.max(0,(s.coins||0)+delta);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}touchLocal()}return s.coins||0}
+const arcCanPay=b=>arcWallet(0)>=b;
+function arcShowW(){const e=document.getElementById('arcW');if(e)e.textContent=T('錢包：{0}',yen(arcWallet(0)))}
+const EGG_MUL=6/* 2026-12-15 玩家回報：彩蛋原本固定 3000，下注 100 連轉會無限賺；改成下注的 6 倍 */,EGG_KEY='izakaya-arc-egg';
+function arcEggTick(){let e=null;try{e=JSON.parse(localStorage.getItem(EGG_KEY))}catch(x){}
+  if(!e||!e.next)e={c:0,next:50+Math.floor(Math.random()*51)};e.c++;let hit=false;
+  if(e.c>=e.next){hit=true;e.c=0;e.next=50+Math.floor(Math.random()*51)}
+  try{localStorage.setItem(EGG_KEY,JSON.stringify(e))}catch(x){}if(hit)achEgg('arc');return hit}
+function arcMsg(t){const e=document.getElementById('arcMsg');if(ARC.eggHit){ARC.eggHit=false;t='🎁 彩蛋！+'+yen(ARC.eggAmt||0)+' '+t}if(e)e.textContent=t}
+const ARC_STEP=100,ARC_CAP=10000;
+const arcBetOf=g=>g==='pin'?ARC.pinBet:ARC.slotBet;
+function arcBetMax(){return Math.max(ARC_STEP,Math.min(ARC_CAP,Math.floor(arcWallet(0)/ARC_STEP)*ARC_STEP))}
+function arcBetRow(g){return `<div class="btns" style="align-items:center"><button class="btn alt" data-act="arcbet" data-g="${g}" data-d="-1">−</button><span style="font-size:18px;font-weight:bold">¥</span><input id="arcBetAmt" type="number" inputmode="numeric" step="100" min="100" data-arcbet="${g}" value="${arcBetOf(g)}" style="width:110px;font-size:18px;font-weight:bold;text-align:center;padding:4px"><button class="btn alt" data-act="arcbet" data-g="${g}" data-d="1">＋</button></div>`}
+function arcBet(g,d){
+  if(ARC.busy)return;
+  const cur=arcBetOf(g),max=arcBetMax();
+  const nb=Math.min(max,Math.max(ARC_STEP,cur+d*ARC_STEP));
+  if(g==='pin')ARC.pinBet=nb;else ARC.slotBet=nb;
+  const e=document.getElementById('arcBetAmt');if(e)e.value=nb;
+}
+function arcBetType(g,v){
+  if(ARC.busy)return;
+  const max=arcBetMax();
+  let n=Math.round((+v||ARC_STEP)/ARC_STEP)*ARC_STEP;
+  n=Math.min(max,Math.max(ARC_STEP,n));
+  if(g==='pin')ARC.pinBet=n;else ARC.slotBet=n;
+  const e=document.getElementById('arcBetAmt');if(e)e.value=n;
+}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.arcbet)arcBetType(t.dataset.arcbet,t.value)});
 // Summer festival. No wallet or purchase APIs. Only local, non-transferable keepsakes.
 function summerFair(page){
  const L=(...s)=>s[Math.max(0,['zh-Hant','zh-Hans','en','ja','ko','id'].indexOf(LANG))]||s[0];
@@ -6442,64 +6484,9 @@ function summerFair(page){
  reset();draw();
 }
 
-function showArcade(){modal(`<h2>${T('遊戲廳')}</h2><div class="btns"><button class="btn" data-act="arcslot">🎰 ${T('拉霸機')}</button><button class="btn" data-act="arcpin">🔮 ${T('彈珠台')}</button><button class="btn" data-act="chopen">♾️ ${T('無限挑戰')}</button><button class="btn" data-act="omk">🎋 ${T('幸運籤')}</button><button class="btn" data-act="gacha">🥚 ${T('扭蛋機')}</button><button class="btn" data-act="fc">🍙 ${T('點食成金')}</button><button class="btn" data-act="fair">🎆 ${T('夏祭')}</button><button class="btn alt" data-act="${ARCTOWN?'arcreturn':'closem'}">${T('返回')}</button></div>`)}
-// Display-only mechanical ornaments. No timers, storage or game state.
-function showOrnament(act){
-  const k=['arcslot','arcpin','omk','gacha'].indexOf(act);
-  const title=T(['拉霸機','彈珠台','幸運籤','扭蛋機'][k]);
-  const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const paint=['#bd3925','#367b77','#eba432','#415578'];
-  const rail='M100 74 C155 20 265 20 318 74 C345 99 345 119 318 144 C265 195 155 195 100 144 C73 119 73 99 100 74';
-  const gold='url(#ornGold)',wood='url(#ornWood)',red='url(#ornRed)';
-  const box=(x,y,w,h,r,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
-  const flower=(x,y,r)=>`<g transform="translate(${x} ${y}) scale(${r})" fill="#ffe6a9">${many(5,i=>`<ellipse cy="-8" rx="5.5" ry="7" transform="rotate(${72*i})"/>`)}<circle r="4" fill="#bc4724"/></g>`;
-  const lamp=x=>`<g transform="translate(${x} 45)"><path d="M0 -50V-24M0 22v19" stroke="#ca8d49" stroke-width="3"/><ellipse rx="19" ry="29" fill="url(#ornLamp)"/>${many(9,i=>`<path d="M-15 ${i*5-21}q15 4 30 0" stroke="#8b290c" opacity=".4" fill="none"/>`)}${box(-10,-31,20,6,2,'#321717')+box(-10,25,20,6,2,'#321717')+flower(0,0,.65)}</g>`;
-  const scenes=[
-    ()=>`${box(77,34,246,144,22,gold)+box(82,39,236,134,18,red)+box(94,52,212,102,12,'#351910')}
-    <g class="ornLever"><path d="M316 116h29V73" stroke="${gold}" stroke-width="10" fill="none"/><circle cx="345" cy="69" r="14" fill="url(#ornLamp)"/></g>
-    ${many(3,i=>`<g transform="translate(${101+i*67} 58)">${box(0,0,63,90,7,'#f5d9a0')}<g class="ornWheel" style="animation-delay:${i*.11}s"><circle cx="31" cy="45" r="27" fill="${paint[i]}"/>${flower(31,45,1.32)}<circle cx="31" cy="22" r="2" fill="white"/></g>${box(0,0,63,90,7,'url(#ornShade)')}</g>`)}
-    ${many(13,i=>`<circle cx="${104+16*i}" cy="163" r="3" fill="#ffe395"/>`)}`,
-    ()=>`${box(54,14,312,182,62,gold)+box(59,19,302,172,58,'#203a43')}
-    ${many(8,i=>`<path d="M70 ${74+i*9}q70 -60 140 0t140 0" stroke="#67908b" opacity=".28" fill="none"/>`)}
-    ${[134,280].map(x=>`<circle cx="${x}" cy="108" r="31" fill="${gold}"/><circle cx="${x}" cy="108" r="26" fill="${red}"/>${flower(x,108,1.18)}`).join('')}
-    ${[21,16,11].map((w,i)=>`<path d="${rail}" stroke="${['#130f15',gold,'#593323'][i]}" stroke-width="${w}" fill="none"/>`).join('')}
-    <circle cx="100" cy="74" r="11" fill="url(#ornSteel)" class="ornBall"/>`,
-    ()=>`<g class="ornShake"><ellipse cx="210" cy="91" rx="70" ry="16" fill="#32130f" stroke="${gold}" stroke-width="4"/>
-    ${many(13,i=>`<g transform="rotate(${(i-6)*4} 210 167)">${box(206,13+i%4*5,8,100,2,'#f5c178')+box(206,13+i%4*5,8,16,2,paint[i%2])}</g>`)}
-    <path d="M140 88Q210 112 280 88L268 179Q210 204 152 179Z" fill="${wood}"/>
-    ${many(11,i=>`<path d="M${149+i*12} 96 L${159+i*10} 181" stroke="#582310" opacity=".55"/>`)}
-    <path d="M142 96Q210 119 278 96M152 174Q210 194 268 174" fill="none" stroke="${gold}" stroke-width="8"/>
-    ${box(185,100,50,82,8,red)+flower(210,141,1.35)}</g>`,
-    ()=>`${box(116,11,188,125,54,'#25444a')+box(111,119,198,71,15,red)}
-    <g clip-path="url(#ornGlass)"><g class="ornMix">${many(26,i=>`<g transform="translate(${130+i%6*32+(i%12<6?13:0)} ${127-Math.floor(i/6)*28}) rotate(${i*67})"><circle r="16" fill="#fff0cb" stroke="#391916"/><path d="M-16 0a16 16 0 0 1 32 0" fill="${paint[i%4]}"/><ellipse cx="-6" cy="-7" rx="5" ry="3" fill="#fff9"/></g>`)}</g></g>
-    ${box(125,6,170,17,8,red)+box(114,118,192,9,4,gold)}<path d="M133 65q0 -26 25 -30" stroke="#fff9" stroke-width="9" stroke-linecap="round" fill="none"/>
-    ${flower(154,156,1)+flower(266,156,1)}<g class="ornWheel"><circle cx="210" cy="157" r="26" fill="${gold}"/>${box(188,150,44,14,6,'#542414')}</g>`
-  ];
-  const grad=(name,colors,rad=false)=>`<${rad?'radial':'linear'}Gradient id="orn${name}" ${rad?'cx="34%" cy="27%" r="75%"':name==='Shade'?'x2="0" y2="1"':''}>${colors.split(' ').map((c,i,a)=>`<stop offset="${i/(a.length-1)}" stop-color="#${c}"/>`).join('')}</${rad?'radial':'linear'}Gradient>`;
-  modal(`<style>
-  #ornStage{display:block;width:min(100%,490px,100vh);margin:0 auto 6px;border:3px solid #68341b;border-radius:14px;background:#36190e;cursor:pointer;padding:0;overflow:hidden;touch-action:manipulation}
-  #ornStage svg{display:block;width:100%}
-  #ornStage :is(.ornWheel,.ornMix,.ornShake){transform-box:fill-box;transform-origin:center}
-  #ornStage.play .ornWheel{animation:ornTurn 1.4s ease-in-out}
-  #ornStage.play .ornMix{animation:ornTurn 2s ease-in-out}
-  #ornStage.play .ornShake{animation:ornRock .32s 4}
-  #ornStage.play .ornLever{animation:ornPull .7s}
-  #ornStage.play .ornBall{offset-path:path("${rail}");cx:0;cy:0;animation:ornRoll 2.4s ease-in-out}
-  @keyframes ornTurn{to{transform:rotate(360deg)}}@keyframes ornRoll{to{offset-distance:100%}}
-  @keyframes ornRock{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}@keyframes ornPull{50%{transform:translateY(32px)}}
-  @media(prefers-reduced-motion:reduce){#ornStage.play *{animation:none!important}#ornStage.play{animation:ornGlow .7s}}@keyframes ornGlow{50%{filter:brightness(1.25)}}
-  </style><h2 style="margin:0 0 5px">${title}</h2><button type="button" id="ornStage" aria-label="${title}">
-  <svg viewBox="0 0 420 210" aria-hidden="true"><defs>
-  ${grad('Wood','6d3015 c57835 9f5024 d78e45 743416')+grad('Red','722114 e25d30 a62c1b 6e1b11')+grad('Gold','a36427 ffe09a b5752e fadc8b')+grad('Lamp','fff8b7 ff992d c32512 681b0c',true)+grad('Steel','ffffff f2ffff 647485 201a1c e7c397',true)+grad('Shade','50210cb0 ffffff00 ffffff00 50210cb0')}
-  <clipPath id="ornGlass">${box(120,17,180,112,45,'white')}</clipPath></defs>
-  ${many(14,i=>box(i*30,0,29,209,2,wood))}${box(0,0,420,167,0,'#250d08a8')}
-  ${many(23,i=>`<path d="M0 ${168+i*2}q110 ${i%4} 210 0t210 0" stroke="#43170a" opacity=".36" fill="none"/>`)}
-  <ellipse cx="210" cy="189" rx="151" ry="14" fill="#26100b99"/>${lamp(26)+lamp(394)+scenes[k]()}</svg></button>
-  <div class="btns"><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`);
-  const stage=document.getElementById('ornStage');
-  stage.onclick=()=>{stage.classList.remove('play');void stage.offsetWidth;stage.classList.add('play')};
-}
-
+function showArcade(){modal(`<h2>${T('遊戲廳')}</h2><p id="arcW" style="font-size:14px">${T('錢包：{0}',yen(arcWallet(0)))}</p><p style="font-size:14px">${T('試試你的小手氣~')}</p><div class="btns"><button class="btn" data-act="arcslot">🎰 ${T('拉霸機')}</button><button class="btn" data-act="arcpin">🔮 ${T('彈珠台')}</button><button class="btn" data-act="chopen">♾️ ${T('無限挑戰')}</button><button class="btn" data-act="omk">🎋 ${T('幸運籤')}</button><button class="btn" data-act="gacha">🥚 ${T('扭蛋機')}</button><button class="btn" data-act="fc">🍙 ${T('點食成金')}</button><button class="btn" data-act="fair">🎆 ${T('夏祭')}</button><button class="btn alt" data-act="${ARCTOWN?'arcreturn':'closem'}">${T('返回')}</button></div>`)}
+const ARC_CSS=`<style>.arc-reels{display:flex;gap:10px;justify-content:center;margin:14px 0}.arc-reels span{width:70px;height:70px;display:flex;align-items:center;justify-content:center;font-size:38px;background:#fff8e6;border:3px solid #7a4a2a;border-radius:12px;box-shadow:inset 0 -4px 0 #e9d3a6}.arc-msg{font-size:15px;min-height:1.4em;text-align:center;margin:6px 0}</style>`;
+const GACHA_PRICE=300,GACHA_PITY=10,GACHA_RATE={c:60,r:30,s:10};
 const GACHA_NAME={c:'普通',r:'稀有',s:'超稀有',x:'秘密'},GACHA_COL={c:'#7a4a2a',r:'#2f7fb8',s:'#c8891a',x:'#7a3ad0'};
 const GACHA_ITEMS=[
 {id:'lantern',n:'小燈籠',e:'🏮',r:'c',v:100},{id:'flag',n:'小旗子',e:'🎌',r:'c',v:100},{id:'sake',n:'迷你清酒',e:'🍶',r:'c',v:100},{id:'chopst',n:'筷架',e:'🥢',r:'c',v:100},{id:'taiyaki',n:'鯛魚燒',e:'🐟',r:'c',v:100},
@@ -6514,8 +6501,257 @@ const GACHA_ITEMS=[
 {id:'dragon',n:'金龍',e:'🐉',r:'s',v:1000},{id:'fuji',n:'富士山',e:'🗻',r:'s',v:1000},{id:'crown',n:'老闆王冠',e:'👑',r:'s',v:1000},{id:'kitsune',n:'九尾狐',e:'🦊',r:'s',v:1000},
 {id:'s_oni',n:'鬼面',e:'👹',r:'x',v:500},{id:'s_tanuki',n:'狸貓',e:'🦝',r:'x',v:500},{id:'s_ghost',n:'提燈幽靈',e:'👻',r:'x',v:500},{id:'s_sakura',n:'櫻花雨',e:'🌸',r:'x',v:500}
 ];
+function gachaPct(it){return GACHA_RATE[it.r]/GACHA_ITEMS.filter(x=>x.r===it.r).length}
+function gachaGrid(g){
+  return '<div class="gacha-grid">'+GACHA_ITEMS.map(it=>{const k=(g.c||{})[it.id]||0;
+    return `<button class="gacha-cell${k?'':' off'}" data-act="gachaitem" data-id="${it.id}" style="border-color:${GACHA_COL[it.r]}" aria-label="${k?it.n:'？？？'}">${k?it.e:'❔'}${k>1?`<span class="gk">${k}</span>`:''}</button>`}).join('')+'</div>'
+}
+const GACHA_CSS=`<style>.gacha-cap.win{animation:gwin .45s ease-in-out 3}@keyframes gwin{50%{transform:scale(1.25);filter:drop-shadow(0 0 18px #ffd34d)}}.gacha-cap{font-size:72px;text-align:center;margin:12px 0 4px;min-height:1.2em}.gacha-cap.shake{animation:gshake .12s linear 6}@keyframes gshake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}.gacha-scroll{max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;margin:10px 0;padding:4px 4px 8px;border:2px solid #d9c3a0;border-radius:10px;background:#fffdf5}.gacha-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.gacha-cell{position:relative;border:1.5px solid;border-radius:8px;background:#fff8e6;padding:8px 0;font-size:28px;line-height:1.2;cursor:pointer;font-family:inherit;color:inherit;min-width:0}.gacha-cell.off{background:#eee;opacity:.75;font-size:20px}.gacha-cell .gk{position:absolute;right:3px;bottom:1px;font-size:11px;color:#7a4a2a;font-weight:bold}.gacha-det{background:#fff8e6;border:2px solid #7a4a2a;border-radius:10px;padding:8px;margin-top:6px;text-align:center;font-size:14px;line-height:1.5}.gacha-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.gacha-tbl td,.gacha-tbl th{border-bottom:1px solid #d9c3a0;padding:3px 2px;text-align:left}</style>`;
+let GMODE='c';
+const GACHA_SECRET_PRICE=1000;
+/* 2026-12-16 扭蛋機像彩票：每抽（一般機）另外判定一次中獎金；不再退重複的錢。秘密扭蛋機不變 */
+const GACHA_PRIZES=[{w:0.5,v:5000,n:'大獎'},{w:4.5,v:1000,n:'中獎'},{w:15,v:500,n:'小獎'}];
+function gachaPrize(){const r=Math.random()*100;let a=0;for(const p of GACHA_PRIZES){a+=p.w;if(r<a)return p}return null}
 const GACHA_COMBOS=[{n:'海之味',items:['squid','shrimp','fish']},{n:'居酒屋三寶',items:['beer','kushi','takoyaki']},{n:'神社參拜',items:['torii','bell','furin']}];
+function gachaCombos(g){const c=(g&&g.c)||{};return GACHA_COMBOS.map(cb=>{const have=cb.items.filter(id=>c[id]>0).length;return {n:cb.n,items:cb.items,have,done:have===cb.items.length}})}
+function gachaSecretOpen(g){return gachaCombos(g).every(x=>x.done)}
 function gachaDex(g){const c=(g&&g.c)||{};return GACHA_ITEMS.filter(it=>c[it.id]>0).length}
+function gachaComboHTML(g){const c=(g&&g.c)||{};
+  return `<div class="gacha-det" style="text-align:left;margin:8px 0"><b>${T('收集組合')}</b>`+GACHA_COMBOS.map(cb=>{
+    const have=cb.items.filter(id=>c[id]>0).length;
+    const names=cb.items.map(id=>{const it=GACHA_ITEMS.find(x=>x.id===id);return c[id]?it.e+' '+it.n:'❔ ？？？'}).join('　');
+    return `<div style="font-size:13px;margin-top:4px">${have===cb.items.length?'✅':'⬜'} <b>${T(cb.n)}</b>：${names}（${have}/${cb.items.length}）</div>`}).join('')
+    +`<div style="font-size:12px;margin-top:6px">${T('集齊全部組合，解鎖秘密扭蛋機。')}</div></div>`}
+function gachaSecretHTML(g){return gachaSecretOpen(g)?`<button class="btn" data-act="gachasecret">🎁 ${T('秘密扭蛋機')}</button>`:`<span style="font-size:12px">${T('🔒 集齊三組組合後解鎖秘密扭蛋機')}</span>`}
+function showGacha(secret){
+  GMODE=secret?'x':'c';
+  const g=loadRec().gacha||{c:{},p:0};
+  const price=secret?GACHA_SECRET_PRICE:GACHA_PRICE;
+  const desc=secret?T('只會抽到秘密款，四種機率相同，沒有保底。'):T('每顆 ¥{0}。每抽另外有機會中獎金（見機率表）；連續 {1} 顆沒有超稀有，下一顆保證超稀有。',GACHA_PRICE,GACHA_PITY);
+  const sub=secret?'':`<p id="gPity" style="font-size:13px;text-align:center">${T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-(g.p||0)))}</p>`;
+  const extra=secret?'':`<div id="gCombo">${gachaComboHTML(g)}</div><div id="gSecret" style="text-align:center;margin:6px 0">${gachaSecretHTML(g)}</div>`;
+  const back=secret?`<button class="btn alt" data-act="gacha">${T('返回')}</button>`:`<button class="btn alt" data-act="arcade">${T('返回')}</button>`;
+  modal(`${GACHA_CSS}<h2>${T(secret?'秘密扭蛋機':'扭蛋機')}</h2><p style="font-size:13px;text-align:center">${desc}</p><div class="gacha-cap" id="gcap">${secret?'🎁':'🥚'}</div><p class="arc-msg" id="arcMsg">${T('點下面的格子可以看稀有度和機率')}</p><p id="arcW" style="font-size:14px;text-align:center">${T('錢包：{0}',yen(arcWallet(0)))}</p>${sub}<div class="btns"><button class="btn" data-act="gachapull">${T('扭一顆')} ¥${price}</button><button class="btn alt" data-act="gachamulti" data-n="10">${T('連抽 {0} 顆',10)}</button><button class="btn alt" data-act="gachamulti" data-n="100">${T('連抽 {0} 顆',100)}</button><button class="btn alt" data-act="gachatable">📖 ${T('機率表')}</button>${back}</div>${extra}<div id="gTable"></div><div class="gacha-scroll" id="gGrid">${gachaGrid(g)}</div><div id="gDetail"></div>`);
+}
+function showGachaItem(id){
+  const it=GACHA_ITEMS.find(x=>x.id===id);if(!it)return;
+  const k=((loadRec().gacha||{}).c||{})[id]||0;
+  const el=document.getElementById('gDetail');if(!el)return;
+  el.innerHTML=`<div class="gacha-det"><div style="font-size:40px">${k?it.e:'❔'}</div><b>${k?it.n:'？？？'}</b><div style="color:${GACHA_COL[it.r]};font-weight:bold">${T('稀有度：{0}',GACHA_NAME[it.r])}</div><div>${it.r==='x'?T('只會從秘密扭蛋機抽到，每種機率相同'):T('每顆出現機率：{0}%',gachaPct(it).toFixed(2))}</div>${it.r==='x'?`<div>${T('重複退幣：¥{0}',it.v)}</div>`:''}<div>${k?T('已收藏 {0} 個',k):T('還沒收藏')}</div></div>`;
+}
+function showGachaTable(){
+  const el=document.getElementById('gTable');if(!el)return;
+  if(el.innerHTML){el.innerHTML='';return}
+  const rows=['s','r','c'].map(r=>{const n=GACHA_ITEMS.filter(x=>x.r===r).length;return `<tr><td style="color:${GACHA_COL[r]};font-weight:bold">${GACHA_NAME[r]}</td><td>${T('{0} 種',n)}</td><td>${GACHA_RATE[r]}%</td><td>${(GACHA_RATE[r]/n).toFixed(2)}%</td>${GMODE==='x'?`<td>¥${GACHA_ITEMS.find(x=>x.r===r).v}</td>`:''}</tr>`}).join('');
+  el.innerHTML=`<div class="gacha-det" style="text-align:left"><b>${T('機率表')}</b><table class="gacha-tbl"><tr><th>${T('稀有度')}</th><th>${T('種類')}</th><th>${T('整體')}</th><th>${T('每種')}</th>${GMODE==='x'?`<th>${T('重複退幣')}</th>`:''}</tr>${rows}</table>${GMODE==='x'?'':`<div style="font-size:12px;margin-top:6px">${T('每抽另外判定中獎：')}${GACHA_PRIZES.map(p=>T(p.n)+' '+yen(p.v)+' '+p.w+'%').join('　')}</div>`}<div style="font-size:12px;margin-top:6px">${T('保底：連續 {0} 顆沒有超稀有，下一顆一定是超稀有（抽到超稀有時重算）。',GACHA_PITY-1)}</div></div>`;
+  el.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function gachaPullMany(n){
+  if(ARC.busy)return;
+  const secret=GMODE==='x',price=secret?GACHA_SECRET_PRICE:GACHA_PRICE;
+  let w=arcWallet(0);const w0=w;
+  const rec=loadRec(),g=rec.gacha||{c:{},p:0};g.c=g.c||{};g.p=g.p||0;
+  const before=gachaCombos(g),wasOpen=before.every(x=>x.done);
+  let cur=before,pulls=0,news=0,dups=0,refund=0,rare=0,lastIt=null,prizes=0,prizeSum=0;const done=[];
+  while(pulls<n&&w>=price){
+    w-=price;pulls++;
+    let rr;
+    if(secret)rr='x';
+    else{const roll=Math.random()*100;rr=g.p>=GACHA_PITY-1?'s':roll<GACHA_RATE.c?'c':roll<GACHA_RATE.c+GACHA_RATE.r?'r':'s'}
+    if(!secret)g.p=rr==='s'?0:g.p+1;
+    const pool=GACHA_ITEMS.filter(x=>x.r===rr),it=pool[Math.floor(Math.random()*pool.length)];
+    const dup=(g.c[it.id]||0)>0;g.c[it.id]=(g.c[it.id]||0)+1;
+    if(dup){dups++;if(secret){refund+=it.v;w+=it.v}}else news++;
+    if(!secret){const pz=gachaPrize();if(pz){prizes++;prizeSum+=pz.v;w+=pz.v}}
+    if(rr==='s'||rr==='x')rare++;
+    const after=gachaCombos(g);after.forEach((x,i)=>{if(x.done&&!cur[i].done)done.push(x.n)});
+    cur=after;lastIt=it;
+  }
+  if(!pulls){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
+  const net=w-w0;if(net)arcWallet(net);
+  const a=rec.ax=rec.ax||{};a.gp=(a.gp||0)+pulls;rec.gacha=g;saveRec(rec);achSoon();
+  if(CL.user)lbPush(CL.user).catch(()=>{});
+  const unlockedNow=!secret&&!wasOpen&&cur.every(x=>x.done);
+  const cap=document.getElementById('gcap');if(cap&&lastIt)cap.textContent=lastIt.e;if(cap&&prizes){cap.classList.remove('win');void cap.offsetWidth;cap.classList.add('win')}
+  arcShowW();
+  const pityEl=document.getElementById('gPity');if(pityEl)pityEl.textContent=T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-g.p));
+  const gg=document.getElementById('gGrid');if(gg)gg.innerHTML=gachaGrid(g);
+  const cb=document.getElementById('gCombo');if(cb)cb.innerHTML=gachaComboHTML(g);
+  const sb=document.getElementById('gSecret');if(sb)sb.innerHTML=gachaSecretHTML(g);
+  const sg=net>=0?'+':'−';
+  let msg=secret?T('連抽 {0} 顆：新收藏 {1}、重複退 {2}、超稀有以上 {3} 顆，淨 {4}',pulls,news,yen(refund),rare,sg+yen(Math.abs(net))):T('連抽 {0} 顆：新收藏 {1}、中獎 {2} 次共 {3}、超稀有以上 {4} 顆，淨 {5}',pulls,news,prizes,yen(prizeSum),rare,sg+yen(Math.abs(net)));
+  if(pulls<n)msg+=T('（錢包不夠，只抽了 {0} 顆）',pulls);
+  done.forEach(x=>{msg+=T(' 🎉集齊「{0}」！',x)});
+  if(unlockedNow)msg+=T(' 🔓秘密扭蛋機解鎖了！');
+  arcMsg(msg);
+}
+function gachaPull(){
+  if(ARC.busy)return;
+  const secret=GMODE==='x',price=secret?GACHA_SECRET_PRICE:GACHA_PRICE;
+  if(!arcCanPay(price)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
+  ARC.busy=true;arcWallet(-price);arcShowW();sfx('click');
+  const pz=secret?null:gachaPrize();
+  const cap=document.getElementById('gcap');if(cap){cap.textContent=secret?'🎁':'🥚';cap.classList.add('shake')}
+  const rec=loadRec(),g=rec.gacha||{c:{},p:0};
+  g.c=g.c||{};g.p=g.p||0;
+  const before=gachaCombos(g),wasOpen=before.every(x=>x.done);
+  let rr;
+  if(secret)rr='x';
+  else{const roll=Math.random()*100;rr=g.p>=GACHA_PITY-1?'s':roll<GACHA_RATE.c?'c':roll<GACHA_RATE.c+GACHA_RATE.r?'r':'s'}
+  const pool=GACHA_ITEMS.filter(x=>x.r===rr),it=pool[Math.floor(Math.random()*pool.length)];
+  if(!secret)g.p=rr==='s'?0:g.p+1;
+  const dup=(g.c[it.id]||0)>0;g.c[it.id]=(g.c[it.id]||0)+1;
+  const after=gachaCombos(g);
+  const newly=after.filter((x,i)=>x.done&&!before[i].done);
+  const unlockedNow=!secret&&!wasOpen&&after.every(x=>x.done);
+  {const a=rec.ax=rec.ax||{};a.gp=(a.gp||0)+1}rec.gacha=g;saveRec(rec);achSoon();
+  if(CL.user)lbPush(CL.user).catch(()=>{}); /* dex count goes to the 扭蛋圖鑑 board when it changes */
+  setTimeout(()=>{
+    if(cap){cap.classList.remove('shake');cap.textContent=it.e}
+    let back=0;if(dup&&secret){back=it.v;arcWallet(back)}
+    if(pz){arcWallet(pz.v);if(cap)cap.classList.add('win')}
+    sfx(pz||rr==='s'||rr==='x'?'star':rr==='r'?'done':'pick');
+    ARC.busy=false;arcShowW();
+    const pityEl=document.getElementById('gPity');if(pityEl)pityEl.textContent=T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-g.p));
+    const gg=document.getElementById('gGrid');if(gg)gg.innerHTML=gachaGrid(g);
+    const cb=document.getElementById('gCombo');if(cb)cb.innerHTML=gachaComboHTML(g);
+    const sb=document.getElementById('gSecret');if(sb)sb.innerHTML=gachaSecretHTML(g);
+    let msg=T('[{0}] {1}！',GACHA_NAME[rr],it.n)+(dup?(secret?T('（重複，退回 {0}）',yen(back)):T('（重複）')):T('（新收藏！）'))+(pz?' '+T('🎊 中獎！{0}',yen(pz.v)):'');
+    newly.forEach(x=>{msg+=T(' 🎉集齊「{0}」！',x.n)});
+    if(unlockedNow)msg+=T(' 🔓秘密扭蛋機解鎖了！');
+    arcMsg(msg);
+  },900);
+}
+/* ===== 幸運籤：每天免費一次，之後每次 ¥200；獎勵是錢與道具 ===== */
+const OMK_PRICE=200;
+const OMK_TABLE=[
+  {w:3,n:'大吉',g:'🌸',t:'今日宜：多加一份毛豆，客人會感動',coin:1500,rw:{nb:1}},
+  {w:10,n:'中吉',g:'🎉',t:'今日宜：推薦招牌，別手軟',coin:600},
+  {w:25,n:'小吉',g:'🍶',t:'今日宜：出餐快一點，老闆娘會笑',coin:300},
+  {w:27,n:'末吉',g:'🍵',t:'今日宜：收銀小心找錯錢',coin:100},
+  {w:25,n:'凶',g:'🍂',t:'今日忌：把炸物放太久，油會變臭',coin:50},
+  {w:10,n:'大凶',g:'💀',t:'今日忌：開店。建議直接去睡覺',coin:0}];
+function omkFree(){const r=loadRec();return !(r.omk&&r.omk.d===dayKey()&&r.omk.n>0)}
+function omkBtnLabel(free){return free?T('免費抽一次'):'¥'+OMK_PRICE+' '+T('再抽一次')}
+function showOmikuji(){
+  const free=omkFree();
+  modal(`${ARC_CSS}<h2>${T('幸運籤')}</h2><div id="omkBox" style="font-size:56px;text-align:center">🎋</div><p id="omkRes" class="arc-msg" style="min-height:3em">${T('搖一搖籤筒，看看今天運氣如何')}</p><p id="arcW" style="font-size:14px;text-align:center">${T('錢包：{0}',yen(arcWallet(0)))}</p><p style="font-size:13px;text-align:center">${T('每天免費抽一次，之後每次 ¥{0}。',OMK_PRICE)}</p><div class="btns"><button class="btn" data-act="omkdraw">${omkBtnLabel(free)}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`)
+}
+function omkDraw(){
+  if(!load()){const e=$('omkRes');if(e)e.textContent=T('先開始營業，有了錢包再來抽籤～');return} /* no save = no wallet: don't burn the free draw */
+  const free=omkFree();
+  if(!free&&!arcCanPay(OMK_PRICE)){const e=$('omkRes');if(e)e.textContent=T('錢包不夠了，先去賣點東西吧！');return}
+  if(!free)arcWallet(-OMK_PRICE);
+  const r=loadRec(),o=r.omk&&r.omk.d===dayKey()?r.omk:{d:dayKey(),n:0};
+  o.n++;r.omk=o;saveRec(r);
+  let x=Math.random()*100,pick=OMK_TABLE[OMK_TABLE.length-1];
+  for(const t of OMK_TABLE){if(x<t.w){pick=t;break}x-=t.w}
+  if(pick.coin)arcWallet(pick.coin);
+  if(pick.rw)invAdd(pick.rw);
+  arcShowW();sfx(pick.w<=3?'star':pick.coin>=300?'done':'click');
+  const box=$('omkBox'),res=$('omkRes'),btn=document.querySelector('[data-act="omkdraw"]');
+  if(box)box.textContent=pick.g;
+  if(btn)btn.textContent=omkBtnLabel(false);
+  if(res){
+    const got=[];if(pick.coin)got.push(yen(pick.coin));if(pick.rw)got.push(rwText(pick.rw));
+    res.textContent=`【${T(pick.n)}】${T(pick.t)}`+(got.length?T(' 獲得：{0}',got.join(T('、'))):'');
+  }
+}
+function arcMultiRow(g){const lab=g==='pin'?'連投 {0} 顆':'連轉 {0} 次';return `<div class="btns" style="align-items:center">${[10,100].map(n=>`<button class="btn alt" data-act="arcmulti" data-g="${g}" data-n="${n}">${T(lab,n)}</button>`).join('')}</div>`}
+function arcSpinMany(n){
+  if(ARC.busy)return;const bet=ARC.slotBet;let w=arcWallet(0);const w0=w;
+  let spins=0,win=0,eggs=0,jp=0,last=null;
+  while(spins<n&&w>=bet){
+    w-=bet;spins++;if(arcEggTick()){w+=bet*EGG_MUL;eggs++}
+    const res=[0,0,0].map(()=>Math.floor(Math.random()*5));last=res;
+    const [a,b,c]=res,same=a===b&&b===c;if(same&&a===4){jp++;achEgg('jp')}
+    const m=same?(a===4?30:5):(a===b||b===c||a===c)?1:0;
+    if(m){w+=m*bet;win+=m*bet}
+  }
+  if(!spins){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
+  const net=w-w0;if(net)arcWallet(net);achBump('sl',spins);
+  const reels=[...document.querySelectorAll('#arcReels span')];if(last)reels.forEach((r,i)=>{r.textContent=ARC.SYM[last[i]]});
+  arcShowW();sfx(jp?'star':win>=bet*5?'done':'pick');
+  const sg=net>=0?'+':'−';
+  let t=T('連轉 {0} 次：下注 {1}、中獎 {2}、彩蛋 {3} 次、大獎 {4} 次，淨 {5}',spins,yen(bet*spins),yen(win),eggs,jp,sg+yen(Math.abs(net)));
+  if(spins<n)t+=T('（錢包不夠，只轉了 {0} 次）',spins);
+  const e=document.getElementById('arcMsg');if(e)e.textContent=t;
+}
+function arcPinMany(n){
+  if(ARC.busy)return;const bet=ARC.pinBet;let w=arcWallet(0);const w0=w;
+  let balls=0,back=0,eggs=0,top=0,lastK=-1;const mx=Math.max(...ARC.PINMUL);
+  while(balls<n&&w>=bet){
+    w-=bet;balls++;if(arcEggTick()){w+=bet*EGG_MUL;eggs++}
+    let k=0;for(let i=0;i<8;i++)k+=Math.random()<.5?1:0;
+    const m=ARC.PINMUL[k],pay=Math.round(bet*m);if(m===mx){top++;achEgg('pinj')}
+    if(pay){w+=pay;back+=pay}lastK=k;
+  }
+  if(!balls){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
+  const net=w-w0;if(net)arcWallet(net);achBump('pb',balls);
+  arcPinDraw(null,lastK);arcShowW();sfx(top?'star':'done');
+  const sg=net>=0?'+':'−';
+  let t=T('連投 {0} 顆：下注 {1}、拿回 {2}、彩蛋 {3} 次、中大獎 {4} 次，淨 {5}',balls,yen(bet*balls),yen(back),eggs,top,sg+yen(Math.abs(net)));
+  if(balls<n)t+=T('（錢包不夠，只投了 {0} 顆）',balls);
+  const e=document.getElementById('arcMsg');if(e)e.textContent=t;
+}
+function arcMulti(g,n){g==='pin'?arcPinMany(n):arcSpinMany(n)}
+function showArcSlot(){modal(`${ARC_CSS}<h2>${T('拉霸機')}</h2><div class="arc-reels" id="arcReels"><span>🍺</span><span>🍢</span><span>🍣</span></div><p class="arc-msg" id="arcMsg">${T('三個 💴 大獎，三個一樣小獎，兩個一樣退本金。下注越多，輸贏越大。')}</p><p id="arcW" style="font-size:14px">${T('錢包：{0}',yen(arcWallet(0)))}</p>${arcBetRow('slot')}${arcMultiRow('slot')}<div class="btns"><button class="btn" data-act="arcspin">${T('轉！')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`)}
+function arcSpin(){
+  if(ARC.busy)return;const bet=ARC.slotBet;
+  if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
+  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
+  achBump('sl');
+  const res=[0,0,0].map(()=>Math.floor(Math.random()*5));
+  const reels=[...document.querySelectorAll('#arcReels span')];
+  const timers=reels.map(r=>setInterval(()=>{r.textContent=ARC.SYM[Math.floor(Math.random()*5)]},70));
+  reels.forEach((r,i)=>setTimeout(()=>{clearInterval(timers[i]);r.textContent=ARC.SYM[res[i]];sfx('pick')},900+i*450));
+  setTimeout(()=>{
+    const [a,b,c]=res,same=a===b&&b===c;if(same&&a===4)achEgg('jp');
+    const m=same?(a===4?30:5):(a===b||b===c||a===c)?1:0;
+    const win=m*bet;
+    if(win)arcWallet(win);
+    sfx(m>=5?'star':m?'done':'nope');
+    ARC.busy=false;arcShowW();
+    arcMsg(same&&a===4?T('🎉 三個 💴！大獎 {0}！',yen(win)):same?T('三個一樣！拿到 {0}',yen(win)):m?T('兩個一樣，退回本金'):T('沒中，再來一把！'));
+  },900+2*450+250);
+}
+function showArcPin(){modal(`${ARC_CSS}<h2>${T('彈珠台')}</h2><canvas id="arcCv" width="300" height="330" style="display:block;margin:0 auto;width:100%;max-width:300px;border-radius:12px"></canvas><p class="arc-msg" id="arcMsg">${T('中間最容易落下，但只拿回一小部分；兩邊的大獎很難中，中了是 5 倍！下注越多，輸贏越大。')}</p><p id="arcW" style="font-size:14px;text-align:center">${T('錢包：{0}',yen(arcWallet(0)))}</p>${arcBetRow('pin')}${arcMultiRow('pin')}<div class="btns"><button class="btn" data-act="arcdrop">${T('投一顆')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`);arcPinDraw(null,null)}
+function arcPinDraw(ball,hi){
+  const cv=document.getElementById('arcCv');if(!cv)return;const g=cv.getContext('2d'),cx=150,sp=32;
+  g.fillStyle='#2a1a10';g.fillRect(0,0,300,330);
+  for(let r=0;r<8;r++)for(let j=0;j<=r;j++){g.beginPath();g.arc(cx+(j-r/2)*sp,40+r*30,3.5,0,7);g.fillStyle='#f3dfb4';g.fill()}
+  for(let k=0;k<9;k++){const m=ARC.PINMUL[k],x=cx+(k-4)*sp;
+    g.fillStyle=k===hi?'#ffd27a':m>=5?'#c9a227':m>=1?'#6f9b4a':'#7a5a4a';
+    g.fillRect(x-sp/2+2,270,sp-4,30);g.fillStyle='#1a0f08';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('×'+m,x,289)}
+  if(ball){g.beginPath();g.arc(ball[0],ball[1],6,0,7);g.fillStyle='#e0412c';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}
+}
+function arcDrop(){
+  if(ARC.busy)return;const bet=ARC.pinBet;
+  if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
+  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
+  achBump('pb');
+  const dirs=[];let k=0;for(let i=0;i<8;i++){const r=Math.random()<.5?1:0;dirs.push(r);k+=r}
+  const pts=[[150,12]];let off=0;
+  dirs.forEach((r,i)=>{off+=r?1:-1;pts.push([150+off*16,40+i*30+15])});
+  pts.push([150+(k-4)*32,292]);
+  const t0=performance.now(),SEG=120;
+  const step=now=>{
+    const t=Math.max(0,now-t0);
+    if(t<9*SEG){
+      const s=Math.floor(t/SEG),f=(t-s*SEG)/SEG,a=pts[s],b=pts[s+1];
+      arcPinDraw([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],null);
+      requestAnimationFrame(step);
+    }else{
+      const m=ARC.PINMUL[k],win=Math.round(bet*m);if(m===Math.max(...ARC.PINMUL))achEgg('pinj');
+      if(win)arcWallet(win);
+      ARC.busy=false;arcShowW();
+      arcPinDraw(pts[9],k);
+      sfx(m>=1?'star':'nope');
+      arcMsg(m>=1?T('落在 ×{0}！拿到 {1}',m,yen(win)):T('只拿回 {0}，下次運氣好點！',yen(win)));
+    }
+  };
+  requestAnimationFrame(step);
+}
 function showLang(){modal(`<h2>${LANG==='en'?'Language':T('語言')+' / Language'}</h2><div class="langlist">${LANGS.map(([k,n])=>`<button class="btn ${k===LANG?'':'alt'}" data-act="setlang" data-id="${k}" lang="${k}">${n}</button>`).join('')}</div>
   <div class="btns"><button class="btn alt" data-act="closem">${T('返回')}</button></div>`)}
 /* new players (no save yet, no language chosen): ask for the language right after the boot screen */
@@ -6839,7 +7075,7 @@ let HUDDOWN={act:null,t:-1e9};/* 背包 and 🏦 sit in the HUD too, which re-re
 document.getElementById('hud').addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-act="rewards"],[data-act="bank"]');if(!b||e.button>0||!R||R.over||R.settled)return;HUDDOWN={act:b.dataset.act,t:performance.now()};if(b.dataset.act==='rewards'){R.paused=true;RWBAG=true;showRewards()}else bankWin()});
 let PAUSEDOWN=-1e9;document.getElementById('hud').addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-act="pause"]');if(!b||e.button>0||!R||R.paused||R.over)return;PAUSEDOWN=performance.now();pause()});
 document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;if(act==='pause'&&performance.now()-PAUSEDOWN<800)return;if(HUDDOWN.act===act&&performance.now()-HUDDOWN.t<800)return;
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;if(act==='pause'&&performance.now()-PAUSEDOWN<800)return;if(HUDDOWN.act===act&&performance.now()-HUDDOWN.t<800)return;if(ARC.busy&&/^(cont|newgame|asknew|homeshop|arcade|arcslot|arcpin|gacha|gachasecret)$/.test(act))return;
   if(/^(buy|lvup|staffup|rmstaff)/.test(act)&&!a.disabled&&!a.classList.contains('poor'))sfx('buy');else if(!['snd','sndg','start'].includes(act))sfx('click');
   if(act==='newgame'){slBackup(lsGet(KEY),'new');CL.lowOK=true;closeHome();ST=fresh();save();showDayIntro()}
   else if(act==='cont'){goFS();closeHome();ST=load();advance(1)}
@@ -6861,8 +7097,22 @@ document.addEventListener('click',e=>{
   else if(act==='arcreturn'){const b=ARCTOWN;ARCTOWN=null;if(b==='shopback')branchPick();else townWhere()}
   else if(/^wg[a-z0-9]*$/.test(act)){if(window.wgAct)wgAct(act,a)}
   else if(/^fc(buy|tab|qty|up|claim|claimall|cloud|lb|new|newok)?$/.test(act))fcAct(act,a);
-  else if(['arcslot','arcpin','omk','gacha'].includes(act))showOrnament(act);
+  else if(act==='arcslot')showArcSlot();
+  else if(act==='arcpin')showArcPin();
+  else if(act==='omk')showOmikuji();
+  else if(act==='omkdraw')omkDraw();
+  else if(act==='gacha')showGacha();
+  else if(act==='gachapull')gachaPull();
+  else if(act==='gachamulti')gachaPullMany(+a.dataset.n);
+  else if(act==='gachasecret')showGacha(true);
+  else if(act==='gachaitem')showGachaItem(a.dataset.id);
+  else if(act==='gachatable')showGachaTable();
+  else if(act==='arcdrop')arcDrop();
   else if(act==='fair')summerFair(0);
+  else if(act==='arcspin')arcSpin();
+  else if(act==='arcbet')arcBet(a.dataset.g,+a.dataset.d);
+
+  else if(act==='arcmulti')arcMulti(a.dataset.g,+a.dataset.n);
   else if(act==='lang')showLang();
   else if(act==='update')doUpdate();
   else if(act==='lb'){LB.ch=0;LB.fcb=0;showLB()}

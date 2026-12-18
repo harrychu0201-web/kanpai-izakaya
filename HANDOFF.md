@@ -14,6 +14,8 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C16 · 退回 C14、遊戲廳四台接回 · Claude
+- Harry 要求：C14 未經作者同意把拉霸機、彈珠台、幸運籤、扭蛋機改成觀賞擺設並刪 12 個成就，整個 revert ff2b26e（回到 v1081 的玩法：下注、連轉／連投、彩票式扭蛋、圖鑑、組合、秘密機、幸運籤每日免費）。玩家存檔原本就沒被刪，收藏與成就照舊。AGENTS.md 第 14 條、CLAUDE.md 設計決定加「遊戲廳是遊戲內日圓、不是博彩，不准拿掉或改裝飾」。tools/check_game.py arcade 情境加強：四台都要能玩、扣錢、有結果、12 個成就要在、不能出現觀賞擺設。arcade、ach_backfill、achquiet 通過，844×390 看過五個畫面。沒測：真機。
 ### C14 · Codex · 四件和風擺設
 - ff2b26e，index.html、sw.js v1082。四個入口改為純觀賞動畫，移除相關投注與獎勵操作、成就。夏祭、點食成金、無限挑戰及其他按鈕未改。Chromium 844×390 點擊、重播、返回、localStorage 比對及 verify_live.sh 通過。未測實機。
 ### C15 · 招牌菜工房重做 · Claude

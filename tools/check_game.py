@@ -816,18 +816,51 @@ def sc_arcade(b, base):
         if not c.page.query_selector('.modal [data-act=gachamulti]'):
             raise AssertionError('扭蛋機沒有連抽按鈕')
         c.click('.modal [data-act=arcade]', wait=500)
-        # 彈珠台下注：投一顆
-        c.click('.modal [data-act=arcpin]', wait=600)
-        c.click('.modal [data-act=arcdrop]', wait=3500)
+        # 2026-12-18：Codex C14 曾把四台改成只能看的裝飾畫、刪掉 12 個成就，被作者退回。下面確認四台都真的能玩、花錢、成就都在
+        c.click('.modal [data-act=gacha]', wait=600)
+        if not c.page.evaluate("document.querySelectorAll('.gacha-cell').length"):
+            raise AssertionError('扭蛋機沒有圖鑑格子（玩家看不到自己的收藏）：%s' % c.page.evaluate("[...document.querySelectorAll('.modal h2')].map(e=>e.textContent)"))
+        if c.page.query_selector('#ornStage'):
+            raise AssertionError('遊戲廳又變成觀賞擺設了')
+        c.page.screenshot(path='/tmp/arc-gacha.png')
         c.click('.modal [data-act=arcade]', wait=500)
-        # 幸運籤
+        missing = c.page.evaluate("['gp1','gp30','gp100','dx10','dxAll','sl50','sl300','pb50','pb300','e_jp','e_arc','e_pin'].filter(id=>!ACHS.some(a=>a.id===id))")
+        if missing:
+            raise AssertionError('遊戲廳成就不見了：%s' % missing)
+        # 彈珠台下注：投一顆要扣錢、有結果
+        c.click('.modal [data-act=arcpin]', wait=600)
+        for sel in ('#arcBetAmt', '.modal [data-act=arcmulti]', '#arcCv'):
+            if not c.page.query_selector(sel):
+                raise AssertionError('彈珠台少了 %s' % sel)
+        c.page.evaluate("localStorage.removeItem('izakaya-arc-egg')")
+        c.click('.modal [data-act=arcdrop]', wait=3500)
+        if not any(k in c.page.evaluate("document.getElementById('arcMsg').textContent") for k in ('落在', '只拿回')):
+            raise AssertionError('彈珠台投一顆沒有結果')
+        c.page.screenshot(path='/tmp/arc-pin.png')
+        c.click('.modal [data-act=arcade]', wait=500)
+        # 幸運籤：抽得到籤
         c.click('.modal [data-act=omk]', wait=600)
         c.click('.modal [data-act=omkdraw]', wait=2500)
+        if c.page.evaluate("document.getElementById('omkRes').textContent").startswith('搖一搖'):
+            raise AssertionError('幸運籤抽了沒有結果')
+        c.page.screenshot(path='/tmp/arc-omk.png')
         c.page.evaluate('showArcade()'); c.page.wait_for_timeout(300)
-        # 拉霸機
+        # 拉霸機：轉一次扣下注、有結果
         c.click('.modal [data-act=arcslot]', wait=600)
+        for sel in ('#arcBetAmt', '.modal [data-act=arcmulti]', '#arcReels'):
+            if not c.page.query_selector(sel):
+                raise AssertionError('拉霸機少了 %s' % sel)
+        before = c.page.evaluate('arcWallet(0)')
+        c.page.evaluate('Math.__r=Math.random;Math.random=()=>0.99')
+        c.page.evaluate("localStorage.setItem('izakaya-arc-egg',JSON.stringify({c:0,next:999}))")
         c.click('.modal [data-act=arcspin]', wait=3500)
+        c.page.evaluate('Math.random=Math.__r')
+        after = c.page.evaluate('arcWallet(0)')
+        if before - after <= 0 and '三個' not in c.page.evaluate("document.getElementById('arcMsg').textContent"):
+            raise AssertionError('拉霸機轉一次沒扣下注：前 %s 後 %s' % (before, after))
+        c.page.screenshot(path='/tmp/arc-slot.png')
         c.click('.modal [data-act=arcade]', wait=500)
+        c.page.screenshot(path='/tmp/arc-menu.png')
         # 夏祭：三頁切換、回遊戲廳
         c.click('.modal [data-act=fair]', wait=800)
         for i in (1, 2, 0):
