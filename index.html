@@ -6318,7 +6318,7 @@ function showProfile(){const r=loadRec(),me=CL.user;
 const ARC={slotBet:200,pinBet:200,SYM:['🍺','🍢','🍣','🍙','💴'],PINMUL:[5,1.8,0.5,0.4,0.25,0.4,0.5,1.8,5],busy:false};
 function arcWallet(delta){const s=load();if(!s)return 0;if(delta){s.coins=Math.max(0,(s.coins||0)+delta);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}touchLocal()}return s.coins||0}
 const arcCanPay=b=>arcWallet(0)>=b;
-function arcShowW(){const e=document.getElementById('arcW');if(e)e.textContent=T('錢包：{0}',yen(arcWallet(0)))}
+function arcShowW(){const e=document.getElementById('arcW');if(e)e.textContent=T('錢包：{0}',yen(arcWallet(0)));if(document.getElementById('slCred'))slLed();if(document.getElementById('pkCred'))pkLed()}
 const EGG_MUL=6/* 2026-12-15 玩家回報：彩蛋原本固定 3000，下注 100 連轉會無限賺；改成下注的 6 倍 */,EGG_KEY='izakaya-arc-egg';
 function arcEggTick(){let e=null;try{e=JSON.parse(localStorage.getItem(EGG_KEY))}catch(x){}
   if(!e||!e.next)e={c:0,next:50+Math.floor(Math.random()*51)};e.c++;let hit=false;
@@ -6335,6 +6335,7 @@ function arcBet(g,d){
   const nb=Math.min(max,Math.max(ARC_STEP,cur+d*ARC_STEP));
   if(g==='pin')ARC.pinBet=nb;else ARC.slotBet=nb;
   const e=document.getElementById('arcBetAmt');if(e)e.value=nb;
+  if(document.getElementById('slBet'))slLed();if(document.getElementById('pkBet'))pkLed();
 }
 function arcBetType(g,v){
   if(ARC.busy)return;
@@ -6343,6 +6344,7 @@ function arcBetType(g,v){
   n=Math.min(max,Math.max(ARC_STEP,n));
   if(g==='pin')ARC.pinBet=n;else ARC.slotBet=n;
   const e=document.getElementById('arcBetAmt');if(e)e.value=n;
+  if(document.getElementById('slBet'))slLed();if(document.getElementById('pkBet'))pkLed();
 }
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.arcbet)arcBetType(t.dataset.arcbet,t.value)});
 // Summer festival. No wallet or purchase APIs. Only local, non-transferable keepsakes.
@@ -6542,15 +6544,92 @@ function gachaComboHTML(g){const c=(g&&g.c)||{};
     return `<div style="font-size:13px;margin-top:4px">${have===cb.items.length?'✅':'⬜'} <b>${T(cb.n)}</b>：${names}（${have}/${cb.items.length}）</div>`}).join('')
     +`<div style="font-size:12px;margin-top:6px">${T('集齊全部組合，解鎖秘密扭蛋機。')}</div></div>`}
 function gachaSecretHTML(g){return gachaSecretOpen(g)?`<button class="btn" data-act="gachasecret">🎁 ${T('秘密扭蛋機')}</button>`:`<span style="font-size:12px">${T('🔒 集齊三組組合後解鎖秘密扭蛋機')}</span>`}
+/* ===== 扭蛋機機台（2026-12-19 照真實的扭蛋機）=====
+   真實構造：上面是透明的方形壓克力箱，裡面堆滿半透明＋半彩色的扭蛋殼；下面是彩色機身，貼著價錢牌、投幣口、
+   中間一個大轉鈕（圓盤加一根橫把手）；底下是出蛋口（有一片透明擋板）。轉一圈「喀啦喀啦」，箱子裡的蛋會晃，
+   一顆蛋從出蛋口滾出來，拿起來一扭打開，裡面是抽到的東西。 */
+const GM_CSS=`<style>
+.gm-m{position:relative;width:226px;flex:none;user-select:none}
+.gm-top{position:relative;margin:0 10px;height:138px;border-radius:14px 14px 4px 4px;background:linear-gradient(#e8f4fbcc,#c9e3f2aa);box-shadow:inset 0 0 0 3px #ffffffb0,inset 0 0 0 5px #9fc3d8,0 2px 0 #7a9fb5;overflow:hidden}
+.gm-caps{position:absolute;inset:0}
+.gm-c{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:linear-gradient(var(--a,0deg),var(--c) 0 50%,#ffffffcc 50%);box-shadow:inset -3px -4px 6px #0003,inset 2px 3px 4px #fff8,0 1px 2px #0003}
+.gm-c:after{content:'';position:absolute;left:6px;top:5px;width:8px;height:5px;border-radius:50%;background:#fffd;transform:rotate(-30deg)}
+.gm-m.turn .gm-caps{animation:gmjig .12s linear 6}
+@keyframes gmjig{25%{transform:translate(1px,-2px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
+.gm-refl{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#fff9 0,#fff3 10%,#fff0 20%,#fff0 75%,#fff4 85%,#fff0 92%)}
+.gm-body{position:relative;height:118px;border-radius:6px 6px 10px 10px;background:linear-gradient(90deg,var(--b1),var(--b2) 18%,var(--b3) 50%,var(--b2) 82%,var(--b1));box-shadow:inset 0 2px 0 #fff6,inset 0 -3px 5px #0005}
+.gm-m{--b1:#7a120c;--b2:#c42b1d;--b3:#e8503c}
+.gm-m.sec{--b1:#2e0f4f;--b2:#5b2a9a;--b3:#8a4ad0}
+.gm-plate{position:absolute;left:12px;top:12px;width:52px;padding:4px 0;border-radius:5px;background:#fffdf6;border:2px solid #d9c3a0;text-align:center;font:900 15px/1.1 sans-serif;color:#c0392b}
+.gm-plate small{display:block;font:700 9px/1.2 sans-serif;color:#7a4a2a}
+.gm-slot{position:absolute;right:14px;top:14px;width:38px;height:46px;border-radius:6px;background:linear-gradient(90deg,#8d939b,#f3f5f7 45%,#8d939b);box-shadow:0 2px 3px #0006}
+.gm-slot:after{content:'';position:absolute;left:50%;top:9px;width:4px;height:26px;margin-left:-2px;border-radius:2px;background:#111;box-shadow:0 0 0 1px #555}
+.gm-crank{position:absolute;left:50%;top:6px;width:64px;height:64px;margin-left:-32px;padding:0;border:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 38% 32%,#ffffff,#d5dadf 45%,#7d848c 80%);box-shadow:0 3px 5px #0007,inset 0 0 0 3px #a8aeb6;touch-action:manipulation}
+.gm-knob{position:absolute;left:50%;top:50%;width:52px;height:16px;margin:-8px 0 0 -26px;border-radius:8px;background:linear-gradient(#f7f8f9,#9aa0a7 55%,#5f656c);box-shadow:0 2px 3px #0006}
+.gm-knob i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c42b1d 50%,#6a0e08)}
+.gm-m.turn .gm-knob{animation:gmturn .75s cubic-bezier(.4,.1,.4,1)}
+.gm-m.turn.fast .gm-knob{animation:gmturn .3s linear 3}
+@keyframes gmturn{to{transform:rotate(360deg)}}
+.gm-exit{position:absolute;left:50%;bottom:10px;width:70px;height:34px;margin-left:-35px;border-radius:8px 8px 4px 4px;background:#120806;box-shadow:inset 0 4px 6px #000,0 0 0 3px #a8aeb6;overflow:hidden}
+.gm-flap{position:absolute;inset:0 0 40% 0;background:linear-gradient(#ffffff55,#ffffff22);border-bottom:2px solid #ffffff66;transform-origin:50% 0}
+.gm-m.drop .gm-flap{animation:gmflap .5s ease-out}
+@keyframes gmflap{30%{transform:rotateX(70deg)}}
+.gm-out{position:absolute;left:50%;bottom:3px;width:26px;height:26px;margin-left:-13px;border-radius:50%;opacity:0;background:linear-gradient(var(--c) 0 50%,#ffffffcc 50%);box-shadow:inset -3px -4px 6px #0004}
+.gm-m.drop .gm-out{animation:gmout .5s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes gmout{0%{opacity:1;transform:translate(-20px,-30px)}100%{opacity:1;transform:none}}
+.gm-foot{margin:0 6px;height:10px;border-radius:0 0 8px 8px;background:linear-gradient(#3a3a3e,#151517)}
+.gm-pop{position:absolute;left:50%;top:6px;width:150px;height:150px;margin-left:-75px;border-radius:50%;pointer-events:none;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1);background:radial-gradient(circle,#fff8e6 0 45%,#fff8e600 70%)}
+.gm-pop.on{opacity:1;transform:none}
+.gm-pop .gm-h{position:absolute;left:50%;width:62px;height:31px;margin-left:-31px;opacity:0}
+.gm-pop .gm-h.t{top:44px;border-radius:31px 31px 0 0;background:var(--c);box-shadow:inset -6px 4px 8px #0003,inset 4px 6px 8px #fff5}
+.gm-pop .gm-h.b{top:75px;border-radius:0 0 31px 31px;background:#ffffffd8;box-shadow:inset -6px -6px 8px #0002,0 0 0 1px #0001}
+.gm-pop.on .gm-h.t{animation:gmht 1.1s ease-out both}
+.gm-pop.on .gm-h.b{animation:gmhb 1.1s ease-out both}
+@keyframes gmht{0%{opacity:1;transform:none}15%{opacity:1;transform:rotate(-8deg)}45%{opacity:1;transform:translate(-34px,-26px) rotate(-40deg)}100%{opacity:0;transform:translate(-44px,-36px) rotate(-55deg)}}
+@keyframes gmhb{0%{opacity:1;transform:none}15%{opacity:1;transform:rotate(8deg)}45%{opacity:1;transform:translate(34px,24px) rotate(35deg)}100%{opacity:0;transform:translate(44px,34px) rotate(50deg)}}
+.gm-pop .gacha-cap{position:absolute;left:0;right:0;top:40px;margin:0;font-size:58px;line-height:1;min-height:0;transform:scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1) .4s}
+.gm-pop.on .gacha-cap{transform:none}
+.gm-pop .gm-rar{position:absolute;left:0;right:0;top:106px;text-align:center;font:900 14px/1 sans-serif;text-shadow:0 0 4px #fff,0 0 8px #fff;opacity:0;transition:opacity .3s .5s}
+.gm-pop.on .gm-rar{opacity:1}
+.gm-pop.s{background:radial-gradient(circle,#fff3b0 0 40%,#ffd34d88 55%,#ffd34d00 72%)}
+.gm-pop.x{background:radial-gradient(circle,#f1e4ff 0 40%,#b07ae888 55%,#b07ae800 72%)}
+.gm-pop .gacha-cap.win{animation:gwin .45s ease-in-out .7s 3}
+.gm-side .btns{flex-wrap:wrap}
+.gm-side .btn{padding-left:10px;padding-right:10px}
+.gm-side p{margin:0}
+</style>`;
+const GM_COL=['#e0412c','#2f7fb8','#ffd34d','#3f8a2a','#ff7ad9','#ff9a2e','#8a4ad0','#2bb3a3'];
+function gmCaps(sec){const r=pkRng(sec?11:5),P=[];
+  for(let row=0;row<4;row++)for(let i=0;i<7;i++){const x=16+i*28+(row%2?14:0)+(r()*6-3),y=124-row*25-(r()*5);if(x>190)continue;
+    P.push(`<span class="gm-c" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--c:${sec?['#8a4ad0','#ffd34d','#b07ae8','#ff7ad9'][(r()*4)|0]:GM_COL[(r()*GM_COL.length)|0]};--a:${(r()*360)|0}deg"></span>`)}
+  return P.join('')}
+function gmHTML(secret,price){return `<div class="gm-m${secret?' sec':''}" id="gmM">
+  <div class="gm-top"><div class="gm-caps">${gmCaps(secret)}</div><div class="gm-refl"></div></div>
+  <div class="gm-body"><div class="gm-plate">¥${price}<small>${T('1 次')}</small></div><div class="gm-slot"></div>
+   <button type="button" class="gm-crank" data-act="gachapull" aria-label="${T('扭一顆')}"><span class="gm-knob"><i></i></span></button>
+   <div class="gm-exit"><div class="gm-out" id="gmOut"></div><div class="gm-flap"></div></div></div>
+  <div class="gm-foot"></div>
+  <div class="gm-pop" id="gmPop"><div class="gm-h t"></div><div class="gm-h b"></div><div class="gacha-cap" id="gcap"></div><div class="gm-rar" id="gmRar"></div></div>
+ </div>`}
+function gmCrank(fast){const m=document.getElementById('gmM');if(!m)return;const p=document.getElementById('gmPop');if(p)p.classList.remove('on');
+  m.classList.remove('turn','fast','drop');void m.offsetWidth;m.classList.add('turn');if(fast)m.classList.add('fast');
+  sfx('click');[180,360,540].forEach(t=>setTimeout(()=>sfx('tap'),t))}
+function gmDrop(col){const m=document.getElementById('gmM');if(!m)return;const o=document.getElementById('gmOut');if(o)o.style.setProperty('--c',col);m.classList.remove('drop');void m.offsetWidth;m.classList.add('drop');sfx('pick')}
+function gmReveal(it,rr,prize,extra){const p=document.getElementById('gmPop');if(!p)return;const cap=document.getElementById('gcap'),rar=document.getElementById('gmRar');
+  p.classList.remove('on','s','x');p.style.setProperty('--c',GACHA_COL[rr]);if(rr==='s'||rr==='x')p.classList.add(rr);
+  if(cap){cap.textContent=it.e;cap.classList.remove('win');if(prize)cap.classList.add('win')}
+  if(rar){rar.style.color=GACHA_COL[rr];rar.textContent=(extra||'')+T(GACHA_NAME[rr])}
+  void p.offsetWidth;p.classList.add('on');clearTimeout(gmReveal.t);gmReveal.t=setTimeout(()=>{p.classList.remove('on')},3800)}
 function showGacha(secret){
   GMODE=secret?'x':'c';
   const g=loadRec().gacha||{c:{},p:0};
   const price=secret?GACHA_SECRET_PRICE:GACHA_PRICE;
   const desc=secret?T('只會抽到秘密款，四種機率相同，沒有保底。'):T('每顆 ¥{0}。每抽另外有機會中獎金（見機率表）；連續 {1} 顆沒有超稀有，下一顆保證超稀有。',GACHA_PRICE,GACHA_PITY);
-  const sub=secret?'':`<p id="gPity" style="font-size:13px;text-align:center">${T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-(g.p||0)))}</p>`;
+  const sub=secret?'':`<p id="gPity" style="font-size:13px">${T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-(g.p||0)))}</p>`;
   const extra=secret?'':`<div id="gCombo">${gachaComboHTML(g)}</div><div id="gSecret" style="text-align:center;margin:6px 0">${gachaSecretHTML(g)}</div>`;
   const back=secret?`<button class="btn alt" data-act="gacha">${T('返回')}</button>`:`<button class="btn alt" data-act="arcade">${T('返回')}</button>`;
-  modal(`${GACHA_CSS}<h2>${T(secret?'秘密扭蛋機':'扭蛋機')}</h2><p style="font-size:13px;text-align:center">${desc}</p><div class="gacha-cap" id="gcap">${secret?'🎁':'🥚'}</div><p class="arc-msg" id="arcMsg">${T('點下面的格子可以看稀有度和機率')}</p><p id="arcW" style="font-size:14px;text-align:center">${T('錢包：{0}',yen(arcWallet(0)))}</p>${sub}<div class="btns"><button class="btn" data-act="gachapull">${T('扭一顆')} ¥${price}</button><button class="btn alt" data-act="gachamulti" data-n="10">${T('連抽 {0} 顆',10)}</button><button class="btn alt" data-act="gachamulti" data-n="100">${T('連抽 {0} 顆',100)}</button><button class="btn alt" data-act="gachatable">📖 ${T('機率表')}</button>${back}</div>${extra}<div id="gTable"></div><div class="gacha-scroll" id="gGrid">${gachaGrid(g)}</div><div id="gDetail"></div>`);
+  modal(`${GACHA_CSS}${SLOT_CSS}${GM_CSS}<div class="sl-wrap">${gmHTML(secret,price)}<div class="sl-side gm-side"><h2>${T(secret?'秘密扭蛋機':'扭蛋機')}</h2><p style="font-size:12px;line-height:1.35">${desc}</p><p class="arc-msg" id="arcMsg">${T('轉中間的轉鈕或按「扭一顆」')}</p><p id="arcW" style="font-size:14px">${T('錢包：{0}',yen(arcWallet(0)))}</p>${sub}<div class="btns"><button class="btn" data-act="gachapull">${T('扭一顆')} ¥${price}</button><button class="btn alt" data-act="gachamulti" data-n="10">${T('連抽 {0} 顆',10)}</button><button class="btn alt" data-act="gachamulti" data-n="100">${T('連抽 {0} 顆',100)}</button><button class="btn alt" data-act="gachatable">📖 ${T('機率表')}</button>${back}</div></div></div>${extra}<div id="gTable"></div><div class="gacha-scroll" id="gGrid">${gachaGrid(g)}</div><div id="gDetail"></div>`);
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
 }
 function showGachaItem(id){
   const it=GACHA_ITEMS.find(x=>x.id===id);if(!it)return;
@@ -6591,7 +6670,7 @@ function gachaPullMany(n){
   const a=rec.ax=rec.ax||{};a.gp=(a.gp||0)+pulls;rec.gacha=g;saveRec(rec);achSoon();
   if(CL.user)lbPush(CL.user).catch(()=>{});
   const unlockedNow=!secret&&!wasOpen&&cur.every(x=>x.done);
-  const cap=document.getElementById('gcap');if(cap&&lastIt)cap.textContent=lastIt.e;if(cap&&prizes){cap.classList.remove('win');void cap.offsetWidth;cap.classList.add('win')}
+  if(lastIt){const lr=lastIt.r;gmCrank(true);setTimeout(()=>{gmDrop(GACHA_COL[lr]);setTimeout(()=>gmReveal(lastIt,lr,prizes>0,'×'+pulls+' '),450)},900)}
   arcShowW();
   const pityEl=document.getElementById('gPity');if(pityEl)pityEl.textContent=T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-g.p));
   const gg=document.getElementById('gGrid');if(gg)gg.innerHTML=gachaGrid(g);
@@ -6610,7 +6689,7 @@ function gachaPull(){
   if(!arcCanPay(price)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
   ARC.busy=true;arcWallet(-price);arcShowW();sfx('click');
   const pz=secret?null:gachaPrize();
-  const cap=document.getElementById('gcap');if(cap){cap.textContent=secret?'🎁':'🥚';cap.classList.add('shake')}
+  gmCrank(false);
   const rec=loadRec(),g=rec.gacha||{c:{},p:0};
   g.c=g.c||{};g.p=g.p||0;
   const before=gachaCombos(g),wasOpen=before.every(x=>x.done);
@@ -6626,9 +6705,9 @@ function gachaPull(){
   {const a=rec.ax=rec.ax||{};a.gp=(a.gp||0)+1}rec.gacha=g;saveRec(rec);achSoon();
   if(CL.user)lbPush(CL.user).catch(()=>{}); /* dex count goes to the 扭蛋圖鑑 board when it changes */
   setTimeout(()=>{
-    if(cap){cap.classList.remove('shake');cap.textContent=it.e}
     let back=0;if(dup&&secret){back=it.v;arcWallet(back)}
-    if(pz){arcWallet(pz.v);if(cap)cap.classList.add('win')}
+    if(pz)arcWallet(pz.v);
+    gmDrop(GACHA_COL[rr]);setTimeout(()=>gmReveal(it,rr,pz),450);
     sfx(pz||rr==='s'||rr==='x'?'star':rr==='r'?'done':'pick');
     ARC.busy=false;arcShowW();
     const pityEl=document.getElementById('gPity');if(pityEl)pityEl.textContent=T('距離保底還差 {0} 顆',Math.max(0,GACHA_PITY-1-g.p));
@@ -6639,7 +6718,7 @@ function gachaPull(){
     newly.forEach(x=>{msg+=T(' 🎉集齊「{0}」！',x.n)});
     if(unlockedNow)msg+=T(' 🔓秘密扭蛋機解鎖了！');
     arcMsg(msg);
-  },900);
+  },800);
 }
 /* ===== 幸運籤：每天免費一次，之後每次 ¥200；獎勵是錢與道具 ===== */
 const OMK_PRICE=200;
@@ -6652,11 +6731,66 @@ const OMK_TABLE=[
   {w:10,n:'大凶',g:'💀',t:'今日忌：開店。建議直接去睡覺',coin:0}];
 function omkFree(){const r=loadRec();return !(r.omk&&r.omk.d===dayKey()&&r.omk.n>0)}
 function omkBtnLabel(free){return free?T('免費抽一次'):'¥'+OMK_PRICE+' '+T('再抽一次')}
+/* ===== 幸運籤（2026-12-19 照真實神社的抽籤）=====
+   真實構造：神社的木台上放著六角形的籤筒（紅漆、上下金屬箍、正面白紙貼著「御神籤」，頂上有一個小洞）；
+   上方掛著注連繩和白色紙垂。抽法：把籤筒倒過來搖，一支寫著號碼的竹籤從小洞滑出來，
+   照號碼拿到一張籤紙，打開是直寫的吉凶。 */
+const OMK_CSS=`<style>
+.om-m{position:relative;width:248px;height:300px;flex:none;border-radius:12px;overflow:hidden;user-select:none;background:linear-gradient(#3b1d10,#2a140a 62%,#5a3317 62.5%,#7a4a24 70%,#4a2a12)}
+.om-m:before{content:'';position:absolute;left:0;right:0;top:0;height:186px;background:repeating-linear-gradient(90deg,#0000 0 30px,#0002 30px 32px)}
+.om-rope{position:absolute;left:-10px;right:-10px;top:8px;height:16px;border-radius:8px;background:repeating-linear-gradient(-55deg,#e9d6a0 0 6px,#c9a860 6px 10px);box-shadow:0 3px 3px #0006}
+.om-shide{position:absolute;top:20px;width:14px;height:40px;background:#fffdf6;clip-path:polygon(0 0,100% 0,100% 25%,30% 25%,30% 50%,100% 50%,100% 75%,30% 75%,30% 100%,0 100%,0 75%,70% 75%,70% 50%,0 50%,0 25%,70% 25%);filter:drop-shadow(0 2px 1px #0005);transform-origin:50% 0;animation:omsw 3s ease-in-out infinite}
+@keyframes omsw{50%{transform:rotate(4deg)}}
+.om-box{position:absolute;left:50%;top:84px;width:88px;height:160px;margin-left:-44px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 60%;touch-action:manipulation}
+.om-box svg{display:block;width:100%;height:100%;overflow:visible}
+.om-box.shake{animation:omshake 1.1s ease-in-out}
+@keyframes omshake{0%{transform:none}22%{transform:translateY(-26px) rotate(165deg)}30%{transform:translateY(-26px) rotate(150deg)}38%{transform:translateY(-26px) rotate(178deg)}46%{transform:translateY(-26px) rotate(152deg)}54%{transform:translateY(-26px) rotate(176deg)}62%{transform:translateY(-26px) rotate(160deg)}100%{transform:none}}
+.om-stick{position:absolute;left:50%;top:97px;width:8px;height:0;margin-left:-4px;border-radius:2px 2px 0 0;background:linear-gradient(90deg,#c9a860,#f1dfa8 50%,#b8954c);overflow:hidden;transition:height .35s ease-out,top .35s ease-out;z-index:2}
+.om-stick b{position:absolute;left:0;right:0;top:3px;font:700 7px/1 serif;color:#3a2010;text-align:center;writing-mode:vertical-rl;margin:0 auto}
+.om-stick.out{top:43px;height:56px}
+.om-slip{position:absolute;left:50%;top:44px;width:96px;height:210px;margin-left:-48px;padding:8px 6px;box-sizing:border-box;background:#fffdf6;border:2px solid #c0392b;outline:3px solid #fffdf6;box-shadow:0 6px 12px #0008;display:flex;flex-direction:column;align-items:center;gap:6px;transform-origin:50% 0;transform:scaleY(0);opacity:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .2s;z-index:3;pointer-events:none}
+.om-slip.on{transform:none;opacity:1}
+.om-slip i{font:700 11px/1.2 serif;color:#3a2010;font-style:normal;letter-spacing:2px}
+.om-slip b{font:900 40px/1.05 'Noto Serif JP',serif;color:#c0392b;text-align:center;white-space:nowrap;flex:none}
+.om-slip.v b{writing-mode:vertical-rl;letter-spacing:6px}
+.om-slip:not(.v) b{font-size:17px;line-height:1.2}
+.om-slip em{font-style:normal;font-size:30px}
+.om-slip u{text-decoration:none;font:700 10px/1 serif;color:#c0392b;border:1.5px solid #c0392b;padding:2px 3px;border-radius:3px;margin-top:auto}
+</style>`;
+const OMK_NUM=['一','二','三','四','五','六','七','八','九','十'];
+function omkNo(n){return n<=10?OMK_NUM[n-1]:n<20?'十'+OMK_NUM[n-11]:OMK_NUM[(n/10|0)-1]+'十'+(n%10?OMK_NUM[n%10-1]:'')}
+function omkBoxSVG(){return `<svg viewBox="0 0 88 160" aria-hidden="true"><defs>
+ <linearGradient id="omF" x1="0" x2="1"><stop offset="0" stop-color="#7a160e"/><stop offset=".5" stop-color="#c8341f"/><stop offset="1" stop-color="#8e1c10"/></linearGradient>
+ <linearGradient id="omS" x1="0" x2="1"><stop offset="0" stop-color="#4a0b06"/><stop offset="1" stop-color="#7a160e"/></linearGradient>
+ <linearGradient id="omS2" x1="0" x2="1"><stop offset="0" stop-color="#8e1c10"/><stop offset="1" stop-color="#4a0b06"/></linearGradient>
+ <linearGradient id="omG" x1="0" x2="1"><stop offset="0" stop-color="#7a5212"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#8a5c14"/></linearGradient></defs>
+ <ellipse cx="44" cy="156" rx="40" ry="5" fill="#0006"/>
+ <path d="M6 14 L22 8 L66 8 L82 14 L82 150 L66 156 L22 156 L6 150Z" fill="url(#omF)"/>
+ <path d="M6 14 L22 8 L22 156 L6 150Z" fill="url(#omS)"/><path d="M66 8 L82 14 L82 150 L66 156Z" fill="url(#omS2)"/>
+ <path d="M6 14 L22 8 L66 8 L82 14 L66 19 L22 19Z" fill="#2a0a06"/><ellipse cx="44" cy="13" rx="5" ry="2.2" fill="#000"/>
+ ${[[19,8],[136,9]].map(([y,h])=>`<path d="M6 ${y} L22 ${y+3} L66 ${y+3} L82 ${y} L82 ${y+h} L66 ${y+h+3} L22 ${y+h+3} L6 ${y+h}Z" fill="url(#omG)"/>`).join('')}
+ <rect x="30" y="40" width="28" height="84" rx="2" fill="#fbf4e2" stroke="#d6c7a0"/>
+ <text x="44" y="56" font-size="15" font-family="'Noto Serif JP',serif" font-weight="900" fill="#1a1008" text-anchor="middle" writing-mode="tb" glyph-orientation-vertical="0" letter-spacing="4">御神籤</text>
+ <path d="M24 26 L24 132" stroke="#fff3" stroke-width="2"/></svg>`}
 function showOmikuji(){
-  const free=omkFree();
-  modal(`${ARC_CSS}<h2>${T('幸運籤')}</h2><div id="omkBox" style="font-size:56px;text-align:center">🎋</div><p id="omkRes" class="arc-msg" style="min-height:3em">${T('搖一搖籤筒，看看今天運氣如何')}</p><p id="arcW" style="font-size:14px;text-align:center">${T('錢包：{0}',yen(arcWallet(0)))}</p><p style="font-size:13px;text-align:center">${T('每天免費抽一次，之後每次 ¥{0}。',OMK_PRICE)}</p><div class="btns"><button class="btn" data-act="omkdraw">${omkBtnLabel(free)}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`)
+  const free=omkFree();OMK.busy=false;
+  modal(`${ARC_CSS}${SLOT_CSS}${OMK_CSS}<div class="sl-wrap">
+  <div class="om-m" id="omM"><div class="om-rope"></div>${[30,82,140,196].map((x,i)=>`<span class="om-shide" style="left:${x}px;animation-delay:${-i*.7}s"></span>`).join('')}
+   <div class="om-stick" id="omStick"><b></b></div>
+   <button type="button" class="om-box" id="omkBox" data-act="omkdraw" aria-label="${T('幸運籤')}">${omkBoxSVG()}</button>
+   <div class="om-slip" id="omSlip"></div></div>
+  <div class="sl-side">
+   <h2>${T('幸運籤')}</h2>
+   <p style="font-size:13px;margin:0">${T('每天免費抽一次，之後每次 ¥{0}。',OMK_PRICE)}</p>
+   <p id="omkRes" class="arc-msg" style="min-height:4em">${T('搖一搖籤筒，看看今天運氣如何')}</p>
+   <p id="arcW" style="font-size:14px;margin:0">${T('錢包：{0}',yen(arcWallet(0)))}</p>
+   <div class="btns"><button class="btn" data-act="omkdraw">${omkBtnLabel(free)}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>
+  </div></div>`);
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
 }
+const OMK={busy:false};
 function omkDraw(){
+  if(OMK.busy)return;
   if(!load()){const e=$('omkRes');if(e)e.textContent=T('先開始營業，有了錢包再來抽籤～');return} /* no save = no wallet: don't burn the free draw */
   const free=omkFree();
   if(!free&&!arcCanPay(OMK_PRICE)){const e=$('omkRes');if(e)e.textContent=T('錢包不夠了，先去賣點東西吧！');return}
@@ -6667,14 +6801,21 @@ function omkDraw(){
   for(const t of OMK_TABLE){if(x<t.w){pick=t;break}x-=t.w}
   if(pick.coin)arcWallet(pick.coin);
   if(pick.rw)invAdd(pick.rw);
-  arcShowW();sfx(pick.w<=3?'star':pick.coin>=300?'done':'click');
-  const box=$('omkBox'),res=$('omkRes'),btn=document.querySelector('[data-act="omkdraw"]');
-  if(box)box.textContent=pick.g;
-  if(btn)btn.textContent=omkBtnLabel(false);
-  if(res){
-    const got=[];if(pick.coin)got.push(yen(pick.coin));if(pick.rw)got.push(rwText(pick.rw));
-    res.textContent=`【${T(pick.n)}】${T(pick.t)}`+(got.length?T(' 獲得：{0}',got.join(T('、'))):'');
-  }
+  const no=1+Math.floor(Math.random()*50),nos=/^(zh|ja)/.test(LANG)?omkNo(no):String(no);
+  OMK.busy=true;sfx('click');
+  const box=$('omkBox'),res=$('omkRes'),btn=document.querySelector('.sl-side [data-act="omkdraw"]'),slip=$('omSlip'),st=$('omStick');
+  if(slip)slip.classList.remove('on');if(st){st.classList.remove('out');st.querySelector('b').textContent=T('第{0}番',nos)}
+  if(res)res.textContent=T('搖一搖…');
+  if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')}
+  setTimeout(()=>sfx('tap'),300);setTimeout(()=>sfx('tap'),550);
+  setTimeout(()=>{if(st)st.classList.add('out');sfx('pick')},1150);
+  setTimeout(()=>{
+    OMK.busy=false;arcShowW();sfx(pick.w<=3?'star':pick.coin>=300?'done':'click');
+    if(slip){const cjk=/^(zh|ja)/.test(LANG);slip.className='om-slip'+(cjk?' v':'');slip.innerHTML=`<i>${T('御神籤')}</i><i>${T('第{0}番',nos)}</i><b>${T(pick.n)}</b><em>${pick.g}</em><u>${T('神社')}</u>`;void slip.offsetWidth;slip.classList.add('on')}
+    if(btn)btn.textContent=omkBtnLabel(false);
+    if(res){const got=[];if(pick.coin)got.push(yen(pick.coin));if(pick.rw)got.push(rwText(pick.rw));
+      res.textContent=`【${T(pick.n)}】${T(pick.t)}`+(got.length?T(' 獲得：{0}',got.join(T('、'))):'')}
+  },1650);
 }
 function arcMultiRow(g){const lab=g==='pin'?'連投 {0} 顆':'連轉 {0} 次';return `<div class="btns" style="align-items:center">${[10,100].map(n=>`<button class="btn alt" data-act="arcmulti" data-g="${g}" data-n="${n}">${T(lab,n)}</button>`).join('')}</div>`}
 function arcSpinMany(n){
@@ -6689,8 +6830,8 @@ function arcSpinMany(n){
   }
   if(!spins){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
   const net=w-w0;if(net)arcWallet(net);achBump('sl',spins);
-  const reels=[...document.querySelectorAll('#arcReels span')];if(last)reels.forEach((r,i)=>{r.textContent=ARC.SYM[last[i]]});
-  arcShowW();sfx(jp?'star':win>=bet*5?'done':'pick');
+  if(last&&document.getElementById('slS0')){slPull();slSpinTo(last,[300,450,600],null,()=>{if(win){slWinCount(win);slCoins(Math.min(24,3+Math.round(win/bet/3)))}})}
+  arcShowW();slLed(0);sfx(jp?'star':win>=bet*5?'done':'pick');
   const sg=net>=0?'+':'−';
   let t=T('連轉 {0} 次：下注 {1}、中獎 {2}、彩蛋 {3} 次、大獎 {4} 次，淨 {5}',spins,yen(bet*spins),yen(win),eggs,jp,sg+yen(Math.abs(net)));
   if(spins<n)t+=T('（錢包不夠，只轉了 {0} 次）',spins);
@@ -6714,59 +6855,281 @@ function arcPinMany(n){
   const e=document.getElementById('arcMsg');if(e)e.textContent=t;
 }
 function arcMulti(g,n){g==='pin'?arcPinMany(n):arcSpinMany(n)}
-function showArcSlot(){modal(`${ARC_CSS}<h2>${T('拉霸機')}</h2><div class="arc-reels" id="arcReels"><span>🍺</span><span>🍢</span><span>🍣</span></div><p class="arc-msg" id="arcMsg">${T('三個 💴 大獎，三個一樣小獎，兩個一樣退本金。下注越多，輸贏越大。')}</p><p id="arcW" style="font-size:14px">${T('錢包：{0}',yen(arcWallet(0)))}</p>${arcBetRow('slot')}${arcMultiRow('slot')}<div class="btns"><button class="btn" data-act="arcspin">${T('轉！')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`)}
+/* ===== 拉霸機機台（2026-12-19 作者要求：照真實拉霸機，不要裝飾畫）=====
+   真實構造：上方燈泡招牌（燈泡繞一圈、輪流亮）→ 機身（紅漆、兩側鍍鉻邊條）→ 轉輪窗（鍍鉻框、玻璃反光、中間紅色中獎線）
+   → 三個印著圖案的轉輪（圓筒，上下較暗），每個轉輪的圖案順序固定（像真的轉輪帶）→ 紅色數字顯示錢包／下注／中獎
+   → 右側拉桿（鍍鉻軸座、金屬桿、紅色球頭；拉下去會轉、放開彈回）→ 下方接硬幣的鐵盤（中獎時硬幣從出幣口掉下來堆著）。
+   轉輪：起轉加速、轉動時模糊、由左到右一個一個停，停的時候往下多跑一點再彈回（真的轉輪會這樣）。 */
+const SLH=28,SL_STRIP=[[0,1,2,3,4,1,0,2,3,1,4,0,2,3,0],[1,2,0,3,1,4,2,0,1,3,2,4,0,3,2],[2,0,3,1,4,2,3,0,1,2,4,3,1,0,3]];
+const SL={pos:[0,0,0],tok:0,coins:0};
+const SLOT_CSS=`<style>
+.sl-wrap{display:flex;gap:14px;align-items:center;justify-content:center}
+.card.sl-card{gap:0;padding-top:12px;padding-bottom:12px}
+.sl-m{position:relative;width:248px;flex:none;padding-right:34px;box-sizing:border-box;user-select:none}
+.sl-top{position:relative;margin:0 10px;height:50px;border-radius:50px 50px 6px 6px;background:linear-gradient(#d9dde2,#8d939b 45%,#f3f5f7 55%,#6f757c);padding:5px}
+.sl-topin{position:relative;height:100%;border-radius:46px 46px 4px 4px;background:radial-gradient(120% 90% at 50% 100%,#c32a1c,#7c120c 70%,#4d0907);overflow:hidden}
+.sl-sign{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font:900 22px/1 'Noto Serif JP',serif;letter-spacing:5px;color:#ffe9a3;text-shadow:0 0 6px #ffb52e,0 0 14px #ff8a00,0 2px 0 #7a3b00;white-space:nowrap}
+.sl-sym{font-size:20px;letter-spacing:4px;filter:drop-shadow(0 0 4px #ffb52e)}
+.sl-rays{position:absolute;left:50%;top:100%;width:260px;height:260px;margin:-130px 0 0 -130px;background:repeating-conic-gradient(#ffd34d55 0 9deg,#ffd34d00 9deg 18deg);border-radius:50%}
+.sl-gem{position:absolute;left:50%;top:62%;width:22px;height:22px;margin:-11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d0,#ffb52e 50%,#a85a00);box-shadow:0 0 12px #ffb52e}
+.sl-bulb{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d0,#e8a92a 55%,#7a4b0b);box-shadow:0 0 6px 1px #ffcf5a;animation:slb .8s steps(1) infinite}
+.sl-bulb.o{animation-delay:.4s}
+@keyframes slb{0%{opacity:1}50%{opacity:.28;box-shadow:none}}
+.sl-m.win .sl-bulb{animation-duration:.18s}
+.sl-cab{margin-top:-2px;border-radius:14px;padding:5px;background:linear-gradient(90deg,#6c727a,#e9ecef 12%,#9aa0a7 30%,#f7f8f9 50%,#9aa0a7 70%,#e9ecef 88%,#6c727a)}
+.sl-cabin{border-radius:10px;padding:8px 9px 7px;background:linear-gradient(90deg,#4a0a07,#9c1f16 14%,#c5352a 48%,#9c1f16 86%,#4a0a07);box-shadow:inset 0 2px 0 #ff8a7a66,inset 0 -3px 6px #0006}
+.sl-bez{position:relative;border-radius:8px;padding:5px;background:linear-gradient(#f4f6f8,#9097a0 40%,#dfe3e7 60%,#7d848c)}
+.sl-rec{position:relative;display:flex;gap:3px;padding:4px;margin:0;border-radius:5px;background:#140806;box-shadow:inset 0 3px 6px #000}
+.sl-reel{position:relative;flex:1;height:${SLH*3}px;overflow:hidden;border-radius:3px;background:#f6efdc}
+.sl-strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.sl-strip>i{display:flex;align-items:center;justify-content:center;height:${SLH}px;box-sizing:border-box;font-style:normal;font-size:20px;border-bottom:1px solid #d8ccb0}
+.sl-reel.spin .sl-strip{filter:blur(1.6px)}
+.sl-reel:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000a,#0000 32%,#0000 68%,#000a)}
+.sl-glass{position:absolute;inset:4px;pointer-events:none;border-radius:4px;background:linear-gradient(115deg,#fff5 0,#fff2 14%,#fff0 26%,#fff0 70%,#fff1 82%,#fff0 90%)}
+.sl-line{position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:#ff3a2a;box-shadow:0 0 4px #ff3a2a;opacity:.85;pointer-events:none}
+.sl-m.win .sl-line{height:4px;margin-top:-2px;box-shadow:0 0 10px 2px #ffd04a;background:#ffe27a;animation:slw .25s steps(1) infinite}
+@keyframes slw{50%{opacity:.35}}
+.sl-mk{position:absolute;top:50%;width:0;height:0;margin-top:-7px;border:7px solid transparent}
+.sl-mk.l{left:-1px;border-left-color:#d81e10}.sl-mk.r{right:-1px;border-right-color:#d81e10}
+.sl-led{margin-top:6px;padding:4px 6px;border-radius:5px;background:#0b0504;box-shadow:inset 0 2px 4px #000,0 1px 0 #ff9c8c55;display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.sl-led div{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.sl-led div.w{grid-column:1/3}
+.sl-led span{font:700 9px/1 sans-serif;color:#d9c9b5;letter-spacing:1px;white-space:nowrap}
+.sl-led b{font:700 13px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#ff3b1f;text-shadow:0 0 5px #ff2a00;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sl-led b.g{color:#ffcf3a;text-shadow:0 0 5px #ffa200}
+.sl-lev{position:absolute;right:-6px;top:62px;width:44px;height:124px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
+.sl-hub{position:absolute;left:6px;top:74px;width:22px;height:28px;border-radius:6px 13px 13px 6px;background:linear-gradient(90deg,#5f656c,#eef1f3 45%,#8b9199);box-shadow:inset -2px 0 3px #0004}
+.sl-rod{position:absolute;left:13px;top:12px;width:7px;height:76px;border-radius:4px;transform-origin:50% 100%;background:linear-gradient(90deg,#757b82,#fbfcfd 45%,#8a9098)}
+.sl-knob{position:absolute;left:-7px;top:-12px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffb4a6,#e3271a 38%,#8e0d06 80%);box-shadow:0 3px 4px #0006}
+.sl-lev.pull .sl-rod{animation:slrod .75s ease-in-out}
+.sl-lev.pull .sl-knob{animation:slknob .75s ease-in-out}
+@keyframes slrod{40%{transform:scaleY(-.62)}55%{transform:scaleY(-.62)}100%{transform:scaleY(1)}}
+@keyframes slknob{40%{transform:translateY(122px)}55%{transform:translateY(122px)}100%{transform:none}}
+.sl-base{position:relative;margin:-2px 6px 0;height:40px;border-radius:0 0 16px 16px;padding:0 5px 5px;background:linear-gradient(90deg,#6c727a,#e9ecef 12%,#9aa0a7 30%,#f7f8f9 50%,#9aa0a7 70%,#e9ecef 88%,#6c727a)}
+.sl-tray{position:relative;height:100%;border-radius:0 0 12px 12px;background:linear-gradient(#050202,#2a1c18 60%,#4a3a34);box-shadow:inset 0 6px 8px #000;overflow:hidden}
+.sl-chute{position:absolute;left:50%;top:0;width:40px;height:7px;margin-left:-20px;border-radius:0 0 6px 6px;background:#000;box-shadow:0 1px 0 #ffffff33}
+.sl-tray:after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:linear-gradient(#b8bec5,#eef1f3 40%,#7d848c);border-radius:0 0 12px 12px}
+.sl-coin{position:absolute;width:14px;height:7px;margin-left:-7px;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#fff3b0,#e5b232 45%,#9a6a10);box-shadow:0 1px 0 #6b4708;z-index:1}
+.sl-coin.f{animation:slcoin .55s cubic-bezier(.4,0,.8,.6) both}
+@keyframes slcoin{0%{transform:translate(var(--dx),var(--dy))}80%{transform:translate(0,0)}90%{transform:translate(0,-3px)}100%{transform:none}}
+.sl-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.sl-side h2{margin:0;font-size:24px}
+.sl-side .btns{margin:0;gap:8px;flex-wrap:nowrap}
+.sl-side .btn{min-height:44px;padding-top:4px;padding-bottom:4px}
+.sl-side .arc-msg{font-size:14px;margin:0;min-height:2.6em;text-align:left;line-height:1.3}
+.sl-pay{border:2px solid #7a4a2a;border-radius:8px;background:#fff8e6;padding:3px 8px;font-size:13px;line-height:1.45}
+.sl-pay div{display:flex;justify-content:space-between;gap:8px}
+@media(prefers-reduced-motion:reduce){.sl-bulb{animation:none}.sl-lev.pull *{animation:none!important}}
+</style>`;
+function slBulbs(){const P=[];const W=194,H=50,n=20,cy=H*.62,ry=H*.54,rx=W/2-4;
+  for(let i=0;i<n;i++){const t=i/(n-1);let x,y;
+    if(t<.12){x=4;y=H-5-(t/.12)*(H-5-cy)}else if(t<.88){const a=Math.PI*(1-(t-.12)/.76);x=W/2+rx*Math.cos(a);y=cy-ry*Math.sin(a)}else{x=W-4;y=cy+((t-.88)/.12)*(H-5-cy)}
+    P.push(`<span class="sl-bulb${i%2?' o':''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></span>`)}
+  return P.join('')}
+let SL_SIGN='a';
+/* 招牌：a＝放射光芒（沒有字）b＝三個大獎圖案 c＝大獎 ×30 */
+function slSign(v=SL_SIGN){
+  if(v==='a')return `<div class="sl-rays"></div><div class="sl-gem"></div>`;
+  if(v==='c')return `<div class="sl-sign" style="font-size:19px;letter-spacing:2px">${T('大獎')} ×30</div>`;
+  return `<div class="sl-sign sl-sym">${ARC.SYM[4].repeat(3)}</div>`}
+function slStripHTML(i){const s=SL_STRIP[i],L=s.length;let h='';for(let k=0;k<L+4;k++)h+=`<i>${ARC.SYM[s[k%L]]}</i>`;return h}
+function slRender(){for(let i=0;i<3;i++){const el=document.getElementById('slS'+i);if(!el)continue;const L=SL_STRIP[i].length;const p=((SL.pos[i]%L)+L)%L;el.style.transform=`translateY(${(-p*SLH).toFixed(2)}px)`}}
+/* 中間那一列（第 pos+1 格）停在 sym 上：從 from 往後找第一個符合的位置 */
+function slTarget(i,sym,from){const s=SL_STRIP[i],L=s.length;let k=Math.ceil(from);while(s[(k+1)%L]!==sym)k++;return k}
+function slLed(win){const L=id=>document.getElementById(id);const c=L('slCred');if(c)c.textContent=yen(arcWallet(0));const b=L('slBet');if(b)b.textContent=yen(ARC.slotBet);if(win!=null){const w=L('slWin');if(w)w.textContent=yen(win)}}
+function slWinCount(to){const w=document.getElementById('slWin');if(!w)return;const t0=performance.now(),D=700;const f=now=>{const k=Math.min(1,(now-t0)/D);w.textContent=yen(Math.round(to*k));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function slCoins(n){const tray=document.getElementById('slTray');if(!tray)return;
+  for(let j=0;j<n;j++)setTimeout(()=>{if(!tray.isConnected)return;
+    const c=document.createElement('div');const x=22+Math.random()*(tray.clientWidth-44),pile=Math.min(18,SL.coins/3);
+    c.className='sl-coin f';c.style.left=x+'px';c.style.bottom=(14+Math.random()*4+pile*.6)+'px';
+    c.style.setProperty('--dx',(tray.clientWidth/2-x)+'px');c.style.setProperty('--dy',(-(tray.clientHeight-22))+'px');
+    tray.appendChild(c);SL.coins++;const all=tray.querySelectorAll('.sl-coin');if(all.length>40)all[0].remove();if(j%2===0)sfx('coin')},j*90)}
+/* 轉輪動畫：stops＝每個轉輪幾毫秒後開始停；onStop(i) 每停一個呼叫一次；done() 全停 */
+function slSpinTo(res,stops,onStop,done){
+  const tok=++SL.tok,t0=performance.now(),V=17/1000,ST=[0,0,0].map(()=>({m:'spin'}));
+  document.querySelectorAll('.sl-reel').forEach(r=>r.classList.add('spin'));
+  let last=t0;
+  const step=now=>{if(tok!==SL.tok)return;const dt=now-last;last=now;let all=true;
+    for(let i=0;i<3;i++){const s=ST[i];
+      if(s.m==='spin'){const v=V*Math.min(1,(now-t0)/220);SL.pos[i]+=v*dt;
+        if(now-t0>=stops[i]){s.m='stop';s.a=SL.pos[i];s.b=slTarget(i,res[i],SL.pos[i]+2);s.t=now;s.d=Math.max(260,(s.b-s.a)/V*1.6)}all=false}
+      else if(s.m==='stop'){const k=Math.min(1,(now-s.t)/s.d),e=1+2.4*Math.pow(k-1,3)+1.4*Math.pow(k-1,2);SL.pos[i]=s.a+(s.b-s.a)*e;
+        if(k>=1){SL.pos[i]=s.b;s.m='done';const r=document.querySelectorAll('.sl-reel')[i];if(r)r.classList.remove('spin');if(onStop)onStop(i)}else all=false}}
+    slRender();if(all){if(done)done()}else requestAnimationFrame(step)};
+  requestAnimationFrame(step)}
+function slPull(){const l=document.getElementById('slLev');if(!l)return;l.classList.remove('pull');void l.offsetWidth;l.classList.add('pull')}
+function showArcSlot(){
+  const init=[0,1,2];for(let i=0;i<3;i++)SL.pos[i]=slTarget(i,init[i],0);SL.coins=0;SL.tok++;
+  modal(`${ARC_CSS}${SLOT_CSS}<div class="sl-wrap">
+  <div class="sl-m" id="slM">
+   <div class="sl-top"><div class="sl-topin">${slSign()}</div>${slBulbs()}</div>
+   <div class="sl-cab"><div class="sl-cabin">
+    <div class="sl-bez"><div class="sl-rec arc-reels" id="arcReels">${[0,1,2].map(i=>`<div class="sl-reel"><div class="sl-strip" id="slS${i}">${slStripHTML(i)}</div></div>`).join('')}</div><div class="sl-glass"></div><div class="sl-line"></div><span class="sl-mk l"></span><span class="sl-mk r"></span></div>
+    <div class="sl-led"><div class="w"><span>${T('錢包')}</span><b id="slCred"></b></div><div><span>${T('下注')}</span><b id="slBet"></b></div><div><span>${T('中獎')}</span><b class="g" id="slWin">¥0</b></div></div>
+   </div></div>
+   <div class="sl-base"><div class="sl-tray" id="slTray"><div class="sl-chute"></div></div></div>
+   <button type="button" class="sl-lev" id="slLev" data-act="arcspin" aria-label="${T('轉！')}"><span class="sl-hub"></span><span class="sl-rod"><span class="sl-knob"></span></span></button>
+  </div>
+  <div class="sl-side">
+   <h2>${T('拉霸機')}</h2>
+   <div class="sl-pay"><div><span>💴 💴 💴</span><b>×30</b></div><div><span>${T('三個一樣')}</span><b>×5</b></div><div><span>${T('兩個一樣')}</span><b>${T('退本金')}</b></div></div>
+   <p class="arc-msg" id="arcMsg" >${T('拉下拉桿或按「轉！」')}</p><p id="arcW" hidden></p>
+   ${arcBetRow('slot')}${arcMultiRow('slot')}
+   <div class="btns"><button class="btn" data-act="arcspin">${T('轉！')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>
+  </div></div>`);
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
+  slRender();slLed(0);
+}
 function arcSpin(){
   if(ARC.busy)return;const bet=ARC.slotBet;
   if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
-  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
+  ARC.busy=true;arcWallet(-bet);arcShowW();slLed(0);slPull();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
   achBump('sl');
+  const m0=document.getElementById('slM');if(m0)m0.classList.remove('win');
   const res=[0,0,0].map(()=>Math.floor(Math.random()*5));
-  const reels=[...document.querySelectorAll('#arcReels span')];
-  const timers=reels.map(r=>setInterval(()=>{r.textContent=ARC.SYM[Math.floor(Math.random()*5)]},70));
-  reels.forEach((r,i)=>setTimeout(()=>{clearInterval(timers[i]);r.textContent=ARC.SYM[res[i]];sfx('pick')},900+i*450));
-  setTimeout(()=>{
+  setTimeout(()=>slSpinTo(res,[700,1150,1600],()=>sfx('pick'),()=>{
     const [a,b,c]=res,same=a===b&&b===c;if(same&&a===4)achEgg('jp');
     const m=same?(a===4?30:5):(a===b||b===c||a===c)?1:0;
     const win=m*bet;
     if(win)arcWallet(win);
     sfx(m>=5?'star':m?'done':'nope');
-    ARC.busy=false;arcShowW();
+    ARC.busy=false;arcShowW();slLed();
+    if(win){slWinCount(win);slCoins(m>=30?24:m>=5?10:3);if(m>=5){const mm=document.getElementById('slM');if(mm){mm.classList.add('win');setTimeout(()=>mm.classList.remove('win'),m>=30?4000:2200)}}}
     arcMsg(same&&a===4?T('🎉 三個 💴！大獎 {0}！',yen(win)):same?T('三個一樣！拿到 {0}',yen(win)):m?T('兩個一樣，退回本金'):T('沒中，再來一把！'));
-  },900+2*450+250);
+  }),250);
 }
-function showArcPin(){modal(`${ARC_CSS}<h2>${T('彈珠台')}</h2><canvas id="arcCv" width="300" height="330" style="display:block;margin:0 auto;width:100%;max-width:300px;border-radius:12px"></canvas><p class="arc-msg" id="arcMsg">${T('中間最容易落下，但只拿回一小部分；兩邊的大獎很難中，中了是 5 倍！下注越多，輸贏越大。')}</p><p id="arcW" style="font-size:14px;text-align:center">${T('錢包：{0}',yen(arcWallet(0)))}</p>${arcBetRow('pin')}${arcMultiRow('pin')}<div class="btns"><button class="btn" data-act="arcdrop">${T('投一顆')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>`);arcPinDraw(null,null)}
+/* ===== 彈珠台機台（2026-12-19 照真實彈珠台）=====
+   真實構造：上方一排燈 → 外框（深藍塑膠框、鍍鉻內緣）→ 玻璃後面的盤面（印花底板、黃銅釘子成三角形排列、左右兩個會轉的風車、
+   左邊到頂部的鍍鉻導軌）→ 最下面一排接球口（鬱金香形塑膠杯，標倍率）→ 紅色數字顯示錢包／下注／中獎
+   → 下方接珠盤（銀色鋼珠堆著，中獎時從出珠口流進來）→ 右下角發射把手（鍍鉻圈、黑色握把，轉一下發射）。
+   一顆珠：沿左邊導軌被打上去、繞過頂部、落下來一排一排撞釘子左右彈，最後掉進接球口，那個口會亮。 */
+const PK={W:220,H:228,cx:110,sp:21,y0:48,dy:19,py:196,bg:null,ang:0,tok:0};
+const PK_CSS=`<style>
+.pk-m{position:relative;width:226px;flex:none;user-select:none}
+.pk-glass{width:168px;margin:0 auto}
+.pk-lamps{display:flex;justify-content:space-between;margin:0 22px;padding:3px 10px;height:12px;border-radius:12px 12px 0 0;background:linear-gradient(#2b3d7a,#16204a)}
+.pk-lamps i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 45%,#0006);box-shadow:0 0 6px var(--c);animation:slb .7s steps(1) infinite}
+.pk-lamps i:nth-child(even){animation-delay:.35s}
+.pk-m.win .pk-lamps i{animation-duration:.16s}
+.pk-frame{border-radius:18px 18px 10px 10px;padding:6px;background:linear-gradient(90deg,#6c727a,#eef1f3 14%,#9aa0a7 35%,#f7f8f9 50%,#9aa0a7 65%,#eef1f3 86%,#6c727a)}
+.pk-in{border-radius:14px 14px 7px 7px;padding:7px;background:linear-gradient(#24346c,#101a3e);box-shadow:inset 0 2px 0 #6f86d055}
+.pk-glass{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #0a0f24}
+.pk-glass canvas{display:block;width:100%}
+.pk-glass:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fff4 0,#fff1 12%,#fff0 22%,#fff0 72%,#fff2 84%,#fff0 92%)}
+.pk-in .sl-led{margin-top:6px}
+.pk-tray{position:relative;margin:-2px 6px 0;height:36px;border-radius:0 0 18px 18px;padding:0 5px 5px;background:linear-gradient(90deg,#6c727a,#eef1f3 14%,#9aa0a7 35%,#f7f8f9 50%,#9aa0a7 65%,#eef1f3 86%,#6c727a)}
+.pk-trin{position:relative;height:100%;margin-right:46px;border-radius:0 0 14px 14px;background:linear-gradient(#0b0e1c,#2b3248 70%,#4a5168);box-shadow:inset 0 5px 8px #000;overflow:hidden}
+.pk-hole{position:absolute;left:6px;top:3px;width:14px;height:14px;border-radius:50%;background:#000;box-shadow:0 0 0 2px #9aa0a7}
+.pk-ball{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9ced6 40%,#5b6270 85%);box-shadow:0 1px 1px #000a}
+.pk-ball.f{animation:pkin .5s ease-in both}
+@keyframes pkin{0%{transform:translate(var(--dx),-14px)}70%{transform:translate(0,0)}85%{transform:translate(0,-2px)}100%{transform:none}}
+.pk-hdl{position:absolute;right:-6px;bottom:-8px;width:52px;height:52px;padding:0;border:0;border-radius:50%;cursor:pointer;background:none;touch-action:manipulation}
+.pk-hdl b{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f7f8f9,#a8aeb6 55%,#5b6168);box-shadow:0 3px 5px #0008}
+.pk-hdl s{position:absolute;inset:11px;border-radius:50%;background:repeating-conic-gradient(#1b1b1d 0 12deg,#3a3a3e 12deg 24deg);box-shadow:inset 0 0 0 2px #000}
+.pk-hdl u{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb4a6,#e3271a 45%,#7a0b05)}
+.pk-hdl em{position:absolute;left:50%;top:8px;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#ffd34d}
+.pk-hdl.fire s,.pk-hdl.fire em{animation:pkturn .6s ease-in-out}
+@keyframes pkturn{40%{transform:rotate(70deg)}70%{transform:rotate(70deg)}100%{transform:none}}
+</style>`;
+function pkNail(r,j){return [PK.cx+(j-r/2)*PK.sp,PK.y0+r*PK.dy]}
+function pkRng(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+/* 不會動的部分（底板、釘子、導軌、接球口）畫一次存起來 */
+function pkBg(){
+  if(PK.bg)return PK.bg;const S=2,c=document.createElement('canvas');c.width=PK.W*S;c.height=PK.H*S;const g=c.getContext('2d');g.scale(S,S);
+  const {W,H,cx}=PK;
+  const shape=()=>{g.beginPath();g.moveTo(6,H-4);g.lineTo(6,104);g.arc(cx,104,104,Math.PI,0);g.lineTo(W-6,H-4);g.closePath()};
+  g.fillStyle='#0a0f24';g.fillRect(0,0,W,H);
+  shape();const bg=g.createRadialGradient(cx,90,20,cx,120,170);bg.addColorStop(0,'#fff6df');bg.addColorStop(.6,'#f3dcae');bg.addColorStop(1,'#d9b47a');g.fillStyle=bg;g.fill();
+  g.save();shape();g.clip();
+  const rnd=pkRng(7);g.globalAlpha=.16;
+  for(let i=0;i<26;i++){const x=rnd()*W,y=rnd()*H,r=5+rnd()*7;g.fillStyle=i%3?'#e98aa0':'#d6614f';for(let p=0;p<5;p++){const a=p*1.2566+rnd();g.beginPath();g.ellipse(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,r*.45,r*.28,a,0,7);g.fill()}}
+  g.globalAlpha=1;
+  /* 盤面中間的印刷裝飾圈 */
+  g.strokeStyle='#b8843c66';g.lineWidth=1.5;g.beginPath();g.arc(cx,112,62,0,7);g.stroke();g.beginPath();g.arc(cx,112,56,0,7);g.stroke();
+  g.restore();
+  /* 鍍鉻導軌：左側往上、繞過頂部 */
+  for(const [w,col] of [[7,'#4b525c'],[5,'#e8ebee'],[2,'#9aa0a7']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(12,H-6);g.lineTo(12,104);g.arc(cx,104,98,Math.PI,Math.PI*1.62);g.stroke()}
+  g.strokeStyle='#c3c8ce';g.lineWidth=2;g.beginPath();g.moveTo(W-8,H-6);g.lineTo(W-8,104);g.arc(cx,104,102,0,-Math.PI*.38,true);g.stroke();
+  /* 釘子（黃銅頭，有亮點跟影子） */
+  const nail=(x,y)=>{g.fillStyle='#0004';g.beginPath();g.arc(x+.8,y+1.2,2.6,0,7);g.fill();const ng=g.createRadialGradient(x-.8,y-.8,.2,x,y,2.6);ng.addColorStop(0,'#fff6c8');ng.addColorStop(.5,'#d6a640');ng.addColorStop(1,'#7c5512');g.fillStyle=ng;g.beginPath();g.arc(x,y,2.4,0,7);g.fill()};
+  for(let r=0;r<8;r++)for(let j=0;j<=r;j++){const [x,y]=pkNail(r,j);nail(x,y)}
+  /* 兩側的裝飾釘（真的盤面四周也有） */
+  for(const s of [-1,1])for(let i=0;i<5;i++){nail(cx+s*(84-i*3),62+i*13);nail(cx+s*(92-i*2),160+i*7)}
+  /* 接球口 */
+  ARC.PINMUL.forEach((m,k)=>{const x=cx+(k-4)*PK.sp,w=PK.sp-3,y=PK.py,col=m>=5?['#ffe27a','#c9901a']:m>=1?['#a6e07a','#3f8a2a']:['#f0a08a','#a23a26'];
+    const cg=g.createLinearGradient(x-w/2,0,x+w/2,0);cg.addColorStop(0,col[1]);cg.addColorStop(.45,col[0]);cg.addColorStop(1,col[1]);
+    g.fillStyle=cg;g.beginPath();g.moveTo(x-w/2,y);g.quadraticCurveTo(x-w/2-2,y+14,x-w/2+2,y+24);g.lineTo(x+w/2-2,y+24);g.quadraticCurveTo(x+w/2+2,y+14,x+w/2,y);g.closePath();g.fill();
+    g.fillStyle='#0005';g.fillRect(x-w/2+2,y,w-4,3);
+    g.fillStyle='#fff8';g.fillRect(x-w/2+3,y+4,2,15);
+    g.fillStyle='#2a1506';g.font='bold 9px sans-serif';g.textAlign='center';g.fillText('×'+m,x,y+17)});
+  return PK.bg=c}
+function pkMill(g,x,y,a){g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.fillStyle=['#e0412c','#2f7fb8','#ffd34d','#3f8a2a'][i];g.beginPath();g.moveTo(0,0);g.lineTo(9,-3);g.lineTo(9,3);g.closePath();g.fill()}g.fillStyle='#fff';g.beginPath();g.arc(0,0,2.2,0,7);g.fill();g.restore()}
 function arcPinDraw(ball,hi){
-  const cv=document.getElementById('arcCv');if(!cv)return;const g=cv.getContext('2d'),cx=150,sp=32;
-  g.fillStyle='#2a1a10';g.fillRect(0,0,300,330);
-  for(let r=0;r<8;r++)for(let j=0;j<=r;j++){g.beginPath();g.arc(cx+(j-r/2)*sp,40+r*30,3.5,0,7);g.fillStyle='#f3dfb4';g.fill()}
-  for(let k=0;k<9;k++){const m=ARC.PINMUL[k],x=cx+(k-4)*sp;
-    g.fillStyle=k===hi?'#ffd27a':m>=5?'#c9a227':m>=1?'#6f9b4a':'#7a5a4a';
-    g.fillRect(x-sp/2+2,270,sp-4,30);g.fillStyle='#1a0f08';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('×'+m,x,289)}
-  if(ball){g.beginPath();g.arc(ball[0],ball[1],6,0,7);g.fillStyle='#e0412c';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}
+  const cv=document.getElementById('arcCv');if(!cv)return;const g=cv.getContext('2d'),S=cv.width/PK.W;
+  g.setTransform(1,0,0,1,0,0);g.drawImage(pkBg(),0,0,cv.width,cv.height);g.setTransform(S,0,0,S,0,0);
+  pkMill(g,34,124,PK.ang);pkMill(g,PK.W-34,124,-PK.ang);
+  if(hi!=null&&hi>=0){const x=PK.cx+(hi-4)*PK.sp;g.fillStyle='#fff7';g.shadowColor='#ffd34d';g.shadowBlur=12;g.fillRect(x-PK.sp/2+2,PK.py,PK.sp-4,24);g.shadowBlur=0}
+  if(ball){const [x,y]=ball;g.fillStyle='#0005';g.beginPath();g.arc(x+1,y+1.5,5,0,7);g.fill();const bg=g.createRadialGradient(x-1.6,y-1.8,.4,x,y,5);bg.addColorStop(0,'#fff');bg.addColorStop(.45,'#c9ced6');bg.addColorStop(1,'#4b525c');g.fillStyle=bg;g.beginPath();g.arc(x,y,5,0,7);g.fill()}
+}
+/* 一顆珠的路線：導軌 → 頂部落下 → 每排釘子左右彈 → 進接球口 */
+function pkPath(dirs,k){const {cx,W,H}=PK,seg=[];
+  seg.push({d:520,f:t=>{const e=1-Math.pow(1-t,2),L1=H-14-104,L2=98*Math.PI*.6,s=e*(L1+L2);if(s<L1)return [12,H-14-s];const a=Math.PI+(s-L1)/98;return [cx+98*Math.cos(a),104+98*Math.sin(a)]}});
+  const a0=Math.PI*1.6,sx=cx+98*Math.cos(a0),sy=104+98*Math.sin(a0);let px=cx,py=PK.y0-7;
+  seg.push({d:240,f:t=>[sx+(px-sx)*t,sy+(py-sy)*t*t]});
+  let off=0;
+  for(let r=0;r<7;r++){off+=dirs[r]?1:-1;const [nx,ny]=[cx+off*PK.sp/2,PK.y0+(r+1)*PK.dy-7],ax=px,ay=py;seg.push({d:150,f:t=>[ax+(nx-ax)*t,ay+(ny-ay)*t*t-9*t*(1-t)]});px=nx;py=ny}
+  const fx=cx+(k-4)*PK.sp,ax=px,ay=py;seg.push({d:230,f:t=>[ax+(fx-ax)*Math.min(1,t*1.6),ay+(PK.py+15-ay)*t*t-8*t*(1-t)]});
+  return seg}
+function pkLed(win){const L=id=>document.getElementById(id);const c=L('pkCred');if(c)c.textContent=yen(arcWallet(0));const b=L('pkBet');if(b)b.textContent=yen(ARC.pinBet);if(win!=null){const w=L('pkWin');if(w)w.textContent=yen(win)}}
+function pkBalls(n,flow){const t=document.getElementById('pkTr');if(!t)return;
+  for(let j=0;j<n;j++){const add=()=>{if(!t.isConnected)return;const b=document.createElement('span');const all=t.querySelectorAll('.pk-ball');
+      const i=all.length,x=16+((i*11)%(t.clientWidth-24))+((i/((t.clientWidth-24)/11)|0)%2)*5,y=t.clientHeight-15-((i/((t.clientWidth-24)/11))|0)*7;
+      b.className='pk-ball'+(flow?' f':'');b.style.left=x+'px';b.style.top=Math.max(9,y)+'px';b.style.setProperty('--dx',(13-x)+'px');t.appendChild(b);if(all.length>70)all[0].remove();if(flow&&j%3===0)sfx('pick')};
+    flow?setTimeout(add,j*60):add()}}
+function pkTakeBall(){const t=document.getElementById('pkTr');const b=t&&t.querySelector('.pk-ball:last-of-type');if(b)b.remove()}
+function pkSpin(){const tok=++PK.tok;let last=performance.now();const f=now=>{if(tok!==PK.tok||!document.getElementById('arcCv'))return;PK.ang+=(now-last)*.004;last=now;if(!ARC.busy)arcPinDraw(null,PK.hi);requestAnimationFrame(f)};requestAnimationFrame(f)}
+function showArcPin(){
+  PK.hi=null;
+  modal(`${ARC_CSS}${SLOT_CSS}${PK_CSS}<div class="sl-wrap">
+  <div class="pk-m" id="pkM">
+   <div class="pk-lamps">${['#ff4a3a','#ffd34d','#4ad0ff','#7dff6a','#ff7ad9','#ffd34d','#ff4a3a'].map(c=>`<i style="--c:${c}"></i>`).join('')}</div>
+   <div class="pk-frame"><div class="pk-in"><div class="pk-glass"><canvas id="arcCv" width="${PK.W*2}" height="${PK.H*2}"></canvas></div>
+    <div class="sl-led"><div class="w"><span>${T('錢包')}</span><b id="pkCred"></b></div><div><span>${T('下注')}</span><b id="pkBet"></b></div><div><span>${T('中獎')}</span><b class="g" id="pkWin">¥0</b></div></div>
+   </div></div>
+   <div class="pk-tray"><div class="pk-trin" id="pkTr"><span class="pk-hole"></span></div><button type="button" class="pk-hdl" id="pkHdl" data-act="arcdrop" aria-label="${T('投一顆')}"><b></b><s></s><em></em><u></u></button></div>
+  </div>
+  <div class="sl-side">
+   <h2>${T('彈珠台')}</h2>
+   <div class="sl-pay"><div><span>${T('兩邊')}</span><b>×5</b></div><div><span>${T('次外側')}</span><b>×1.8</b></div><div><span>${T('中間')}</span><b>×0.25～0.5</b></div></div>
+   <p class="arc-msg" id="arcMsg">${T('轉右下角的把手或按「投一顆」')}</p><p id="arcW" hidden></p>
+   ${arcBetRow('pin')}${arcMultiRow('pin')}
+   <div class="btns"><button class="btn" data-act="arcdrop">${T('投一顆')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>
+  </div></div>`);
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
+  pkBalls(18,false);pkLed(0);arcPinDraw(null,null);pkSpin();
 }
 function arcDrop(){
   if(ARC.busy)return;const bet=ARC.pinBet;
   if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
-  ARC.busy=true;arcWallet(-bet);arcShowW();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
-  achBump('pb');
+  ARC.busy=true;arcWallet(-bet);arcShowW();pkLed(0);sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
+  achBump('pb');PK.hi=null;
+  const h=document.getElementById('pkHdl');if(h){h.classList.remove('fire');void h.offsetWidth;h.classList.add('fire')}
+  pkTakeBall();const pm=document.getElementById('pkM');if(pm)pm.classList.remove('win');
   const dirs=[];let k=0;for(let i=0;i<8;i++){const r=Math.random()<.5?1:0;dirs.push(r);k+=r}
-  const pts=[[150,12]];let off=0;
-  dirs.forEach((r,i)=>{off+=r?1:-1;pts.push([150+off*16,40+i*30+15])});
-  pts.push([150+(k-4)*32,292]);
-  const t0=performance.now(),SEG=120;
+  /* 最後一排的方向決定進哪一格：前 7 排照 dirs 彈，最後一跳落到第 k 格 */
+  const seg=pkPath(dirs,k),tot=seg.reduce((a,s)=>a+s.d,0),t0=performance.now();let hop=-1;
   const step=now=>{
     const t=Math.max(0,now-t0);
-    if(t<9*SEG){
-      const s=Math.floor(t/SEG),f=(t-s*SEG)/SEG,a=pts[s],b=pts[s+1];
-      arcPinDraw([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],null);
-      requestAnimationFrame(step);
-    }else{
+    if(t<tot){let a=t,i=0;while(a>seg[i].d){a-=seg[i].d;i++}if(i>=2&&i!==hop){hop=i;if(i<seg.length-1)sfx('tap')}arcPinDraw(seg[i].f(a/seg[i].d),null);requestAnimationFrame(step)}
+    else{
       const m=ARC.PINMUL[k],win=Math.round(bet*m);if(m===Math.max(...ARC.PINMUL))achEgg('pinj');
       if(win)arcWallet(win);
-      ARC.busy=false;arcShowW();
-      arcPinDraw(pts[9],k);
+      ARC.busy=false;arcShowW();PK.hi=k;
+      arcPinDraw(null,k);pkLed();if(win){const w=document.getElementById('pkWin');if(w){const t1=performance.now();const f=n=>{const q=Math.min(1,(n-t1)/600);w.textContent=yen(Math.round(win*q));if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+        pkBalls(Math.max(2,Math.min(30,Math.round(m*6))),true);if(m>=5){const mm=document.getElementById('pkM');if(mm){mm.classList.add('win');setTimeout(()=>mm.classList.remove('win'),2500)}}}
       sfx(m>=1?'star':'nope');
       arcMsg(m>=1?T('落在 ×{0}！拿到 {1}',m,yen(win)):T('只拿回 {0}，下次運氣好點！',yen(win)));
+      pkSpin();
     }
   };
   requestAnimationFrame(step);
@@ -10766,6 +11129,7 @@ function voLobbyBtns(){return `<button class="btn alt" data-act="coopmic">${VO.o
 </script>
 <script>/* 拉麵台味噌／擔擔圖下加字 (2026-11-10) */Object.assign(I18N["zh-Hans"],{"味噌":"味噌","擔擔":"担担"});Object.assign(I18N["en"],{"味噌":"Miso","擔擔":"Dan"});Object.assign(I18N["ja"],{"味噌":"味噌","擔擔":"担々"});Object.assign(I18N["ko"],{"味噌":"미소","擔擔":"탄탄"});Object.assign(I18N["id"],{"味噌":"Miso","擔擔":"Dandan"});</script>
 <script>/* 阿健 Lv2/Lv3 也會顧玉子燒、烤飯糰 (2026-12-06) */Object.assign(I18N["zh-Hans"],{"幫忙顧火：燒烤台、油鍋、鐵板、炸鍋、章魚燒盤、玉子燒鍋、烤網的東西快 20% 熟。章魚燒的翻面、玉子燒的捲、烤飯糰的翻面和刷醬，你大約 2.5 秒沒點他就代勞，章魚燒翻面的時間也比以前寬裕（現在有 7 秒）。": "帮忙看火：烧烤台、油锅、铁板、炸锅、章鱼烧盘、玉子烧锅、烤网的东西熟得快 20%。章鱼烧的翻面、玉子烧的卷、烤饭团的翻面和刷酱，你大约 2.5 秒没点他就代劳，章鱼烧翻面的时间也比以前宽裕（现在有 7 秒）。", "客人的耐心剩一半以下時，會自動幫忙下鍋一份他點的串燒、炸物、鐵板料理，連三號廚房的章魚燒、玉子燒、烤飯糰也會下（大約每 4 秒一次）。砧板的菜也還是要你做。": "客人的耐心剩一半以下时，会自动帮忙下锅一份他点的串烧、炸物、铁板料理，连三号厨房的章鱼烧、玉子烧、烤饭团也会下（大约每 4 秒一次）。砧板上的菜也还是要你做。", "阿健捲蛋": "阿健卷蛋", "阿健刷醬": "阿健刷酱"});Object.assign(I18N["en"],{"幫忙顧火：燒烤台、油鍋、鐵板、炸鍋、章魚燒盤、玉子燒鍋、烤網的東西快 20% 熟。章魚燒的翻面、玉子燒的捲、烤飯糰的翻面和刷醬，你大約 2.5 秒沒點他就代勞，章魚燒翻面的時間也比以前寬裕（現在有 7 秒）。": "Watches the heat: food on the grill, fryer, teppan, tempura pot, takoyaki pan, tamagoyaki pan and onigiri grill cooks 20% faster. If you haven't tapped after about 2.5 s, he does the takoyaki flip, the tamagoyaki roll and the onigiri flip and glaze for you, and you get more time to flip takoyaki (7 s now).", "客人的耐心剩一半以下時，會自動幫忙下鍋一份他點的串燒、炸物、鐵板料理，連三號廚房的章魚燒、玉子燒、烤飯糰也會下（大約每 4 秒一次）。砧板的菜也還是要你做。": "When a customer's patience drops below half, starts cooking one of their skewers, fried dishes or teppan dishes for you, even takoyaki, tamagoyaki and onigiri in Kitchen 3 (about once every 4 s). Cutting-board dishes are still up to you.", "阿健捲蛋": "Ken rolled it", "阿健刷醬": "Ken glazed it"});Object.assign(I18N["ja"],{"幫忙顧火：燒烤台、油鍋、鐵板、炸鍋、章魚燒盤、玉子燒鍋、烤網的東西快 20% 熟。章魚燒的翻面、玉子燒的捲、烤飯糰的翻面和刷醬，你大約 2.5 秒沒點他就代勞，章魚燒翻面的時間也比以前寬裕（現在有 7 秒）。": "火の番：焼き台・油鍋・鉄板・天ぷら鍋・たこ焼き器・卵焼き器・焼きおにぎり網の料理が20%早く焼ける。約2.5秒タップしないと、たこ焼きの返し、卵焼きの巻き、焼きおにぎりの返しとタレ塗りを代わりにやってくれる。たこ焼きの返す猶予も長くなる（今は7秒）。", "客人的耐心剩一半以下時，會自動幫忙下鍋一份他點的串燒、炸物、鐵板料理，連三號廚房的章魚燒、玉子燒、烤飯糰也會下（大約每 4 秒一次）。砧板的菜也還是要你做。": "お客の辛抱が半分を切ると、注文の串焼き・揚げ物・鉄板料理を一つ自動で焼き始める。厨房3のたこ焼き・卵焼き・焼きおにぎりも（約4秒に一回）。まな板の料理は自分で作る。", "阿健捲蛋": "ケンが巻いた", "阿健刷醬": "ケンがタレを塗った"});Object.assign(I18N["ko"],{"幫忙顧火：燒烤台、油鍋、鐵板、炸鍋、章魚燒盤、玉子燒鍋、烤網的東西快 20% 熟。章魚燒的翻面、玉子燒的捲、烤飯糰的翻面和刷醬，你大約 2.5 秒沒點他就代勞，章魚燒翻面的時間也比以前寬裕（現在有 7 秒）。": "불 조절 도우미: 구이대, 튀김 냄비, 철판, 튀김솥, 다코야키 판, 계란말이 팬, 주먹밥 석쇠의 음식이 20% 빨리 익어요. 약 2.5초 동안 누르지 않으면 다코야키 뒤집기, 계란말이 말기, 구운 주먹밥 뒤집기와 소스 바르기를 대신 해 줘요. 다코야키 뒤집을 시간도 더 넉넉해요(이제 7초).", "客人的耐心剩一半以下時，會自動幫忙下鍋一份他點的串燒、炸物、鐵板料理，連三號廚房的章魚燒、玉子燒、烤飯糰也會下（大約每 4 秒一次）。砧板的菜也還是要你做。": "손님의 인내심이 절반 아래로 떨어지면, 주문한 꼬치·튀김·철판 요리 하나를 자동으로 올려요. 주방 3의 다코야키, 계란말이, 구운 주먹밥도 해요(약 4초마다 한 번). 도마 요리는 여전히 직접 만들어야 해요.", "阿健捲蛋": "켄이 말았음", "阿健刷醬": "켄이 소스 바름"});Object.assign(I18N["id"],{"幫忙顧火：燒烤台、油鍋、鐵板、炸鍋、章魚燒盤、玉子燒鍋、烤網的東西快 20% 熟。章魚燒的翻面、玉子燒的捲、烤飯糰的翻面和刷醬，你大約 2.5 秒沒點他就代勞，章魚燒翻面的時間也比以前寬裕（現在有 7 秒）。": "Menjaga api: makanan di panggangan, penggorengan, teppan, panci tempura, cetakan takoyaki, wajan tamagoyaki, dan panggangan onigiri matang 20% lebih cepat. Jika kamu belum mengetuk setelah sekitar 2,5 detik, dia membalik takoyaki, menggulung tamagoyaki, serta membalik dan mengolesi onigiri untukmu. Waktu membalik takoyaki juga lebih longgar (sekarang 7 detik).", "客人的耐心剩一半以下時，會自動幫忙下鍋一份他點的串燒、炸物、鐵板料理，連三號廚房的章魚燒、玉子燒、烤飯糰也會下（大約每 4 秒一次）。砧板的菜也還是要你做。": "Saat kesabaran tamu tinggal kurang dari setengah, dia otomatis mulai memasak satu sate, gorengan, atau masakan teppan pesanannya, bahkan takoyaki, tamagoyaki, dan onigiri di Dapur 3 (sekitar sekali tiap 4 detik). Masakan talenan tetap kamu yang buat.", "阿健捲蛋": "Ken menggulung", "阿健刷醬": "Ken mengoles saus"});</script>
+<script>/* 拉霸機機台 (2026-12-19) */Object.assign(I18N["zh-Hans"],{"錢包": "钱包", "下注": "下注", "中獎": "中奖", "三個一樣": "三个一样", "兩個一樣": "两个一样", "退本金": "退本金", "拉下拉桿或按「轉！」": "拉下拉杆或按「转！」", "兩邊": "两边", "次外側": "次外侧", "中間": "中间", "轉右下角的把手或按「投一顆」": "转右下角的把手或按「投一颗」", "第{0}番": "第{0}番", "搖一搖…": "摇一摇…", "御神籤": "御神签", "神社": "神社", "1 次": "1 次", "轉中間的轉鈕或按「扭一顆」": "转中间的转钮或按「扭一颗」", "大獎": "大奖"});Object.assign(I18N["en"],{"錢包": "Wallet", "下注": "Bet", "中獎": "Win", "三個一樣": "Three of a kind", "兩個一樣": "Two of a kind", "退本金": "Bet back", "拉下拉桿或按「轉！」": "Pull the lever or tap \"Spin!\"", "兩邊": "Edges", "次外側": "Next to edges", "中間": "Middle", "轉右下角的把手或按「投一顆」": "Turn the handle at bottom right or tap \"Drop a ball\"", "第{0}番": "No. {0}", "搖一搖…": "Shaking…", "御神籤": "Omikuji", "神社": "Shrine", "1 次": "1 play", "轉中間的轉鈕或按「扭一顆」": "Turn the crank or tap \"Spin one\"", "大獎": "Jackpot"});Object.assign(I18N["ja"],{"錢包": "財布", "下注": "ベット", "中獎": "当たり", "三個一樣": "3つそろい", "兩個一樣": "2つそろい", "退本金": "賭け金返却", "拉下拉桿或按「轉！」": "レバーを引くか「回す！」を押してね", "兩邊": "両端", "次外側": "その内側", "中間": "真ん中", "轉右下角的把手或按「投一顆」": "右下のハンドルを回すか「一球打つ」を押してね", "第{0}番": "第{0}番", "搖一搖…": "ガラガラ…", "御神籤": "御神籤", "神社": "神社", "1 次": "1回", "轉中間的轉鈕或按「扭一顆」": "真ん中のハンドルを回すか「1 回まわす」を押してね", "大獎": "大当たり"});Object.assign(I18N["ko"],{"錢包": "지갑", "下注": "베팅", "中獎": "당첨", "三個一樣": "세 개 같음", "兩個一樣": "두 개 같음", "退本金": "원금 반환", "拉下拉桿或按「轉！」": "레버를 당기거나 「돌려!」를 누르세요", "兩邊": "양쪽 끝", "次外側": "그 안쪽", "中間": "가운데", "轉右下角的把手或按「投一顆」": "오른쪽 아래 손잡이를 돌리거나 「한 개 넣기」를 누르세요", "第{0}番": "{0}번", "搖一搖…": "흔드는 중…", "御神籤": "오미쿠지", "神社": "신사", "1 次": "1회", "轉中間的轉鈕或按「扭一顆」": "가운데 손잡이를 돌리거나 「한 번 돌리기」를 누르세요", "大獎": "잭팟"});Object.assign(I18N["id"],{"錢包": "Dompet", "下注": "Taruhan", "中獎": "Menang", "三個一樣": "Tiga sama", "兩個一樣": "Dua sama", "退本金": "Taruhan kembali", "拉下拉桿或按「轉！」": "Tarik tuas atau ketuk \"Putar!\"", "兩邊": "Ujung", "次外側": "Sebelah ujung", "中間": "Tengah", "轉右下角的把手或按「投一顆」": "Putar tuas kanan bawah atau ketuk \"Jatuhkan bola\"", "第{0}番": "No. {0}", "搖一搖…": "Mengocok…", "御神籤": "Omikuji", "神社": "Kuil", "1 次": "1 kali", "轉中間的轉鈕或按「扭一顆」": "Putar engkol atau ketuk \"Putar satu\"", "大獎": "Jackpot"});</script>
 <script>/* 直式擋板：所有畫面（含首頁）直式都擋，補說明 (2026-11-11) */Object.assign(I18N["zh-Hans"],{"轉了沒反應？請確認手機的「自動旋轉」有打開（iPhone 請關掉「直向鎖定」）": "转了没反应？请确认手机的“自动旋转”已打开（iPhone 请关掉“竖排方向锁定”）", "還是轉不過去，請點右上角「⋮」，選「用瀏覽器開啟」": "还是转不过去，请点右上角“⋮”，选“用浏览器打开”", "還是轉不過去，請點右下角「⋯」或分享鈕，選「用 Safari 開啟」": "还是转不过去，请点右下角“⋯”或分享键，选“用 Safari 打开”"});Object.assign(I18N["en"],{"轉了沒反應？請確認手機的「自動旋轉」有打開（iPhone 請關掉「直向鎖定」）": "Nothing happens? Make sure auto-rotate is on (on iPhone, turn off Portrait Orientation Lock).", "還是轉不過去，請點右上角「⋮」，選「用瀏覽器開啟」": "Still stuck? Tap the “⋮” at the top right and choose “Open in browser”.", "還是轉不過去，請點右下角「⋯」或分享鈕，選「用 Safari 開啟」": "Still stuck? Tap “⋯” at the bottom right or the Share button and choose “Open in Safari”."});Object.assign(I18N["ja"],{"轉了沒反應？請確認手機的「自動旋轉」有打開（iPhone 請關掉「直向鎖定」）": "回転しないときは「画面の自動回転」をオンにしてください（iPhone は「画面縦向きのロック」をオフ）", "還是轉不過去，請點右上角「⋮」，選「用瀏覽器開啟」": "それでも回らないときは、右上の「⋮」から「ブラウザで開く」を選んでください", "還是轉不過去，請點右下角「⋯」或分享鈕，選「用 Safari 開啟」": "それでも回らないときは、右下の「⋯」または共有ボタンから「Safari で開く」を選んでください"});Object.assign(I18N["ko"],{"轉了沒反應？請確認手機的「自動旋轉」有打開（iPhone 請關掉「直向鎖定」）": "회전이 안 되면 '자동 회전'을 켜 주세요 (iPhone은 '세로 방향 잠금'을 끄세요)", "還是轉不過去，請點右上角「⋮」，選「用瀏覽器開啟」": "그래도 안 되면 오른쪽 위 '⋮'를 눌러 '브라우저에서 열기'를 선택하세요", "還是轉不過去，請點右下角「⋯」或分享鈕，選「用 Safari 開啟」": "그래도 안 되면 오른쪽 아래 '⋯' 또는 공유 버튼을 눌러 'Safari로 열기'를 선택하세요"});Object.assign(I18N["id"],{"轉了沒反應？請確認手機的「自動旋轉」有打開（iPhone 請關掉「直向鎖定」）": "Tidak berputar? Pastikan putar otomatis aktif (di iPhone, matikan Kunci Orientasi Potret).", "還是轉不過去，請點右上角「⋮」，選「用瀏覽器開啟」": "Masih macet? Ketuk “⋮” di kanan atas lalu pilih “Buka di browser”.", "還是轉不過去，請點右下角「⋯」或分享鈕，選「用 Safari 開啟」": "Masih macet? Ketuk “⋯” di kanan bawah atau tombol Bagikan lalu pilih “Buka di Safari”."});Object.assign(I18N["zh-Hans"],{"請先用 Chrome 打開這個網頁": "请先用 Chrome 打开这个网页", "請先用 Safari 打開這個網頁": "请先用 Safari 打开这个网页", "點右上角的「⋯」，選「用瀏覽器開啟」": "点右上角的“⋯”，选“用浏览器打开”", "點右下角的「⋯」或分享鈕，選「用 Safari 開啟」": "点右下角的“⋯”或分享键，选“用 Safari 打开”", "App 裡面的瀏覽器沒辦法用 Google 登入": "App 里面的浏览器没办法用 Google 登录", "還是轉不過去，請點右上角的選單（「⋯」或「⋮」），選「用瀏覽器開啟」": "还是转不过去，请点右上角的菜单（“⋯”或“⋮”），选“用浏览器打开”"});Object.assign(I18N["en"],{"請先用 Chrome 打開這個網頁": "Please open this page in Chrome first", "請先用 Safari 打開這個網頁": "Please open this page in Safari first", "點右上角的「⋯」，選「用瀏覽器開啟」": "Tap “⋯” at the top right and choose “Open in browser”", "點右下角的「⋯」或分享鈕，選「用 Safari 開啟」": "Tap “⋯” at the bottom right or the Share button and choose “Open in Safari”", "App 裡面的瀏覽器沒辦法用 Google 登入": "Google sign-in doesn't work in an app's built-in browser", "還是轉不過去，請點右上角的選單（「⋯」或「⋮」），選「用瀏覽器開啟」": "Still stuck? Tap the menu at the top right (“⋯” or “⋮”) and choose “Open in browser”."});Object.assign(I18N["ja"],{"請先用 Chrome 打開這個網頁": "まず Chrome でこのページを開いてください", "請先用 Safari 打開這個網頁": "まず Safari でこのページを開いてください", "點右上角的「⋯」，選「用瀏覽器開啟」": "右上の「⋯」から「ブラウザで開く」を選んでください", "點右下角的「⋯」或分享鈕，選「用 Safari 開啟」": "右下の「⋯」または共有ボタンから「Safari で開く」を選んでください", "App 裡面的瀏覽器沒辦法用 Google 登入": "アプリ内ブラウザでは Google ログインができません", "還是轉不過去，請點右上角的選單（「⋯」或「⋮」），選「用瀏覽器開啟」": "それでも回らないときは、右上のメニュー（「⋯」または「⋮」）から「ブラウザで開く」を選んでください"});Object.assign(I18N["ko"],{"請先用 Chrome 打開這個網頁": "먼저 Chrome으로 이 페이지를 열어 주세요", "請先用 Safari 打開這個網頁": "먼저 Safari로 이 페이지를 열어 주세요", "點右上角的「⋯」，選「用瀏覽器開啟」": "오른쪽 위 '⋯'를 눌러 '브라우저에서 열기'를 선택하세요", "點右下角的「⋯」或分享鈕，選「用 Safari 開啟」": "오른쪽 아래 '⋯' 또는 공유 버튼을 눌러 'Safari로 열기'를 선택하세요", "App 裡面的瀏覽器沒辦法用 Google 登入": "앱 안의 브라우저에서는 Google 로그인을 할 수 없어요", "還是轉不過去，請點右上角的選單（「⋯」或「⋮」），選「用瀏覽器開啟」": "그래도 안 되면 오른쪽 위 메뉴('⋯' 또는 '⋮')를 눌러 '브라우저에서 열기'를 선택하세요"});Object.assign(I18N["id"],{"請先用 Chrome 打開這個網頁": "Buka halaman ini di Chrome dulu", "請先用 Safari 打開這個網頁": "Buka halaman ini di Safari dulu", "點右上角的「⋯」，選「用瀏覽器開啟」": "Ketuk “⋯” di kanan atas lalu pilih “Buka di browser”", "點右下角的「⋯」或分享鈕，選「用 Safari 開啟」": "Ketuk “⋯” di kanan bawah atau tombol Bagikan lalu pilih “Buka di Safari”", "App 裡面的瀏覽器沒辦法用 Google 登入": "Browser di dalam aplikasi tidak bisa login dengan Google", "還是轉不過去，請點右上角的選單（「⋯」或「⋮」），選「用瀏覽器開啟」": "Masih macet? Ketuk menu di kanan atas (“⋯” atau “⋮”) lalu pilih “Buka di browser”."});applyLang();</script>
 <script>/* 送錯菜改成客人氣走 (2026-11-11) */(function(){const A={"zh-Hans":["送错菜了！","送错菜了！客人气走了，不会付钱","上错客人（客人会气走）、食物烧焦、客人等太久生气走了。上错客人只算一次失误。"],"en":["Wrong dish!","Wrong dish! The customer stormed off without paying","Serving the wrong customer (they storm off), burning food, or a customer storming off after waiting too long. A wrong serve only counts as one strike."],"ja":["違う料理だ！","違う料理を出してしまい、お客は怒ってお金を払わず帰った","別のお客に出す（お客は怒って帰る）、料理を焦がす、待ちくたびれたお客が怒って帰る。間違いは一回だけ数える。"],"ko":["잘못 나갔어요!","잘못 서빙해서 손님이 화나서 돈도 안 내고 나갔어요","다른 손님에게 서빙(손님이 화나서 나감), 음식 태우기, 오래 기다린 손님이 화나서 나가기. 잘못 서빙은 한 번만 세요."],"id":["Salah menu!","Salah menu! Tamu pergi marah tanpa membayar","Salah antar ke tamu (tamu pergi marah), makanan gosong, atau tamu pergi marah karena menunggu terlalu lama. Salah antar hanya dihitung sekali."]};const K=["送錯菜了！","送錯菜了！客人氣走了，不會付錢","上錯客人（客人會氣走）、食物燒焦、客人等太久生氣走了。上錯客人只算一次失誤。"];for(const L in A){const t=I18N[L]=I18N[L]||{};K.forEach((k,i)=>{t[k]=A[L][i]})}})();</script>
 <script>/* 大阪燒工坊（2026-12-10）：大阪燒店的「自己做一份」，3D 小遊戲 dev/okonomi3d/okonomi.html，全螢幕 iframe 疊在最上層。
