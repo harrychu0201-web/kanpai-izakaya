@@ -937,6 +937,111 @@ def sc_sponsor(b, base):
         c.close()
 
 
+def sc_board(b, base):
+    """留言板（2026-12-19）：首頁按鈕改叫留言板；公開貼文、👍👎（再按取消）、互相回覆、發文限速、刪除（自己的／管理員全部）、
+    私人問題入口（只進收件匣）、沒登入只能看；假的 CL.api，真實點擊，並量 844x390 的觸控目標。"""
+    c = Ctx(b, base).open(2500)
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("""(()=>{
+          window.__bd={posts:[{id:'p1',uid:'other-1',name:'路人甲',cat:'idea',text:'希望可以加更多悠閒的東西',t:Date.now()-3600000,v:{a:1,b:1,c:-1}},
+                               {id:'p2',uid:'bd-player',name:'測試員',cat:'bug',text:'我自己的貼文',t:Date.now()-7200000}],
+                       cm:{p1:[{id:'c1',uid:'other-2',name:'路人乙',text:'我也這樣覺得',t:Date.now()-1800000}]},calls:[]};
+          const B=window.__bd;
+          CL.api={boardList:async n=>B.posts.slice(),
+            boardPost:async(u,n,cat,t,a)=>{const id='n'+B.calls.length;B.calls.push(['post',cat,t]);B.posts.unshift({id,uid:u,name:n,cat,text:t,t:Date.now()});return id},
+            boardCmts:async p=>(B.cm[p]||[]).slice(),
+            boardCmt:async(p,u,n,t,a)=>{const id='c'+B.calls.length;B.calls.push(['cmt',p,t]);(B.cm[p]=B.cm[p]||[]).push({id,uid:u,name:n,text:t,t:Date.now()});return id},
+            boardVote:async(p,u,v)=>{B.calls.push(['vote',p,v])},
+            boardDel:async p=>{B.calls.push(['del',p]);B.posts=B.posts.filter(x=>x.id!==p)},
+            boardCmtDel:async(p,cid)=>{B.calls.push(['cdel',p,cid])},
+            banned:async()=>false};
+          CL.user={email:'player@example.com',uid:'bd-player',name:'P',photo:''};CL.isStaff=false;
+          const r=loadRec();r.nick='測試員';saveRec(r);showHome()})()""")
+        c.page.wait_for_timeout(600)
+        c.dismiss_modals()
+        lab = c.page.evaluate("(document.querySelector('.sideb[data-act=fb]')||{innerText:''}).innerText.trim()")
+        if lab != '留言板':
+            raise AssertionError('首頁右側按鈕應叫「留言板」，實際是「%s」' % lab)
+        c.click('.sideb[data-act=fb]', wait=900)
+        txt = c.page.evaluate("document.querySelector('.modal').innerText")
+        for need in ('留言板', '大家都看得到', '私人問題', '希望可以加更多悠閒的東西', '我自己的貼文', '路人甲'):
+            if need not in txt:
+                raise AssertionError('留言板畫面少了「%s」：%s' % (need, txt[:120].replace('\n', ' / ')))
+        c.page.screenshot(path='/tmp/board-1.png')
+        # 讚／倒讚：按了亮起來、再按取消；按讚會傳給後端
+        c.click('.bdpost:nth-child(1) [data-act=bdvote][data-v="1"]')
+        if not c.page.evaluate("document.querySelector('.bdpost:nth-child(1) [data-act=bdvote][data-v=\"1\"]').classList.contains('on')"):
+            raise AssertionError('按 👍 之後按鈕沒有亮起來')
+        if c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='vote').pop()") != ['vote', 'p1', 1]:
+            raise AssertionError('按 👍 沒有傳給後端：%s' % c.page.evaluate("JSON.stringify(window.__bd.calls)"))
+        c.click('.bdpost:nth-child(1) [data-act=bdvote][data-v="1"]')
+        if c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='vote').pop()") != ['vote', 'p1', 0]:
+            raise AssertionError('再按一次 👍 應該取消（傳 0）')
+        c.click('.bdpost:nth-child(1) [data-act=bdvote][data-v="-1"]')
+        n = c.page.evaluate("document.querySelector('.bdpost:nth-child(1) [data-act=bdvote][data-v=\"-1\"]').innerText")
+        if '2' not in n:
+            raise AssertionError('倒讚數應從 1 變 2，畫面是「%s」' % n)
+        # 回覆：展開看到舊回覆、送出一則新的
+        c.click('.bdpost:nth-child(1) [data-act=bdopen]', wait=800)
+        if '我也這樣覺得' not in c.page.evaluate("document.querySelector('.bdlist').innerText"):
+            raise AssertionError('展開回覆後看不到既有的回覆')
+        c.page.fill('#bdcin', '我贊成')
+        c.click('[data-act=bdcsend]', wait=800)
+        if '我贊成' not in c.page.evaluate("document.querySelector('.bdlist').innerText") or c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='cmt').length") != 1:
+            raise AssertionError('送出回覆後畫面或後端沒有這則')
+        # 發文：選分類、寫字、發佈 → 出現在最上面；一分鐘內第二則被擋
+        c.click('[data-act=bdcat][data-id=item]', wait=200)
+        c.page.fill('#bdtext', '想要新菜：玉子燒')
+        c.click('[data-act=bdsend]', wait=900)
+        top = c.page.evaluate("document.querySelector('.bdpost .bdtx').innerText")
+        if top != '想要新菜：玉子燒' or c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='post')[0][1]") != 'item':
+            raise AssertionError('發文後最上面不是新貼文或分類沒傳對：%s' % top)
+        c.page.fill('#bdtext', '第二則馬上發')
+        c.click('[data-act=bdsend]', wait=500)
+        if c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='post').length") != 1:
+            raise AssertionError('一分鐘內連發第二則應該被擋')
+        # 刪除：別人的貼文沒有 🗑；自己的要按兩次
+        dels = c.page.evaluate("[...document.querySelectorAll('.bdpost')].map(p=>[p.querySelector('.bdtx').innerText,!!p.querySelector('[data-act=bddel]')])")
+        for t, has in dels:
+            if (t == '希望可以加更多悠閒的東西') == has:
+                raise AssertionError('🗑 顯示不對：別人的貼文不該有、自己的該有：%s' % dels)
+        c.click('.bdpost:nth-child(3) [data-act=bddel]', wait=200)
+        if c.page.evaluate("window.__bd.calls.some(x=>x[0]==='del')"):
+            raise AssertionError('第一下只該進入「再按一次刪除」，不能直接刪')
+        c.click('.bdpost:nth-child(3) [data-act=bddel]', wait=700)
+        if c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='del').pop()") != ['del', 'p2']:
+            raise AssertionError('第二下應該刪掉自己的貼文 p2：%s' % c.page.evaluate("JSON.stringify(window.__bd.calls)"))
+        # 觸控目標：844x390 量實際高度
+        hs = c.page.evaluate("[...document.querySelectorAll('.modal [data-act=bdvote],.modal [data-act=bdopen],.modal [data-act=bdsend],.modal [data-act=bdcat],.modal [data-act=fbpriv]')].map(e=>Math.round(e.getBoundingClientRect().height))")
+        c.page.screenshot(path='/tmp/board-2.png')
+        print('      留言板按鈕實際高度(px)：', sorted(set(hs)), c.page.evaluate("[...document.querySelectorAll('.modal [data-act]')].map(e=>e.dataset.act+':'+Math.round(e.getBoundingClientRect().height)).join(' ')"))
+        # 私人問題入口：進舊表單（送出、返回），返回回到留言板
+        c.click('[data-act=fbpriv]', wait=700)
+        t2 = c.page.evaluate("document.querySelector('.modal').innerText")
+        if '只有作者看得到' not in t2 or not c.has('[data-act=fbsend]'):
+            raise AssertionError('私人問題入口沒進到私人表單：%s' % t2[:100])
+        c.page.screenshot(path='/tmp/board-3.png')
+        c.click('.modal [data-act=fb]', wait=700)
+        if not c.has('#bdlist'):
+            raise AssertionError('私人表單按返回，沒有回到留言板')
+        # 管理員：每則都有 🗑，作者徽章
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'bd-admin',name:'A',photo:''};showBoard()")
+        c.page.wait_for_timeout(700)
+        a = c.page.evaluate("[document.querySelectorAll('.bdpost').length,document.querySelectorAll('.bdpost [data-act=bddel]').length]")
+        if a[0] < 2 or a[0] != a[1]:
+            raise AssertionError('管理員應能刪每一則貼文：%s' % a)
+        # 沒登入：只能看，有登入鈕、沒有輸入框
+        c.page.evaluate("CL.user=null;showBoard()")
+        c.page.wait_for_timeout(700)
+        if c.has('#bdtext') or not c.has('.modal [data-act=login]') or not c.has('.bdpost'):
+            raise AssertionError('沒登入時應該只能看（有登入鈕、沒有輸入框、仍看得到貼文）')
+        c.page.screenshot(path='/tmp/board-4.png')
+        c.expect_clean('留言板')
+    finally:
+        c.close()
+
+
 def sc_fblogin(b, base):
     """登入方式：沒開 Facebook 時只有 Google（直接走 Google）；開了（?fb=1）按登入先出選單，選 Google／Facebook 各自傳對的 provider；
     同 Email 已用 Google 註冊時的錯誤要指回 Google；真實點擊。"""
@@ -4937,7 +5042,7 @@ def sc_day1(b, base):
         c.close()
 
 
-SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]

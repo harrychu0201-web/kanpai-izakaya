@@ -2,6 +2,9 @@
 
 每筆記日期、任務、署名、影響範圍、驗證與未確認事項。歷史提交可查 Git 紀錄。
 
+## 2026-12-19 · C17 · Claude
+留言板：意見反映改為公開留言板（貼文、👍👎、回覆、刪除），私人問題改小按鈕只進作者收件匣。index.html、database.rules.json（需貼 console）、check_game.py board 情境。下載費：開啟讀一次、不開即時監聽、2 分鐘快取、回覆點開才讀。真機與線上規則未測。
+
 ## 2026-12-18 · C16 · Claude
 作者要求退回 C14：遊戲廳拉霸機、彈珠台、幸運籤、扭蛋機恢復可玩（遊戲內日圓），12 個成就回來；規則檔加上遊戲廳不准拿掉。index.html、AGENTS.md、CLAUDE.md、tools/check_game.py、sw.js。arcade 情境通過，真機未確認。
 
