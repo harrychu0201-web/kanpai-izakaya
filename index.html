@@ -6629,7 +6629,7 @@ function showGacha(secret){
   const extra=secret?'':`<div id="gCombo">${gachaComboHTML(g)}</div><div id="gSecret" style="text-align:center;margin:6px 0">${gachaSecretHTML(g)}</div>`;
   const back=secret?`<button class="btn alt" data-act="gacha">${T('返回')}</button>`:`<button class="btn alt" data-act="arcade">${T('返回')}</button>`;
   modal(`${GACHA_CSS}${SLOT_CSS}${GM_CSS}<div class="sl-wrap">${gmHTML(secret,price)}<div class="sl-side gm-side"><h2>${T(secret?'秘密扭蛋機':'扭蛋機')}</h2><p style="font-size:12px;line-height:1.35">${desc}</p><p class="arc-msg" id="arcMsg">${T('轉中間的轉鈕或按「扭一顆」')}</p><p id="arcW" style="font-size:14px">${T('錢包：{0}',yen(arcWallet(0)))}</p>${sub}<div class="btns"><button class="btn" data-act="gachapull">${T('扭一顆')} ¥${price}</button><button class="btn alt" data-act="gachamulti" data-n="10">${T('連抽 {0} 顆',10)}</button><button class="btn alt" data-act="gachamulti" data-n="100">${T('連抽 {0} 顆',100)}</button><button class="btn alt" data-act="gachatable">📖 ${T('機率表')}</button>${back}</div></div></div>${extra}<div id="gTable"></div><div class="gacha-scroll" id="gGrid">${gachaGrid(g)}</div><div id="gDetail"></div>`);
-  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');arcFS();
 }
 function showGachaItem(id){
   const it=GACHA_ITEMS.find(x=>x.id===id);if(!it)return;
@@ -6786,7 +6786,7 @@ function showOmikuji(){
    <p id="arcW" style="font-size:14px;margin:0">${T('錢包：{0}',yen(arcWallet(0)))}</p>
    <div class="btns"><button class="btn" data-act="omkdraw">${omkBtnLabel(free)}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>
   </div></div>`);
-  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');arcFS();
 }
 const OMK={busy:false};
 function omkDraw(){
@@ -6830,7 +6830,7 @@ function arcSpinMany(n){
   }
   if(!spins){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
   const net=w-w0;if(net)arcWallet(net);achBump('sl',spins);
-  if(last&&document.getElementById('slS0')){slPull();slSpinTo(last,[300,450,600],null,()=>{if(win){slWinCount(win);slCoins(Math.min(24,3+Math.round(win/bet/3)))}})}
+  if(last&&document.getElementById('slS0')){slPull();slUnhit();slSpinTo(last,[300,450,600],null,()=>{slHit(last);if(win){slWinCount(win);slCoins(Math.min(24,3+Math.round(win/bet/3)))}})}
   arcShowW();slLed(0);sfx(jp?'star':win>=bet*5?'done':'pick');
   const sg=net>=0?'+':'−';
   let t=T('連轉 {0} 次：下注 {1}、中獎 {2}、彩蛋 {3} 次、大獎 {4} 次，淨 {5}',spins,yen(bet*spins),yen(win),eggs,jp,sg+yen(Math.abs(net)));
@@ -6864,6 +6864,12 @@ const SLH=28,SL_STRIP=[[0,1,2,3,4,1,0,2,3,1,4,0,2,3,0],[1,2,0,3,1,4,2,0,1,3,2,4,
 const SL={pos:[0,0,0],tok:0,coins:0};
 const SLOT_CSS=`<style>
 .sl-wrap{display:flex;gap:14px;align-items:center;justify-content:center}
+.modal.arc-fs{padding:0;place-items:stretch}
+.modal.arc-fs::after{display:none}
+.modal.arc-fs .card{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-sizing:border-box;box-shadow:none;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.modal.arc-fs .card>.sl-wrap{flex:none;min-height:100%;gap:22px}
+.modal.arc-fs .sl-side{max-width:420px}
+
 .card.sl-card{gap:0;padding-top:12px;padding-bottom:12px}
 .sl-m{position:relative;width:248px;flex:none;padding-right:34px;box-sizing:border-box;user-select:none}
 .sl-top{position:relative;margin:0 10px;height:50px;border-radius:50px 50px 6px 6px;background:linear-gradient(#d9dde2,#8d939b 45%,#f3f5f7 55%,#6f757c);padding:5px}
@@ -6887,7 +6893,8 @@ const SLOT_CSS=`<style>
 .sl-reel:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000a,#0000 32%,#0000 68%,#000a)}
 .sl-glass{position:absolute;inset:4px;pointer-events:none;border-radius:4px;background:linear-gradient(115deg,#fff5 0,#fff2 14%,#fff0 26%,#fff0 70%,#fff1 82%,#fff0 90%)}
 .sl-line{position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:#ff3a2a;box-shadow:0 0 4px #ff3a2a;opacity:.85;pointer-events:none}
-.sl-m.win .sl-line{height:4px;margin-top:-2px;box-shadow:0 0 10px 2px #ffd04a;background:#ffe27a;animation:slw .25s steps(1) infinite}
+.sl-strip>i.hit{background:radial-gradient(circle,#fff6c4 0,#ffd34d 70%,#e8a92a);animation:slw .3s steps(1) 8}
+.sl-x{height:4px;margin-top:-2px;box-shadow:0 0 10px 2px #ffd04a;background:#ffe27a;animation:slw .25s steps(1) infinite}
 @keyframes slw{50%{opacity:.35}}
 .sl-mk{position:absolute;top:50%;width:0;height:0;margin-top:-7px;border:7px solid transparent}
 .sl-mk.l{left:-1px;border-left-color:#d81e10}.sl-mk.r{right:-1px;border-right-color:#d81e10}
@@ -6932,6 +6939,12 @@ function slSign(v=SL_SIGN){
   if(v==='a')return `<div class="sl-rays"></div><div class="sl-gem"></div>`;
   if(v==='c')return `<div class="sl-sign" style="font-size:19px;letter-spacing:2px">${T('大獎')} ×30</div>`;
   return `<div class="sl-sign sl-sym">${ARC.SYM[4].repeat(3)}</div>`}
+/* 遊戲廳機台全螢幕（2026-12-19 作者要求）：蓋滿舞台，機台照可用高度放大 */
+function arcFS(){const w=document.querySelector('.modal .card.sl-card');if(!w)return;const md=w.parentElement;md.classList.add('arc-fs');
+  const m=w.querySelector('.sl-m,.pk-m,.om-m,.gm-m');if(!m)return;m.style.zoom=1;
+  const cs=getComputedStyle(w),H=w.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-4,W=(w.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))*.5;
+  const z=Math.max(1,Math.min(H/m.offsetHeight,W/m.offsetWidth,2.2));m.style.zoom=z.toFixed(3)}
+addEventListener('resize',()=>{if(document.querySelector('.modal.arc-fs'))arcFS()});
 function slStripHTML(i){const s=SL_STRIP[i],L=s.length;let h='';for(let k=0;k<L+4;k++)h+=`<i>${ARC.SYM[s[k%L]]}</i>`;return h}
 function slRender(){for(let i=0;i<3;i++){const el=document.getElementById('slS'+i);if(!el)continue;const L=SL_STRIP[i].length;const p=((SL.pos[i]%L)+L)%L;el.style.transform=`translateY(${(-p*SLH).toFixed(2)}px)`}}
 /* 中間那一列（第 pos+1 格）停在 sym 上：從 from 往後找第一個符合的位置 */
@@ -6957,6 +6970,9 @@ function slSpinTo(res,stops,onStop,done){
         if(k>=1){SL.pos[i]=s.b;s.m='done';const r=document.querySelectorAll('.sl-reel')[i];if(r)r.classList.remove('spin');if(onStop)onStop(i)}else all=false}}
     slRender();if(all){if(done)done()}else requestAnimationFrame(step)};
   requestAnimationFrame(step)}
+function slHit(res){const [a,b,c]=res;const on=a===b&&b===c?[0,1,2]:a===b?[0,1]:b===c?[1,2]:a===c?[0,2]:[];
+  on.forEach(i=>{const st=document.getElementById('slS'+i);if(!st)return;const L=SL_STRIP[i].length,p=((SL.pos[i]%L)+L)%L;const c=st.children[p+1];if(c)c.classList.add('hit')})}
+function slUnhit(){document.querySelectorAll('.sl-strip>i.hit').forEach(e=>e.classList.remove('hit'))}
 function slPull(){const l=document.getElementById('slLev');if(!l)return;l.classList.remove('pull');void l.offsetWidth;l.classList.add('pull')}
 function showArcSlot(){
   const init=[0,1,2];for(let i=0;i<3;i++)SL.pos[i]=slTarget(i,init[i],0);SL.coins=0;SL.tok++;
@@ -6964,7 +6980,7 @@ function showArcSlot(){
   <div class="sl-m" id="slM">
    <div class="sl-top"><div class="sl-topin">${slSign()}</div>${slBulbs()}</div>
    <div class="sl-cab"><div class="sl-cabin">
-    <div class="sl-bez"><div class="sl-rec arc-reels" id="arcReels">${[0,1,2].map(i=>`<div class="sl-reel"><div class="sl-strip" id="slS${i}">${slStripHTML(i)}</div></div>`).join('')}</div><div class="sl-glass"></div><div class="sl-line"></div><span class="sl-mk l"></span><span class="sl-mk r"></span></div>
+    <div class="sl-bez"><div class="sl-rec arc-reels" id="arcReels">${[0,1,2].map(i=>`<div class="sl-reel"><div class="sl-strip" id="slS${i}">${slStripHTML(i)}</div></div>`).join('')}</div><div class="sl-glass"></div></div>
     <div class="sl-led"><div class="w"><span>${T('錢包')}</span><b id="slCred"></b></div><div><span>${T('下注')}</span><b id="slBet"></b></div><div><span>${T('中獎')}</span><b class="g" id="slWin">¥0</b></div></div>
    </div></div>
    <div class="sl-base"><div class="sl-tray" id="slTray"><div class="sl-chute"></div></div></div>
@@ -6977,7 +6993,7 @@ function showArcSlot(){
    ${arcBetRow('slot')}${arcMultiRow('slot')}
    <div class="btns"><button class="btn" data-act="arcspin">${T('轉！')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>
   </div></div>`);
-  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');arcFS();
   slRender();slLed(0);
 }
 function arcSpin(){
@@ -6985,7 +7001,7 @@ function arcSpin(){
   if(!arcCanPay(bet)){arcMsg(T('錢包不夠了，先去賣點東西吧！'));return}
   ARC.busy=true;arcWallet(-bet);arcShowW();slLed(0);slPull();sfx('click');if(arcEggTick()){ARC.eggAmt=bet*EGG_MUL;arcWallet(ARC.eggAmt);ARC.eggHit=true;arcShowW();sfx('star')}
   achBump('sl');
-  const m0=document.getElementById('slM');if(m0)m0.classList.remove('win');
+  const m0=document.getElementById('slM');if(m0)m0.classList.remove('win');slUnhit();
   const res=[0,0,0].map(()=>Math.floor(Math.random()*5));
   setTimeout(()=>slSpinTo(res,[700,1150,1600],()=>sfx('pick'),()=>{
     const [a,b,c]=res,same=a===b&&b===c;if(same&&a===4)achEgg('jp');
@@ -6994,6 +7010,7 @@ function arcSpin(){
     if(win)arcWallet(win);
     sfx(m>=5?'star':m?'done':'nope');
     ARC.busy=false;arcShowW();slLed();
+    if(win)slHit(res);
     if(win){slWinCount(win);slCoins(m>=30?24:m>=5?10:3);if(m>=5){const mm=document.getElementById('slM');if(mm){mm.classList.add('win');setTimeout(()=>mm.classList.remove('win'),m>=30?4000:2200)}}}
     arcMsg(same&&a===4?T('🎉 三個 💴！大獎 {0}！',yen(win)):same?T('三個一樣！拿到 {0}',yen(win)):m?T('兩個一樣，退回本金'):T('沒中，再來一把！'));
   }),250);
@@ -7105,7 +7122,7 @@ function showArcPin(){
    ${arcBetRow('pin')}${arcMultiRow('pin')}
    <div class="btns"><button class="btn" data-act="arcdrop">${T('投一顆')}</button><button class="btn alt" data-act="arcade">${T('返回')}</button></div>
   </div></div>`);
-  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');
+  const cd=document.querySelector('.modal .card');if(cd)cd.classList.add('sl-card');arcFS();
   pkBalls(18,false);pkLed(0);arcPinDraw(null,null);pkSpin();
 }
 function arcDrop(){
