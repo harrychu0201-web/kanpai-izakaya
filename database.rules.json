@@ -67,6 +67,12 @@
         ".write": "auth != null && auth.token.email === 'harrychu0201@gmail.com' && auth.token.email_verified === true"
       }
     },
+    "lbbans": {
+      ".read": "auth != null && auth.token.email === 'harrychu0201@gmail.com' && auth.token.email_verified === true",
+      "$uid": {
+        ".write": "auth != null && auth.token.email === 'harrychu0201@gmail.com' && auth.token.email_verified === true"
+      }
+    },
     "saves": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -103,31 +109,31 @@
         "fc"
       ],
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.uid === $uid && !root.child('lbbans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'harrychu0201@gmail.com' && auth.token.email_verified === true)",
         ".validate": "newData.hasChildren(['name', 'best', 'earned', 'at'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24 && (!newData.val().matches(/作者|站長|站长|客服|官方|[Aa][Dd][Mm][Ii][Nn]/) || (auth != null && auth.token.email === 'harrychu0201@gmail.com' && auth.token.email_verified === true))"
         },
         "best": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000000"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30000000"
         },
         "earned": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000000"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"
         },
         "own": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000"
         },
         "days": {
-          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000"
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000"
         },
         "dex": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"
         },
         "chal": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
         },
         "chalh": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
         },
         "fc": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1e300"

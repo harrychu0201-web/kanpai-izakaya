@@ -29,6 +29,7 @@
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
   kitchen   招牌菜試玩廚房（dev/kitchen）：玩法說明、挑食材、劃一刀切、拖進平底鍋煎熟、拖到盤子、淋醬油、上菜評分、存配方、搜尋與分類
+  lbedit    排行榜單筆成績編輯（作者限定）：✏️ 改值／清掉／擋上傳、一般玩家看不到
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
   saves     玩完整條路徑後，玩家原本的存檔欄位一個都不能少、不認得的欄位原封不動
 """
@@ -688,6 +689,61 @@ def sc_lyed(b, base):
         pg.evaluate("localStorage.removeItem(LYKEY);lyApply()")
         if pg.evaluate("LY.styled.size") and pg.evaluate("[...LY.styled.keys()].some(e=>e.closest('#stations'))"):
             raise AssertionError('清掉草稿後營業畫面還有元素留著位移')
+    finally:
+        c.close()
+
+
+def sc_lbedit(b, base):
+    """排行榜單筆成績編輯（作者限定）：每列有 ✏️（手動登錄那列沒有）、改值寫進 lb/<uid>/<欄位>、清掉＝刪除（best／earned 歸 0）、擋上傳可開關；一般玩家看不到。"""
+    c = Ctx(b, base, style='old').open()
+    try:
+        c.page.evaluate("""()=>{window.__w=[];window.__ban={};
+          CL.user={email:ADMIN_EMAIL,uid:'adm',name:'A',photo:''};
+          CL.api=new Proxy({top:async(f)=>[{uid:'u1',name:'甲',[f]:99999,at:1},{uid:'u2',name:'乙',[f]:5000,at:1}],
+            lbMan:async()=>({m1:{name:'手動',chal:7000,best:7000,earned:7000,days:7000}}),lbGetOne:async()=>null,
+            setLbField:async(u,f,v)=>{window.__w.push([u,f,v])},
+            lbBanGet:async(u)=>!!window.__ban[u],setLbBan:async(u,d)=>{if(d)window.__ban[u]=d;else delete window.__ban[u]}},
+            {get:(o,k)=>k in o?o[k]:(async()=>null)});LB.cache={};LB.tab='chal';showLB()}""")
+        c.page.wait_for_timeout(1500)
+        n = c.page.locator('.lbrow .lbed').count()
+        if n != 2:
+            raise AssertionError('作者應該看到 2 個 ✏️（手動登錄那列不給），實際 %d' % n)
+        c.click('.lbrow .lbed >> nth=0', wait=700)
+        c.page.fill('#lbem', '60'); c.page.fill('#lbes', '5')
+        c.click('[data-act=lbedsave]', wait=900)
+        w = c.page.evaluate('window.__w')
+        if w != [['u1', 'chal', 3605]]:
+            raise AssertionError('改值沒有寫成 lb/u1/chal=3605：%s' % w)
+        c.page.wait_for_timeout(1200)
+        c.click('.lbrow .lbed >> nth=0', wait=700)
+        c.click('[data-act=lbedclr]', wait=900)
+        w = c.page.evaluate('window.__w')
+        if w[-1] != ['u1', 'chal', None]:
+            raise AssertionError('清掉無限挑戰應該是刪除欄位：%s' % w)
+        c.page.evaluate("LB.cache={};LB.tab='best';showLB()")
+        c.page.wait_for_timeout(1200)
+        c.click('.lbrow .lbed >> nth=1', wait=700)
+        c.click('[data-act=lbedclr]', wait=900)
+        w = c.page.evaluate('window.__w')
+        if w[-1] != ['u2', 'best', 0]:
+            raise AssertionError('清掉單日淨利應該歸 0（必填欄位不能刪）：%s' % w)
+        c.page.wait_for_timeout(1200)
+        c.click('.lbrow .lbed >> nth=0', wait=700)
+        c.click('[data-act=lbedban]', wait=900)
+        if not c.page.evaluate("!!window.__ban.u1"):
+            raise AssertionError('按「擋他上傳排行榜」沒有寫進 lbbans/u1')
+        if '解除擋上傳' not in c.page.evaluate("document.querySelector('.modal').innerText"):
+            raise AssertionError('擋上傳後按鈕沒有變成「解除擋上傳」')
+        c.page.screenshot(path='/tmp/lbedit.png')
+        c.click('[data-act=lbedban]', wait=900)
+        if c.page.evaluate("!!window.__ban.u1"):
+            raise AssertionError('解除擋上傳沒有刪掉 lbbans/u1')
+        c.click('[data-act=lbedback]', wait=900)
+        c.page.evaluate("CL.user={email:'player@example.com',uid:'p1',name:'P',photo:''};LB.cache={};showLB()")
+        c.page.wait_for_timeout(1200)
+        if c.page.locator('.lbed').count():
+            raise AssertionError('一般玩家看得到 ✏️')
+        c.expect_clean('排行榜編輯')
     finally:
         c.close()
 
@@ -5044,7 +5100,7 @@ def sc_day1(b, base):
 
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
-             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
+             ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 

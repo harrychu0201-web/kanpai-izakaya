@@ -540,7 +540,7 @@ html,body,#game,#homeLayer{-webkit-user-select:none;user-select:none;-webkit-tou
 #game .card .up .stlvp,#game .card .up .stlvb{font-size:calc(14px*var(--fz2))}
 #game .card .up .rtag{font-size:calc(12.5px*var(--fz2))}
 .home .card{max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);box-sizing:border-box}.lbrow.me{background:#ffd98a;box-shadow:0 0 0 2px #e0412c}
-.lbrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbrow em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--lacquer);font-weight:900}
+.lbrow.ed{grid-template-columns:44px 1fr auto auto}.lbrow .lbed{padding:2px 8px;font-size:13px;min-width:44px;min-height:32px}.lbrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbrow em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--lacquer);font-weight:900}
 .lbme{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f1e2c2;border-radius:12px;padding:8px 12px;font-size:14px}
 .frsticky{position:sticky;bottom:0;z-index:2;background:var(--paper);padding:6px 0 4px}
 .nickin{font:inherit;font-size:20px;padding:8px 12px;border:3px solid var(--soot);border-radius:12px;background:#fffaf0;color:var(--soot);width:100%;box-sizing:border-box}
@@ -7518,6 +7518,11 @@ document.addEventListener('click',e=>{
   else if(act==='lbman')showLbMan();
   else if(act==='lbmansave')saveLbMan();
   else if(act==='lbmandel')delLbMan(a.dataset.id);
+  else if(act==='lbed')showLbEdit(+a.dataset.id);
+  else if(act==='lbedsave')saveLbEdit();
+  else if(act==='lbedclr')clearLbEdit();
+  else if(act==='lbedban')toggleLbBan();
+  else if(act==='lbedback')showLB();
   else if(act==='lbunflag')saveUnflag();
   else if(act==='chlb'){LB.ch=1;LB.tab=a.dataset.id==='chalh'?'chalh':'chal';delete LB.cache[LB.tab];showLB()}
   else if(act==='chback'){LB.ch=0;if(CHEND&&R&&R.over)modal(CHEND);else closeModal()}
@@ -8915,6 +8920,10 @@ async function cloudInit1(){
       putLb:async(uid,d)=>{const cur=await CL.api.lbGetOne(uid);const m=lbMerge(cur,d);return rt((rd,r)=>rd.set(rd.ref(r,'lb/'+uid),m))},
       lbMan:()=>rt((rd,r)=>rd.get(rd.ref(r,'notice/lbman')).then(s=>s.val()||{})),
       setLbMan:(k,d)=>rt((rd,r)=>rd.set(rd.ref(r,'notice/lbman/'+k),d)),
+      /* 作者編輯別人的單筆排行榜成績／擋上傳（lb 規則只開給作者信箱；lbbans 只有作者讀寫） */
+      setLbField:(uid,f,v)=>rt((rd,r)=>rd.set(rd.ref(r,'lb/'+uid+'/'+f),v)),
+      lbBanGet:uid=>rt((rd,r)=>rd.get(rd.ref(r,'lbbans/'+uid)).then(x=>x.exists())),
+      setLbBan:(uid,d)=>rt((rd,r)=>rd.set(rd.ref(r,'lbbans/'+uid),d)),
       setUnflag:(k,d)=>rt((rd,r)=>rd.set(rd.ref(r,'notice/unflag/'+k),d)),
       // friends: a public shop snapshot (lbx), friend codes, friend lists, daily gifts
       putLbx:(uid,d)=>rt((rd,r)=>rd.set(rd.ref(r,'lbx/'+uid),d)),
@@ -9420,6 +9429,32 @@ async function saveUnflag(){if(!isAdmin())return;const name=(($('ufname')||{}).v
   try{await CL.api.setUnflag(lmNm(name).replace(/[.#$\[\]\/]/g,'_')||'_',{name,t:Date.now()});toast('已送出：'+name+' 下次打開遊戲就會恢復');const i=$('ufname');if(i)i.value=''}
   catch(e){err('送出失敗：'+String((e&&(e.code||e.message))||e))}}
 async function delLbMan(k){if(!isAdmin()||!k)return;try{await CL.api.setLbMan(k,null);LB.cache={};toast('已刪除');showLbMan()}catch(e){toast('刪除失敗')}}
+/* ===== 作者專用：排行榜單筆成績編輯（改值／清掉這項／擋他上傳），只有作者信箱看得到、寫得進（database.rules.json 的 lb 與 lbbans）=====
+   玩家的存檔和其他欄位都不動；best／earned 是必填欄位，所以「清掉」＝歸 0，其他欄位＝刪除。
+   注意：玩家下次上傳時 lbMerge 會留較高值，被改低的成績可能被他本機的原值蓋回去，那時再用「擋他上傳」。 */
+const LBED={uid:'',f:'',name:''};
+const lbEdTime=f=>f==='chal'||f==='chalh';
+async function showLbEdit(i){if(!isAdmin())return;const c=LB.cache[LB.tab],r=c&&c.rows[i];if(!r||!r.uid||String(r.uid).startsWith('man:'))return;
+  const f=LB.tab,tb=LBT.find(x=>x[0]===f);if(!tb||f==='fr')return;LBED.uid=r.uid;LBED.f=f;LBED.name=r.name||'?';
+  let banned=null;try{banned=await CL.api.lbBanGet(r.uid)}catch(e){}
+  const v=r[f],sec=lbEdTime(f)?Math.max(0,Math.round(v||0)):0;
+  const inp=lbEdTime(f)?`<p><input id="lbem" type="number" min="0" inputmode="numeric" style="width:90px;font-size:16px" value="${Math.floor(sec/60)}"> 分 <input id="lbes" type="number" min="0" max="59" inputmode="numeric" style="width:90px;font-size:16px" value="${sec%60}"> 秒</p>`
+    :`<p><input class="nickin" id="lbev" type="text" inputmode="decimal" style="width:240px" value="${esc(String(v))}"></p>`;
+  modal(`<h2>編輯成績</h2><p style="font-size:15px"><b>${esc(LBED.name)}</b>（…${esc(String(r.uid).slice(-6))}）<br>${esc(tb[1])}：${esc(lbVal(f,v))}</p>${inp}
+  <p id="lbeerr" style="color:#e0412c;font-size:14px" hidden></p>
+  <div class="btns"><button class="btn" data-act="lbedsave">儲存新值</button><button class="btn alt" data-act="lbedclr">清掉這項</button></div>
+  <hr style="border:0;border-top:1px dashed #c9a77a;margin:8px 0">
+  <p style="font-size:14px;margin:4px 0">擋上傳：成績不再更新到排行榜，其他功能照常。${banned==null?'（讀取狀態失敗）':banned?'<b>目前已擋</b>':'目前沒擋'}</p>
+  <div class="btns"><button class="btn alt" data-act="lbedban">${banned?'解除擋上傳':'擋他上傳排行榜'}</button><button class="btn alt" data-act="lbedback">返回排行榜</button></div>`)}
+async function lbEdWrite(v){if(!isAdmin()||!LBED.uid)return;const err=x=>{const e=$('lbeerr');if(e){e.textContent=x;e.hidden=false}};
+  try{await CL.api.setLbField(LBED.uid,LBED.f,v);LB.cache={};toast('已更新：'+LBED.name);showLB()}catch(e){err('寫入失敗：'+String((e&&(e.code||e.message))||e))}}
+function saveLbEdit(){if(!isAdmin())return;const err=x=>{const e=$('lbeerr');if(e){e.textContent=x;e.hidden=false}};let v;
+  if(lbEdTime(LBED.f)){const m=+$('lbem').value||0,s=+$('lbes').value||0;if(m<0||s<0||s>59)return err('秒數要在 0～59 之間');v=Math.round(m*60+s)}
+  else{v=Number(String($('lbev').value).trim());if(!isFinite(v)||v<0)return err('請輸入大於或等於 0 的數字');if(LBED.f!=='fc')v=Math.round(v)}
+  if(LBED.f==='fc'&&!(v>=1))return err('點食成金要大於或等於 1，要拿掉請按「清掉這項」');
+  lbEdWrite(v)}
+function clearLbEdit(){if(!isAdmin())return;lbEdWrite(LBED.f==='best'||LBED.f==='earned'?0:null)}
+async function toggleLbBan(){if(!isAdmin()||!LBED.uid)return;try{const b=await CL.api.lbBanGet(LBED.uid);await CL.api.setLbBan(LBED.uid,b?null:{name:LBED.name,t:Date.now()});toast(b?'已解除擋上傳':'已擋上傳：'+LBED.name);const c=LB.cache[LB.tab],i=c?c.rows.findIndex(r=>r.uid===LBED.uid):-1;if(i>=0)showLbEdit(i);else showLB()}catch(e){toast('失敗：'+String((e&&(e.code||e.message))||e))}}
 const LB_TOP=100; /* 第 100 名以後不上榜（列表只寫「未上榜」），但自己還是看得到實際名次和百分比 */
 async function showLB(){if(!LBT.some(x=>x[0]===LB.tab))LB.tab='best';if(!CL.api&&FB_CONFIG){await cloudInit();if(!CL.api)return cloudDown()}if(LB.tab==='fr')return showFriends();
   const tb=LBT.find(x=>x[0]===LB.tab),me=CL.user,mine=lbEntry();
@@ -9453,7 +9488,7 @@ async function showLB(){if(!LBT.some(x=>x[0]===LB.tab))LB.tab='best';if(!CL.api&
       let own=null;if(me&&!top.some(r=>r.uid===me.uid))own=await CL.api.lbGetOne(me.uid).catch(()=>null);
       LB.cache[f]={t:Date.now(),uid:me&&me.uid,rows:top,own,snap}}catch(e){console.warn('lb',e);draw(`<p>${T('排行榜載入失敗，請稍後再試。')}</p><p style="font-size:12px;color:#8a5a34;word-break:break-all">${esc(String((e&&(e.code||e.message))||e))}</p>`);return}}
   const all=LB.cache[f].rows,rows=all.slice(0,50);
-  let body=rows.length?rows.map((r,i)=>`<div class="lbrow ${me&&r.uid===me.uid?'me':''}"><b>${i<3?['🥇','🥈','🥉'][i]:i+1}</b><span>${esc(r.name||'?')}</span><em>${lbVal(f,r[f])}</em></div>`).join(''):`<p>${T('還沒有人上榜，快來搶第一！')}</p>`;
+  let body=rows.length?rows.map((r,i)=>{const ed=isAdmin()&&r.uid&&!String(r.uid).startsWith('man:');return `<div class="lbrow ${me&&r.uid===me.uid?'me':''}${ed?' ed':''}"><b>${i<3?['🥇','🥈','🥉'][i]:i+1}</b><span>${esc(r.name||'?')}</span><em>${lbVal(f,r[f])}</em>${ed?`<button class="btn alt lbed" data-act="lbed" data-id="${i}">✏️</button>`:''}</div>`}).join(''):`<p>${T('還沒有人上榜，快來搶第一！')}</p>`;
   const x=mineRk();
   if(me&&mine&&x&&!chs&&!rows.some(r=>r.uid===me.uid))body+=`<div class="lbrow me"><b>${x.out?`<small>${T('未上榜')}</small>`:x.rank}</b><span>${esc(mine.name)}</span><em>${lbVal(f,x.v)}</em></div>`;
   draw(body)}
