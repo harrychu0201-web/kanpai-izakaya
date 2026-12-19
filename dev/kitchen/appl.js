@@ -9,7 +9,7 @@
      （往下壓＝煮、煮完「喀」一聲彈起來）和一顆紅色指示燈；上蓋是鋁製圓頂＋黑色把手；內鍋是鋁製、口緣外翻架在外鍋上；
      內鍋壁有一圈水位線。外鍋和內鍋之間的空隙是「外鍋水」。
    ◇ 電炸鍋（桌上型）：不鏽鋼方槽＋黑色塑膠把手底座；槽裡是一整池油；炸籃是鋼絲網框（網格用貼圖＋邊框做成真的框）、
-     黑色長柄往後上方伸；後面有掛鉤，炸籃提起來掛在上面；正面一顆旋鈕＋指示燈。
+     黑色長柄往右上方伸；後面有掛鉤，炸籃提起來掛在上面；正面一顆旋鈕＋指示燈。
    ◇ 瓦斯爐：不鏽鋼面板、兩個鑄鐵爐頭（一圈小火孔）、前面兩顆黑旋鈕（轉開有火）。藍色火焰是一圈小錐，轉開才亮。
    ◇ 烤箱：用和果子屋做好的 ovenP（真的有爐腔、門能掀開），旋鈕加大碰撞區方便手指點。
    用久的痕跡：電鍋鍋緣有一圈淡淡的水垢色、炸鍋槽邊有油漬、爐頭中心偏黑。 */
@@ -18,7 +18,7 @@ import * as THREE from 'three';
 export function createAppliances({ MD, MESH, canvasTex, D }) {
   const { M, mat, std, phys, lathe, rbox, add } = MD;
   const TAU = Math.PI * 2;
-  const enamel = () => mat('fr_enamel', () => std({ color: 0x9fcfc2, roughness: 0.28, envMapIntensity: 1.2 }));
+  const enamel = () => mat('fr_enamel', () => std({ color: 0x62b699, roughness: 0.28, envMapIntensity: 1.2 }));
   const steelM = () => M.steel();
   const black = () => mat('bakelite', () => std({ color: 0x1c1816, roughness: 0.35 }));
   const hit = (g, r, x, y, z, tag) => { const h = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(x, y, z); h.userData.tag = tag; h.visible = false; g.add(h); return h; };
@@ -48,12 +48,21 @@ export function createAppliances({ MD, MESH, canvasTex, D }) {
     for (let i = 0; i < 3; i++) add(door, MESH(rbox(W - 0.2, 0.012, 0.07, 0.004), M.glass()), -W / 2, 0.3 + i * 0.28, -0.05); // 門內側置物格
     add(door, MESH(rbox(0.1, 0.03, 0.01, 0.005), M.brass()), -W / 2, 1.0, 0.035); // 小銘牌
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, MESH(new THREE.CylinderGeometry(0.035, 0.03, 0.06, 10), steelM()), sx * 0.36, 0.03, sz * 0.26);
+    // 薄鋼板門縫、銘牌、日曆紙與磁釘
+    add(g,MESH(rbox(.86,.024,.055,.008),black()),0,1.215,.35);
+    const note=canvasTex(128,158,(c,w,h)=>{
+      c.fillStyle='#fff0c7';c.fillRect(0,0,w,h);c.fillStyle='#a32e20';c.font='bold 32px serif';c.fillText('仕込',30,52);
+      c.fillStyle='#87543c';for(let i=0;i<3;i++)c.fillRect(21,74+i*23,82-i*8,5)
+    });
+    add(door,MESH(rbox(.231,.278,.009,.003),std({map:note})),-.26,.72,.04).rotation.z=-.13;
+    for(let i=0;i<2;i++)add(door,MESH(new THREE.SphereGeometry(.031,16,10),std({color:i?0xffbc1e:0xc33221})),-.27-i*.31,.83-i*.16,.057);
+    for(const y of [.52,.82,1.08])add(g,MESH(rbox(.78,.025,.025,.009),std({color:0xe7ffff})),0,y,.305);
     hit(g, 0.45, -0.05, 0.7, 0.3, 'fridge');
   }
 
   // ---------- 電鍋 ----------
   function riceP(g, st) {
-    const bodyM = mat('rc_body', () => std({ color: 0xcfd3d6, metalness: 0.8, roughness: 0.28, envMapIntensity: 1.3 }));
+    const bodyM = mat('rc_body', () => std({ color: 0xc63522, metalness: 0.16, roughness: 0.28, envMapIntensity: 1.3 }));
     add(g, MESH(lathe([[0, 0], [0.25, 0], [0.275, 0.02], [0.29, 0.07], [0.31, 0.2], [0.305, 0.34], [0.29, 0.395], [0.28, 0.41], [0.268, 0.4], [0.262, 0.38], [0.262, 0.1], [0.2, 0.09], [0, 0.09]], 48), bodyM));
     // 鍋緣水垢色
     const rim = MESH(new THREE.TorusGeometry(0.274, 0.006, 6, 48), std({ color: 0xb8a888, roughness: 0.7 })); rim.rotation.x = Math.PI / 2; add(g, rim, 0, 0.405);
@@ -64,7 +73,7 @@ export function createAppliances({ MD, MESH, canvasTex, D }) {
     // 內鍋：鋁製，口緣外翻架在外鍋上
     const inner = new THREE.Group(); g.add(inner); st.potG = inner;
     add(inner, MESH(lathe([[0, 0.12], [0.205, 0.12], [0.225, 0.14], [0.236, 0.3], [0.24, 0.37], [0.275, 0.405], [0.28, 0.412], [0.268, 0.414], [0.234, 0.385], [0.228, 0.3], [0.21, 0.15], [0, 0.145]], 44), mat('rc_pot', () => std({ color: 0xdadde0, metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide }))));
-    const ln = MESH(new THREE.TorusGeometry(0.2335, 0.003, 4, 48), std({ color: 0xc8281e, roughness: 0.5 })); ln.rotation.x = Math.PI / 2; ln.position.y = 0.27; inner.add(ln);
+    const ln = MESH(new THREE.TorusGeometry(0.220, 0.005, 4, 48), std({ color: 0xc8281e, roughness: 0.5 })); ln.rotation.x = Math.PI / 2; ln.position.y = 0.27; inner.add(ln);
     const wt = MESH(new THREE.CircleGeometry(0.2, 40), std({ color: 0xd2e4e8, roughness: 0.05, transparent: true, opacity: 0.7, envMapIntensity: 1.5 }), false); wt.rotation.x = -Math.PI / 2; wt.position.y = 0.15; wt.visible = false; inner.add(wt); st.iwater = wt;
     // 開關桿與指示燈
     const sw = new THREE.Group(); sw.position.set(0, 0.17, 0.3); g.add(sw); st.sw = sw;
@@ -74,7 +83,7 @@ export function createAppliances({ MD, MESH, canvasTex, D }) {
     const lid = new THREE.Group(); lid.position.y = 0.41; g.add(lid); st.lid = lid;
     add(lid, MESH(lathe([[0, 0.12], [0.07, 0.118], [0.15, 0.1], [0.24, 0.06], [0.285, 0.02], [0.29, -0.005], [0.28, -0.008], [0.23, 0.04], [0.12, 0.09], [0, 0.098]], 44), bodyM));
     add(lid, MESH(new THREE.CylinderGeometry(0.03, 0.036, 0.04, 14), black()), 0, 0.135); add(lid, MESH(new THREE.SphereGeometry(0.034, 14, 10), black()), 0, 0.16);
-    hit(g, 0.2, 0, 0.42, 0, 'lid'); hit(g, 0.1, 0, 0.17, 0.32, 'switch');
+    hit(lid, 0.18, 0, 0.07, 0, 'lid'); hit(g, 0.1, 0, 0.17, 0.32, 'switch');
   }
 
   // ---------- 電炸鍋 ----------
@@ -85,8 +94,13 @@ export function createAppliances({ MD, MESH, canvasTex, D }) {
     add(g, MESH(rbox(t, Hh, Dp, 0.012), sM), -W / 2 + t / 2, 0.05 + Hh / 2); add(g, MESH(rbox(t, Hh, Dp, 0.012), sM), W / 2 - t / 2, 0.05 + Hh / 2);
     add(g, MESH(rbox(W, Hh, t, 0.012), sM), 0, 0.05 + Hh / 2, -Dp / 2 + t / 2); add(g, MESH(rbox(W, Hh, t, 0.012), sM), 0, 0.05 + Hh / 2, Dp / 2 - t / 2);
     add(g, MESH(rbox(W - 0.06, 0.02, Dp - 0.06, 0.008), mat('fy_in', () => std({ color: 0x3a3c3e, metalness: 0.7, roughness: 0.4 }))), 0, 0.07);
-    const oil = MESH(new THREE.PlaneGeometry(W - 0.08, Dp - 0.08), phys({ color: 0xd8a030, roughness: 0.06, transparent: true, opacity: 0.88, clearcoat: 1, envMapIntensity: 1.5 }), false); oil.rotation.x = -Math.PI / 2; oil.position.y = 0.3; g.add(oil); st.oil = oil;
-    const gl = MESH(new THREE.PlaneGeometry(W, Dp), std({ color: 0x4a2c10, roughness: 0.9, transparent: true, opacity: 0.55 }), false); gl.rotation.x = -Math.PI / 2; gl.position.y = 0.392; g.add(gl); // 槽邊油漬
+    const oil = MESH(new THREE.PlaneGeometry(W - 0.08, Dp - 0.08), phys({ color: 0xffba33, roughness: 0.09, transparent: true, depthWrite:false, opacity: 0.46, clearcoat: 1, envMapIntensity: 1.5 }), false); oil.rotation.x = -Math.PI / 2; oil.position.y = 0.3; g.add(oil); st.oil = oil;
+    // 槽口的薄油痕只留在鋼板上，中央能看見網籃和食材。
+    const stain=std({color:0x965916,transparent:true,opacity:.38,depthWrite:false});
+    for(const side of [-1,1]){
+      const edge=MESH(new THREE.PlaneGeometry(.013,Dp-.03),stain,false);
+      add(g,edge,side*(W/2-.015),.391,0).rotation.x=-Math.PI/2;
+    }
     // 旋鈕＋指示燈
     st.knob = add(g, MESH(new THREE.CylinderGeometry(0.045, 0.05, 0.04, 20), black()), 0.2, 0.13, Dp / 2 + 0.01); st.knob.rotation.x = Math.PI / 2; add(st.knob, MESH(rbox(0.012, 0.03, 0.012, 0.003), M.brass()), 0, 0.025, 0.012);
     st.lamp = add(g, MESH(new THREE.SphereGeometry(0.014, 10, 8), std({ color: 0x5a1010, emissive: 0xff2a10, emissiveIntensity: 0 })), 0.1, 0.13, Dp / 2 + 0.01);
@@ -102,9 +116,11 @@ export function createAppliances({ MD, MESH, canvasTex, D }) {
     for (const s of [-1, 1]) { add(bk, MESH(new THREE.PlaneGeometry(bd, bh), net), s * bw / 2, bh / 2).rotation.y = Math.PI / 2; add(bk, MESH(new THREE.PlaneGeometry(bw, bh), net), 0, bh / 2, s * bd / 2); }
     for (const [x, z, lx, lz] of [[0, bd / 2, bw, 0.014], [0, -bd / 2, bw, 0.014], [bw / 2, 0, 0.014, bd], [-bw / 2, 0, 0.014, bd]]) add(bk, MESH(rbox(lx, 0.014, lz, 0.005), steelM()), x, bh, z);
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(bk, MESH(new THREE.CylinderGeometry(0.007, 0.007, bh, 6), steelM()), x * bw / 2, bh / 2, z * bd / 2);
-    add(bk, MESH(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 8), steelM()), 0, bh, -bd / 2 - 0.16).rotation.x = Math.PI / 2 - 0.35;
-    add(bk, MESH(new THREE.CylinderGeometry(0.022, 0.022, 0.24, 12), black()), 0, bh + 0.16, -bd / 2 - 0.34).rotation.x = Math.PI / 2 - 0.35;
-    hit(bk, 0.22, 0, 0.05, -0.28, 'basket'); hit(bk, 0.25, 0, 0.05, 0.05, 'basket');
+    // 籃右側雙折臂接隔熱柄，提放時不碰後方加熱器。
+    for(const z of [-.055,.055])add(bk,MESH(rbox(.195,.017,.016,.006),steelM()),.33,.171,z).rotation.z=.50;
+    add(bk,MESH(rbox(.34,.061,.14,.029),black()),.56,.219,0);
+    for(let j=0;j<5;j++)add(bk,MESH(rbox(.012,.006,.10,.002),steelM()),.50+j*.033,.249,0);
+    hit(bk,.15,.57,.21,0,'basket');hit(bk,.18,0,.05,0,'basket');
   }
 
   // ---------- 瓦斯爐面 ----------
@@ -115,10 +131,10 @@ export function createAppliances({ MD, MESH, canvasTex, D }) {
     xs.forEach((x, i) => {
       add(g, MESH(lathe([[0, 0.1], [0.12, 0.1], [0.14, 0.108], [0.14, 0.125], [0.11, 0.125], [0.1, 0.112], [0, 0.112]], 24), M.iron()), x, 0, 0);
       const fl = new THREE.Group(); fl.position.set(x, 0.12, 0); g.add(fl); st.flames.push(fl);
-      for (let k = 0; k < 14; k++) { const a = k * TAU / 14; const c = MESH(new THREE.ConeGeometry(0.012, 0.045, 6), mat('flame', () => std({ color: 0x4a7aff, emissive: 0x3a6aff, emissiveIntensity: 2, transparent: true, opacity: 0.85 })), false); c.position.set(Math.cos(a) * 0.115, 0.02, Math.sin(a) * 0.115); fl.add(c); }
+      for (let k = 0; k < 32; k++) { const a = k * TAU / 32; const c = MESH(new THREE.ConeGeometry(0.016, 0.058, 7), mat('flame', () => std({ color: 0x4a7aff, emissive: 0x3a6aff, emissiveIntensity: 2, transparent: true, opacity: 0.85 })), false); c.position.set(Math.cos(a)*(i?.33:.376),.014,Math.sin(a)*(i?.33:.376)); fl.add(c); }
       fl.visible = false;
       const kb = new THREE.Group(); kb.position.set(x, 0.05, 0.4); g.add(kb); st.knobs.push(kb);
-      const cyl = MESH(new THREE.CylinderGeometry(0.04, 0.045, 0.04, 20), black()); cyl.rotation.x = Math.PI / 2; kb.add(cyl); add(kb, MESH(rbox(0.01, 0.03, 0.01, 0.003), M.brass()), 0, 0.022, 0.025);
+      const cyl = MESH(new THREE.CylinderGeometry(0.056, 0.059, 0.053, 24), black()); cyl.rotation.x = Math.PI / 2; kb.add(cyl); add(kb, MESH(rbox(0.01, 0.03, 0.01, 0.003), M.brass()), 0, 0.028, 0.032);
       hit(g, 0.1, x, 0.05, 0.43, 'knob' + i);
     });
   }

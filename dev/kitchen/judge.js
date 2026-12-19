@@ -127,7 +127,6 @@ export function createJudge({ ING, BY, IMGS, el, $ }) {
     const avg = Math.round(says.reduce((a, s) => a + s.s, 0) / 3);
     // 配方（之後排行榜上傳的就是這一小段文字，不是圖片）
     const rec = { t: Date.now(), name, sc: avg, r: D.items.map(i => [i.id, i.lv, i.m.join('>'), i.d, i.cd]), s: D.sauce };
-    const bytes = new Blob([JSON.stringify(rec)]).size;
     const thumb = D.img.toDataURL('image/jpeg', 0.82); const small = (() => { const c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(D.img, 0, 0, 160, 160); return c.toDataURL('image/jpeg', 0.7); })();
     last = { rec, small };
     const bar = (k, v) => `<div class="sb"><span>${k}</span><i><em style="width:${v}%"></em></i><b>${v}</b></div>`;
@@ -135,16 +134,16 @@ export function createJudge({ ING, BY, IMGS, el, $ }) {
     box.innerHTML = `<div class="jcard">
       <div class="jl"><img class="snap" src="${thumb}"><input class="dn" maxlength="20" value="${name}" aria-label="菜名"><div class="tot">${stars(avg)} <b>${avg}</b> 分</div>
         ${bar('火候', E.fire)}${bar('味道', E.taste)}${bar('擺盤', E.plate)}${bar('創意', E.idea)}
-        <p class="rec">配方 ${D.items.length} 樣食材、${Object.keys(D.sauce).length} 種醬料・${bytes} bytes</p></div>
+        <p class="rec">配方 ${D.items.length} 樣食材、${Object.keys(D.sauce).length} 種醬料</p></div>
       <div class="jr">${says.map(o => `<div class="gc ${o.mood}"><img src="../../img/${IMGS[o.G[0] + '-' + o.mood]}" alt=""><div><small>${o.G[1]}・${o.G[3]}</small><p>${o.line}</p><b>${stars(o.s)}</b></div></div>`).join('')}
-        <div class="jb"><button data-a="save" class="pri">存成招牌菜</button><button data-a="back">回去改改看</button><button data-a="again">再做一道</button></div></div></div>`;
+        <div class="jb"><button data-a="save" class="pri">存成招牌菜</button><button data-a="back_">回去改改看</button><button data-a="again">再做一道</button></div></div></div>`;
     box.classList.add('on'); openNow = true;
-    box.querySelector('[data-a=save]').onclick = e => { rec.name = box.querySelector('.dn').value.trim() || name; saveDish(rec, small); e.target.textContent = '已存起來 ✓'; e.target.disabled = true; };
+    box.querySelector('[data-a=save]').onclick = e => { rec.name = box.querySelector('.dn').value.trim() || name; try { saveDish(rec, small); } catch { e.target.textContent='空間不足，未儲存'; return; } e.target.textContent = '已存起來 ✓'; e.target.disabled = true; };
     return E;
   }
   function book() {
     const L = load(), T = thumbs();
-    box.innerHTML = `<div class="jcard book"><h3>我的招牌菜 <small>${L.length} 道（存在這台裝置）</small></h3><div class="bk">${L.length ? L.map(r => `<div class="bi">${T[r.t] ? `<img src="${T[r.t]}">` : '<i>🍽</i>'}<b>${esc(r.name)}</b><span>${r.sc} 分・${r.r.map(x => (BY[x[0]] || {}).name).filter(Boolean).slice(0, 4).join('、')}${r.r.length > 4 ? '…' : ''}</span></div>`).join('') : '<p class="empty">還沒有存過，做一道上菜後按「存成我的招牌菜」</p>'}</div><div class="jb"><button data-a="back">關閉</button></div></div>`;
+    box.innerHTML = `<div class="jcard book"><h3>我的招牌菜 <small>${L.length} 道（存在這台裝置）</small></h3><div class="bk">${L.length ? L.map(r => `<div class="bi">${T[r.t] ? `<img src="${T[r.t]}">` : '<i>🍽</i>'}<b>${esc(r.name)}</b><span>${r.sc} 分・${r.r.map(x => (BY[x[0]] || {}).name).filter(Boolean).slice(0, 4).join('、')}${r.r.length > 4 ? '…' : ''}</span></div>`).join('') : '<p class="empty">還沒有存過，做一道上菜後按「存成我的招牌菜」</p>'}</div><div class="jb"><button data-a="back_">關閉</button></div></div>`;
     box.classList.add('on'); openNow = true;
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>招牌菜工房（試玩）｜乾杯！居酒屋</title>
+<title>招牌菜工房｜乾杯！居酒屋</title>
 <style>
 html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"Hiragino Sans","Noto Sans TC","Noto Sans CJK TC",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;color:#ffe9cf}
 button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
-.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 85% at 50% 55%,rgba(20,8,4,0) 55%,rgba(20,8,4,.55) 100%)}
 #labels{position:fixed;inset:0;pointer-events:none}
 /* 固定骨架：上＝返回＋場景分頁＋書／說明；左上小標籤＝這一步在做什麼；下＝手上的食材＋完成鈕；中間全部留給主角 */
 #top{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));display:flex;gap:6px;align-items:center;pointer-events:none;z-index:3}
@@ -129,13 +128,81 @@ s{color:rgba(255,210,74,.22);text-decoration:none}
 .shop .ibtn{background:#fff;color:#4a2c1c;border-color:rgba(160,110,60,.45)}
 #fridge .panel{background:rgba(255,248,236,.95);border-color:rgba(160,110,60,.35);color:#4a2c1c}
 html,body{background:#f4e6cf}
+/* 本店的朱漆、金邊和米紙。標籤在工作區外緣，透明熱區仍有 44px。 */
+:root{--ink:#40251a;--paper:#fff3d9;--vermilion:#b53726;--serif:"Noto Serif TC","Noto Serif CJK TC","Songti TC",serif}
+*{box-sizing:border-box}
+body{color:var(--ink)}
+button{min-height:44px;min-width:44px;font-weight:800;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(.92)}
+#top{z-index:7;top:max(5px,env(safe-area-inset-top));justify-content:space-between}
+.ibtn,#scenes,.ctlbtn,.jb button,.gd .qt button{border-radius:11px;background:#fff8e8;color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px var(--ink)}
+#top .ibtn{height:44px;width:auto;padding:0 11px;font-size:16px}
+#top [data-a=home]{color:#fff2c3;background:#522b1c;border-color:#d8a35a;font-family:var(--serif)}
+#scenes{padding:2px;gap:2px}
+#scenes button{color:var(--ink);opacity:1;border-radius:7px;font-size:16px;min-width:78px}
+#scenes button.on,#done,.jb button.pri,.pay,.ctlbtn.on{color:#fffaf1;background:linear-gradient(#cf4c34,#a72c20);border-color:#521e11}
+#done,.pay{box-shadow:0 3px #682418}
+#hint,#toast,.gauge,.stlab{background:#4b2b1bf2;color:#fff4d9;border:1px solid #e1b877}
+#hint{top:65px;font-size:14px;max-width:min(55vw,540px);padding:4px 12px}
+#toast{z-index:9;pointer-events:none}
+#tag{top:64px;left:12px}
+#tag b,body[data-view=over] #tag{display:none}
+#tag span{font:900 20px var(--serif);text-shadow:0 1px white;background:#ffefc8;border:2px solid #71351a;padding:3px 11px;box-shadow:0 2px #6a391d;border-radius:5px}
+#tag span:before{content:"";display:inline-block;background:#bf3827;width:5px;height:1em;margin:0 8px 0 0;vertical-align:-.1em}
+.menu,.menu.cold{background:none;height:46px;min-width:62px;padding:0;border:0;box-shadow:none;color:var(--ink);font:900 16px var(--serif)}
+.menu span{display:block;padding:4px 12px;background:linear-gradient(#fff6d7,#f1c078);border:2px solid #68371e;border-radius:8px;box-shadow:inset 0 0 0 2px #fff0bb,0 3px #63331c,0 5px 7px #733f1838;white-space:nowrap}
+.menu span:before{content:"";display:inline-block;background:#b43328;width:6px;height:6px;margin:0 6px 3px 0;border-radius:50%}
+.menu.cold span:before{background:#297575}
+#tray{background:#fff5def2;min-height:56px;border:2px solid #744628;box-shadow:0 3px #724629;border-radius:12px}
+#tray:empty:before{content:attr(data-empty);opacity:.87;padding-left:14px;font-size:14px}
+#tray.drop{background:#ffe89a}
+.chip{color:#462616;background:#f5deb2;border-color:#d6a363;height:46px;font-size:14px;font-weight:bold;touch-action:none}
+#toolchip{background:#703821;color:#fff2cd}
+#toolchip button{height:44px;color:white}
+#market{top:60px;background:#fff2d7;border-top:2px solid #c08a52}
+.shop .hd{padding:4px 10px}.shop .hd h2{display:none}
+.stalls button{flex:1;font-size:14px;padding:0 8px;white-space:nowrap;opacity:.8}
+.stalls button.on{outline:2px solid #522d1a;outline-offset:-2px;opacity:1}
+#market .shelf{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.gd{padding:4px;gap:0;min-height:136px}
+.gd img{width:48px;height:48px}
+.gd .qt button{height:44px;box-shadow:none;border-width:1px}
+.gd .qt button:disabled{opacity:.3}
+#fridge .panel{border:2px solid #64361e;background:#fff2d9}
+#fridge .stalls{flex:none;gap:3px}#fridge .stalls button{font-size:13px;padding:0 5px}
+.side{gap:2px;padding:5px 10px 9px}.cart{min-height:26px}
+.free{min-height:44px;font-size:14px}
+#help,#judge{background:#6b3e2133;backdrop-filter:blur(4px)}
+.welcome{display:flex;align-items:end;max-width:96vw;max-height:95dvh}
+.welcome>img{height:min(88dvh,440px);width:30vw;object-fit:contain;object-position:center bottom;margin-right:-9px;z-index:1;pointer-events:none}
+.jcard{background:#fff2d7;border:3px solid #492819;box-shadow:0 5px #54311f,0 9px 16px #56371844;max-height:94dvh}
+#help .jcard{padding:16px 20px;max-width:63vw;width:510px;gap:12px}
+#help h3,.book h3{font:900 25px var(--serif);color:#8a2317}
+#help p{font-size:16px;opacity:1;line-height:1.5}
+#help p.note{font-size:13px;color:#75442c}
+#help strong{background:#ae3225;color:#fff;border-radius:8px;padding:3px 10px}
+#help ol{line-height:1.7}#help li::marker{color:#a2331b;font-weight:900}
+#judge .jcard{width:min(830px,96vw)}
+.dn{color:#6e2a17;background:white;border:1px solid #c58c57;border-radius:9px;font-size:17px;min-height:44px}
+.tot,.gc b{color:#b65414}s{color:#d8c4a6}.sb i{background:#ecd1ab}
+.gc,.bi{background:#fffbf0;border-color:#ebcc99}
+.gc small{font-weight:bold}.gc p{font-size:14px}
+.gc img{object-fit:contain;object-position:center bottom}
+.jb button{min-width:100px;font-size:14px}.jb{padding-bottom:4px}
+.jl{gap:3px}.rec{display:none}
+@media(max-width:750px){
+  #scenes button{min-width:52px;padding:0 5px;font-size:14px}#top .ibtn{padding:0 7px;font-size:14px}
+  #tag span{font-size:16px}.menu span{padding:4px 7px;font-size:14px}
+  .stalls button{font-size:13px;padding:0 5px}.side{width:190px}.jb{gap:4px}.jb button{font-size:13px;min-width:85px}
+}
+@media(max-height:370px){#help .jcard{padding:10px 15px;gap:5px}#help ol,#help p{font-size:14px}.snap{max-height:29vh}.gc img{height:52px}.gc{padding:2px 7px}.jr{gap:4px}}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div class="vig"></div>
+
 <div id="labels"></div>
-<div id="top"><button class="ibtn" data-a="home" aria-label="回遊戲">⌂</button><button class="ibtn" id="back" data-a="back">← 廚房</button><div id="scenes"><button data-v="market">🛒 市場</button><button data-v="fridge">🧊 冰箱</button><button data-v="over">🍳 廚房</button><button data-v="table">🍽 餐桌</button></div><button class="ibtn" data-a="book" aria-label="我的招牌菜">📖</button><button class="ibtn" data-a="help" aria-label="玩法">？</button></div>
+<div id="top"><button class="ibtn" data-a="home" aria-label="回遊戲">‹ 本店</button><button class="ibtn" id="back" data-a="back">← 廚房</button><div id="scenes"><button data-v="market">🛒 市場</button><button data-v="fridge">🧊 冰箱</button><button data-v="over">🍳 廚房</button><button data-v="table">🍽 餐桌</button></div><button class="ibtn" data-a="book" aria-label="我的招牌菜">食譜</button><button class="ibtn" data-a="help" aria-label="玩法">？</button></div>
 <div id="tag"><b id="tagb">第 1 步</b><span id="tagt"></span></div>
 <div id="ctx"></div>
 <div id="hint"></div>
@@ -144,14 +211,17 @@ html,body{background:#f4e6cf}
 <div id="market" class="shop"></div>
 <div id="fridge" class="shop"></div>
 <div id="judge"></div>
-<div id="help"><div class="jcard"><h3>招牌菜工房</h3><ol>
-<li><b>🛒 市場</b>：菜攤、肉．海鮮、超商、調味雜貨，挑好放進籃子、結帳，東西會放進<b>冰箱</b></li>
-<li><b>🧊 冰箱</b>：打開門，點食材拿到手上（畫面下面那一排）</li>
-<li><b>切菜</b>：食材放上砧板，<b>手指劃過去＝刀口落在哪就切在哪</b>，劃得密就切得薄，沒有自動切好</li>
-<li><b>爐台、炸鍋、電鍋、烤箱</b>：開火、拖進去、自己看著顏色拿出來（太久會焦）；電鍋要自己加水、按開關</li>
-<li><b>🍽 餐桌</b>：擺盤、拿醬瓶在盤子上劃＝淋醬，粉罐＝撒粉，按完成上菜，三位客人照口味評分</li></ol>
-<p>沒有標準答案。這是試玩樣品，做的菜只存在這台裝置。</p>
-<div class="jb"><button class="pri" data-a="helpx">開始做菜</button></div></div></div>
-<script src="kitchen-2284b258.js"></script>
+<div id="help"><div class="welcome">
+  <img src="../../img/guide-open-c1582a82.webp" alt="小夜">
+  <div class="jcard"><h3>招牌菜工房</h3>
+    <p><strong>小夜</strong>　今天換你掌廚！你想讓客人記住哪道菜？</p>
+    <ol><li>帶著 <b>¥600</b> 去市場買菜，從冰箱拿到手上。</li>
+      <li>拖到砧板，手指劃到哪就切到哪。輕點敲蛋。</li>
+      <li>轉動旋鈕開火，自己看火候，做好了拖回手上。</li>
+      <li>到餐桌擺盤，拿調味料劃過盤子，讓三位客人試吃。</li></ol>
+    <p class="note">食譜存在這台裝置，買菜不花本店的錢。</p>
+    <div class="jb"><button class="pri" data-a="helpx">開始做菜</button></div>
+  </div></div></div>
+<script src="kitchen-418bb3b7.js"></script>
 </body>
 </html>

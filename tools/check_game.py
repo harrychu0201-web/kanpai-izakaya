@@ -28,7 +28,7 @@
   wagashi3dk 和果子屋 新廚房（蒸籠／燒烤／烤箱／冷菓／糖飴）12 種新商品真實點擊做完、商店買與上下架、新手教學、招財貓退款
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
-  kitchen   招牌菜試玩廚房（dev/kitchen）：玩法說明、挑食材、劃一刀切、拖進平底鍋煎熟、拖到盤子、淋醬油、上菜評分、存配方、搜尋與分類
+  kitchen   招牌菜工房：本店進出、買菜、切割、旋鈕、淋醬、評分及收藏
   lbedit    排行榜單筆成績編輯（作者限定）：✏️ 改值／清掉／擋上傳、一般玩家看不到
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
   saves     玩完整條路徑後，玩家原本的存檔欄位一個都不能少、不認得的欄位原封不動
@@ -254,7 +254,7 @@ def sc_replay(b, base):
 
 
 # 商店頁面中「不能亂點」的按鈕（會離開商店、重開存檔或需要外部登入）
-SHOP_SKIP = {'back', 'shopback', 'closem', 'home', 'quit', 'asknew', 'newgame', 'restart', 'login', 'logout',
+SHOP_SKIP = {'kitchen', 'back', 'shopback', 'closem', 'home', 'quit', 'asknew', 'newgame', 'restart', 'login', 'logout',
              'start', 'retut', 'chat', 'fb', 'social', 'share', 'mp', 'town', 'branch', 'where', 'dayshop', 'preprops',
              # 各分店的「開店／教學」按鈕：點了會直接開始營業或進教學，不是商店本身
              'susopen', 'sugopen', 'baropen', 'okoopen', 'tpopen', 'chopen', 'gomatog', 'tstgrantgo', 'tstlookgo'}
@@ -4529,9 +4529,27 @@ def sc_corner(b, base):
 
 
 def sc_kitchen(b, base):
-    """招牌菜工房（dev/kitchen/kitchen.html，2026/12/18 重做）：全部真實點擊和拖曳——
+    """招牌菜工房：本店進出與存檔隔離，另在 844×390 下固定機位驗證手勢——
     開頁有玩法說明 → 市場買菜結帳（預算 600）→ 冰箱拿出來 → 砧板上手指劃線真的切開（不自動切）→ 爐子開火、拖進鍋煎熟
     → 餐桌拖到盤子、淋醬油 → 完成上菜出現三位客人評語 → 存成招牌菜；電鍋要開蓋才放得進去；按鈕至少 44px。"""
+    c = Ctx(b, base, profile=dict(has_touch=True, is_mobile=True, user_agent=UA_IOS)).open()
+    try:
+        c.dismiss_modals(8)
+        c.click('[data-act=cont]', wait=1000)
+        pg = c.page
+        if pg.locator('[data-act=kitchen]').bounding_box()['height'] < 44:
+            raise AssertionError('本店入口高度不足 44px')
+        before = pg.evaluate("localStorage.getItem('izakaya-cook-v1')")
+        c.click('[data-act=kitchen]')
+        frame = pg.frame_locator('#kt3')
+        frame.locator('[data-a=helpx]').tap(timeout=80000)
+        frame.locator('[data-a=home]').tap()
+        pg.wait_for_selector('#kt3', state='detached')
+        if not c.has('[data-act=start]') or pg.evaluate("localStorage.getItem('izakaya-cook-v1')") != before:
+            raise AssertionError('進出工房後本店存檔或開店畫面改變')
+        c.expect_clean('本店進出工房')
+    finally:
+        c.close()
     ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_IOS)
     ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
     pg = ctx.new_page(); errs = []
@@ -4550,10 +4568,11 @@ def sc_kitchen(b, base):
         if errs: raise AssertionError('工房開啟時有 JS 錯誤：%s' % errs[:3])
         if not pg.locator('#help.on').count(): raise AssertionError('工房：第一次開沒有出現玩法說明')
         pg.click('#help [data-a=helpx]'); pg.wait_for_timeout(200)
+        pg.screenshot(path='/tmp/check-kitchen-over.png')
         for sel in ('#top button', '#scenes button'):
             for bt in pg.locator(sel).all():
                 bb = bt.bounding_box()
-                if bb and bb['height'] < 40: raise AssertionError('工房的按鈕太小：%s %s' % (sel, bb))
+                if bb and min(bb['height'], bb['width']) < 44: raise AssertionError('工房的按鈕太小：%s %s' % (sel, bb))
         pg.click('#scenes [data-v=market]'); pg.wait_for_timeout(1200)
         pg.locator('.stalls button', has_text='肉').click(); pg.wait_for_timeout(300); add('五花肉')
         pg.locator('.stalls button', has_text='調味').click(); pg.wait_for_timeout(300); add('醬油')
@@ -4573,6 +4592,7 @@ def sc_kitchen(b, base):
             x = c[0] - c[3] * 0.5 + k * c[3] * 0.5
             a = ev('__kt.proj(%f,%f,%f)' % (x, c[1], c[2] - 0.35)); e = ev('__kt.proj(%f,%f,%f)' % (x, c[1], c[2] + 0.35))
             drag(a, e, 6)
+        pg.screenshot(path='/tmp/check-kitchen-cut.png')
         if ev('__kt.pcs(__kt.ST.board.batches[0])') < 4: raise AssertionError('工房：用手指劃了三刀，沒有切成至少四塊')
         ev("__kt.view('stove',true)"); pg.wait_for_timeout(800)
         ev('__kt.toHand(__kt.ST.board.batches[0])'); pg.wait_for_timeout(200)
@@ -4580,8 +4600,12 @@ def sc_kitchen(b, base):
         if ev('__kt.ST.pan.batches.length') != 1: raise AssertionError('工房：點手上的食材放不進平底鍋')
         d0 = ev('__kt.ST.pan.batches[0].d')
         if d0 > 0.02: raise AssertionError('工房：沒開火就在煎')
-        ev('__kt.HE.pan.on=1')
-        pg.wait_for_function('__kt.ST.pan.batches[0].d>=0.9', timeout=40000)
+        a = ev("(()=>{const k=__kt,p=k.HITS.find(o=>o.userData.tag==='knob0').getWorldPosition(k.camera.position.clone());return k.proj(p.x,p.y,p.z)})()")
+        pg.touchscreen.tap(*a)
+        if ev('__kt.HE.pan.on'): raise AssertionError('工房：沒有旋轉就開火')
+        drag(a, (a[0]+110, a[1]), 5)
+        if ev('__kt.HE.pan.on') < .9: raise AssertionError('工房：旋鈕開火失敗')
+        pg.wait_for_function('__kt.ST.pan.batches[0].d>=0.9', timeout=80000)
         ev("__kt.view('table',true)"); pg.wait_for_timeout(800)
         ev('__kt.toHand(__kt.ST.pan.batches[0])'); pg.wait_for_timeout(200)
         pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(500)
@@ -4594,10 +4618,24 @@ def sc_kitchen(b, base):
         if not ev('__kt.hand().length') and not ev('__kt.ST.plate.batches.length'): raise AssertionError('工房：被電鍋拒絕的食材不見了')
         if ev('__kt.hand().length'):
             pg.locator('#tray .chip').first.click(); pg.wait_for_timeout(400)
+        pg.click('#scenes [data-v=fridge]')
+        pg.locator('#fridge .stalls button', has_text='調味').click()
+        pg.locator('#fridge .gd', has_text='醬油').first.click()
+        pg.wait_for_function("Math.abs(__kt.camera.position.x-.7)<.001", timeout=45000)
+        drag((341, 189), (498, 218), 8)
+        pg.screenshot(path='/tmp/check-kitchen-plate.png')
         pg.click('#done'); pg.wait_for_timeout(1000)
+        pg.screenshot(path='/tmp/check-kitchen-score.png')
         if pg.locator('#judge.on .gc').count() != 3: raise AssertionError('工房：完成上菜沒有出現三位客人的評語')
+        pg.locator('#judge .dn').fill('小夜的煎五花')
         pg.click('#judge [data-a=save]'); pg.wait_for_timeout(200)
         if ev("JSON.parse(localStorage.getItem('izakaya-kitchen-v1')||'[]').length") != 1: raise AssertionError('工房：存成招牌菜沒有存到')
+        if not ev("JSON.parse(localStorage.getItem('izakaya-kitchen-v1'))[0].s.soy"): raise AssertionError('淋醬沒有效果')
+        pg.click('#judge [data-a=back_]')
+        pg.click('[data-a=book]')
+        pg.locator('#judge .bi', has_text='小夜的煎五花').wait_for()
+        pg.click('#judge [data-a=back_]')
+        if pg.locator('#judge.on').count(): raise AssertionError('關不掉食譜')
         if errs: raise AssertionError('工房操作時有 JS 錯誤：%s' % errs[:3])
     finally:
         ctx.close()
