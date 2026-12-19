@@ -43,8 +43,8 @@ const canvas = $('#cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
 let DPR = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(DPR);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1d100b); scene.fog = new THREE.Fog(0x1d100b, 6, 11);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4e6cf); scene.fog = new THREE.Fog(0xf4e6cf, 9, 16);
 const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 40);
 let W = 1, H = 1, DRAWER = 0;
 const VIEWS = {}; // 鏡頭位置在下面 world 之後定義；resize 時用
@@ -62,28 +62,29 @@ const SH = createShapes(MD);
 const { M, mat, std, phys, lathe, rbox, add } = MD;
 const sauceMat0 = null;
 
-{ const e = new THREE.Scene(); e.background = new THREE.Color(0x2a1a14);
+{ const e = new THREE.Scene(); e.background = new THREE.Color(0xd9c4a6);
   const panel = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
   panel(0xffd2a0, 5, 3, 3, -4, 5, 2); panel(0xffe8d0, 2.2, 6, 2, 2, 4, 6); panel(0x93abff, 1.6, 3, 4, 6, 2, -4); panel(0x6a3a22, 1, 14, 14, 0, -6, 0);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(e, 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.55; }
-scene.add(new THREE.HemisphereLight(0xffd9b8, 0x2c1a1a, 0.55));
-const sun = new THREE.DirectionalLight(0xffdcb4, 0.75); sun.position.set(-3, 9, 5); sun.castShadow = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8b994, 1.45));
+const sun = new THREE.DirectionalLight(0xfff3e0, 1.5); sun.position.set(-3, 9, 5); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 2.5, bottom: -2.5, near: 1, far: 25 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; scene.add(sun);
-const rim = new THREE.DirectionalLight(0x8fa8ff, 0.35); rim.position.set(5, 4, -3); scene.add(rim);
-const spot = new THREE.SpotLight(0xffc07a, 30, 14, 0.85, 1.0, 1.4); spot.position.set(0.3, 5.4, 2.4); spot.target.position.set(0.1, 0, 0.3); scene.add(spot, spot.target);
-const spot2 = new THREE.SpotLight(0xffb870, 12, 12, 0.75, 0.9, 1.5); spot2.position.set(-1.6, 4.4, 4.5); spot2.target.position.set(-0.6, 0, 0.6); scene.add(spot2, spot2.target);
+const rim = new THREE.DirectionalLight(0xdfe8ff, 0.45); rim.position.set(5, 4, -3); scene.add(rim);
+const spot = new THREE.SpotLight(0xffe2b8, 8, 14, 0.85, 1.0, 1.4); spot.position.set(0.3, 5.4, 2.4); spot.target.position.set(0.1, 0, 0.3); scene.add(spot, spot.target);
+const spot2 = new THREE.SpotLight(0xffe2b8, 3, 12, 0.75, 0.9, 1.5); spot2.position.set(-1.6, 4.4, 4.5); spot2.target.position.set(-0.6, 0, 0.6); scene.add(spot2, spot2.target);
 
 // 吧台：深色木桌（厚度、前緣倒角）＋後面一道矮牆
-const woodT = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#3e2417'; x.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { x.strokeStyle = R() < .5 ? '#160a05' : '#5a3420'; x.globalAlpha = .12 + R() * .25; x.lineWidth = 1 + R() * 3; x.beginPath(); const y = R() * h; x.moveTo(0, y); for (let k = 0; k <= 12; k++) x.lineTo(k * w / 12, y + Math.sin(k * .8 + i) * 5); x.stroke(); } x.globalAlpha = 1; });
+const woodT = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#c08552'; x.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { x.strokeStyle = R() < .5 ? '#8a5530' : '#dba878'; x.globalAlpha = .12 + R() * .25; x.lineWidth = 1 + R() * 3; x.beginPath(); const y = R() * h; x.moveTo(0, y); for (let k = 0; k <= 12; k++) x.lineTo(k * w / 12, y + Math.sin(k * .8 + i) * 5); x.stroke(); } x.globalAlpha = 1; });
 woodT.wrapS = woodT.wrapT = THREE.RepeatWrapping; woodT.repeat.set(2, 3);
 { const top = MESH(rbox(7, 0.16, 3.4, 0.04, 4), std({ map: woodT, roughness: 0.62 }), false); top.receiveShadow = true; top.position.set(0, -0.08, 0.3); scene.add(top);
-  const wall = MESH(new THREE.PlaneGeometry(14, 4), std({ color: 0x24140d, roughness: 0.95 }), false); wall.position.set(-1.5, 1.1, -1.45); scene.add(wall);
+  const wallT = canvasTex(512, 512, (x, w, h) => { const n = 8, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#fbf3e6' : '#f4e8d4'; x.fillRect(i * s, j * s, s, s); } x.strokeStyle = '#dcc7a6'; x.lineWidth = 4; for (let i = 0; i <= n; i++) { x.beginPath(); x.moveTo(i * s, 0); x.lineTo(i * s, h); x.stroke(); x.beginPath(); x.moveTo(0, i * s); x.lineTo(w, i * s); x.stroke(); } }); wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping; wallT.repeat.set(7, 2);
+  const wall = MESH(new THREE.PlaneGeometry(14, 4), std({ map: wallT, roughness: 0.6 }), false); wall.position.set(-1.5, 1.1, -1.45); scene.add(wall);
   // 地板（比檯面低 0.9，冰箱站在地上）＋檯面下的櫃子正面
-  const floorT = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#5a4030'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#6a4c38' : '#4e3626'; x.fillRect(i * 64, j * 64, 64, 64); } x.strokeStyle = 'rgba(20,10,5,.55)'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } }); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(5, 2);
+  const floorT = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#c9a27a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#c9a27a' : '#b88f68'; x.fillRect(i * 64, j * 64, 64, 64); } x.strokeStyle = 'rgba(110,80,55,.7)'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } }); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(5, 2);
   const flr = MESH(new THREE.PlaneGeometry(14, 6), std({ map: floorT, color: 0xffffff, roughness: 0.75 }), false); flr.rotation.x = -Math.PI / 2; flr.position.set(-1.5, -0.9, 0.5); flr.receiveShadow = true; scene.add(flr);
-  const cab = MESH(rbox(6.9, 0.72, 0.08, 0.02), std({ color: 0x2c1a10, roughness: 0.7 }), false); cab.position.set(0, -0.54, 1.95); scene.add(cab);
-  const endp = MESH(rbox(0.08, 0.84, 3.3, 0.02), std({ color: 0x2c1a10, roughness: 0.7 }), false); endp.position.set(-3.46, -0.5, 0.3); scene.add(endp);
-  const fl = new THREE.PointLight(0xffc88a, 9, 6, 1.6); fl.position.set(-4.6, 1.2, 0.9); scene.add(fl);
+  const cab = MESH(rbox(6.9, 0.72, 0.08, 0.02), std({ color: 0xa8774c, roughness: 0.7 }), false); cab.position.set(0, -0.54, 1.95); scene.add(cab);
+  const endp = MESH(rbox(0.08, 0.84, 3.3, 0.02), std({ color: 0xa8774c, roughness: 0.7 }), false); endp.position.set(-3.46, -0.5, 0.3); scene.add(endp);
+  const fl = new THREE.PointLight(0xfff0dc, 3, 6, 1.6); fl.position.set(-4.6, 1.2, 0.9); scene.add(fl);
   const noren = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#2a3c5a'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,240,220,.9)'; x.font = '900 64px "Noto Serif TC","Noto Sans TC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('招 牌 菜', w / 2, h / 2 + 4); for (let i = 1; i < 4; i++) { x.fillStyle = '#1d2a40'; x.fillRect(i * w / 4 - 2, 0, 4, h); } });
   const nr = MESH(new THREE.PlaneGeometry(2.4, 0.6), std({ map: noren, roughness: 0.9 }), false); nr.position.set(0, 1.35, -1.43); scene.add(nr); }
 
@@ -115,7 +116,7 @@ const ST = {}, HITS = [], EXTRA = []; // ST 站台：board 砧板、plate 盤子
 function station(key, name, x, z, r, y, verb) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const s = { key, name, verb, g, x, z, r, y, batches: [], sc: 1, ox: 0, oz: 0 }; ST[key] = s; return s; }
 const collect = g => g.traverse(o => { if (o.userData && o.userData.tag && !HITS.includes(o)) HITS.push(o); });
 { // 砧板（刀放在旁邊）
-  const s = station('board', '砧板', -1.3, 0.75, 0.62, 0.1, '切'); add(s.g, MD.cuttingBoard(1.12, 0.72));
+  const s = station('board', '砧板', -1.3, 0.75, 0.62, 0.1, '切'); { const cb = MD.cuttingBoard(1.12, 0.72); cb.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.8); } }); add(s.g, cb); }
   const k = knifeModel(); k.position.set(0.7, 0.11, 0.05); k.rotation.y = 1.2; s.g.add(k); s.knife = k; s.knifeHome = k.position.clone(); s.knifeRot = k.rotation.y;
 }
 { const s = station('plate', '盤子', 0.7, 0.75, 0.56, 0.03, '擺'); const p = MD.plate(0.66, { rim: 0x2c3a58, body: 0x4a6ea8 }); s.g.add(p); s.plateMesh = p; }
@@ -339,7 +340,7 @@ function updLabels() {
   menuEls.forEach((e, i) => { e.style.display = over ? '' : 'none'; if (!over) return; const [x, y] = proj(...MENUS[i][3]); e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`; });
   for (const k in labels) { const s = ST[k], e = labels[k], bs = s.batches.filter(b => b.g.visible);
     const show = bs.length && (over || (STV[viewName] || []).includes(k)); e.style.display = show ? '' : 'none'; if (!show) continue;
-    const [x, y] = proj(s.x + s.ox, s.y + (k === 'oven' ? 0.62 : k === 'steam' ? 0.55 : 0.5), s.z + s.oz); e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`;
+    const [x, y] = proj(s.x + s.ox, s.y + (k === 'oven' ? 0.62 : k === 'steam' ? 0.55 : 0.5), s.z + s.oz); e.style.transform = `translate(${x | 0}px,${(y + (over ? 40 : 0)) | 0}px) translate(-50%,-50%)`;
     const d = Math.max(...bs.map(b => b.d)), cd = Math.max(...bs.map(b => b.cd || 0)), c = COOK[k];
     const st = cd > 0.25 ? ['焦了！', 'burnt'] : d >= 1.6 && c.mush ? ['煮爛了', 'over'] : d >= 1 ? ['熟了', 'done'] : d >= 0.6 ? ['快好了', 'near'] : d > 0.02 ? ['生的', 'raw'] : ['還沒開始', 'raw'];
     e.querySelector('em').style.width = clamp(d / 1.6, 0, 1) * 100 + '%'; e.querySelector('small').textContent = st[0]; e.dataset.s = st[1]; }

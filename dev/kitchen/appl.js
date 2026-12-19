@@ -18,7 +18,7 @@ import * as THREE from 'three';
 export function createAppliances({ MD, MESH, canvasTex, D }) {
   const { M, mat, std, phys, lathe, rbox, add } = MD;
   const TAU = Math.PI * 2;
-  const enamel = () => mat('fr_enamel', () => std({ color: 0xe8dcc2, roughness: 0.28, envMapIntensity: 1.2 }));
+  const enamel = () => mat('fr_enamel', () => std({ color: 0x9fcfc2, roughness: 0.28, envMapIntensity: 1.2 }));
   const steelM = () => M.steel();
   const black = () => mat('bakelite', () => std({ color: 0x1c1816, roughness: 0.35 }));
   const hit = (g, r, x, y, z, tag) => { const h = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(x, y, z); h.userData.tag = tag; h.visible = false; g.add(h); return h; };
