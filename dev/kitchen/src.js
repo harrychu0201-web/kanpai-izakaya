@@ -77,7 +77,13 @@ const spot2 = new THREE.SpotLight(0xffb870, 12, 12, 0.75, 0.9, 1.5); spot2.posit
 const woodT = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#3e2417'; x.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { x.strokeStyle = R() < .5 ? '#160a05' : '#5a3420'; x.globalAlpha = .12 + R() * .25; x.lineWidth = 1 + R() * 3; x.beginPath(); const y = R() * h; x.moveTo(0, y); for (let k = 0; k <= 12; k++) x.lineTo(k * w / 12, y + Math.sin(k * .8 + i) * 5); x.stroke(); } x.globalAlpha = 1; });
 woodT.wrapS = woodT.wrapT = THREE.RepeatWrapping; woodT.repeat.set(2, 3);
 { const top = MESH(rbox(7, 0.16, 3.4, 0.04, 4), std({ map: woodT, roughness: 0.62 }), false); top.receiveShadow = true; top.position.set(0, -0.08, 0.3); scene.add(top);
-  const wall = MESH(new THREE.PlaneGeometry(9, 3), std({ color: 0x24140d, roughness: 0.95 }), false); wall.position.set(0, 1.2, -1.45); scene.add(wall);
+  const wall = MESH(new THREE.PlaneGeometry(14, 4), std({ color: 0x24140d, roughness: 0.95 }), false); wall.position.set(-1.5, 1.1, -1.45); scene.add(wall);
+  // 地板（比檯面低 0.9，冰箱站在地上）＋檯面下的櫃子正面
+  const floorT = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#5a4030'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#6a4c38' : '#4e3626'; x.fillRect(i * 64, j * 64, 64, 64); } x.strokeStyle = 'rgba(20,10,5,.55)'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } }); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(5, 2);
+  const flr = MESH(new THREE.PlaneGeometry(14, 6), std({ map: floorT, color: 0xffffff, roughness: 0.75 }), false); flr.rotation.x = -Math.PI / 2; flr.position.set(-1.5, -0.9, 0.5); flr.receiveShadow = true; scene.add(flr);
+  const cab = MESH(rbox(6.9, 0.72, 0.08, 0.02), std({ color: 0x2c1a10, roughness: 0.7 }), false); cab.position.set(0, -0.54, 1.95); scene.add(cab);
+  const endp = MESH(rbox(0.08, 0.84, 3.3, 0.02), std({ color: 0x2c1a10, roughness: 0.7 }), false); endp.position.set(-3.46, -0.5, 0.3); scene.add(endp);
+  const fl = new THREE.PointLight(0xffc88a, 9, 6, 1.6); fl.position.set(-4.6, 1.2, 0.9); scene.add(fl);
   const noren = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#2a3c5a'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,240,220,.9)'; x.font = '900 64px "Noto Serif TC","Noto Sans TC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('招 牌 菜', w / 2, h / 2 + 4); for (let i = 1; i < 4; i++) { x.fillStyle = '#1d2a40'; x.fillRect(i * w / 4 - 2, 0, 4, h); } });
   const nr = MESH(new THREE.PlaneGeometry(2.4, 0.6), std({ map: noren, roughness: 0.9 }), false); nr.position.set(0, 1.35, -1.43); scene.add(nr); }
 
@@ -132,7 +138,7 @@ cookware('steam', '電鍋', '蒸', 1.05, (g, s) => { A.riceP(g, RC); collect(g);
 const OV = { open: false, doorK: 0, temp: 0, v: 0 };
 cookware('oven', '烤箱', '烤', 2.3, (g, s) => { D.ovenP(g); OV.door = g.userData.door; const hs = (x, y, z, tag, r) => { const h = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); h.visible = false; h.position.set(x, y, z); h.userData.tag = tag; g.add(h); }; hs(-0.08, 0.45, 0.42, 'odoor', 0.32); hs(0.53, 0.68, 0.42, 'oknob', 0.1); collect(g); }, 0.4, 0.3, 0.9);
 ST.oven.ox = -0.08 * 0.9; ST.oven.oz = 0.03 * 0.9;
-const FR = { g: new THREE.Group(), open: false, k: 0 }; FR.g.position.set(-3.05, 0, -0.62); scene.add(FR.g); A.fridgeP(FR.g); collect(FR.g); FR.door = FR.g.userData.door; EXTRA.push(FR.g);
+const FR = { g: new THREE.Group(), open: false, k: 0 }; FR.g.position.set(-4.5, -0.9, -0.5); FR.g.scale.setScalar(1.15); scene.add(FR.g); A.fridgeP(FR.g); collect(FR.g); FR.door = FR.g.userData.door; EXTRA.push(FR.g);
 // 水壺（內鍋加水）、量杯（外鍋加水）：自己拿起來倒
 const jug = new THREE.Group(), cup = new THREE.Group();
 { add(jug, MESH(lathe([[0, 0], [0.065, 0], [0.072, 0.012], [0.082, 0.16], [0.07, 0.2], [0.07, 0.215], [0.058, 0.215], [0.058, 0.2]], 24), phys({ color: 0xcfe8ee, roughness: 0.06, transparent: true, opacity: 0.55, clearcoat: 1 })));
@@ -297,18 +303,18 @@ function puff(x, y, z, sz, dark) { const p = puffs.find(p => p.life <= 0); if (!
 
 // ---------- 場景（一次只看一件事）：鏡頭位置與每個場景裡可以放東西的站台 ----------
 Object.assign(VIEWS, {
-  over: { p: [-0.1, 3.9, 5.2], l: [-0.2, 0.3, 0.1], b: '總覽', t: '廚房總覽', h: '這裡只是選單：點一台機器，鏡頭會靠過去讓你自己動手' },
+  over: { p: [-1.1, 4.4, 6.6], l: [-1.1, -0.25, 0.1], b: '總覽', t: '廚房總覽', h: '這裡只是選單：點一台機器，鏡頭會靠過去讓你自己動手' },
   cut: { p: [-1.3, 0.95, 1.4], l: [-1.3, 0.05, 0.7], b: '切菜', t: '切菜', h: '手指在食材上劃過去＝刀口落在那裡；劃得密就切得薄。點一下食材＝拿起來' },
   stove: { p: [-1.31, 1.45, 0.8], l: [-1.31, 0.15, -0.6], b: '爐台', t: '爐台（煎・煮）', h: '轉前面的旋鈕開火，把食材拖進鍋子，自己看顏色，熟了拖出來' },
   fry: { p: [0.05, 1.15, 0.5], l: [0.05, 0.22, -0.6], b: '炸鍋', t: '炸鍋', h: '轉旋鈕加熱到夠燙，食材放進炸籃，往下拉炸籃浸進油裡，炸好往上提' },
   rice: { p: [1.05, 1.35, 0.5], l: [1.05, 0.2, -0.42], b: '電鍋', t: '電鍋', h: '點鍋蓋掀開、食材放內鍋、拿水壺加水到紅線、量杯倒外鍋水、再按開關' },
   oven: { p: [2.3, 1.3, 0.95], l: [2.3, 0.38, -0.55], b: '烤箱', t: '烤箱', h: '點門打開、把食材拖進去、關門，轉上面的旋鈕設定溫度，自己看顏色' },
   table: { p: [0.7, 1.9, 2.3], l: [0.7, 0, 0.72], b: '擺盤', t: '餐桌（擺盤上菜）', h: '拖食材到盤子擺好；拿醬瓶、粉罐在盤子上劃過去＝淋醬、撒粉' },
-  fridge: { p: [-2.0, 1.45, 2.3], l: [-2.15, 0.8, -0.45], b: '冰箱', t: '冰箱', h: '點右邊的食材，拿到手上（畫面下面那一排）' },
+  fridge: { p: [-3.6, 0.7, 2.9], l: [-4.35, 0.05, -0.45], b: '冰箱', t: '冰箱', h: '點右邊的食材，拿到手上（畫面下面那一排）' },
 });
 const STV = { cut: ['board'], stove: ['pan', 'pot'], fry: ['fry'], rice: ['steam'], oven: ['oven'], table: ['plate'] };
 const DEFST = { cut: 'board', stove: 'pan', fry: 'fry', rice: 'steam', oven: 'oven', table: 'plate' };
-const MENUS = [['cut', '切菜', '🔪', [-1.3, 0.14, 0.78]], ['stove', '爐台', '🔥', [-1.31, 0.62, -0.28]], ['fry', '炸鍋', '🍤', [0.05, 0.62, -0.28]], ['rice', '電鍋', '🍚', [1.05, 0.78, -0.28]], ['oven', '烤箱', '♨', [2.3, 0.92, -0.2]], ['fridge', '冰箱', '🧊', [-3.05, 1.05, -0.2]], ['table', '餐桌', '🍽', [0.7, 0.12, 0.78]]];
+const MENUS = [['cut', '切菜', '🔪', [-1.3, 0.14, 0.78]], ['stove', '爐台', '🔥', [-1.31, 0.62, -0.28]], ['fry', '炸鍋', '🍤', [0.05, 0.62, -0.28]], ['rice', '電鍋', '🍚', [1.05, 0.78, -0.28]], ['oven', '烤箱', '♨', [2.3, 0.92, -0.2]], ['fridge', '冰箱', '🧊', [-4.5, 0.5, -0.1]], ['table', '餐桌', '🍽', [0.7, 0.12, 0.78]]];
 const menuEls = MENUS.map(([v, n, ic, pos]) => { const e = el('button', 'menu' + (v === 'fridge' ? ' cold' : ''), $('#labels'), `<span>${ic} ${n}</span>`); e.dataset.v = v; e.dataset.a = 'view'; return e; });
 const labels = {};
 for (const k of ['pan', 'pot', 'fry', 'oven', 'steam']) labels[k] = el('div', 'stlab', $('#labels'), `<b>${ST[k].verb}</b><i class="bar"><em></em></i><small></small>`);
