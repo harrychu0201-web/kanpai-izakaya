@@ -1000,7 +1000,7 @@ def sc_board(b, base):
         c.page.fill('#bdtext', '第二則馬上發')
         c.click('[data-act=bdsend]', wait=500)
         if c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='post').length") != 1:
-            raise AssertionError('一分鐘內連發第二則應該被擋')
+            raise AssertionError('10 秒內連發第二則應該被擋')
         # 刪除：別人的貼文沒有 🗑；自己的要按兩次
         dels = c.page.evaluate("[...document.querySelectorAll('.bdpost')].map(p=>[p.querySelector('.bdtx').innerText,!!p.querySelector('[data-act=bddel]')])")
         for t, has in dels:

@@ -744,7 +744,7 @@
     "boardlast": {
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.val() === now && (!data.exists() || data.val() <= now - 55000)"
+        ".validate": "newData.val() === now && (!data.exists() || data.val() <= now - 9000)"
       }
     },
     "boardclast": {
