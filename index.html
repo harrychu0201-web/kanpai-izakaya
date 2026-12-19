@@ -9392,7 +9392,7 @@ async function bdLoad(force){
   try{BRD.list=await fbTimeout(CL.api.boardList(30));BRD.at=Date.now();BRD.err=false}catch(e){console.warn('board',e);BRD.err=!BRD.list}
   bdDraw()}
 function showBoard(){const me=!!CL.user;
-  modal(`<div class="chhead bdhead"><h2>📝 ${T('留言板')}</h2><button class="btn alt bdpriv" data-act="fbpriv">🔒 ${T('私人問題（只有作者看得到）')}</button><button class="btn alt" data-act="closem">${T('返回')}</button></div>
+  modal(`<div class="chhead bdhead"><h2>${T('留言板')}</h2><button class="btn alt bdpriv" data-act="fbpriv">${T('私人問題（只有作者看得到）')}</button><button class="btn alt" data-act="closem">${T('返回')}</button></div>
   <p class="bdintro">${T('這裡放大家的意見和想法，大家都看得到，也可以互相回覆～')}</p>
   <div class="bdlist" id="bdlist"></div>
   <div class="bdcompose">${me?`<div class="fbcats">${FBCATS.map(([k,n])=>`<button class="btn ${BRD.cat===k?'':'alt'}" data-act="bdcat" data-id="${k}">${T(n)}</button>`).join('')}<button class="btn alt mini" data-act="bdrefresh" aria-label="refresh">🔄</button><button class="btn alt mini" data-act="notice" aria-label="${T('公告')}">📢</button><button class="btn alt mini" data-act="myre" aria-label="${T('作者的回覆')}">💌</button>${canInbox()?`<button class="btn alt mini" data-act="inbox" aria-label="inbox">📬</button>`:''}</div>
@@ -9454,7 +9454,7 @@ async function fbPick(inp){const files=[...(inp.files||[])];inp.value='';const m
   fbImgsDraw();say(bad?T('這張圖讀不出來，換一張試試'):'')}
 const FBCATS=[['bug','🐞 回報問題'],['idea','💡 玩法靈感'],['item','🍶 新菜・新商品'],['other','💬 其他']];
 function showFb(){
-  modal(`<h2>🔒 ${T('私人問題')}</h2><p style="font-size:14px">${T('只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～')}</p>
+  modal(`<h2>${T('私人問題')}</h2><p style="font-size:14px">${T('只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～')}</p>
   <div class="fbform"><div class="fbcats">${FBCATS.map(([k,n])=>`<button class="btn ${FB.cat===k?'':'alt'}" data-act="fbcat" data-id="${k}">${T(n)}</button>`).join('')}</div>
   <textarea class="fbtext" id="fbtext" maxlength="800" oninput="FB.text=this.value" placeholder="${T('想說什麼都可以寫在這裡…')}">${esc(FB.text)}</textarea>
   <div class="fbimgs" id="fbimgbox">${fbImgsHtml()}</div>
