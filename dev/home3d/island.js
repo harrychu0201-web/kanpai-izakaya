@@ -102,7 +102,12 @@ export function island(o) {
   if (!document.getElementById('i3css')) { const s = document.createElement('style'); s.id = 'i3css'; s.textContent = CSS; document.head.appendChild(s); }
   if (!document.getElementById('h3css') && o.css) { const s = document.createElement('style'); s.id = 'h3css'; s.textContent = o.css; document.head.appendChild(s); }
   const mobile = Math.min(screen.width, screen.height) < 600;
-  const renderer = new WebGLRenderer({ canvas: cv, antialias: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.test });
+  /* 建立 WebGL：有些電腦/瀏覽器對 high-performance 或抗鋸齒設定會拒絕，逐一降級再試，全失敗才丟出最後一個錯 */
+  let renderer = null, glErr = null;
+  for (const pp of ['high-performance', 'default', 'low-power']) {
+    try { renderer = new WebGLRenderer({ canvas: cv, antialias: false, stencil: false, powerPreference: pp, preserveDrawingBuffer: !!o.test }); break; } catch (e) { glErr = e; }
+  }
+  if (!renderer) throw glErr || new Error('WebGL context');
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new Scene();
   const camera = new PerspectiveCamera(38, 2, .3, 2600);
