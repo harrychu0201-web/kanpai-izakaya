@@ -4528,6 +4528,51 @@ def sc_corner(b, base):
         ctx.close()
 
 
+def sc_kitchen_boot(b, base):
+    """桌機版工房啟動失敗不能只剩分頁。無 WebGL 時確認有畫出模型、能進入砧板，下載中斷能重試。"""
+    ctx = b.new_context(viewport=dict(width=1536, height=743), device_scale_factor=1.25)
+    ctx.add_init_script("""{
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type,...args){
+        return type === 'webgl2' ? null : get.call(this,type,...args);
+      }
+    }""")
+    pg = ctx.new_page()
+    errors = []
+    pg.on('pageerror', lambda exc: errors.append(str(exc)))
+    path = base + '/dev/kitchen/kitchen.html?ingame'
+    attempts = []
+    def block_script(route):
+        attempts.append(route.request.url)
+        route.abort()
+    try:
+        pg.route('**/kitchen-*.js*', block_script)
+        pg.goto(path)
+        pg.wait_for_selector('#bootRetry')
+        if len(set(attempts)) != 2 or not pg.is_visible('#bootExit'):
+            raise AssertionError('程式中斷後未自動重試或不能回本店')
+        pg.unroute('**/kitchen-*.js*', block_script)
+        pg.click('#bootRetry')
+        pg.wait_for_function("window.__kt && !document.querySelector('#boot')")
+        pg.click('#help [data-a=helpx]')
+        if pg.locator('.menu').count() != 7 or not pg.evaluate("""()=>{
+          if(document.body.dataset.renderer!=='canvas')return false;
+          const c=document.querySelector('#cv'),data=c.getContext('2d').getImageData(0,0,c.width,c.height);
+          const colors=new Set(),rgb=new Uint32Array(data.data.buffer);
+          for(let i=0;i<rgb.length;i+=503)colors.add(rgb[i]);
+          return colors.size>40;
+        }"""):
+            raise AssertionError('WebGL 2 不可用時，廚房總覽仍是空的')
+        pg.screenshot(path='/tmp/check-kitchen-desktop.png')
+        pg.click('.menu[data-v=cut]')
+        pg.wait_for_function("document.body.dataset.view==='cut' && Math.abs(__kt.camera.position.x+1.3)<.01")
+        pg.click('#scenes [data-v=market]')
+        pg.wait_for_selector('#market .gd.ok img')
+        if errors: raise AssertionError('工房相容模式有錯誤 %s' % errors[:3])
+    finally:
+        ctx.close()
+
+
 def sc_kitchen(b, base):
     """招牌菜工房：本店進出與存檔隔離，另在 844×390 下固定機位驗證手勢——
     開頁有玩法說明 → 市場買菜結帳（預算 600）→ 冰箱拿出來 → 砧板上手指劃線真的切開（不自動切）→ 爐子開火、拖進鍋煎熟
@@ -5139,7 +5184,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('kitchen_boot', sc_kitchen_boot), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():

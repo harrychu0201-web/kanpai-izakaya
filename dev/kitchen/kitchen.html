@@ -196,6 +196,14 @@ button:active{filter:brightness(.92)}
   .stalls button{font-size:13px;padding:0 5px}.side{width:190px}.jb{gap:4px}.jb button{font-size:13px;min-width:85px}
 }
 @media(max-height:370px){#help .jcard{padding:10px 15px;gap:5px}#help ol,#help p{font-size:14px}.snap{max-height:29vh}.gc img{height:52px}.gc{padding:2px 7px}.jr{gap:4px}}
+#boot{position:fixed;inset:0;z-index:99;background:#f7ebd4;display:grid;place-content:center;padding:12px;text-align:center}
+#boot[hidden],#boot button[hidden]{display:none}
+#boot section{width:min(480px,90vw);background:#fff6e2;border:2px solid #552d18;border-radius:16px;padding:18px;box-shadow:0 4px #552d18}
+#boot h2{margin:0;color:#9d2918;font:900 24px var(--serif)}
+#boot p{margin:12px 0 16px;line-height:1.5}
+#boot section div{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+#boot button{padding:0 14px;font-size:15px}
+#boot .pri{background:#af3524;color:white}
 </style>
 </head>
 <body>
@@ -222,6 +230,62 @@ button:active{filter:brightness(.92)}
     <p class="note">食譜存在這台裝置，買菜不花本店的錢。</p>
     <div class="jb"><button class="pri" data-a="helpx">開始做菜</button></div>
   </div></div></div>
-<script src="kitchen-418bb3b7.js"></script>
+<div id="boot" role="status" aria-live="polite">
+  <section><h2>招牌菜工房</h2>
+    <p id="bootText">正在準備廚房…</p>
+    <div>
+      <button class="ibtn" id="bootExit">‹ 本店</button>
+      <button class="ibtn" id="bootSoft" hidden>相容模式</button>
+      <button class="ibtn pri" id="bootRetry" hidden>重新載入</button>
+    </div>
+  </section>
+</div>
+<script>
+// 載入與退出不依賴 Three.js，下載失敗時也能返回本店。
+(function(){
+  var panel=document.getElementById('boot'),desc=document.getElementById('bootText');
+  var retry=document.getElementById('bootRetry'),soft=document.getElementById('bootSoft');
+  var active=true,url=new URL(location.href),compat=url.searchParams.get('compat')==='1';
+  var file='kitchen-a5843e36.js';
+  function restart(simple){
+    if(simple)url.searchParams.set('compat','1');
+    else url.searchParams.delete('compat');
+    url.searchParams.set('retry',String(Date.now()));
+    location.replace(url.href);
+  }
+  document.getElementById('bootExit').onclick=function(){
+    if(parent!==window)parent.postMessage('ktx',location.origin);
+    else location.href='../../';
+  };
+  retry.onclick=function(){restart(false)};
+  soft.onclick=function(){restart(true)};
+  function show(message,canSwitch){
+    if(!active)return;
+    clearTimeout(timer);
+    desc.textContent=message;retry.hidden=false;soft.hidden=compat||!canSwitch;
+  }
+  var timer=setTimeout(function(){show('載入時間比平常久。可以繼續等候，或重新載入。',true)},12000);
+  function load(second){
+    var script=document.createElement('script');
+    script.src=file+(second||url.searchParams.has('retry')?'?retry='+Date.now():'');
+    script.onerror=function(){
+      if(!second){
+        desc.textContent='工房程式沒有下載完成，正在重試…';load(true);return;
+      }
+      show('無法下載工房程式。請確認網路連線後重新載入。',false);
+    };
+    script.onload=function(){
+      if(window.__kt){
+        active=false;clearTimeout(timer);panel.remove();return;
+      }
+      if(!second&&!document.body.dataset.renderer){load(true);return}
+      if(!compat&&document.body.dataset.renderer==='webgl'){restart(true);return}
+      show('廚房沒有啟動成功。可以重新載入或返回本店。',true);
+    };
+    document.body.appendChild(script);
+  }
+  load(false);
+})();
+</script>
 </body>
 </html>

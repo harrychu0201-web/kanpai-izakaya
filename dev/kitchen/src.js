@@ -5,6 +5,7 @@
    流程：🛒市場買 → 🧊冰箱拿到手上（畫面下排）→ 砧板上手指劃線＝刀口 → 開火／加水／拖進去／自己看顏色拿出來 → 🍽餐桌擺盤、淋醬撒粉 → 上菜。
    本店入口，不接 Firebase；錢包、冰箱、配方只存在這台裝置。
    規則：這個廚房裡沒有任何動作可以自動完成（沒有自動切、自動煮好、自動出餐）。 */
+import { canvasRenderer } from './canvas-renderer.js';
 import { daylight } from './daylight.js';
 import * as THREE from 'three';
 import { createModels } from '../wagashi3d/models.js';
@@ -40,11 +41,29 @@ const SND = (() => {
 })();
 
 // ---------- 畫面 ----------
-const canvas = $('#cv');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
-let DPR = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(DPR);
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
+let canvas = $('#cv');
+function freshCanvas() {
+  const next=canvas.cloneNode(false);
+  canvas.replaceWith(next);canvas=next;
+}
+function createRenderer(){
+  if(Q.get('compat')!=='1'){
+    try{
+      const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
+      if(gl&&!gl.isContextLost()){
+        const gpu=new THREE.WebGLRenderer({canvas,context:gl,antialias:true});
+        gpu.outputColorSpace=THREE.SRGBColorSpace;
+        gpu.shadowMap.enabled=true;gpu.shadowMap.type=THREE.PCFSoftShadowMap;
+        gpu.toneMapping=THREE.ACESFilmicToneMapping;gpu.toneMappingExposure=1.18;
+        return gpu;
+      }
+    }catch(err){console.warn('WebGL 2 無法啟動，改用相容繪圖',err)}
+    freshCanvas();
+  }
+  return canvasRenderer(canvas);
+}
+let renderer=createRenderer();
+document.body.dataset.renderer=renderer.software?'canvas':'webgl';
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4e6cf); scene.fog = new THREE.Fog(0xf4e6cf, 9, 16);
 const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 40);
 let W = 1, H = 1, DRAWER = 0;
@@ -52,7 +71,9 @@ const VIEWS = {}; // 鏡頭位置在下面 world 之後定義；resize 時用
 let curCam = { p: new THREE.Vector3(0, 4, 5), l: new THREE.Vector3(0, 0.2, 0.2) }, camT = null, camTo = null, viewName = 'over';
 function aspectK() { return clamp(2.16 / (W / H), 1, 1.9); }
 function resize() {
-  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); applyCam();
+  W = Math.max(1,innerWidth); H = Math.max(1,innerHeight);
+  if(!renderer.software)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,Math.sqrt(2400000/(W*H))));
+  renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); applyCam();
 }
 function applyCam() { const v = VIEWS[viewName]; if (!v) return; const k = aspectK(); const l = curCam.l, p = curCam.p; camera.position.set(l.x + (p.x - l.x) * k, l.y + (p.y - l.y) * k, l.z + (p.z - l.z) * k); camera.lookAt(l); }
 const MESH = (g, m, sh) => { const x = new THREE.Mesh(g, m); if (sh !== false) { x.castShadow = true; x.receiveShadow = true; } return x; };
@@ -63,7 +84,7 @@ const SH = createShapes(MD);
 const { M, mat, std, phys, lathe, rbox, add } = MD;
 
 
-{ const e = new THREE.Scene(); e.background = new THREE.Color(0xd9c4a6);
+if(!renderer.software){ const e = new THREE.Scene(); e.background = new THREE.Color(0xd9c4a6);
   const panel = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
   panel(0xffd2a0, 5, 3, 3, -4, 5, 2); panel(0xffe8d0, 2.2, 6, 2, 2, 4, 6); panel(0x93abff, 1.6, 3, 4, 6, 2, -4); panel(0x6a3a22, 1, 14, 14, 0, -6, 0);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(e, 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.55; }
@@ -317,7 +338,9 @@ const bubG = new THREE.SphereGeometry(1, 8, 6), bubM = new THREE.MeshStandardMat
 const BUB = new THREE.InstancedMesh(bubG, bubM, 120); BUB.count = 0; BUB.renderOrder=3; BUB.frustumCulled = false; scene.add(BUB);
 const steamTex = canvasTex(128, 128, (x, w) => { const r = x.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, w, w); });
 const puffs = []; for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0 })); s.raycast = () => {}; scene.add(s); puffs.push({ s, life: 0 }); }
-function puff(x, y, z, sz, dark) { const p = puffs.find(p => p.life <= 0); if (!p) return; p.life = 1; p.s.position.set(x + (R() - 0.5) * 0.2, y, z + (R() - 0.5) * 0.2); p.sz = sz; p.s.material.color.set(dark ? 0x3a3430 : 0xffffff); }
+function puff(x, y, z, sz, dark) {
+  if(!Object.values(ST).some(s=>s.g.visible&&Math.abs(x-s.x-s.ox)<.01&&Math.abs(z-s.z-s.oz)<.01))return;
+  const p = puffs.find(p => p.life <= 0); if (!p) return; p.life = 1; p.s.position.set(x + (R() - 0.5) * 0.2, y, z + (R() - 0.5) * 0.2); p.sz = sz; p.s.material.color.set(dark ? 0x3a3430 : 0xffffff); }
 
 // ---------- 場景（一次只看一件事）：鏡頭位置與每個場景裡可以放東西的站台 ----------
 Object.assign(VIEWS, {
@@ -352,6 +375,7 @@ function setView(v, instant) {
   if (instant) { curCam.p.copy(camTo.p); curCam.l.copy(camTo.l); applyCam(); }
   // 同一廚房的其他器具只在總覽顯示，保留烹調中的資料。
   for (const [k,s] of Object.entries(ST)) s.g.visible=v==='over'||(STV[v]||[]).includes(k);
+  for(const p of puffs){p.life=0;p.s.material.opacity=0;}
   HOB.g.visible=v==='over'||v==='stove';
   jug.visible=cup.visible=v==='rice';
   FR.g.visible=v==='over'||v==='fridge';
@@ -566,7 +590,7 @@ function thumb(I) {
   let o; if (isTool(I) && !['seed', 'flake', 'sprinkle'].includes(I.arch)) o = saucer(I); else { const w = wholeOf(I); o = new THREE.Mesh(w.g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })); }
   tScene.add(o); const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()).length();
   tCam.position.set(c.x, c.y + sz * 1.05, c.z + sz * 1.45); tCam.lookAt(c); tCam.updateProjectionMatrix();
-  const bg = scene.background; tScene.background = null; renderer.setRenderTarget(thumbRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(tScene, tCam); renderer.readRenderTargetPixels(thumbRT, 0, 0, TS, TS, px); renderer.setRenderTarget(null); renderer.setClearColor(0x1d100b, 1);
+  const bg = scene.background; tScene.background = null; renderer.setRenderTarget(thumbRT); if(!renderer.software){renderer.setClearColor(0x000000, 0); renderer.clear();} renderer.render(tScene, tCam); renderer.readRenderTargetPixels(thumbRT, 0, 0, TS, TS, px); renderer.setRenderTarget(null); if(!renderer.software)renderer.setClearColor(0x1d100b, 1);
   tScene.remove(o); if (o.isMesh) o.material.dispose();
   for (let y = 0; y < TS; y++) idata.data.set(px.subarray((TS - 1 - y) * TS * 4, (TS - y) * TS * 4), y * TS * 4); tcx.putImageData(idata, 0, 0);
   return (thumbCache[I.id] = tc.toDataURL('image/png'));
@@ -614,7 +638,7 @@ function frame(now) {
         if (b.cd > 0.25 && R() < dt * 4) puff(s.x + s.ox, s.g.position.y + 0.3, s.z + s.oz, 0.3, true); }
       b.g.scale.set(SC, SC * (1 - Math.min(0.35, b.mush || 0)), SC);
       if (k === 'fry') b.g.position.y = s.g.position.y + (Math.max(FRY.by + 0.012, .205)) * s.sc; }
-    if ((k === 'pot' && HE.pot.v > 0.5) || (k === 'fry' && HE.fry.v > 0.5)) { const nn = k === 'fry' ? (s.batches.length&&FRY.by<.2?51:6) : 22; for (let i = 0; i < nn && BUB.count < 120; i++) { const a = i * 2.4 + T * 1.2, r0 = ((i * 0.37 + T * 0.25) % 1) * s.r * 0.9, life = (T * 1.5 + i * 0.13) % 1; _tv.set(s.x + Math.cos(a) * r0, (k === 'fry' ? 0.3 * s.sc : 0.2 * s.sc + 0.1) + life * 0.006, s.z + Math.sin(a) * r0 * (k==='fry'?.71:1)); const sz = .01 * (0.4 + Math.sin(life * Math.PI)); _m.compose(_tv, _q.identity(), _s.set(sz, sz, sz)); BUB.setMatrixAt(BUB.count++, _m); } } }
+    if (s.g.visible && ((k === 'pot' && HE.pot.v > 0.5) || (k === 'fry' && HE.fry.v > 0.5))) { const nn = k === 'fry' ? (s.batches.length&&FRY.by<.2?51:6) : 22; for (let i = 0; i < nn && BUB.count < 120; i++) { const a = i * 2.4 + T * 1.2, r0 = ((i * 0.37 + T * 0.25) % 1) * s.r * 0.9, life = (T * 1.5 + i * 0.13) % 1; _tv.set(s.x + Math.cos(a) * r0, (k === 'fry' ? 0.3 * s.sc : 0.2 * s.sc + 0.1) + life * 0.006, s.z + Math.sin(a) * r0 * (k==='fry'?.71:1)); const sz = .01 * (0.4 + Math.sin(life * Math.PI)); _m.compose(_tv, _q.identity(), _s.set(sz, sz, sz)); BUB.setMatrixAt(BUB.count++, _m); } } }
   BUB.instanceMatrix.needsUpdate = true; SND.sizzle(sizzle);
   for (const p of puffs) if (p.life > 0) { p.life -= dt * 0.7; p.s.position.y += dt * 0.35; const k = 1 - p.life; p.s.scale.setScalar(p.sz * (0.5 + k)); p.s.material.opacity = Math.sin(p.life * Math.PI) * 0.35; }
   // 刀剁下去的一下
@@ -634,7 +658,7 @@ function loop(now){
   }else if(now<awakeUntil||camT||drag||pobj||knifeAnim||RC.on||bdrag||kdrag||swipe||
        HE.pan.on||HE.pot.on||HE.fry.on||HE.pan.v+HE.pot.v+HE.fry.v>.005||OV.temp||OV.v>.005||puffs.some(p=>p.life>0)||
        Math.abs(FR.k-Number(FR.open))>.002||Math.abs(OV.doorK-Number(OV.open))>.002||Math.abs(RC.lidK-Number(RC.lidOpen))>.002){
-    frame(now);
+    if(!renderer.software||now-last>=32)frame(now);
   }else last=now;
   requestAnimationFrame(loop);
 }
@@ -760,7 +784,17 @@ function serve() {
 
 // ---------- 開始 ----------
 resize(); addEventListener('resize', resize);
-canvas.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
+function bindCanvas(){
+  canvas.addEventListener('pointerdown',onDown);
+  if(!renderer.software)canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    // 直接換畫布，不重建場景，也不重讀錢包或冰箱。
+    freshCanvas();renderer=canvasRenderer(canvas);document.body.dataset.renderer='canvas';
+    bindCanvas();resize();wake();frame(performance.now());
+    ui.toast('已切換相容模式，料理進度保留');
+  },{once:true});
+}
+bindCanvas(); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
 curCam.p.set(...VIEWS.over.p); curCam.l.set(...VIEWS.over.l); camTo = { p: curCam.p.clone(), l: curCam.l.clone() }; viewName = 'over'; applyCam();
 ui.view('over'); ui.tray(); frame(performance.now()); requestAnimationFrame(loop);
 if (location.protocol==='file:') $('[data-a=home]').textContent='‹ 廚房';
