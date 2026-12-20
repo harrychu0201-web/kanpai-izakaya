@@ -1021,7 +1021,7 @@ def sc_board(b, base):
             raise AssertionError('首頁右側按鈕應叫「留言板」，實際是「%s」' % lab)
         c.click('.sideb[data-act=fb]', wait=900)
         txt = c.page.evaluate("document.querySelector('.modal').innerText")
-        for need in ('留言板', '大家都看得到', '私人問題', '希望可以加更多悠閒的東西', '我自己的貼文', '路人甲'):
+        for need in ('留言板', '大家都看得到', '私訊作者', '希望可以加更多悠閒的東西', '我自己的貼文', '路人甲'):
             if need not in txt:
                 raise AssertionError('留言板畫面少了「%s」：%s' % (need, txt[:120].replace('\n', ' / ')))
         c.page.screenshot(path='/tmp/board-1.png')

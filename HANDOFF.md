@@ -14,6 +14,9 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C21 · 留言板「私人問題」改名「私訊作者」並多一個入口 · Claude
+- Harry 同意：標題列按鈕改名「私訊作者」（五語言），留言板下方按鈕列（登入與沒登入都有）再放一顆，共兩個入口；不放版本號。表單標題與「只有作者看得到」說明不變。index.html、tools/check_game.py（board 檢查改找「私訊作者」）、sw.js。
+- 測過：320×568 到 844×390 含英文介面、登入與沒登入共 10 組，兩顆按鈕都在卡片內且高 ≥44px；`check_game.py --only board`、語法。沒測：玩家實機。
 ### C22 · 3D 打不開時的修法說明卡 · Claude
 - Harry 同意：作者電腦的 Chrome 停用 WebGL（GL_VENDOR=Disabled），招牌菜工房只剩按鈕、整片空白。新增共用 `dev/glhelp.js`：先試建 WebGL，不行就蓋上說明卡（三步修法＋「回去」，五種語言）。接在和果子屋、大阪燒工坊的 html（招牌菜工房不加：Codex 同時做了 Canvas 2D 相容模式，沒 3D 也能玩），暖簾街原本的提示框換成同一段說明（我的島保留 C21 的原因說明）。`check_game.py` 新增 `nogl` 情境（模擬沒 3D、量按鈕、按回去會離開）。
 - 測過：關掉 3D 的 Chromium 開和果子屋、大阪燒工坊與暖簾街提示截圖看過；`--only nogl,kitchen,wagashi3d,okf` 通過。沒確認：遊戲 iframe 裡按「回去」回本店（沿用各頁原本的 postMessage）、真機。
