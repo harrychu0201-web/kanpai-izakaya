@@ -14,6 +14,9 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C22 · 3D 打不開時的修法說明卡 · Claude
+- Harry 同意：作者電腦的 Chrome 停用 WebGL（GL_VENDOR=Disabled），招牌菜工房只剩按鈕、整片空白。新增共用 `dev/glhelp.js`：先試建 WebGL，不行就蓋上說明卡（三步修法＋「回去」，五種語言）。接在和果子屋、大阪燒工坊的 html（招牌菜工房不加：Codex 同時做了 Canvas 2D 相容模式，沒 3D 也能玩），暖簾街原本的提示框換成同一段說明（我的島保留 C21 的原因說明）。`check_game.py` 新增 `nogl` 情境（模擬沒 3D、量按鈕、按回去會離開）。
+- 測過：關掉 3D 的 Chromium 開和果子屋、大阪燒工坊與暖簾街提示截圖看過；`--only nogl,kitchen,wagashi3d,okf` 通過。沒確認：遊戲 iframe 裡按「回去」回本店（沿用各頁原本的 postMessage）、真機。
 ### C19 · 工房啟動只剩分頁 · Codex · v1092
 - 已重現兩種相同空白畫面，分別是 WebGL 2 無法建立、工房 JS 下載中斷。無法只憑截圖確定玩家端是哪一種。舊版在綁定按鈕之前中止。
 - 工房先顯示載入狀態，程式檔載入失敗會換網址重試一次，仍失敗可重試或返回本店。WebGL 2 不可用時用 Canvas 2D 繪製同一組 3D 網格，支援 ?compat=1。繪圖環境中途失效也能保留食材並切換。更新入口版本，不變更存檔格式。

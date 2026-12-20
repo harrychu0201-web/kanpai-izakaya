@@ -6112,8 +6112,10 @@ function townStart(tw,shops){if(TOWN)TOWN.dead=1;
       txt:{cur:'📍 '+T('目前'),lock:'🔒 '+T('花錢解鎖'),enter:T('往上走進店'),next:T('再聽一句')},onEnter:(sh,c)=>townGo(c,sh)})}catch(e){ctl=null}
     if(!ctl){fail();return}
     TOWN=ctl},fail)}
+/* 3D 打不開時（瀏覽器停用 WebGL），把提示換成共用的修法說明（dev/glhelp.js，2026/12/20） */
+function glHelp(box){const put=()=>{try{if(window.GLH&&!GLH.ok()){box.innerHTML=GLH.html(LANG);box.style.cssText='text-align:left;max-width:560px;line-height:1.5'}}catch(e){}};if(window.GLH)put();else{const s=document.createElement('script');s.src='dev/glhelp.js?v=1';s.onload=put;document.head.appendChild(s)}}
 function townFail(tw){const m=document.createElement('div');m.className='tw3load';m.style.cssText='flex-direction:column;gap:14px;text-align:center;padding:20px';
-  m.innerHTML=`<div>${T('這台裝置無法顯示暖簾街（需要支援 WebGL 的瀏覽器）')}</div><div style="display:flex;gap:10px"><button class="btn" data-act="townback">${T('店家選單')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`;tw.appendChild(m)}
+  m.innerHTML=`<div>${T('這台裝置無法顯示暖簾街（需要支援 WebGL 的瀏覽器）')}</div><div style="display:flex;gap:10px"><button class="btn" data-act="townback">${T('店家選單')}</button><button class="btn alt" data-act="home">${T('主頁')}</button></div>`;tw.appendChild(m);glHelp(m.firstElementChild)}
 function town3dWalk(){const w={};for(const k in SPR)if(SPR[k]&&SPR[k].walk)w[k]=SPR[k].walk;for(const k in MOBSPR)if(MOBSPR[k]&&MOBSPR[k].walk)w[k]=MOBSPR[k].walk;if(typeof ROBSPR!=='undefined'&&ROBSPR.walk)w.robot=ROBSPR.walk;return w}
 function townGo(S,sh){const tw=S.cv.closest('.town'),b=tw&&tw.querySelector(`[data-town="${sh.id}"]`);
   if(b&&!b.disabled)b.click();

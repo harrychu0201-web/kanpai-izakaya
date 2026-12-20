@@ -4571,6 +4571,23 @@ def sc_kitchen_boot(b, base):
         if errors: raise AssertionError('工房相容模式有錯誤 %s' % errors[:3])
     finally:
         ctx.close()
+def sc_nogl(b, base):
+    """瀏覽器停用 3D（WebGL）時（2026/12/20 作者電腦的 Chrome 這樣，工房整片空白）：
+    和果子屋、大阪燒工坊都要蓋上修法說明卡，按「回去」要離開。"""
+    for path in ('/dev/wagashi3d/wagashi.html', '/dev/okonomi3d/okonomi.html'):  # 工房有 Canvas 2D 相容模式（C19），不蓋說明卡
+        ctx = b.new_context(viewport={'width': 844, 'height': 390})
+        ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+        ctx.add_init_script("(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/i.test(t)?null:g.call(this,t,...a)}})()")
+        pg = ctx.new_page()
+        try:
+            pg.goto(base + path, wait_until='load', timeout=60000); pg.wait_for_timeout(1500)
+            if not pg.locator('.glh button').count(): raise AssertionError('沒有 3D 時 %s 沒有出現修法說明卡' % path)
+            bb = pg.locator('.glh button').bounding_box()
+            if bb['height'] < 44: raise AssertionError('說明卡按鈕太小')
+            pg.click('.glh button'); pg.wait_for_timeout(800)
+            if '/index.html' not in pg.url: raise AssertionError('%s 說明卡的「回去」沒有離開' % path)
+        finally:
+            ctx.close()
 
 
 def sc_kitchen(b, base):
@@ -5184,7 +5201,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('kitchen_boot', sc_kitchen_boot), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():
