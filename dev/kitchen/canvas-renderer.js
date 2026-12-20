@@ -169,7 +169,7 @@ export function canvasRenderer(canvas) {
   return {
     software:true,render,
     setSize(width,height){
-      const k=Math.min(1,Math.sqrt(460000/(width*height)));
+      const k=Math.min(window.devicePixelRatio||1,2,Math.sqrt(2200000/(width*height)));
       canvas.width=Math.max(1,Math.round(width*k));canvas.height=Math.max(1,Math.round(height*k));
       main=surface(canvas.width,canvas.height);
     },

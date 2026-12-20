@@ -4528,6 +4528,60 @@ def sc_corner(b, base):
         ctx.close()
 
 
+def sc_kitchen_plate(b, base):
+    """高解析相容模式及切片從備料盤拖放、單獨移動。"""
+    ctx = b.new_context(viewport=dict(width=844, height=390), device_scale_factor=2, has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    pg = ctx.new_page()
+    errors = []
+    pg.on('pageerror', lambda exc: errors.append(str(exc)))
+    try:
+        pg.goto(base+'/dev/kitchen/kitchen.html?compat=1')
+        pg.wait_for_function('window.__kt')
+        pg.tap('[data-a=helpx]')
+        ev = pg.evaluate
+        wait = pg.wait_for_timeout
+        assert ev('document.querySelector("#cv").width') == 1688
+        def drag(x,y,u,v):
+            pg.mouse.move(x,y)
+            pg.mouse.down()
+            pg.mouse.move(u,v,steps=4)
+            pg.mouse.up()
+            wait(400)
+        def shot(name):
+            wait(500)
+            pg.screenshot(path='/tmp/k24-'+name+'.png')
+            print(name)
+        ev("__kt.view('cut',true)")
+        wait(750)
+        for food in ['lettuce','carrot','cucumber']:
+            ev("__kt.toHand(__kt.makeBatch(__kt.BY['%s']))" % food)
+            pg.locator('.chip').last.tap()
+            shot(food)
+            if food=='cucumber':
+                for x in [350,396,443,488]:
+                    drag(x,115,x,276)
+                shot('cut')
+            pg.locator('#ctx button',has_text='收進').first.click()
+        ev("__kt.view('table',true)")
+        wait(800)
+        box = pg.locator('.chip',has_text='小黃瓜').first.bounding_box()
+        drag(box['x']+30,box['y']+20,422,190)
+        shot('plate')
+        positions="""()=>__kt.ST.plate.batches[0].meshes.map(m=>{
+          const p=m.localToWorld(m.geometry.boundingBox.getCenter(__kt.camera.position.clone()));
+          return __kt.proj(p.x,p.y,p.z)})"""
+        before = ev(positions)
+        print(before)
+        assert len(before)>=4
+        x,y = min(before)
+        drag(x,y,339,220)
+        shot('move')
+        after = ev(positions)
+        assert len(before)==len(after) and sum(abs(a-c)+abs(b-d)>2 for (a,b),(c,d) in zip(before,after))==1
+        assert not errors, errors
+    finally:
+        ctx.close()
+
 def sc_kitchen_mix(b, base):
     """橫向手機手勢，敲蛋、切蔥、移動、炒飯和裝盤。"""
     ctx = b.new_context(viewport=dict(width=844, height=390), has_touch=True, is_mobile=True, user_agent=UA_IOS)
@@ -4690,6 +4744,11 @@ def sc_kitchen(b, base):
     → 餐桌拖到盤子、淋醬油 → 完成上菜出現三位客人評語 → 存成招牌菜；電鍋要開蓋才放得進去；按鈕至少 44px。"""
     c = Ctx(b, base, profile=dict(has_touch=True, is_mobile=True, user_agent=UA_IOS)).open()
     try:
+        # 多則開店公告可能連續出現，依畫面點「知道了」。
+        for _ in range(32):
+            if not c.has('[data-act=noticeok]'):
+                break
+            c.click('[data-act=noticeok]', wait=180)
         c.dismiss_modals(8)
         c.click('[data-act=cont]', wait=1000)
         pg = c.page
@@ -5295,7 +5354,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():

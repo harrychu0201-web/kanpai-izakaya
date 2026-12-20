@@ -72,7 +72,7 @@ let curCam = { p: new THREE.Vector3(0, 4, 5), l: new THREE.Vector3(0, 0.2, 0.2) 
 function aspectK() { return clamp(2.16 / (W / H), 1, 1.9); }
 function resize() {
   W = Math.max(1,innerWidth); H = Math.max(1,innerHeight);
-  if(!renderer.software)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,Math.sqrt(2400000/(W*H))));
+  if(!renderer.software)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,3,Math.sqrt(4800000/(W*H))));
   renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); applyCam();
 }
 function applyCam() { const v = VIEWS[viewName]; if (!v) return; const k = aspectK(); const l = curCam.l, p = curCam.p; camera.position.set(l.x + (p.x - l.x) * k, l.y + (p.y - l.y) * k, l.z + (p.z - l.z) * k); camera.lookAt(l); }
@@ -229,6 +229,7 @@ function adjust(b,m,x,z,angle=0){
   if(m.geometry===GC[b.I.id])m.geometry=m.geometry.clone();
   const g=m.geometry,c=center(g);
   g.translate(-c.x,0,-c.z);g.rotateY(angle);g.translate(x,0,z);
+  if(m.userData.edge)m.userData.edge.applyAxisAngle(new THREE.Vector3(0,1,0),angle);
   g.computeBoundingSphere();b.rad=bRadius(b);
 }
 function stageScale(b,s){
@@ -246,6 +247,8 @@ function single(b,m){
   const next=makeBatch(b.I);
   next.g.remove(next.meshes.pop());b.meshes.splice(b.meshes.indexOf(m),1);b.g.remove(m);
   addPiece(next,m.geometry);adjust(next,next.meshes[0],0,0);
+  next.meshes[0].userData.edge=m.userData.edge;
+  next.stirred=b.stirred;next.texture=b.texture;next.bat=b.bat;next.cracked=b.cracked;
   next.d=b.d;next.cd=b.cd;next.hist=b.hist.slice();next.m=b.m;tint(next);
   b.rad=bRadius(b);return next;
 }
@@ -281,7 +284,7 @@ let oilLevel=0;
 function beginPrep(hb){
   const s=viewName==='cut'?ST.board:viewName==='table'?ST.plate:ST.pan;
   const p=hitPlane(s.y+.025);if(!p)return false;
-  if(mode==='move'){
+  if(mode==='move'||viewName==='table'){
     const m=ray.intersectObjects(s.batches.flatMap(b=>b.meshes),false)[0]?.object;
     if(!m)return true;
     const b=m.userData.batch;
@@ -301,7 +304,15 @@ function prepMove(){
   if(kind==='move'){
     const delta=b.g.worldToLocal(q.clone()).sub(b.g.worldToLocal(p.clone())),c=center(m.geometry).add(delta);
     const board=s===ST.board;
-    adjust(b,m,clamp(c.x,(-.54-b.cx)/b.size,(.54-b.cx)/b.size),clamp(c.z,(-(board?.31:.48)-b.cz)/b.size,((board?.31:.48)-b.cz)/b.size));
+    if(!board){
+      const extent=m.geometry.boundingBox.getSize(new THREE.Vector3());
+      const scale=b.size,limit=Math.max(.02,s.r-.45*scale*Math.hypot(extent.x,extent.z));
+      const pos=c.clone().multiplyScalar(scale).applyQuaternion(b.g.quaternion);
+      pos.x+=b.cx;pos.z+=b.cz;
+      const k=Math.min(1,limit/Math.max(.001,Math.hypot(pos.x,pos.z)));
+      pos.set(pos.x*k-b.cx,0,pos.z*k-b.cz).applyQuaternion(b.g.quaternion.clone().invert()).divideScalar(scale);
+      adjust(b,m,pos.x,pos.z);
+    }else adjust(b,m,clamp(c.x,(-.54-b.cx)/b.size,(.54-b.cx)/b.size),clamp(c.z,(-(board?.31:.48)-b.cz)/b.size,((board?.31:.48)-b.cz)/b.size));
     action.moved=action.moved||dist>.004;
   }else if(kind==='beat'){
     b.beat=(b.beat||0)+dist;b.g.rotation.y+=dist*3;
@@ -349,14 +360,15 @@ function cutBatch(b, w0, w1) {
   for (const m of b.meshes) {
     const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
     if (b.meshes.length + cuts >= MAXP || !segHitsBox(a, c, g.boundingBox)) { out.push(m); continue; }
-    const r = sliceGeometry(g, n, d, inner);
+    const r = sliceGeometry(g, n, d, inner,b.I.id);
     if (!r.a || !r.b || Math.min(r.extA, r.extB) < MINT) { out.push(m); continue; }
     b.g.remove(m); if(g!==GC[b.I.id])g.dispose(); cuts++;
     r.a.translate(n.x * GAP, 0, n.z * GAP); r.b.translate(-n.x * GAP, 0, -n.z * GAP);
     for (const gg of [r.a, r.b]) { gg.computeBoundingBox();
       const c=center(gg),yaw=(R()-.5)*.34;
       gg.translate(-c.x,0,-c.z);gg.rotateY(yaw);gg.translate(c.x+(R()-.5)*.016,0,c.z+(R()-.5)*.038);
-      gg.computeBoundingBox(); gg.computeBoundingSphere(); const mm = MESH(gg, b.mat); mm.userData.batch = b; b.g.add(mm); out.push(mm); }
+      gg.computeBoundingBox(); gg.computeBoundingSphere(); const mm = MESH(gg, b.mat); mm.userData.batch = b;
+      if(!wholeOf(b.I).flat)mm.userData.edge=n.clone().applyAxisAngle(new THREE.Vector3(0,1,0),yaw).multiplyScalar(gg===r.a?-1:1); b.g.add(mm); out.push(mm); }
   }
   b.meshes = out; b.rad=bRadius(b); return cuts;
 }
@@ -366,6 +378,55 @@ function crack(b) { // 打蛋：用「打開的蛋」的形狀換掉整顆（手
 
 // ---------- 把一批放到站台上 ----------
 const SLOT = [[0, 0], [-0.3, 0.12], [0.3, -0.12], [-0.3, -0.14], [0.3, 0.14], [0, 0.2]];
+// 每份食材保留原先的火候和評分，落點、翻面、碰撞則依切塊計算。
+function settle(b,s,x,z){
+  const plate=s===ST.plate, scale=plate?2.24:1.38;
+  b.g.rotation.y=0;b.g.position.set(s.x,s.y,s.z);b.cx=b.cz=0;
+  b.size=scale;b.g.scale.setScalar(scale);
+  const occupied=[];
+  for(const other of s.batches){
+    if(other===b||other.loose)continue;
+    for(const m of other.meshes){
+      const c=center(m.geometry).multiplyScalar(other.size).applyQuaternion(other.g.quaternion);
+      occupied.push([other.cx+c.x,other.cz+c.z,foot(m,other.size)]);
+    }
+  }
+  function foot(m,k){
+    const v=m.geometry.boundingBox.getSize(new THREE.Vector3());
+    return Math.hypot(v.x,v.z)*k*.39;
+  }
+  const angle=R()*6.28;
+  for(const [i,m] of b.meshes.entries()){
+    const g=m.geometry,c=center(g);
+    g.translate(-c.x,-c.y,-c.z);
+    if(m.userData.edge){
+      const e=m.userData.edge;
+      g.rotateY(Math.atan2(e.z,e.x));
+      const size=g.boundingBox.getSize(new THREE.Vector3());
+      const thin=size.x<Math.max(size.y,size.z)*.94;
+      g.rotateZ(thin?1.39+R()*.25:.025+R()*.13);
+      delete m.userData.edge;
+    }
+    g.rotateY(R()*6.28);g.computeBoundingBox();
+    const radius=foot(m,scale),limit=Math.max(.02,s.r-radius*1.08);
+    let best=Infinity,px=0,pz=0;
+    for(let j=0;j<75;j++){
+      const a=angle+(j+i)*2.4,d=Math.sqrt(j)*s.r*.144;
+      let u=x+d*Math.cos(a),v=z+d*Math.sin(a);
+      const k=Math.min(1,limit/Math.max(.001,Math.hypot(u,v)));u*=k;v*=k;
+      let cost=d*.085;
+      for(const [ox,oz,r] of occupied)cost+=Math.max(0,r+radius-Math.hypot(u-ox,v-oz));
+      if(cost<best){best=cost;px=u;pz=v}
+      if(cost===0)break;
+    }
+    occupied.push([px,pz,radius]);
+    const mid=center(g);
+    g.translate(px/scale-mid.x,-g.boundingBox.min.y,pz/scale-mid.z);
+    g.computeBoundingSphere();
+    m.position.y=.09+R()*.08;m.userData.fall=true;
+  }
+  b.rad=bRadius(b);
+}
 function put(b, s, lx, lz) {
   if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); b.st = s; if (!s.batches.includes(b)) s.batches.push(b); b.g.visible = true;
   const i = s.batches.indexOf(b); let cx = 0, cz = 0;
@@ -376,6 +437,9 @@ function put(b, s, lx, lz) {
   b.cx = cx; b.cz = cz; b.g.position.set(s.x + s.ox + cx, s.y, s.z + s.oz + cz);
   if (s.verb !== '切' && s.key !== 'plate') { const hk = s.key === 'oven' ? 'grill' : s.key; if (b.m !== hk) { b.m = hk; b.hist.push(hk); } }
   b.rad = bRadius(b);
+  if((s===ST.plate||s===ST.pan)&&b.meshes.length>1&&!b.loose){
+    settle(b,s,cx,cz);return;
+  }
   stageScale(b,s);
   if(s===ST.pan&&b.loose)b.cx=b.cz=0;
   if(s===ST.pan&&b.loose)b.g.position.set(s.x,s.y,s.z);
@@ -693,7 +757,7 @@ function dropOn(b, s, lx, lz, from, fx, fz) {
   if (s.key === 'steam' && RC.on) { ui.toast('電鍋正在煮'); if (from) put(b, from, fx, fz); else toHand(b); return; }
   put(b, s, s.key === 'plate' ? lx : null, s.key === 'plate' ? lz : null); SND.plop();
   if (s.verb !== '切' && s.key !== 'plate' && NOCOOK(b.I)) ui.toast(b.I.name + '：這個通常不用煮喔');
-  ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '擺好了。可以拖著調整位置，拿醬瓶粉罐在上面劃' : s.verb === '切' ? '手指劃過食材＝切' : '放進去了。自己看著進度與顏色，好了拖出來');
+  ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '直接拖動一塊，點一下旋轉，拖到底部收回' : s.verb === '切' ? '手指劃過食材＝切' : '放進去了。自己看著進度與顏色，好了拖出來');
 }
 // 切：手指劃的線就是刀口。劃完刀往下剁一下（動畫），食材才分開
 let knifeAnim = null;
@@ -728,6 +792,9 @@ function thumb(I) {
 const _tv = new THREE.Vector3();
 function frame(now) {
   const dt = Math.max(0, Math.min(0.22, (now - last) / 1000)); last = now; T += dt;
+  for(const s of [ST.pan,ST.plate])for(const b of s.batches)for(const m of b.meshes){
+    if(m.userData.fall){m.position.y=Math.max(0,m.position.y-dt*.75);m.userData.fall=m.position.y>0}
+  }
   if (camTo) { if (camT) { camT.t = Math.min(1, camT.t + dt / 0.46); const k = easeIO(camT.t); curCam.p.lerpVectors(camT.from.p, camTo.p, k); curCam.l.lerpVectors(camT.from.l, camTo.l, k); if (camT.t >= 1) camT = null; } applyCam(); }
   // 火力：開關是自己轉的，火慢慢上來、慢慢退
   for (const k of ['pan', 'pot', 'fry']) HE[k].v += ((Number(HE[k].on)) - HE[k].v) * Math.min(1, dt * (HE[k].on ? 0.7 : 0.4));
@@ -865,7 +932,7 @@ var ui = (() => {
       }
       setView('cut');hint('點下方雞蛋，敲開後繞圈打散，再切蔥');
     });
-    if(v==='cut'||v==='table')tool('移動單塊','move','拖動單塊，輕點旋轉，拖到底部單獨收起');
+    if(v==='cut')tool('移動單塊','move','拖動單塊，輕點旋轉，拖到底部單獨收起');
     if(v==='cut')btn('收進備料盤',()=>storeFood(ST.board));
     if(v==='stove'){
       tool('倒油','oil','在左鍋劃圈鋪油');tool('翻炒','stir','在左鍋推動飯粒、蛋和蔥花');
@@ -920,7 +987,10 @@ function serve() {
   if (!ST.plate.batches.length) return; dropTool();
   const items = ST.plate.batches.map(b => ({ id: b.I.id, lv: lvOf(b), m: b.hist.slice(), d: +b.d.toFixed(2), cd: +(b.cd || 0).toFixed(2), n: pcsOf(b), bat: b.bat, sauce: { ...b.sauce } }));
   const sauce = { ...plateOwner.sauce }; for (const b of ST.plate.batches) for (const k in b.sauce) sauce[k] = (sauce[k] || 0) + b.sauce[k];
-  const spots = ST.plate.batches.map(b => [b.cx, b.cz, 0.05]);
+  const spots = ST.plate.batches.flatMap(b=>b.loose?[[b.cx,b.cz,.05]]:b.meshes.map(m=>{
+    const p=center(m.geometry).multiplyScalar(b.size).applyQuaternion(b.g.quaternion);
+    return [b.cx+p.x,b.cz+p.z,.05];
+  }));
   const img = snapPlate(); ui.setBlocked(true); SND.fan(); judge.show({ items, sauce, spots, img, fried:ST.plate.batches.some(b=>b.stirred&&b.I.id==='rice')&&items.some(i=>i.id==='egg') });
 }
 

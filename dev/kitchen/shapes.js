@@ -67,11 +67,38 @@ export function createShapes(MD) {
       case 'organ': { const g = bumpy(sph(0.07, 16, 12).scale(1.3, 0.55, 1), 0.3, 9); return { g: solid(g, r0, 0.1), s: 0.1, inner: r0, cut: 'solid' }; }
       case 'long': { // 紅蘿蔔、小黃瓜、茄子、香腸、白蘿蔔、牛蒡、地瓜、櫛瓜、苦瓜、蟹肉棒
         const id = I.id; const L = { daikon: 0.42, burdock: 0.44, eggplant: 0.3, bitter_melon: 0.3, sausage: 0.2, crab_stick: 0.18 }[id] || 0.3; const r = { daikon: 0.06, burdock: 0.018, eggplant: 0.055, sweet_potato: 0.055, sausage: 0.028, crab_stick: 0.02, cucumber: 0.03 }[id] || 0.042;
+        const detail=["carrot","cucumber","daikon","eggplant","zucchini"].includes(id), steps=detail?72:12;
         const taper = ['carrot', 'daikon', 'burdock'].includes(id), pts = [];
-        for (let i = 0; i <= 12; i++) { const t = i / 12; const prof = taper ? (t < 0.08 ? Math.sin(t / 0.08 * Math.PI / 2) : 1 - Math.pow(Math.max(0, t - 0.08) / 0.92, 1.6) * 0.92) : Math.sin(Math.min(1, t * 8, (1 - t) * 8) * Math.PI / 2) * (id === 'eggplant' ? 0.75 + 0.35 * t : 1); pts.push([r * Math.max(0.05, prof), -L / 2 + t * L]); }
-        let g = lathe(pts, 18); if (id === 'bitter_melon') g = bumpy(g, 0.5, 60); else bumpy(g, 0.08, 14); g.rotateZ(Math.PI / 2); if (id === 'banana' || id === 'sausage') g.rotateY(0);
-        const parts = [paint(g, v => (id === 'crab_stick' && v.y > 0.005 ? C(I.acc) : (id === 'cucumber' && fbm(v.x * 120, v.z * 20) > 0.6 ? C('#5a8a3a') : C(r0))), 0.1)];
-        if (id === 'carrot' || id === 'daikon') parts.push(solid(xf(cyl(0.008, 0.012, 0.06, 6), { r: [0, 0, Math.PI / 2], p: [L / 2 + 0.025, 0, 0] }), '#4a8a2e'));
+        for (let i = 0; i <= steps; i++) { const t = i / steps; const prof = taper ? (t < 0.08 ? Math.sin(t / 0.08 * Math.PI / 2) : 1 - Math.pow(Math.max(0, t - 0.08) / 0.92, 1.6) * 0.92) : Math.sin(Math.min(1, t * 8, (1 - t) * 8) * Math.PI / 2) * (id === 'eggplant' ? 0.75 + 0.35 * t : 1); pts.push([r * Math.max(0.05, prof), -L / 2 + t * L]); }
+        let g = lathe(pts, detail?32:18); if (id === 'bitter_melon') g = bumpy(g, 0.5, 60); else bumpy(g, 0.08, 14); g.rotateZ(Math.PI / 2); if (id === 'banana' || id === 'sausage') g.rotateY(0);
+        const parts = [paint(g,v=>{
+          const a=Math.atan2(v.z,v.y),t=v.x/L+.5;
+          if(id==='carrot'||id==='daikon'){
+            const ridge=Math.sin(v.x*373+Math.sin(v.x*124)*2+Math.sin(a*3)*.6);
+            const scar=Math.max(0,ridge)*Math.max(0,Math.cos(a*2+v.x*90));
+            return lerpC(r0,id==='carrot'?'#ffc06a':'#9bbd64',id==='carrot'?.06+.42*scar**3:Math.max(0,t-.62)*1.7).multiplyScalar(.82+.15*t+.07*ridge);
+          }
+          if(id==='cucumber'||id==='zucchini'){
+            const stripe=Math.pow(.5+.5*Math.sin(a*11+Math.sin(v.x*44)*.6),5);
+            return lerpC('#174829','#a9cf52',.07+.26*stripe+.26*t+.3*(R()>.94));
+          }
+          return C(id==='crab_stick'&&v.y>.005?I.acc:r0);
+        },.12)];
+        if(id==='carrot'||id==='daikon'){
+          for(let k=-2;k<=2;k++){
+            const stem=tube([[L/2-.01,0,k*.003],[L/2+.007,.002,k*.005],[L/2+.03+R()*.019,.009*R(),k*.012]],.0038,6,7);
+            parts.push(paint(stem,v=>lerpC('#a6b93a','#437926',Math.min(1,Math.max(0,(v.x-L/2)*26))),.15));
+          }
+          for(let k=0;k<32;k++){
+            const t=.12+R()*.72,theta=(R()-.5)*2.5;
+            const r0=r*(1-Math.pow((t-.08)/.92,1.6)*.92),x=L*(.5-t);
+            const arc=Array.from({length:6},(_,j)=>{
+              const a=theta+(j-2.5)*.095;
+              return [x+.0015*Math.cos(5*a),r0*Math.cos(a),r0*Math.sin(a)];
+            });
+            parts.push(solid(tube(arc,.00055+R()*.00045,5,4),id==='carrot'?(k%3?'#e36218':'#ffc47c'):'#e4cea3'));
+          }
+        }
         if (id === 'eggplant') parts.push(solid(xf(new THREE.ConeGeometry(r * 0.8, 0.05, 8, 1, true), { r: [0, 0, -Math.PI / 2], p: [L / 2 - 0.01, 0, 0] }), '#3a5a2a'));
         return { g: merge(parts), s: r * 2.2, inner: a0, cut: 'round' };
       }
@@ -94,6 +121,8 @@ export function createShapes(MD) {
         else bumpy(g, 0.05, 10);
         if (A === 'citrus') bumpy(g, 0.1, 160);
         const top = r * sy; const parts = [paint(g, v => {
+          if(id==='tomato')return lerpC('#bc2315','#ff6428',.46+.32*v.y/top+.13*Math.sin(Math.atan2(v.x,v.z)*7));
+          if(id==='onion'||id==='red_onion')return lerpC(r0,'#ffefcc',.12+.29*Math.pow(Math.cos(Math.atan2(v.x,v.z)*16),6));
           if (A === 'peach' || A === 'apple') return lerpC(r0, A === 'peach' ? '#f6d06a' : (I.acc && id === 'green_apple' ? '#e8d84a' : '#f0c040'), Math.max(0, Math.min(1, (fbm(v.x * 20, v.z * 20) - 0.45) * 2.5 + (v.y < 0 ? 0.3 : 0))) * 0.6);
           if (A === 'mango') return lerpC('#e84a1e', r0, Math.min(1, (v.y / top + 1) * 0.7));
           if (A === 'dragon') return C(r0);
@@ -116,6 +145,27 @@ export function createShapes(MD) {
       case 'banana': { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([-0.13 + t * 0.26, 0.05 * Math.sin(t * Math.PI), 0]); } const g = tube(pts, 0.026, 20, 6); const s = g.attributes.position; return { g: merge([paint(g, v => (Math.abs(v.x) > 0.12 ? C('#4a3a1e') : C(r0)), 0.06)]), s: 0.05, inner: a0, cut: 'round' }; }
       case 'seaweed': { const parts = []; for (let k = 0; k < 3; k++) { const g = sheet(I.id === 'wakame' ? 0.05 : 0.07, 0.3, 4, 24, (x, y) => 0.014 * Math.sin(y * 40 + k) + 0.01 * Math.sin(x * 90), t => 0.55 + 0.35 * Math.sin(t * 9 + k) * (I.id === 'wakame' ? 1 : 0.3)); xf(g, { r: [0, 0.5 + k * 0.5, 0], p: [rr(-0.03, 0.03), k * 0.006, rr(-0.03, 0.03)] }); parts.push(paint(g, v => lerpC(r0, '#6a7a3a', Math.max(0, fbm(v.x * 60, v.z * 60) - 0.5)), 0.1)); } return { g: merge(parts), s: 0.1, inner: r0, flat: 1, cut: 'flat' }; }
       case 'leaf': case 'herbleaf': {
+        if(I.arch==='leaf'){
+          const parts=[],frill=['lettuce','kale','cabbage'].includes(I.id);
+          for(let k=0;k<3;k++){
+            const g=new THREE.PlaneGeometry(1,1,32,32),p=g.attributes.position,colors=[];
+            for(let i=0;i<p.count;i++){
+              const u=p.getX(i)*2,t=p.getY(i)+.5,w=Math.abs(u);
+              const ripple=Math.sin(u*17+t*31+k)*Math.cos(t*19-u*8);
+              const span=.004+.065*Math.pow(Math.max(0,Math.sin(t*Math.PI)),.58)*(.52+t);
+              const x=u*span*(1+(frill?.16:.05)*ripple*w);
+              const vein=Math.pow(Math.max(0,Math.cos((t-w*.14-w*w*.05)*42)),8);
+              const y=.01*k+.023*w*w+.008*Math.sin(t*7+k)+.004*vein+(frill?.014:.006)*w*w*ripple;
+              p.setXYZ(i,x,y,.125-.25*t+.006*w*ripple);
+              const col=lerpC(r0,'#f5ffc4',Math.min(.91,.63*(1-t)**3+.29*vein*(1-w)+.68*Math.exp(-w*19))).multiplyScalar(.76+.27*t+.12*ripple);
+              colors.push(col.r,col.g,col.b);
+            }
+            g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+            g.translate(0,0,-.10).rotateY((k-1)*.38).translate(0,0,.11);
+            parts.push(NI(g));
+          }
+          return {g:merge(parts),s:.12,inner:r0,flat:1,cut:'flat'};
+        }
         const big = I.arch === 'leaf', n = big ? 1 : 5, parts = [];
         for (let k = 0; k < n; k++) { const L = big ? 0.26 : I.arch === 'seaweed' ? 0.16 : 0.07, W = big ? 0.2 : I.arch === 'seaweed' ? 0.05 : 0.04; const g = sheet(W, L, 8, 10, (x, y) => (big ? 0.03 * Math.sin(x * 30) * Math.sin(y * 18) + 0.05 * (x / W) ** 2 : 0.006 * Math.sin(y * 60)), t => Math.max(0.05, Math.sin(t * Math.PI) * (1 + (I.id === 'kale' ? 0.12 * Math.sin(t * 50) : 0))));
           paint(g, v => (Math.abs(v.x) < (big ? 0.006 : 0.0018) || (big && Math.abs(Math.abs(v.x) - Math.abs(Math.sin(v.z * 34)) * W * 0.16 - 0.01) < 0.0035 && Math.abs(v.x) < W * 0.32) ? C(I.acc || lerpC(r0, '#f2f4d8', 0.55)) : C(r0)), 0.12);

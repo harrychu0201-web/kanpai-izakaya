@@ -9,7 +9,7 @@ const EPS = 1e-7;
 
 /** 沿平面 n·p + d = 0 切開。A 是正的那一邊，B 是負的那一邊。
  *  回傳 { a, b, extA, extB, capped }：a／b 是 BufferGeometry（空的是 null）；extA／extB 是兩邊各自離切面最遠的距離（太薄就不該切）。 */
-export function sliceGeometry(geo, n, d, capHex) {
+export function sliceGeometry(geo, n, d, capHex, food) {
   const pos = geo.attributes.position.array, nor = geo.attributes.normal ? geo.attributes.normal.array : null, col = geo.attributes.color ? geo.attributes.color.array : null;
   const cap = new THREE.Color(capHex || '#e8d8c0');
   const A = { p: [], n: [], c: [] }, B = { p: [], n: [], c: [] };
@@ -65,7 +65,26 @@ export function sliceGeometry(geo, n, d, capHex) {
         const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
         const X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx;
         if ((X * nx + Y * ny + Z * nz) * sg < 0) { const t = b; b = c; c = t; }
-        for (const v of [a, b, c]) { S.p.push(v[0], v[1], v[2]); S.n.push(nx * sg, ny * sg, nz * sg); S.c.push(cap.r, cap.g, cap.b); }
+        const emit=(v,col)=>{S.p.push(...v);S.n.push(nx*sg,ny*sg,nz*sg);S.c.push(col.r,col.g,col.b)};
+        const rings={carrot:['#ffb446','#ec7623'],cucumber:['#ecf6bd','#629635'],onion:['#fff6d8','#d1ba83'],red_onion:['#fff4fd','#a24d89'],tomato:['#ffba67','#c82516']}[food];
+        if(!rings){for(const v of [a,b,c])emit(v,cap);continue}
+        const core=new THREE.Color(rings[0]),rim=new THREE.Color(rings[1]);
+        const at=(v,t)=>a.map((x,i)=>x+(v[i]-x)*t);
+        let left=a,right=a,prev=core;
+        const levels=food.endsWith('onion')?[.22,.26,.47,.51,.72,.76,.96,1]:[.48,.58,.94,1];
+        for(const [i,t] of levels.entries()){
+          const l=at(b,t),r=at(c,t);
+          let color=i%2?rim:core;
+          if(food==='cucumber'||food==='tomato'){
+            const theta=Math.atan2(b[1]-cy,(b[2]-cz)*nx-(b[0]-cx)*nz);
+            const seed=.5+.5*Math.cos(theta*(food==='tomato'?5:3));
+            color=i===3?rim:core.clone().lerp(rim,i===2?.10:seed*.46);
+            if(i===1&&seed>.73)color.lerp(new THREE.Color('#fff4be'),.88);
+          }
+          emit(left,prev);emit(l,color);emit(r,color);
+          if(i){emit(left,prev);emit(r,color);emit(right,prev)}
+          left=l;right=r;prev=color;
+        }
       }
     }
   }
