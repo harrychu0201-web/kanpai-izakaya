@@ -9,6 +9,7 @@
 | C03 | 免費夏祭 | Codex | 已完成 | v1073 已驗證 |
 | C09 | 招牌菜試玩廚房（樣品） | Claude | 待 Harry 試玩 | dev/kitchen/kitchen.html |
 | C19 | 招牌菜工房整合 | Codex | 已完成 | v1092 修復啟動空白，待原機確認 |
+| C23 | 工房切塊、蛋炒飯 | Codex | 已完成 | 見 kitchen_mix 手勢測試 |
 | C05 | 擴島與主城 | Codex | 待看圖 | [實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05) |
 
 會議邀請不算派工。[M01](HANDOFF.md#m01) 等待 Claude 回應。

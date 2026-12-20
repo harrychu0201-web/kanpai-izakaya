@@ -124,6 +124,21 @@ export function createShapes(MD) {
       }
       case 'stalk': case 'lotus': case 'knob': case 'chili': case 'okra': case 'pod': case 'bean': case 'corn': case 'floret': {
         const A = I.arch, id = I.id;
+        if(id==='scallion'){
+          const parts=[];
+          for(const side of [0,-1,1]){
+            const g=new THREE.CylinderGeometry(side?.004:.012,side?.011:.019,side?.18:.32,18,20).rotateZ(-Math.PI/2);
+            const p=g.attributes.position;
+            for(let i=0;i<p.count;i++){
+              const x=p.getX(i)+(side?.052:0), t=(x+.16)/.32;
+              const width=1+.24*Math.exp(-((t-.09)**2)/.006);
+              p.setXYZ(i,x,p.getY(i)*width+.003*Math.sin(t*6),p.getZ(i)*width+.006*Math.sin(t*5)+side*(.005+.036*t*t));
+            }
+            g.computeVertexNormals();
+            parts.push(paint(g,v=>lerpC('#fff9db',side===1?'#5da532':'#19753d',Math.min(1,Math.max(0,(v.x+.105)*5.8))).multiplyScalar(.94+.09*Math.sin(v.z*1200)),.045));
+          }
+          return {g:merge(parts),s:.045,inner:'#c0e783',cut:'solid'};
+        }
         if (A === 'stalk') { const L = id === 'leek' ? 0.4 : id === 'celery' ? 0.32 : 0.28, r = id === 'leek' ? 0.026 : id === 'asparagus' ? 0.012 : 0.014; const st = cyl(r, r * 1.1, L, 10, 1).rotateZ(Math.PI / 2); const g = NI(cyl(r, r * 1.1, L, 10)); g.rotateZ(Math.PI / 2); return { g: merge([paint(g, v => lerpC(I.acc || '#f2f4e2', r0, Math.min(1, Math.max(0, (v.x / L + 0.5) * 1.8 - 0.4))), 0.06), id === 'asparagus' ? solid(xf(new THREE.ConeGeometry(r * 1.4, 0.04, 8), { r: [0, 0, -Math.PI / 2], p: [L / 2 + 0.018, 0, 0] }), '#4a7a2e') : solid(sph(0.001), r0)]), s: r * 2.5, inner: I.acc || r0, cut: 'round' }; }
         if (A === 'lotus') { const g = cyl(0.055, 0.055, 0.16, 20); g.rotateZ(Math.PI / 2); return { g: solid(g, r0, 0.08), s: 0.1, inner: '#f2ead6', cut: 'round', holes: 1 }; }
         if (A === 'knob') { const parts = []; for (let i = 0; i < 4; i++) parts.push(paint(bumpy(new THREE.CapsuleGeometry(0.022, 0.04, 4, 8).rotateZ(1.5 + i * 0.6).translate(i * 0.03 - 0.045, 0, (i % 2) * 0.02), 0.3, 30), () => C(r0), 0.15)); return { g: merge(parts), s: 0.05, inner: I.acc || '#f2e4a8', cut: 'round' }; }

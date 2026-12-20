@@ -4528,6 +4528,100 @@ def sc_corner(b, base):
         ctx.close()
 
 
+def sc_kitchen_mix(b, base):
+    """橫向手機手勢，敲蛋、切蔥、移動、炒飯和裝盤。"""
+    ctx = b.new_context(viewport=dict(width=844, height=390), has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    pg = ctx.new_page()
+    try:
+        pg.goto(base + '/dev/kitchen/kitchen.html?compat=1')
+        pg.wait_for_function('window.__kt')
+        pg.tap('[data-a=helpx]')
+        ev = pg.evaluate
+        wait = pg.wait_for_timeout
+
+        def shot(n):
+            wait(500)
+            pg.screenshot(path='/tmp/check-kitchen-' + n + '.png')
+            print('captured', n)
+
+        def view(v):
+            print(v)
+            ev("__kt.view('%s',true)" % v)
+            wait(550)
+
+        def pos(tag):
+            a = ev("(()=>{let k=__kt,p=k.HITS.find(o=>o.userData.tag==='%s').getWorldPosition(k.camera.position.clone());return k.proj(p.x,p.y,p.z)})()" % tag)
+            print(tag, a)
+            return a
+
+        def drag(a, dx=0, dy=0):
+            pg.mouse.move(*a)
+            pg.mouse.down()
+            pg.mouse.move(a[0] + dx, a[1] + dy, steps=3)
+            pg.mouse.up()
+            wait(200)
+
+        def check(e):
+            print(e, ev(e))
+            assert ev(e)
+        pg.set_default_timeout(5000)
+
+        def btn(t):
+            pg.locator('#ctx button', has_text=t).first.click()
+            wait(300)
+
+        def chip(t):
+            pg.locator('.chip', has_text=t).first.click()
+            wait(300)
+        btn('蛋炒飯試玩')
+        wait(1200)
+        shot('start')
+        chip('雞蛋')
+        pg.mouse.click(422, 190)
+        wait(250)
+        drag((422, 193), 68, 5)
+        drag((469, 195), -98, 0)
+        drag((380, 195), 100, 10)
+        drag((460, 195), -100, 0)
+        shot('egg')
+        check('__kt.ST.board.batches[0].loose')
+        btn('收進')
+        chip('青蔥')
+        shot('green')
+        for x in [355, 411, 474]:
+            drag((x, 114), 0, 180)
+        shot('slices')
+        check('__kt.ST.board.batches[0].meshes.length>=3')
+        btn('移動')
+        centers = '__kt.ST.board.batches[0].meshes.map(m=>m.geometry.boundingBox.min.z)'
+        before = ev(centers)
+        drag((385, 195), -40, 58)
+        after = ev(centers)
+        assert len(before) == len(after) and sum((abs(x - y) > 0.001 for x, y in zip(before, after))) == 1
+        shot('moved')
+        btn('收進')
+        view('stove')
+        btn('倒油')
+        drag((253, 190), 110, 0)
+        btn('翻炒')
+        for t in ['雞蛋', '白飯', '青蔥']:
+            chip(t)
+        drag(pos('knob0'), 90)
+        drag((258, 175), 92, 20)
+        drag((339, 201), -90, 13)
+        shot('mixed')
+        check('__kt.ST.pan.batches.some(b=>b.I.id==="rice"&&b.stirred)')
+        btn('盛起')
+        view('table')
+        for t in ['白飯', '雞蛋', '青蔥']:
+            chip(t)
+        shot('dish')
+        pg.click('#done')
+        shot('graded')
+        assert '蛋炒飯' in pg.locator('.dn').input_value()
+    finally:
+        ctx.close()
+
 def sc_kitchen_boot(b, base):
     """桌機版工房啟動失敗不能只剩分頁。無 WebGL 時確認有畫出模型、能進入砧板，下載中斷能重試。"""
     ctx = b.new_context(viewport=dict(width=1536, height=743), device_scale_factor=1.25)
@@ -5201,7 +5295,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():

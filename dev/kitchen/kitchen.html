@@ -204,6 +204,10 @@ button:active{filter:brightness(.92)}
 #boot section div{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
 #boot button{padding:0 14px;font-size:15px}
 #boot .pri{background:#af3524;color:white}
+#foot:before{content:'備料盤';font-weight:900;background:#8d341f;color:#fff4da;padding:16px 10px;border-radius:10px;white-space:nowrap}
+#tray .chip img{background:radial-gradient(ellipse,#fff 58%,#37628b 60%,#fff 65%,transparent 67%);padding:2px}
+body[data-view=over] #ctx{top:66px}
+body[data-view=over] .ctlbtn{background:#a83523;color:white}
 </style>
 </head>
 <body>
@@ -223,9 +227,9 @@ button:active{filter:brightness(.92)}
   <img src="../../img/guide-open-c1582a82.webp" alt="小夜">
   <div class="jcard"><h3>招牌菜工房</h3>
     <p><strong>小夜</strong>　今天換你掌廚！你想讓客人記住哪道菜？</p>
-    <ol><li>帶著 <b>¥600</b> 去市場買菜，從冰箱拿到手上。</li>
+    <ol><li>帶著 <b>¥600</b> 去市場買菜，從冰箱拿到備料盤。</li>
       <li>拖到砧板，手指劃到哪就切到哪。輕點敲蛋。</li>
-      <li>轉動旋鈕開火，自己看火候，做好了拖回手上。</li>
+      <li>轉動旋鈕開火，自己看火候，做好了拖回備料盤。</li>
       <li>到餐桌擺盤，拿調味料劃過盤子，讓三位客人試吃。</li></ol>
     <p class="note">食譜存在這台裝置，買菜不花本店的錢。</p>
     <div class="jb"><button class="pri" data-a="helpx">開始做菜</button></div>
@@ -246,7 +250,7 @@ button:active{filter:brightness(.92)}
   var panel=document.getElementById('boot'),desc=document.getElementById('bootText');
   var retry=document.getElementById('bootRetry'),soft=document.getElementById('bootSoft');
   var active=true,url=new URL(location.href),compat=url.searchParams.get('compat')==='1';
-  var file='kitchen-a5843e36.js';
+  var file='kitchen-e769b186.js';
   function restart(simple){
     if(simple)url.searchParams.set('compat','1');
     else url.searchParams.delete('compat');
