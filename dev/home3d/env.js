@@ -265,12 +265,15 @@ export function makeEnv(o) {
   /* ── 草葉場 ── */
   let grassField = null;
   function makeGrass() {
-    const N = mobile ? 20000 : 60000, R = mobile ? 22 : 28;
+    /* 2026/12/23 作者看圖選「疏」：地面乾淨、偶爾幾叢短草（密的像雜草）。一片草 1 個三角形，14 片一叢 */
+    const N = mobile ? 16000 : 40000, R = mobile ? 22 : 28, TUFT = 14;
     const base = new THREE.BufferGeometry();
-    base.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.32, .5, 0, .32, .5, 0, 0, 1, 0], 3)); base.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+    base.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, 0, 1, 0], 3)); base.setIndex([0, 1, 2]);
     const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.instanceCount = N;
     const off = new Float32Array(N * 4), r = mulberry(31);
-    for (let i = 0; i < N; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R; off[i * 4] = Math.cos(a) * d; off[i * 4 + 1] = Math.sin(a) * d; off[i * 4 + 2] = r(); off[i * 4 + 3] = r() * 6.283; }
+    /* 位置存成 -1～1，畫的時候再乘半徑：低畫質是縮小範圍，不是把草抽稀，間距永遠一樣 */
+    let cx = 0, cz = 0, ch = 0; for (let i = 0; i < N; i++) { if (i % TUFT === 0) { cx = r() * 2 - 1; cz = r() * 2 - 1; ch = .35 + r() * .65; }
+      const a = r() * 6.283, d = Math.sqrt(r()) * .2 / R; off[i * 4] = cx + Math.cos(a) * d; off[i * 4 + 1] = cz + Math.sin(a) * d; off[i * 4 + 2] = ch * (.6 + r() * .4); off[i * 4 + 3] = r() * 6.283; }
     g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4));
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true,
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
@@ -280,20 +283,20 @@ export function makeEnv(o) {
         attribute vec4 off; uniform float uT, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
         varying float vH; varying vec3 vCol; varying float vShade;
         void main(){
-          vec2 rel = mod(off.xy - uCam + uR, 2.*uR) - uR; vec2 wxz = uCam + rel;
+          vec2 rel = mod(off.xy * uR - uCam + uR, 2.*uR) - uR; vec2 wxz = uCam + rel;
           vec2 huv = (wxz - uBox.xy) / uBox.zw; vec4 ht = texture2D(uHT, huv);
           float inside = step(0., huv.x) * step(huv.x, 1.) * step(0., huv.y) * step(huv.y, 1.);
           float dist = length(wxz - cameraPosition.xz);
           float fade = (1. - smoothstep(uR*.45, uR*.95, length(rel)));
-          float h = (.42 + off.z * .5) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
-          float w = (.075 + off.z * .04) * (1. + smoothstep(4., uR, dist) * 1.8);
+          float h = (.25 + off.z * .3) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
+          float w = (.042 + off.z * .022) * (1. + smoothstep(4., uR, dist) * 1.8);
           vec3 p = position; vH = p.y;
           float ang = off.w; vec2 dir = vec2(cos(ang), sin(ang));
           float wind = sin(uT*1.8 + wxz.x*.35 + wxz.y*.22) * .5 + sin(uT*3.3 + wxz.x*.9) * .18 + .25;
           float bend = p.y * p.y * (.18 + .32 * wind) * h;
           vec3 wp = vec3(wxz.x + dir.x * p.x * w + dir.y * bend * .6 + bend * .5, ht.r + p.y * h - .03, wxz.y - dir.y * p.x * w + dir.x * bend * .6 + bend * .2);
           vec3 tip = mix(vec3(.10,.33,.035), vec3(.26,.46,.05), ht.b);
-          vCol = mix(vec3(.018,.07,.012), tip, pow(p.y, .8));
+          vCol = mix(vec3(.055,.2,.026), tip, pow(p.y, .8));
           vCol = mix(vCol, mix(vec3(.05,.17,.03), tip, .55), smoothstep(6., uR * .9, dist) * .7);
           vShade = .78 + .22 * off.z;
           vec4 mvPosition = viewMatrix * vec4(wp, 1.); gl_Position = projectionMatrix * mvPosition;
@@ -308,7 +311,7 @@ export function makeEnv(o) {
           #include <fog_fragment>
         }` });
     mat.uniforms.uHT.value = HT;
-    grassField = new THREE.Mesh(g, mat); grassField.userData.max = N; grassField.frustumCulled = false; grassField.userData.keep = 1; scene.add(grassField);
+    grassField = new THREE.Mesh(g, mat); grassField.userData.max = N; grassField.userData.R = R; grassField.frustumCulled = false; grassField.userData.keep = 1; scene.add(grassField);
   }
 
   /* ── 模型擺設 ── */
@@ -410,7 +413,7 @@ export function makeEnv(o) {
     for (let i = 0, n = 0; i < 600 && n < 16; i++) { const z = -180 + r() * 200, x = shoreW(z) + 3 + r() * 9; if (!land(x, z) || rectDist(x, z) < 10) continue; put('PalmTree_' + (1 + (r() * 4 | 0)), x, z, { s: 1.5 + r() * .8, tilt: .12 }, r); colliders.push([x, z, .45]); n++; }
     /* 沙灘小石頭、海草 */
     for (let i = 0; i < 140; i++) { const x = -84 + r() * 160, z = shoreS(x) - r() * 13; const c = C(x, z); if (c.wE > .4 || Math.abs(x - 10) < 3 || !outOfKeep(x, z, 1) || z < 24) continue; const k = r(); put(k < .4 ? 'Pebble_Round_1' : k < .7 ? 'Pebble_Round_3' : 'Pebble_Square_2', x, z, { s: .6 + r() * .7 }, r); }
-    for (let i = 0; i < 90; i++) { const x = -84 + r() * 160, z = shoreS(x) - sandW(x, 0, 1) * (.55 + r() * .45); if (C(x, z).wE > .4 || !outOfKeep(x, z, 1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || !townFree(x, z, .8)) continue; put(r() < .6 ? 'Grass_Wispy_Short' : 'Grass_Wide_Tall', x, z, { s: .8 + r() * .5 }, r); }
+    for (let i = 0; i < 90; i++) { const x = -84 + r() * 160, z = shoreS(x) - sandW(x, 0, 1) * (.55 + r() * .45); if (C(x, z).wE > .4 || !outOfKeep(x, z, 1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || !townFree(x, z, .8)) continue; put(r() < .6 ? 'Grass_Wispy_Short' : 'Grass_Common_Short', x, z, { s: .5 + r() * .3 }, r); }
     /* 東岸岩岸：沿著岸疊大石頭 */
     for (let i = 0; i < (mobile ? 130 : 170); i++) { const z = -192 + r() * 236, x = shoreE(z) + (r() - .65) * 9; const hz = H(x, z); if (hz < WL - 2.5) continue; const big = r() < .5; const s = (big ? .9 : .7) + r() * 1.1; put(big ? 'Rock_Big_' + (1 + (r() * 2 | 0)) : 'Rock_Medium_' + (1 + (r() * 3 | 0)), x, z, { s, sink: .6, tilt: .4 }, r); if (hz > WL) colliders.push([x, z, big ? 1.3 * s : .8 * s]); }
     for (let i = 0; i < 26; i++) { const x = 58 + r() * 26, z = shoreS(x) + 1 + r() * 9; if (z > 52) continue; put('Rock_Medium_' + (1 + (r() * 3 | 0)), x, z, { s: .5 + r() * .8, sink: .5, tilt: .5 }, r); }
@@ -430,7 +433,7 @@ export function makeEnv(o) {
     for (let i = 0, n = 0; i < 40000 && n < (mobile ? 420 : 640); i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (!okGrass(x, z) || r() > inTownK(x, z)) continue; const f = fbm(x * .06 + 3, z * .06, 2), meadow = smoothstep(-36, -50, z) * smoothstep(-120, -100, z); if (f < .55 - meadow * .12) continue; put(flowers[(f * 37 | 0) % 4], x, z, { s: .55 + r() * .35 }, r); n++; }
     const NG = mobile ? 900 : 1600;
     for (let i = 0, n = 0; i < 160000 && n < NG; i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (!okGrass(x, z, -1) || r() > inTownK(x, z)) continue; if (r() > Math.pow(fbm(x * .09 + 2, z * .09 - 3, 3), 2.2) * 3.2) continue; const k = r();
-      put(k < .3 ? 'Grass_Common_Tall' : k < .55 ? 'Clover_1' : k < .7 ? 'Grass_Common_Short' : k < .85 ? 'Fern_1' : 'Plant_1_Big', x, z, { s: k > .84 ? .5 + r() * .3 : .6 + r() * .45, tilt: .15 }, r); n++; }
+      put(k < .3 ? 'Grass_Wispy_Short' : k < .55 ? 'Clover_1' : k < .7 ? 'Grass_Common_Short' : k < .85 ? 'Fern_1' : 'Plant_1_Big', x, z, { s: k > .84 ? .3 + r() * .2 : .38 + r() * .28, tilt: .15 }, r); n++; }
     for (let i = 0; i < 160; i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (!okGrass(x, z, 1) || rectDist(x, z) < 8) continue; const rock = r() < .5; put(rock ? 'Rock_Medium_' + (1 + (r() * 3 | 0)) : 'Mushroom_Common', x, z, { s: .35 + r() * .45, sink: .15, tilt: .3 }, r); }
   }
   layout();
@@ -464,7 +467,7 @@ export function makeEnv(o) {
   let W = 1, Hh = 1, fogNight = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TIERS[QS.tier].cap) * QS.scale;
   function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); COMPOSERS.forEach((c, i) => { if (i !== QS.tier) c.setSize(1, 1, false); }); COMPOSERS[QS.tier].setSize(W, Hh, false);   /* 只有正在用的畫質佔全尺寸的畫面暫存，另外兩組縮到 1×1，手機少吃一大塊記憶體（composer.setSize 會連畫布一起改，所以正在用的那組最後設，畫布才是對的大小） */ camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
-  function applyTier() { taaReset(); PK.x = 1e9; const t = TIERS[QS.tier]; const lq = QS.tier === 0; if (!!water.material.defines?.LOWQ !== lq) { water.material.defines = lq ? { LOWQ: '' } : {}; water.material.needsUpdate = true; } scene.fog.density = t.fog * (1 + fogNight * .6); if (grassField) grassField.geometry.instanceCount = Math.round(grassField.userData.max * t.grass); resize(); }
+  function applyTier() { taaReset(); PK.x = 1e9; const t = TIERS[QS.tier]; const lq = QS.tier === 0; if (!!water.material.defines?.LOWQ !== lq) { water.material.defines = lq ? { LOWQ: '' } : {}; water.material.needsUpdate = true; } scene.fog.density = t.fog * (1 + fogNight * .6); if (grassField) { grassField.geometry.instanceCount = Math.round(grassField.userData.max * t.grass); grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(t.grass); } resize(); }
   function setScale(v) { QS.scale = Math.max(.8, Math.min(1, v)); resize(); }
   const QORDER = ['auto', 2, 1, 0];
   function cycleQuality() { const i = (QORDER.indexOf(QS.mode === 'auto' ? 'auto' : QS.tier) + 1) % 4, m = QORDER[i]; if (m === 'auto') { QS.mode = 'auto'; QS.t0 = performance.now(); } else { QS.mode = 'fixed'; QS.tier = m; QS.scale = 1; applyTier(); } return qLabel(); }
@@ -562,7 +565,7 @@ export function makeEnv(o) {
     new GLTFLoader().parse(buf, '', g => { try {
       const lib = {}; for (const c of g.scene.children) if (c.name.startsWith('M_')) lib[c.name.slice(2)] = c;
       g.scene.traverse(ob => { if (!ob.isMesh) return; const m = ob.material; m.side = THREE.DoubleSide;
-        if (m.transparent || m.alphaMode === 'BLEND') { m.transparent = false; m.alphaTest = .5; }
+        if (m.transparent || m.alphaMode === 'BLEND') { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }   /* 沒開 depthWrite，樹後面的草和人會畫到樹葉前面（2026/12/23） */
         if (m.map) m.map.anisotropy = 8;
         m.roughness = Math.max(m.roughness ?? 1, .75); m.metalness = 0;
         const n = (m.name || '') + (ob.name || '');

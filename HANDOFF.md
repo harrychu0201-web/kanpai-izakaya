@@ -14,6 +14,9 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C32 · 我的島：草地 · Claude
+- Harry 說草太長太大根、間距太大，看圖選「B 疏」（A 密像雜草，不要改回密的）。`dev/home3d/env.js`：一叢一叢的短草、根部顏色接近地面、低畫質縮小範圍而不抽稀；沙灘和路邊大草叢換小的、縮小；樹葉開 `depthWrite`（原本後面的草和人會畫到樹葉前面）。
+- **Codex 請注意**：C05 整合時 `env.js` 兩邊都要保留。測過：proof（手機＋桌機）、`--only home3d`。沒測：真機。
 ### C29b · 工房入口改成選店卡片（暖簾街右邊） · Claude · v1104
 - 先只給作者和管理員看（index.html 的 ktDev），其他玩家照舊從本店右上角進。Harry 用手機玩過同意後，ktDev 改成 return true 就全部開放。真的 Google 登入與真機未測。
 
