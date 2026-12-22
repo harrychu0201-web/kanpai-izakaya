@@ -35,7 +35,7 @@ const CSS = `
 .tw3hint.on{opacity:1}
 .tw3j{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#ffffff1f;border:3px solid #ffffff99;pointer-events:none;display:none}
 .tw3j i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#ffffffd9}
-.tw3cam{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:30px;display:flex;gap:18px}
+.tw3cam{position:absolute;right:max(16px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:30px;display:flex;gap:18px}
 .tw3cam button{width:88px;height:88px;border-radius:50%;border:4px solid #ffffffcc;background:#2a1810cc;color:#fff3d6;font-size:44px;line-height:1;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .tw3cam button:active{background:#6b3a1ab3}
 .tw3fade{position:absolute;inset:0;background:#0a0604;opacity:0;pointer-events:none}

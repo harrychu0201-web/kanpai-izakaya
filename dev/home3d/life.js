@@ -76,9 +76,9 @@ const CSS = `
 .lffish .bar i{display:block;height:100%;width:0;background:#6fd16f}
 .lffish .bar.t i{background:#ffd23a}.lffish .bar.t.hot i{background:#ff5a4a}
 .lffish button{position:absolute;border:4px solid #3a2a1a;font-weight:900;color:#3a2a1a;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:none}
-.lffish .reel{right:max(24px,env(safe-area-inset-right));bottom:24px;width:140px;height:140px;border-radius:50%;background:#ffd27a;font-size:24px}
+.lffish .reel{right:max(24px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:24px;width:140px;height:140px;border-radius:50%;background:#ffd27a;font-size:24px}
 .lffish .reel.hold{background:#ff9a2a;transform:scale(.95)}
-.lffish .quit{left:max(16px,env(safe-area-inset-left));bottom:20px;min-width:110px;min-height:56px;border-radius:16px;background:#fff8ea;font-size:17px}
+.lffish .quit{left:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));bottom:20px;min-width:110px;min-height:56px;border-radius:16px;background:#fff8ea;font-size:17px}
 `;
 
 export function lifeUI(ctx) {

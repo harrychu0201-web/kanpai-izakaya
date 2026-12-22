@@ -1345,7 +1345,7 @@ export function start(canvas, opt) {
     const left = Math.ceil((Math.max(...pills.map(b => b.right)) - r.left) / 24) * 24 + 8; // 取整數格，金額變長時按鈕不會一直微微移動
     const need = [...k.children].reduce((w, b) => w + b.offsetWidth, 0) + (k.children.length - 1) * 6;
     const top = oneRow && left + need + 8 <= ctl.left - r.left;
-    k.style.left = top ? left + 'px' : ''; k.style.top = top ? 'max(8px,env(safe-area-inset-top))' : '';
+    k.style.left = top ? left + 'px' : ''; k.style.top = top ? 'max(8px,var(--sa-top,env(safe-area-inset-top,0px)))' : '';
   }
   function fitRow(a, s, W) {
     const gap = 6, m = 4, n = a.length, w = a.map(o => o.w * s), l = a.map((o, i) => o.x - w[i] / 2);

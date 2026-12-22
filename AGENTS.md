@@ -172,6 +172,7 @@
 - **存檔絕對不能刪或改玩家既有記錄**：只能新增欄位、保留舊欄位（`localStorage` 的 `izakaya-cook-v1`、`izakaya-rec-v1`、點食成金存檔都一樣）。新增任何存檔欄位，**必須同時在 `mergeRec` 加合併規則**（取最大值／聯集，不能讓某一台裝置的副本整份蓋掉另一份），並測「本機空白 vs 雲端完整」。（扭蛋圖鑑、簽到連續天數都因為 mergeRec 沒規則被蓋掉過。）
 - **舞台縮成四分之一**反覆出現（iPhone Safari／主畫面模式）：根因是 shrink-only 的寬高釘選，以及 Safari 頁面縮放時 `screen.width/height` 小於 layout viewport。規則：任何 viewport 釘選只能用在 Android，而且**必須能重新長回來**；測版面一定要包含「layout viewport = 2 倍螢幕」。`fitGuard`（sw.js v765）是最後防線，不要拿掉。
 - **不要用會切掉介面或犧牲其他功能的修法**（例如讓系統列蓋住、裁掉畫面邊緣）。
+- **Android 全螢幕滑出狀態列，整個畫面往下掉（2026/12/23，10 月起修了很多次沒修好）**：根因是 `env(safe-area-inset-*)` 在系統列滑出時變大，不是視窗尺寸。全螢幕的安全區與尺寸由 `index.html` 的 `LK` 鎖定；新樣式一律寫 `var(--sa-top,env(safe-area-inset-top,0px))`，不要直接用 `env()`。改到版面要跑 `--only fslock`。
 - **觸控目標大小**：舞台被縮放（橫向 iPhone 約 0.6），CSS px ≠ 實際 px。用 `getBoundingClientRect` 在 844x390 量，實際至少 44px。
 - **橫向手機 + 有好友** 的畫面要測（一鍵送禮列曾把「加好友」輸入框擠出畫面）。
 - **玩家停在舊版**是很多重複回報的真正原因：遇到「同步失敗」「功能沒反應」類回報，先檢查玩家是不是舊版（更新路徑），再查程式。

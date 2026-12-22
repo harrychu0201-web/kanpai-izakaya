@@ -59,16 +59,16 @@ const HOUSES = [                        // 住家：x, z, 朝向（0 朝 +z、2 
 const SHOPS = [{ x: -22, z: -24, k: 'izakaya', n: '居酒屋' }, { x: -8, z: -24, k: 'ramen', n: '拉麵屋台' }, { x: 10, z: -24, k: 'sushi', n: '海風壽司' }, { x: 24, z: -24, k: 'bar', n: '月影酒吧' }];
 
 const CSS = `
-.i3hud{position:absolute;right:max(14px,env(safe-area-inset-right));top:96px;display:flex;flex-direction:column;gap:12px;z-index:3}
+.i3hud{position:absolute;right:max(14px,var(--sa-right,env(safe-area-inset-right,0px)));top:96px;display:flex;flex-direction:column;gap:12px;z-index:3}
 .home3 .twtop{background:none}
 .i3tb{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;color:#fff3d6;font-size:28px;line-height:1;padding:0 4px;border-radius:50%;text-shadow:0 2px 4px #000a;cursor:pointer}
 .i3tb.on{background:#fff3d633}
 /* 右側按鈕：和頂部 🕐👁 一樣無外框無底色，圖示＋文字（「完成」維持原本樣式） */
 .home3 .i3hud .h3b:not([data-i3=done]){min-width:56px;min-height:56px;border:0;border-radius:14px;background:transparent;box-shadow:none;padding:0;color:#fff;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000c}
 .home3 .i3hud .h3b:not([data-i3=done]) i{font-size:32px}
-.i3info{position:absolute;left:max(12px,env(safe-area-inset-left));top:92px;background:#ffffffe6;color:#3a2a1a;border:3px solid #3a2a1a;border-radius:16px;padding:6px 14px;font-size:15px;line-height:1.35;z-index:3;pointer-events:none;box-shadow:0 4px 0 #0003}
+.i3info{position:absolute;left:max(12px,var(--sa-left,env(safe-area-inset-left,0px)));top:92px;background:#ffffffe6;color:#3a2a1a;border:3px solid #3a2a1a;border-radius:16px;padding:6px 14px;font-size:15px;line-height:1.35;z-index:3;pointer-events:none;box-shadow:0 4px 0 #0003}
 .i3info b{font-size:19px;display:block}
-.i3pan{position:absolute;left:0;right:0;bottom:0;background:#fff8eaf2;border-top:4px solid #3a2a1a;z-index:5;padding:6px max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left));display:none;color:#3a2a1a}
+.i3pan{position:absolute;left:0;right:0;bottom:0;background:#fff8eaf2;border-top:4px solid #3a2a1a;z-index:5;padding:6px max(10px,var(--sa-right,env(safe-area-inset-right,0px))) 10px max(10px,var(--sa-left,env(safe-area-inset-left,0px)));display:none;color:#3a2a1a}
 .i3pan.on{display:block}
 .i3row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:thin}
 .i3opt{flex:none;min-width:76px;min-height:64px;border:3px solid #3a2a1a;border-radius:14px;background:#fff;color:#3a2a1a;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 8px}

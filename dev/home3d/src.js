@@ -91,7 +91,7 @@ const REMARK = {
 const GIFTS = ['daruma', 'maneki', 'beer', 'vase', 'pine', 'sake'];
 
 const CSS = `
-.h3hud{position:absolute;right:max(14px,env(safe-area-inset-right));top:96px;display:flex;flex-direction:column;gap:12px;z-index:3}
+.h3hud{position:absolute;right:max(14px,var(--sa-right,env(safe-area-inset-right,0px)));top:96px;display:flex;flex-direction:column;gap:12px;z-index:3}
 .h3b{min-width:92px;min-height:76px;border-radius:20px;border:3px solid #2a1810;background:#fff6e0;color:#3a1e0c;font-weight:900;font-size:19px;line-height:1.15;padding:6px 10px;box-shadow:0 5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .h3b i{font-style:normal;font-size:30px;line-height:1}
 .h3b:active{transform:translateY(3px);box-shadow:0 2px 0 #0007}
@@ -100,7 +100,7 @@ const CSS = `
 .h3tb.on{background:#fff3d633}
 .h3b.hot{background:#ffd27a}
 .h3b:disabled{opacity:.45}
-.h3info{position:absolute;left:max(12px,env(safe-area-inset-left));top:92px;background:#2a1810d9;color:#fff3d6;border:2px solid #ffd27a;border-radius:16px;padding:8px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none;max-width:44%}
+.h3info{position:absolute;left:max(12px,var(--sa-left,env(safe-area-inset-left,0px)));top:92px;background:#2a1810d9;color:#fff3d6;border:2px solid #ffd27a;border-radius:16px;padding:8px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none;max-width:44%}
 .h3info b{font-size:20px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .h3info .h3st{color:#ffd34d;letter-spacing:1px}
 .h3hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:#2a1810d9;color:#fff3d6;border:2px solid #ffd27a;border-radius:999px;padding:7px 18px;font-size:16px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap;z-index:3}
@@ -123,7 +123,7 @@ const CSS = `
 .h3n{border:2px solid #2a1810;border-radius:999px;background:#ffd27a;color:#3a1e0c;font-weight:800;font-size:20px;padding:0 26px;min-height:68px}
 .h3n.alt{background:#fff}
 .h3n:disabled{opacity:.45}
-.h3bp{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#2a1810e6,#1a0e08f2);border-top:3px solid #ffd27a;z-index:5;padding:6px max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left));display:none}
+.h3bp{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#2a1810e6,#1a0e08f2);border-top:3px solid #ffd27a;z-index:5;padding:6px max(10px,var(--sa-right,env(safe-area-inset-right,0px))) 10px max(10px,var(--sa-left,env(safe-area-inset-left,0px)));display:none}
 .h3bp.on{display:block}
 .h3tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
 .h3tabs::-webkit-scrollbar{display:none}
@@ -136,7 +136,7 @@ const CSS = `
 .h3it .ow{position:absolute;top:2px;right:4px;background:#2f8a4a;color:#fff;border-radius:999px;padding:0 7px;font-size:13px}
 .h3it.cur{outline:4px solid #ffb02a}
 .h3it.no{opacity:.55}
-.h3sel{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:214px;display:none;gap:10px;z-index:6}
+.h3sel{position:absolute;right:max(14px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:214px;display:none;gap:10px;z-index:6}
 .h3sel.on{display:flex}
 .h3top{position:absolute;left:50%;top:96px;transform:translateX(-50%);display:none;z-index:4;background:#2a1810d9;border:2px solid #ffd27a;border-radius:999px;padding:6px 16px;color:#fff3d6;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;max-width:56%;overflow:hidden;text-overflow:ellipsis}
 .h3top.on{display:flex}

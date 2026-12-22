@@ -11,7 +11,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 #labels{position:fixed;inset:0;pointer-events:none}
 /* 固定骨架：上＝返回＋場景分頁＋書／說明；左上小標籤＝這一步在做什麼；下＝手上的食材＋完成鈕；中間全部留給主角 */
-#top{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));display:flex;gap:6px;align-items:center;pointer-events:none;z-index:3}
+#top{position:fixed;left:max(8px,var(--sa-left,env(safe-area-inset-left,0px)));right:max(8px,var(--sa-right,env(safe-area-inset-right,0px)));top:max(6px,var(--sa-top,env(safe-area-inset-top,0px)));display:flex;gap:6px;align-items:center;pointer-events:none;z-index:3}
 #top>*{pointer-events:auto}
 .ibtn{flex:none;width:46px;height:46px;border-radius:12px;background:rgba(30,16,10,.82);border:1px solid rgba(255,200,140,.4);font-size:18px}
 #back{width:auto;padding:0 12px;font-size:15px;font-weight:800;display:none}
@@ -19,11 +19,11 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 #scenes{display:flex;gap:4px;margin:0 auto;background:rgba(30,16,10,.78);border:1px solid rgba(255,200,140,.3);border-radius:14px;padding:3px}
 #scenes button{height:40px;min-width:62px;border:0;border-radius:11px;background:transparent;font-size:14px;font-weight:800;padding:0 10px;opacity:.75}
 #scenes button.on{background:#c9661c;color:#fff;opacity:1}
-#tag{position:fixed;left:max(10px,env(safe-area-inset-left));top:62px;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:3px}
+#tag{position:fixed;left:max(10px,var(--sa-left,env(safe-area-inset-left,0px)));top:62px;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:3px}
 #tag b{align-self:flex-start;background:#b8281e;color:#fff;font-size:12px;padding:1px 9px;border-radius:9px}
 #tag span{font-weight:900;font-size:19px;text-shadow:0 2px 6px #000}
 #hint{position:fixed;left:50%;transform:translateX(-50%);top:58px;max-width:min(420px,48vw);text-align:center;background:rgba(30,16,10,.72);border-radius:12px;padding:5px 12px;font-size:13.5px;line-height:1.35;pointer-events:none;z-index:2}
-#foot{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;pointer-events:none;z-index:3}
+#foot{position:fixed;left:max(8px,var(--sa-left,env(safe-area-inset-left,0px)));right:max(8px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:max(8px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));display:flex;gap:8px;align-items:flex-end;pointer-events:none;z-index:3}
 #foot>*{pointer-events:auto}
 #tray{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;min-height:54px;align-items:center;background:rgba(30,16,10,.55);border:1px dashed rgba(255,200,140,.28);border-radius:14px;padding:3px 6px;touch-action:pan-x}
 #tray::-webkit-scrollbar{display:none}
@@ -37,7 +37,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 #done:disabled{background:rgba(60,40,30,.85);border-color:rgba(255,200,140,.25);color:rgba(255,233,207,.5);box-shadow:none}
 #toolchip{display:none;align-items:center;gap:8px;background:rgba(217,130,43,.95);color:#fff;border-radius:14px;padding:0 6px 0 12px;height:46px;font-weight:800;font-size:15px;flex:none}
 #toolchip.on{display:flex}#toolchip button{height:34px;border-radius:10px;background:rgba(0,0,0,.25);border:0;padding:0 10px;font-size:14px}
-#ctx{position:fixed;right:max(10px,env(safe-area-inset-right));top:62px;z-index:2;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+#ctx{position:fixed;right:max(10px,var(--sa-right,env(safe-area-inset-right,0px)));top:62px;z-index:2;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
 #ctx>*{pointer-events:auto}
 .gauge{background:rgba(30,16,10,.8);border:1px solid rgba(255,200,140,.3);border-radius:12px;padding:5px 11px;font-size:14px;font-weight:800;min-width:96px;text-align:center}
 .gauge i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}.gauge em{display:block;height:100%;width:0;background:linear-gradient(90deg,#8ac,#f0a24a 60%,#e8441a)}
@@ -57,7 +57,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 /* 市場／冰箱：整個畫面一個場景，不是抽屜 */
 .shop{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:linear-gradient(#3a2216,#1f110b)}
 .shop.on{display:flex}
-.shop .hd{display:flex;align-items:center;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));flex:none}
+.shop .hd{display:flex;align-items:center;gap:6px;padding:max(6px,var(--sa-top,env(safe-area-inset-top,0px))) max(8px,var(--sa-right,env(safe-area-inset-right,0px))) 4px max(8px,var(--sa-left,env(safe-area-inset-left,0px)));flex:none}
 .shop .hd h2{margin:0;font-size:18px;white-space:nowrap}
 .stalls{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none}
 .stalls button{flex:none;height:44px;border-radius:12px 12px 4px 4px;border:0;font-size:15px;font-weight:900;padding:0 14px;color:#fff;opacity:.62;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
@@ -71,7 +71,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 .gd .qt button{width:44px;height:36px;border-radius:10px;border:1px solid rgba(255,200,140,.4);background:rgba(255,240,220,.08);font-size:20px;font-weight:900;line-height:1}
 .gd .qt span{min-width:20px;text-align:center;font-weight:900}
 .gd .own{font-size:11px;color:#9fe07a}
-.side{flex:none;width:clamp(210px,28vw,260px);background:rgba(20,10,6,.55);border-left:1px solid rgba(255,200,140,.18);display:flex;flex-direction:column;padding:8px 8px max(8px,env(safe-area-inset-bottom));gap:6px}
+.side{flex:none;width:clamp(210px,28vw,260px);background:rgba(20,10,6,.55);border-left:1px solid rgba(255,200,140,.18);display:flex;flex-direction:column;padding:8px 8px max(8px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));gap:6px}
 .side h3{margin:0;font-size:15px}
 .cart{flex:1;overflow-y:auto;font-size:13px;display:flex;flex-direction:column;gap:3px;touch-action:pan-y}
 .cart div{display:flex;justify-content:space-between;gap:6px;background:rgba(255,240,220,.07);border-radius:8px;padding:3px 7px}
@@ -82,7 +82,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 .free input{width:20px;height:20px}
 #fridge{background:transparent;pointer-events:none}
 #fridge .hd,#fridge .bd{pointer-events:none}
-#fridge .panel{pointer-events:auto;position:absolute;right:max(8px,env(safe-area-inset-right));top:62px;bottom:70px;width:min(52vw,420px);background:rgba(28,16,10,.9);border:1px solid rgba(255,200,140,.3);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+#fridge .panel{pointer-events:auto;position:absolute;right:max(8px,var(--sa-right,env(safe-area-inset-right,0px)));top:62px;bottom:70px;width:min(52vw,420px);background:rgba(28,16,10,.9);border:1px solid rgba(255,200,140,.3);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
 #fridge .panel h3{margin:0;padding:8px 12px 2px;font-size:16px}
 #fridge .shelf{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
 #fridge .gd img{width:52px;height:52px}
@@ -134,7 +134,7 @@ html,body{background:#f4e6cf}
 body{color:var(--ink)}
 button{min-height:44px;min-width:44px;font-weight:800;-webkit-tap-highlight-color:transparent}
 button:active{filter:brightness(.92)}
-#top{z-index:7;top:max(5px,env(safe-area-inset-top));justify-content:space-between}
+#top{z-index:7;top:max(5px,var(--sa-top,env(safe-area-inset-top,0px)));justify-content:space-between}
 .ibtn,#scenes,.ctlbtn,.jb button,.gd .qt button{border-radius:11px;background:#fff8e8;color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px var(--ink)}
 #top .ibtn{height:44px;width:auto;padding:0 11px;font-size:16px}
 #top [data-a=home]{color:#fff2c3;background:#522b1c;border-color:#d8a35a;font-family:var(--serif)}

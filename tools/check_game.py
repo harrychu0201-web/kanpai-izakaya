@@ -5304,6 +5304,104 @@ def sc_fsask(b, base):
             c.close()
 
 
+def fsl_rects(c, frame=None):
+    """量畫面上所有按鈕和主要版面的位置（四捨五入到 0.5px），fslock 用來比「系統列出現前後有沒有動」。"""
+    js = """(f)=>{const d=f?document.querySelector(f).contentDocument:document,o={};let i=0;
+      d.querySelectorAll(f?'button':'#wrap,#box,#hud,.home,.home button,#hud button,.modal .card').forEach(e=>{const r=e.getBoundingClientRect();
+        if(r.width&&r.height)o[(e.id||e.dataset.act||e.className||e.tagName)+'#'+(i++)]=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)/2)});return o}"""
+    return c.page.evaluate(js, frame)
+
+
+def sc_fslock(b, base):
+    """Android 全螢幕時滑出狀態列／導覽列，畫面不能動（2026-12-23 作者用排球遊戲影片對照）：
+    首頁、營業中、和果子屋、大阪燒量所有按鈕位置，安全區變大（0→36/48px）前後要完全一樣，視窗縮小 48x36 舞台也不動；
+    而且一定要能恢復：挖孔留白保留、大幅改變立刻採用、變小 8 秒沒回來就採用、離開全螢幕解除。iPhone 完全不走這套。"""
+    seed = dict(SEED_SAVE); seed.update(wgown=1, oko=seed.get('oko') or {'v': 1})
+    c = Ctx(b, base, seed=False, style='new', profile=PROFILES['Android 橫向 915x412'], fsask=True)
+    c.ctx.add_init_script("if(!localStorage.getItem('__fl')){localStorage.setItem('%s',%s);localStorage.setItem('%s',%s);localStorage.setItem('__fl','1')}"
+                          % (SAVE_KEY, json.dumps(json.dumps(seed)), REC_KEY, json.dumps(json.dumps(SEED_REC))))
+    c.open(2600)
+    cdp = c.ctx.new_cdp_session(c.page)
+
+    def bars(top, right, left=30):  # left=30：鏡頭挖孔，一直都在
+        cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'right': right, 'left': left, 'bottom': 0}})
+        c.page.wait_for_timeout(900)
+
+    def size(w, h, wait=1100):
+        cdp.send('Emulation.setDeviceMetricsOverride', {'width': w, 'height': h, 'deviceScaleFactor': 2, 'mobile': True, 'screenWidth': 915, 'screenHeight': 412})
+        c.page.wait_for_timeout(wait)
+
+    def box():
+        return c.page.evaluate("(()=>{const r=$('box').getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)})()")
+
+    def same(where, frame=None):
+        a = fsl_rects(c, frame)
+        if len(a) < 2:
+            raise AssertionError('%s：量不到按鈕，測試沒有效' % where)
+        bars(36, 48)
+        z = fsl_rects(c, frame)
+        bad = ['%s %s→%s' % (k, a[k], z.get(k)) for k in a if z.get(k) != a[k]]
+        bars(0, 0)
+        if bad:
+            raise AssertionError('%s：系統列滑出來時畫面會動（%d 個）：%s' % (where, len(bad), '；'.join(bad[:4])))
+    try:
+        size(915, 412); bars(0, 0)
+        if c.has('[data-act=noticeok]'):
+            c.click('[data-act=noticeok]', wait=500)
+        c.dismiss_modals()
+        c.page.mouse.click(5, 200); c.page.wait_for_timeout(3500)
+        if not c.page.evaluate('!!document.fullscreenElement'):
+            raise AssertionError('點一下沒有進全螢幕，後面測的不算')
+        same('首頁')
+        c.dismiss_modals()
+        c.click('[data-act=cont]', wait=1500); same('開店前畫面')
+        for act, sel, ready, name in (('okfree', '#okf3 iframe', '__okfOK', '大阪燒'), ('wghome', '#wg3 iframe', '__wg3', '和果子屋')):
+            if act == 'wghome':
+                c.click('.modal [data-act=wg]', wait=900); c.click('.modal [data-act=wgopen]', wait=900)
+            else:
+                c.click('.modal [data-act=okfree]', wait=900)
+            c.page.wait_for_function("([s,r])=>{const f=document.querySelector(s);return f&&f.contentWindow&&f.contentWindow[r]}", arg=[sel, ready], timeout=60000)
+            c.page.wait_for_timeout(1500); same(name, sel)
+            c.page.evaluate("m=>postMessage({type:m},location.origin)", 'okfx' if act == 'okfree' else 'wg3x'); c.page.wait_for_timeout(1200)
+            if act == 'okfree' and not c.has('.modal [data-act=wg]'):
+                c.page.evaluate('showDayIntro()'); c.page.wait_for_timeout(600)
+        c.page.evaluate('closeModal();showDayIntro()'); c.page.wait_for_timeout(600)
+        c.click('[data-act=start]', wait=4500); same('營業中')
+        a = box()
+        if a[0] < 30:
+            raise AssertionError('鏡頭挖孔的留白不見了：%s' % a)
+        size(867, 376)
+        if box() != a:
+            raise AssertionError('視窗被系統列擠小時舞台會動：%s→%s' % (a, box()))
+        size(915, 412)
+        if box() != a:
+            raise AssertionError('系統列收起後舞台沒回到原位：%s→%s' % (a, box()))
+        size(867, 376, 9800)  # 一直沒回來：要採用新的大小，不能被切掉
+        r = box()
+        if r[0] + r[2] > 868 or r[1] + r[3] > 377:
+            raise AssertionError('視窗真的變小 8 秒後，舞台還是被切掉：%s' % r)
+        size(915, 412, 1800)
+        if box() != a:
+            raise AssertionError('變大後舞台沒有長回來：%s→%s' % (a, box()))
+        size(700, 412, 1800)  # 大幅改變（分割視窗／摺疊）立刻採用
+        r = box()
+        if r[0] + r[2] > 701:
+            raise AssertionError('大幅縮小時舞台被切掉：%s' % r)
+        size(915, 412, 1800)
+        c.page.evaluate('document.exitFullscreen()'); c.page.wait_for_timeout(1500)
+        if c.page.evaluate("LK.on||!!document.documentElement.style.getPropertyValue('--sa-top')"):
+            raise AssertionError('離開全螢幕後鎖定沒有解除')
+        c.expect_clean('全螢幕鎖定')
+    finally:
+        c.close()
+    c = Ctx(b, base, profile=PROFILES['iPhone 橫向 844x390']).open()
+    try:
+        if c.page.evaluate('LK.on'):
+            raise AssertionError('iPhone 不該走 Android 的全螢幕鎖定')
+    finally:
+        c.close()
+
+
 def sc_solo(b, base):
     """店員 Lv 直接切換（2026-12-17）：四家店「店員」分頁真實點擊；休息＝薪水 0、店員不動、記得住；切 Lv.1 薪水跟著變；開店前不再有按鈕"""
     c = Ctx(b, base).open()
@@ -5493,7 +5591,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
