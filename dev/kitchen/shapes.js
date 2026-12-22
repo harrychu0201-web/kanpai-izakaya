@@ -51,6 +51,43 @@ export function createShapes(MD) {
   function whole(I) {
     const r0 = I.raw, a0 = I.acc || lerpC(I.raw, '#ffffff', 0.35).getHexString().replace(/^/, '#');
     sd = 7 + [...I.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+    if(I.arch==='steak'){
+      // Flattened lobes, a tapered fat cap and fine intramuscular veins.
+      const g=new THREE.SphereGeometry(1,96,56),p=g.attributes.position;
+      const curve=(x,n)=>Math.sign(x)*Math.abs(x)**n;
+      for(let i=0;i<p.count;i++){
+        const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
+        const x=.154*curve(a,.7)+.012*c;
+        const z=.097*curve(c,.76)*(1-.26*a+.08*Math.sin(33*x))+.01*Math.sin(26*x);
+        const y=.029*curve(b,.38)*(1+.1*Math.sin(43*x+9*z)+.07*Math.cos(62*z)+.045*Math.sin(x*219+z*67));
+        p.setXYZ(i,x,y,z);
+      }
+      g.computeVertexNormals();
+      return {g:paint(g,v=>{
+        const x=v.x,z=v.z;
+        const edge=z+.078-.028*Math.sin(x*17)-.006*Math.cos(x*66);
+        const vein=Math.abs(Math.sin(x*65+z*42+Math.sin(64*z)*.75+Math.cos(115*x)*.25));
+        const fat=edge<0?.92:vein<.115?.76:vein<.2?.32:.02;
+        return lerpC(r0,'#ffe2be',fat).multiplyScalar(.81+.18*Math.sin(x*89+z*106));
+      },.24),s:.19,inner:'#d27969',cut:'solid'};
+    }
+    if(I.id==='asparagus'){
+      const parts=[];
+      const stem=new THREE.CylinderGeometry(.011,.016,.255,16,24).rotateZ(-Math.PI/2);
+      parts.push(paint(stem,v=>lerpC('#d4e885','#467523',.52+v.x*3).multiplyScalar(.83+.17*Math.cos(9*Math.atan2(v.y,v.z)))));
+      for(let i=0;i<20;i++){
+        const a=i*2.4,t=i/20,d=.009*(1-t);
+        const bud=sph(.006,8,6).scale(2.8,1,1).rotateZ(-.18).rotateX(a).translate(.121+t*.04,d*Math.cos(a),d*Math.sin(a));
+        parts.push(solid(bud,i%3?'#639036':'#777232'));
+      }
+      return {g:merge(parts),s:.035,inner:'#cae885',cut:'solid'};
+    }
+    if(I.id==='cherry_tomato'){
+      const fruit=sph(.038,30,20).scale(1.06,.94,1);
+      const parts=[paint(fruit,v=>lerpC('#b9140b','#ff5a19',.46+v.y*12),.08)];
+      for(let i=0;i<5;i++)parts.push(solid(sph(.004).scale(4,.48,1).rotateZ(-.22).translate(.009,.035,0).rotateY(i*1.257),'#506929'));
+      return {g:merge(parts),s:.076,inner:'#ff7042',cut:'solid'};
+    }
     switch (I.arch) {
       case 'slab': case 'steak': {
         const L = I.arch === 'steak' ? 0.3 : 0.32, W = I.arch === 'steak' ? 0.22 : 0.18, H = I.arch === 'steak' ? 0.06 : 0.05;

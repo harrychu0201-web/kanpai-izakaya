@@ -14,6 +14,8 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C28 · 牛排時蔬試玩 · Codex · v1100
+- 工房牛排時蔬試玩，dev/kitchen、工房網址與測試。Rapier 0.17.3 只在試玩時載入。WebGL 與相容模式測過切蘆筍、煎牛排、翻面、調味、成品特寫和上菜，未測實機。
 ### C27 · 留言板回覆數 · Claude
 - Harry 同意（2026/12/22）：「💬 回覆」旁顯示回覆數，0 則不顯示，滿 40 則顯示 40+；下載量壓到最低。只抓畫面上看得到的貼文（停 0.3 秒才抓），10 分鐘內不重抓，🔄 重抓。沒改 Firebase 規則。index.html、tools/check_game.py（board 情境）、sw.js。
 - 測過：proof（手機＋桌機）、`--only board`；送出加 1、刪除減 1、打字不中斷、不重複抓。沒測：真機、真的 Firebase 連線、實際下載量。

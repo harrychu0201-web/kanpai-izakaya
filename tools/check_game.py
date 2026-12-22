@@ -4601,6 +4601,63 @@ def sc_corner(b, base):
         ctx.close()
 
 
+def sc_kitchen_steak(b, base):
+    """切蘆筍、手轉旋鈕、翻牛排、落盤、醬料與照片。"""
+    ctx = b.new_context(viewport=dict(width=844,height=390), has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    pg = ctx.new_page()
+    errors = []
+    pg.on('pageerror', lambda exc: errors.append(str(exc)))
+    try:
+        pg.goto(base+'/dev/kitchen/kitchen.html')
+        pg.wait_for_function('window.__kt')
+        pg.tap('[data-a=helpx]')
+        def btn(t):
+            pg.locator('#ctx button',has_text=t).first.tap()
+        def chip(t):
+            pg.locator('.chip',has_text=t).first.tap()
+            pg.wait_for_timeout(450)
+        def swipe(x,y,u,v):
+            pg.mouse.move(x,y)
+            pg.mouse.down()
+            pg.mouse.move(u,v,steps=4)
+            pg.mouse.up()
+        btn('牛排時蔬')
+        pg.wait_for_function("document.body.dataset.rapier==='0.17.3'")
+        pg.wait_for_timeout(850)
+        chip('蘆筍')
+        swipe(422,128,422,251)
+        assert pg.evaluate('__kt.ST.board.batches[0].meshes.length')==2, '蘆筍應切成兩段'
+        btn('收進')
+        pg.evaluate("__kt.view('stove',true)")
+        pg.wait_for_timeout(750)
+        chip('沙朗')
+        x,y=pg.evaluate("()=>{let k=__kt,p=k.HITS.find(o=>o.userData.tag==='knob0').getWorldPosition(k.camera.position.clone());return k.proj(p.x,p.y,p.z)}")
+        swipe(x,y,x+107,y)
+        pg.wait_for_function('__kt.ST.pan.batches[0].d>.38',timeout=45000)
+        x1,y1=pg.evaluate("()=>{const s=__kt.ST.pan;return __kt.proj(s.x,s.y+.06,s.z)}")
+        swipe(x1,y1,x1,y1-66)
+        pg.wait_for_function('__kt.ST.pan.batches[0].flipped && __kt.ST.pan.batches[0].d>.95',timeout=50000)
+        swipe(x,y,x-110,y)
+        btn('盛起')
+        pg.evaluate("__kt.view('table',true)")
+        pg.wait_for_timeout(550)
+        chip('沙朗')
+        pg.locator('.chip',has_text='蘆筍').filter(has_text='2 塊').tap()
+        pg.wait_for_timeout(1800)
+        assert pg.evaluate('document.body.dataset.bodies')=='3', '牛排和兩段蘆筍應有三個剛體'
+        for label in ['黑胡椒','照燒醬']:
+            btn(label)
+            swipe(378,182,452,201)
+            pg.tap('[data-a=drop]')
+        btn('成品特寫')
+        pg.wait_for_selector('dialog canvas')
+        pg.tap('dialog button')
+        pg.tap('#done')
+        assert pg.locator('.dn').input_value()=='香煎牛排佐時蔬'
+        assert not errors,errors
+    finally:
+        ctx.close()
+
 def sc_kitchen_plate(b, base):
     """高解析相容模式及切片從備料盤拖放、單獨移動。"""
     ctx = b.new_context(viewport=dict(width=844, height=390), device_scale_factor=2, has_touch=True, is_mobile=True, user_agent=UA_IOS)
@@ -5427,7 +5484,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
 
 def main():

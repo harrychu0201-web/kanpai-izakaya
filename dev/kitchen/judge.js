@@ -121,7 +121,7 @@ export function createJudge({ ING, BY, IMGS, el, $ }) {
   function saveDish(rec, img) { const L = load(); L.unshift(rec); localStorage.setItem(KEY, JSON.stringify(L.slice(0, 60))); try { const t = thumbs(); t[rec.t] = img; const ks = Object.keys(t).sort().reverse(); for (const k of ks.slice(30)) delete t[k]; localStorage.setItem(TKEY, JSON.stringify(t)); } catch (e) {} }
 
   function show(D) {
-    const E = evaluate(D); const name = D.fried?(D.items.some(i=>i.id==='scallion')?'蔥香蛋炒飯':'蛋炒飯'):dishName(E);
+    const E = evaluate(D); const name = D.steak?'香煎牛排佐時蔬':D.fried?(D.items.some(i=>i.id==='scallion')?'蔥香蛋炒飯':'蛋炒飯'):dishName(E);
     const gs = []; const pool = GUESTS.slice(); for (let i = 0; i < 3; i++) gs.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
     const used = new Set(); const says = gs.map(G => { const o = guestSay(G, E, used); return { G, ...o }; });
     const avg = Math.round(says.reduce((a, s) => a + s.s, 0) / 3);
