@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 URL=https://harrychu0201-web.github.io/kanpai-izakaya
 MAX=${1:-420}
 SOFT=0; [ "${2:-}" = "--soft" ] && SOFT=1
+python3 tools/proof.py last || exit 1
 want=$(sed -n "s/^const CACHE='\(izakaya-v[0-9]*\)'.*/\1/p" sw.js | head -1)
 want_sha=$(sha256sum index.html | cut -d' ' -f1)
 echo "等線上更新到 $want …（最多 ${MAX} 秒）"
