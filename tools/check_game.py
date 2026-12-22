@@ -4906,6 +4906,19 @@ def sc_kitchen(b, base):
         pg.wait_for_selector('#kt3', state='detached')
         if not c.has('[data-act=start]') or pg.evaluate("localStorage.getItem('izakaya-cook-v1')") != before:
             raise AssertionError('進出工房後本店存檔或開店畫面改變')
+        # 作者／管理員：入口是選店那一列、暖簾街右邊的卡片（2026/12/23），選別家店時也在；一般玩家維持右上角
+        if c.has('.shopcar [data-act=kitchen]'): raise AssertionError('一般玩家不該看到工房卡片')
+        for where in ('iz', 'rm'):
+            pg.evaluate("w=>{CL.user={email:ADMIN_EMAIL,uid:'t',name:'t',photo:''};ST.rm=ST.rm||{};ST.where=w;showDayIntro()}", where)
+            pg.wait_for_timeout(700)
+            pos = pg.evaluate("[...document.querySelectorAll('.shopcar .shopc')].map(e=>e.dataset.act)")
+            if pos[:2] != ['town', 'kitchen'] or pg.locator('[data-act=kitchen]').count() != 1:
+                raise AssertionError('工房卡片沒有在暖簾街右邊，或入口重複：%s' % pos)
+            pg.evaluate("document.querySelector('.shopcar').scrollLeft=0")
+            c.click('.shopcar [data-act=kitchen]')
+            frame.locator('[data-a=home]').wait_for(timeout=80000)
+            if frame.locator('[data-a=helpx]').is_visible(): frame.locator('[data-a=helpx]').tap()
+            frame.locator('[data-a=home]').tap(); pg.wait_for_selector('#kt3', state='detached')
         c.expect_clean('本店進出工房')
     finally:
         c.close()

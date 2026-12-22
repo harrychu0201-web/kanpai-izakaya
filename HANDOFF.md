@@ -14,6 +14,9 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C29b · 工房入口改成選店卡片（暖簾街右邊） · Claude · v1104
+- 先只給作者和管理員看（index.html 的 ktDev），其他玩家照舊從本店右上角進。Harry 用手機玩過同意後，ktDev 改成 return true 就全部開放。真的 Google 登入與真機未測。
+
 ### C31 · 我的島：來訪的玩家（非即時） · Claude
 - Harry 同意（2026/12/23，看過對照圖）。新檔 `dev/home3d/guests.js`（店員立繪換髮色衣色，長相由玩家 id 決定）、`island.js`（散步、坐長椅、碼頭釣魚、卡片、打招呼）、`index.html` 的 `homeGuests`（讀排行榜 60 筆，一天一次存本機，不改規則）。手機 10 位、電腦 16 位。仍限作者／管理員。
 - **Codex 請注意**：C05（preview/island-c05）整合時會碰到 `island.js`，請先同步 main，兩邊都保留。

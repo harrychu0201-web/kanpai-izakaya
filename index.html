@@ -6120,7 +6120,7 @@ function shopCards(o,cur,act,withTown){
   /* 和果子屋（2026-12-06 開放給所有玩家）：點卡片先出自己的開店前畫面（不經 where/pickbranch，所以不影響居酒屋的開店地點） */
   const wgo=typeof wgOwned==='function'&&wgOwned(o);
   const wgc=`<button type="button" class="shopc${cur==='wg'&&wgo?' cur':''}${wgo?'':' lock'}" data-act="${wgo?'wg':'wghome'}"><span class="sc-ban"><i class="sc-em">🍡</i><span class="sc-kan">和菓子</span></span><span class="sc-bar" style="background:#e8a0a0"></span><span class="sc-name">${T('和果子屋')}</span><span class="sc-st">${wgo?(cur==='wg'?'📍 '+T('目前'):''):'🔒 '+T('花錢解鎖')}</span></button>`;
-  return `<div class="shopcar${act==='pickbranch'?' brpick':''}" role="list">${go}${cards}${wgc}</div>`}
+  return `<div class="shopcar${act==='pickbranch'?' brpick':''}" role="list">${go}${act==='where'?ktCard():''}${cards}${wgc}</div>`}
 function centerShopCar(){const car=document.querySelector('.modal .shopcar'),on=car&&car.querySelector('.cur');if(car&&on)car.scrollLeft=Math.max(0,on.offsetLeft-(car.clientWidth-on.offsetWidth)/2)}
 function brRow(o,cur){const btn=(id,name,sub,ok)=>`<button class="btn ${cur===id?'':'alt'}" data-act="pickbranch" data-id="${id}" data-town="${id}" ${ok?'':'disabled'}>${T(name)}${cur===id?` · ${T('目前')}`:''}<small>${T(sub)}</small></button>`;
   const lk=(id,act,name)=>`<button class="btn alt" data-act="${act}" data-town="${id}">${T(name)}<small>${T('花錢解鎖')}</small></button>`;
@@ -7258,9 +7258,14 @@ function showTitle(){
   <div class="btns">${saved?`<button class="btn" data-act="cont">繼續第 ${saved.day+(saved.pendingNext?1:0)} 天</button><button class="btn alt" data-act="newgame">從頭開始</button>`:`<button class="btn" data-act="newgame">開店</button>`}</div>`);
 }
 var SHOPSET=0; /* 最近一次在選店時選的店是哪一天（選店後才顯示下方說明） */
-// 招牌菜工房只從本店開店前進入。保留原對話框與遊戲進度，不共用營業錢包。
+/* 招牌菜工房入口（2026-12-23 作者選的位置：選店那一列、暖簾街右邊，選哪家店都看得到）。先只給作者和管理員看卡片，
+   其他玩家照舊從本店右上角進；要全部開放時把 ktDev 改成 return true，右上角那顆會自動消失 */
+function ktDev(){return canArt()}
+function ktName(){return ({'zh-Hans':'招牌菜工房',en:'Signature kitchen',ja:'看板料理工房',ko:'대표 요리 공방',id:'Dapur spesial'})[LANG]||'招牌菜工房'}
+function ktCard(){return ktDev()?`<button type="button" class="shopc" data-act="kitchen"><span class="sc-ban"><i class="sc-em">🍳</i><span class="sc-kan">工房</span></span><span class="sc-bar" style="background:#5f9c86"></span><span class="sc-name">${ktName()}</span><span class="sc-st">${({'zh-Hans':'自创料理',en:'Invent dishes',ja:'創作料理',ko:'창작 요리',id:'Kreasi sendiri'})[LANG]||'自創料理'}</span></button>`:''}
+// 保留原對話框與遊戲進度，不共用營業錢包。
 function openKitchen(){
-  if(CUR!=='iz'||document.getElementById('kt3'))return;
+  if((CUR!=='iz'&&!ktDev())||document.getElementById('kt3'))return;
   const frame=document.createElement('iframe'),prev=document.activeElement;
   frame.id='kt3';frame.title='招牌菜工房';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff3db;z-index:2147483000';
@@ -7282,7 +7287,7 @@ function showDayIntro(arrive){
   const HI=TD.hol?holInfo(TD.hol):null;
   const DESC=SHOPSET===ST.day;
   /* 2026-11-13 玩家回饋：每天結束後不再自動走進暖簾街（太慢），一律回到原本的選店對話框；暖簾街改成下方可選的 🚶 按鈕 */
-  modal(`<h2>${T('第 {0} 天',ST.day)} <span style="font-size:16px;color:#7a4a2a">${dateStr(ST.day)}</span>${CUR==='iz'?`<button class="btn alt" data-act="kitchen" style="float:right;min-height:76px;padding:8px 20px">🍳 ${({'zh-Hans':'招牌菜工房',en:'Signature kitchen',ja:'看板料理工房',ko:'대표 요리 공방',id:'Dapur spesial'})[LANG]||'招牌菜工房'}</button>`:''}</h2>
+  modal(`<h2>${T('第 {0} 天',ST.day)} <span style="font-size:16px;color:#7a4a2a">${dateStr(ST.day)}</span>${CUR==='iz'&&!ktDev()?`<button class="btn alt" data-act="kitchen" style="float:right;min-height:76px;padding:8px 20px">🍳 ${ktName()}</button>`:''}</h2>
   ${HI?`<details class="evchip"><summary><span class="ei">${HI.ic}</span><b>${T('今天是{0}！',T(HI.zh))}</b></summary><div>${T('會有特別的客人上門，每位都能登記進節日客圖鑑。')}</div></details>`:''}
   ${ST.day===365?`<p class="hint">${T('你撐過了一整年！日曆上的每個節日都解鎖了，可以到「📅 日曆」看看。')}</p>`:''}
   ${shopCards(ST,CUR,'where',true)}
