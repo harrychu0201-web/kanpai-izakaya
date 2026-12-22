@@ -254,7 +254,7 @@ def sc_replay(b, base):
 
 
 # 商店頁面中「不能亂點」的按鈕（會離開商店、重開存檔或需要外部登入）
-SHOP_SKIP = {'kitchen', 'back', 'shopback', 'closem', 'home', 'quit', 'asknew', 'newgame', 'restart', 'login', 'logout',
+SHOP_SKIP = {'kitchen', 'yuya', 'back', 'shopback', 'closem', 'home', 'quit', 'asknew', 'newgame', 'restart', 'login', 'logout',
              'start', 'retut', 'chat', 'fb', 'social', 'share', 'mp', 'town', 'branch', 'where', 'dayshop', 'preprops',
              # 各分店的「開店／教學」按鈕：點了會直接開始營業或進教學，不是商店本身
              'susopen', 'sugopen', 'baropen', 'okoopen', 'tpopen', 'chopen', 'gomatog', 'tstgrantgo', 'tstlookgo'}
@@ -4882,6 +4882,41 @@ def sc_nogl(b, base):
             ctx.close()
 
 
+def sc_yuya(b, base):
+    """湯屋「月見湯」（2026/12/23，作者／管理員限定）：一般玩家看不到卡片 → 作者點卡片開 iframe → 開門 → 請進 → 拖木柴進火裡水溫會升
+    → 開湯 → 拖小鴨進池子 → 請客人下水出現結局 → 回選店；主存檔只多 yuya 欄位，其他欄位不動。"""
+    c = Ctx(b, base).open()
+    try:
+        pg = c.page; c.dismiss_modals(); c.click('[data-act=cont]', wait=1000)
+        if c.has('[data-act=yuya]'): raise AssertionError('一般玩家不該看到湯屋')
+        pg.evaluate("CL.user={email:ADMIN_EMAIL,uid:'t',name:'t',photo:''};showDayIntro()"); pg.wait_for_timeout(700)
+        old = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
+        c.click('.shopcar [data-act=yuya]'); f = None; t0 = time.time()
+        while f is None or not f.evaluate("!!document.body&&!!document.body.dataset.ready"):
+            if time.time() - t0 > 90: raise AssertionError('湯屋 90 秒內沒有載入')
+            pg.wait_for_timeout(300); f = next((x for x in pg.frames if 'yuya.html' in x.url), None)
+        fr = pg.frame_locator('#yu3 iframe'); T = 120000
+        def drag(i, x, y):
+            fr.locator('.chip[data-id=%s]' % i).scroll_into_view_if_needed(); r = fr.locator('.chip[data-id=%s]' % i).bounding_box(); m = pg.mouse
+            m.move(r['x'] + 35, r['y'] + 30); m.down()
+            for k in range(1, 7): m.move(r['x'] + 35 + (x - r['x'] - 35) * k / 6, r['y'] + 30 + (y - r['y'] - 30) * k / 6); pg.wait_for_timeout(120)
+            pg.wait_for_timeout(500); m.up()
+        vw, vh = pg.evaluate('[innerWidth,innerHeight]')
+        fr.locator('[data-a=go]').click(); fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
+        t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
+        fr.locator('#go.on').click(); fr.locator('.chip[data-id=duck]').wait_for(timeout=T); pg.wait_for_timeout(1500)
+        drag('duck', vw * .5, vh * .45); f.wait_for_function('__yu.G.items.duck===1', timeout=T); fr.locator('#go.on').click()
+        fr.locator('#ban.on').wait_for(timeout=T)
+        if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
+        f.evaluate('__yu.title()'); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
+        new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
+        bad = [k for k in old if k not in new or (k != 'savedAt' and old[k] != new[k])]
+        if bad: raise AssertionError('湯屋改到主存檔其他欄位：%s' % bad)
+        c.expect_clean('湯屋')
+    finally:
+        c.close()
+
+
 def sc_kitchen(b, base):
     """招牌菜工房：本店進出與存檔隔離，另在 844×390 下固定機位驗證手勢——
     開頁有玩法說明 → 市場買菜結帳（預算 600）→ 冰箱拿出來 → 砧板上手指劃線真的切開（不自動切）→ 爐子開火、拖進鍋煎熟
@@ -5606,7 +5641,7 @@ def sc_day1(b, base):
         c.close()
 
 
-SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]

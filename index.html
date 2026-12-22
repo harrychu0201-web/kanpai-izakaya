@@ -6120,7 +6120,7 @@ function shopCards(o,cur,act,withTown){
   /* 和果子屋（2026-12-06 開放給所有玩家）：點卡片先出自己的開店前畫面（不經 where/pickbranch，所以不影響居酒屋的開店地點） */
   const wgo=typeof wgOwned==='function'&&wgOwned(o);
   const wgc=`<button type="button" class="shopc${cur==='wg'&&wgo?' cur':''}${wgo?'':' lock'}" data-act="${wgo?'wg':'wghome'}"><span class="sc-ban"><i class="sc-em">🍡</i><span class="sc-kan">和菓子</span></span><span class="sc-bar" style="background:#e8a0a0"></span><span class="sc-name">${T('和果子屋')}</span><span class="sc-st">${wgo?(cur==='wg'?'📍 '+T('目前'):''):'🔒 '+T('花錢解鎖')}</span></button>`;
-  return `<div class="shopcar${act==='pickbranch'?' brpick':''}" role="list">${go}${act==='where'?ktCard():''}${cards}${wgc}</div>`}
+  return `<div class="shopcar${act==='pickbranch'?' brpick':''}" role="list">${go}${act==='where'?ktCard()+yuCard():''}${cards}${wgc}</div>`}
 function centerShopCar(){const car=document.querySelector('.modal .shopcar'),on=car&&car.querySelector('.cur');if(car&&on)car.scrollLeft=Math.max(0,on.offsetLeft-(car.clientWidth-on.offsetWidth)/2)}
 function brRow(o,cur){const btn=(id,name,sub,ok)=>`<button class="btn ${cur===id?'':'alt'}" data-act="pickbranch" data-id="${id}" data-town="${id}" ${ok?'':'disabled'}>${T(name)}${cur===id?` · ${T('目前')}`:''}<small>${T(sub)}</small></button>`;
   const lk=(id,act,name)=>`<button class="btn alt" data-act="${act}" data-town="${id}">${T(name)}<small>${T('花錢解鎖')}</small></button>`;
@@ -7263,6 +7263,9 @@ var SHOPSET=0; /* 最近一次在選店時選的店是哪一天（選店後才�
 function ktDev(){return canArt()}
 function ktName(){return ({'zh-Hans':'招牌菜工房',en:'Signature kitchen',ja:'看板料理工房',ko:'대표 요리 공방',id:'Dapur spesial'})[LANG]||'招牌菜工房'}
 function ktCard(){return ktDev()?`<button type="button" class="shopc" data-act="kitchen"><span class="sc-ban"><i class="sc-em">🍳</i><span class="sc-kan">工房</span></span><span class="sc-bar" style="background:#5f9c86"></span><span class="sc-name">${ktName()}</span><span class="sc-st">${({'zh-Hans':'自创料理',en:'Invent dishes',ja:'創作料理',ko:'창작 요리',id:'Kreasi sendiri'})[LANG]||'自創料理'}</span></button>`:''}
+/* 湯屋「月見湯」（2026-12-23）：先只給作者和管理員看；要開放時把 yuDev 改成 return true（開放前要定解鎖價、補五種語言） */
+function yuDev(){return canArt()}
+function yuCard(){return yuDev()?`<button type="button" class="shopc" data-act="yuya"><span class="sc-ban"><i class="sc-em">♨️</i><span class="sc-kan">湯</span></span><span class="sc-bar" style="background:#274a86"></span><span class="sc-name">月見湯</span><span class="sc-st">湯屋</span></button>`:''}
 // 保留原對話框與遊戲進度，不共用營業錢包。
 function openKitchen(){
   if((CUR!=='iz'&&!ktDev())||document.getElementById('kt3'))return;
@@ -7741,6 +7744,7 @@ document.addEventListener('click',e=>{
   else if(act==='closem'){if(SETBACK){showSndModal(false);return}closeModal();if(FR.dirty){FR.dirty=0;showHome()}}
   else if(act==='chopen')showChallenge();else if(act==='chstart')chStart(false);else if(act==='chstarth')chStart(true);else if(act==='home')showHome();
   else if(act==='kitchen')openKitchen();
+  else if(act==='yuya')yuyaOpen();
   else if(act==='start'){startGo()}
   else if(act==='iostipok'){closeModal();if(R&&IOSTIPR)R.paused=false;IOSTIPR=false;try{localStorage.setItem('izakaya-iostip','1')}catch(e){}}
   else if(act==='next'||act==='back'){if(SHOPHOME){SHOPHOME=false;showHome()}else advance(1)}
@@ -11294,6 +11298,26 @@ window.okfOpen=function(){
   if(document.getElementById('okf3'))return;
   const o=document.createElement('div');o.id='okf3';o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#1d100b';
   o.innerHTML='<iframe allow="web-share" src="dev/okonomi3d/okonomi.html?ingame&lang='+LANG+'&t='+Date.now()+'" title="大阪燒工坊" style="border:0;width:100%;height:100%;display:block"></iframe>';
+  document.body.appendChild(o);
+};
+})();
+</script>
+<script>/* 湯屋「月見湯」dev/yuya/yuya.html（2026-12-23）：全螢幕 iframe。進度放主存檔的 yuya 欄位（跟 okf、wg 一樣跟著整份存檔走，
+   不用 mergeRec、不改 Firebase 規則）；錢包跟其他店共用；照片只存這台裝置。iframe 按「回選店」postMessage {type:'yuyax'} 關掉。 */
+(function(){
+const ok=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+window.yuyaStore={
+  get(){const o=wgWallet._o();return o?JSON.stringify(ok(o.yuya)?o.yuya:{}):null},
+  put(str){const o=wgWallet._o();if(!o)return false;let v=null;try{v=JSON.parse(str)}catch(e){}if(!ok(v))return false;o.yuya=v;wgWallet._write(o);return true},
+  coins(){return wgWallet.get()},
+  pay(n){n=Math.floor(+n||0);if(n>0&&n<=100000)wgWallet.add(n)},
+  spend(n){n=Math.floor(+n||0);if(!(n>0)||wgWallet.get()<n)return false;wgWallet.add(-n);return true}
+};
+window.addEventListener('message',e=>{const o=document.getElementById('yu3');if(o&&e.origin===location.origin&&e.source===o.firstChild.contentWindow&&e.data&&e.data.type==='yuyax'){o.remove();try{showDayIntro()}catch(x){}}});
+window.yuyaOpen=function(){
+  if(!yuDev()||document.getElementById('yu3'))return;
+  const o=document.createElement('div');o.id='yu3';o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#1e3a70';
+  o.innerHTML='<iframe allow="web-share" src="dev/yuya/yuya.html?ingame&t='+Date.now()+'" title="月見湯" style="border:0;width:100%;height:100%;display:block"></iframe>';
   document.body.appendChild(o);
 };
 })();
