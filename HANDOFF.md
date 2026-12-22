@@ -13,7 +13,7 @@
 ## 進行中
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
-C33 · Claude 待 Harry 看圖 · 新店：湯屋「月見湯」，在分支 preview/yuya，還沒進 main、線上沒變。
+C34 · Claude 待 Harry 看圖 · 新店：湯屋「月見湯」，在分支 preview/yuya，還沒進 main、線上沒變。
 - Harry（2026/12/23）：下一間店做湯屋，參考真的湯屋，要好玩、細節多、美術好看，直接做，早上看成品；最後放進居酒屋。
 - 新檔全在 `dev/yuya/`（`src.js` 流程、`scenes.js` 四個場景與壁畫、`props.js` 模型、`water.js` 水面、`data.js` 客人／湯料／結局／商店、`icons.js` 平面小圖），改了跑 `dev/yuya/build.sh /path/to/node_modules`。模型庫沿用 `wagashi3d/models.js`。`index.html` 加 `yuCard`／`yuDev`（作者、管理員限定）、`yuyaStore`（存檔在主存檔 `yuya` 欄位，錢包共用，不改 Firebase 規則）。測試 `--only yuya`。
 - 結局、湯料、客人代號存在玩家存檔裡，不改名。湯料與柴火模型只建一次再複製，不要每次重建貼圖（會漏記憶體）。
