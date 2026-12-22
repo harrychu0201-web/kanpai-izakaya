@@ -416,8 +416,12 @@ export function start(o) {
     if (shop) S.tgt = { x: shop.dx, z: Z_N + .1, shop };
     else if (hg && S.pt !== 'touch') S.tgt = { x: clamp(hit.x, BX0, BX1), z: clamp(hit.z, Z_N, Z_S) };
   }
-  const kd = e => { if (!document.contains(cv)) return; const c = e.key.toLowerCase(); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
-  const ku = e => { delete S.keys[e.key.toLowerCase()]; };
+  /* 用實體按鍵認方向（按住時切換中英文，放開的字會不一樣）；視窗失去焦點就收不到「放開」，所以切走時全部放開並停下（2026/12/23 人物自己一直走） */
+  const keyOf = e => { const m = /^(?:Key([A-Z])|(Arrow\w+))$/.exec(e.code || ''); return (m ? m[1] || m[2] : e.key || '').toLowerCase(); };
+  const kd = e => { if (!document.contains(cv)) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const ku = e => { delete S.keys[keyOf(e)]; };
+  const letGo = () => { S.keys = {}; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
+  window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', onHide);
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
 
   /* ───────── 對話卡 ───────── */
@@ -456,7 +460,7 @@ export function start(o) {
   };
   function dispose() {
     if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf);
-    document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku);
+    window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku);
     [hint, joyEl, camEl, fade, card].forEach(e => e.remove());
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { }

@@ -1257,13 +1257,13 @@ export function start(canvas, opt) {
     // 商店開著時 3D 店停在當下那一格：後面一直重畫會讓手機滑清單卡頓（2026-12-05）
     if (shopE.style.display === 'none') shopStill = 2;
     if (shopStill > 0) {
+      perfCheck(now); // 要在畫之前：降畫質會改畫布大小、清掉畫好的那一格，畫完才改會閃一下空白（2026/12/23）
       shopStill--;
       if (!document.hidden) step(G.started && !G.paused && !G.over && !G.tut ? dt : 0, dt);
       shadowCheck();
       const held = poses.map(([o, r, s, q]) => { const z = o.rotation.z, sc = o.scale.clone(); o.rotation.z += r; o.scale.set(sc.x * s * (1 + q), sc.y * s * (1 - q), sc.z * s * (1 + q)); return () => { o.rotation.z = z; o.scale.copy(sc); }; });
       renderer.render(scene, camera);
       for (let i = held.length - 1; i >= 0; i--) held[i]();
-      perfCheck(now);
     }
     requestAnimationFrame(frame);
   }

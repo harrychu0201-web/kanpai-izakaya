@@ -714,8 +714,12 @@ export function start(o) {
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S.fp) S.distT = clamp(S.distT + Math.sign(e.deltaY) * 1.2, 6, 20); }, { passive: false });
-  const kd = e => { if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = e.key.toLowerCase(); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e|r)$/.test(c)) { if (c === 'r' && S.sel) { rotateSel(); e.preventDefault(); return; } S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
-  const ku = e => { delete S.keys[e.key.toLowerCase()]; };
+  /* 用實體按鍵認方向（按住時切換中英文，放開的字會不一樣）；視窗失去焦點就收不到「放開」，所以切走時全部放開並停下（2026/12/23 人物自己一直走） */
+  const keyOf = e => { const m = /^(?:Key([A-Z])|(Arrow\w+))$/.exec(e.code || ''); return (m ? m[1] || m[2] : e.key || '').toLowerCase(); };
+  const kd = e => { if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e|r)$/.test(c)) { if (c === 'r' && S.sel) { rotateSel(); e.preventDefault(); return; } S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const ku = e => { delete S.keys[keyOf(e)]; };
+  const letGo = () => { S.keys = {}; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
+  window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', onHide);
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
 
   function tap(cx, cy) {
@@ -988,7 +992,7 @@ export function start(o) {
   };
   function dispose() {
     if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { serialize(); cb.save && cb.save(D, true); } catch (_) { } }
-    document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', onRs);
+    window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', onRs);
     ui.forEach(e => e.remove());
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     if (thumbR) thumbR.dispose();

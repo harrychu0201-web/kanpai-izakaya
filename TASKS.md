@@ -13,6 +13,7 @@
 | C24 | 工房高清、分塊裝盤 | Codex | 已完成 | kitchen_plate、kitchen_mix |
 | C29 | 工房食材重力、切面重畫 | Claude | 已完成 | kitchen_plate、kitchen_steak |
 | C28 | 牛排時蔬試玩 | Codex | 已完成 | kitchen_steak |
+| C33 | 我的島卡頓、閃白、自己走 | Claude | 已完成 | 等 Harry 回報每秒幾格 |
 | C05 | 擴島與主城 | Codex | 待看圖 | [實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05) |
 
 會議邀請不算派工。[M01](HANDOFF.md#m01) 等待 Claude 回應。
