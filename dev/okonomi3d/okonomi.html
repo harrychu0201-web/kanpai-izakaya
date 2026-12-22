@@ -125,6 +125,11 @@ html,body{margin:0;height:100%;background:#1d100b;overflow:hidden;font-family:"H
 .peek{position:fixed;left:8px;bottom:0;z-index:6;pointer-events:none;display:flex;align-items:flex-end;animation:pk .3s ease-out}.peek img{height:46vh}
 .peek span{background:#fff6e0;color:#4a2a14;font-weight:900;border-radius:14px;padding:7px 12px;font-size:15px;margin-bottom:30vh}@keyframes pk{from{transform:translateY(100%)}to{transform:none}}
 .ov.title .tt{padding:10px 24px 10px}.ov.title .tt .tl{font-size:28px}.ov.title .tt h1{font-size:28px;margin:2px 0}.ov.title .tt p{margin:0 0 8px;font-size:13px}.ov.title .tt small{margin-top:6px}
+.crash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(20,10,6,.82);text-align:center}
+.crash>div{background:#2a170e;border:1px solid rgba(255,200,140,.45);border-radius:18px;padding:14px 26px 18px;max-width:80vw}
+.crash h2{margin:0 0 4px;font-size:22px}.crash p{margin:0 0 14px;font-size:15px}
+.crash button{min-height:50px;min-width:130px;margin:0 5px;padding:0 18px;border-radius:14px;border:3px solid #2a1810;background:#fff6e0;color:#3a1e0c;font-size:16px;font-weight:900;font-family:inherit;cursor:pointer}
+.crash button.go{background:#f0a24a;color:#fff;border-color:#7a3a10}
 .err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:17px}
 /* 外文比較長：標題頁拿掉圖示、料盤名稱縮小，免得切到或疊在一起 */
 html:not([lang^="zh"]):not([lang="ja"]) .ov.title .tl{display:none}
@@ -138,6 +143,6 @@ html:not([lang^="zh"]) .lbl{font-size:10.5px;padding-left:4px;padding-right:4px;
 <div id="ui"></div>
 <script>window.addEventListener('error',function(e){if(!window.__okfOK&&!document.querySelector('.err')){var d=document.createElement('div');d.className='err';d.innerHTML='無法顯示 3D 畫面<br><small>'+(e.message||'')+'</small>';document.body.appendChild(d)}});</script>
 <script src="../glhelp.js?v=1"></script><script>(function(){function back(){try{if(parent!==window){parent.postMessage({type:'okfx'},location.origin);return}}catch(e){}location.href='../../index.html'}function show(){if(window.GLH)GLH.card({back:back})}if(window.GLH&&!GLH.ok())show();window.addEventListener("error",function(e){if(/WebGL/i.test((e&&e.message)||""))show()})})();</script>
-<script src="okonomi-37456d2a.js"></script>
+<script src="okonomi-4a6eb75d.js"></script>
 </body>
 </html>

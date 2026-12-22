@@ -3681,6 +3681,19 @@ def sc_okf(b, base):
         f.evaluate("parent.okfStore.pay(100)")
         if c.page.evaluate("JSON.parse(localStorage.getItem('%s')).coins" % SAVE_KEY) != coins0 + 100:
             raise AssertionError('大阪燒工坊：接客收入沒有進錢包')
+        # 出錯防護（2026/12/22）：3D 畫面掛掉 → 跳出可重新開始的卡，下次改「流暢」畫質
+        f.evaluate("document.getElementById('cv').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()"); c.page.wait_for_timeout(1000)
+        if not f.evaluate("!!document.querySelector('.crash') && localStorage.getItem('izakaya-okf-hq')==='0'"):
+            raise AssertionError('大阪燒工坊：3D 畫面掛掉沒有跳出重新開始的卡，或沒改成流暢畫質')
+        fr.locator('.crash button[data-c=re]').click(); c.page.wait_for_timeout(1500); t0 = time.time()
+        while True:
+            f = next((x for x in c.page.frames if 'okonomi.html' in x.url), None)
+            if f and f.evaluate("!!window.__okfOK && !document.querySelector('.crash')"):
+                break
+            if time.time() - t0 > 40:
+                raise AssertionError('大阪燒工坊：按「重新開始」後沒有重新載入')
+            c.page.wait_for_timeout(300)
+        fr.locator('button[data-a=start]').click(); c.page.wait_for_timeout(1200)
         fr.locator('.ctl button[data-a=pause]').click(); c.page.wait_for_timeout(500)
         fr.locator('button[data-a=exit]').click(); c.page.wait_for_timeout(900)
         if c.has('#okf3') or not c.has('.modal [data-act=okfree]'):

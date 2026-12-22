@@ -1260,13 +1260,26 @@ function pause() {
   ov.className = 'ov on pz'; ov.innerHTML = `<div class="bk small"><h2>${L('暫停')}</h2><div class="rb col"><button data-a="resume" class="go">${L('繼續')}</button><button data-a="restart">${L('重新做這一份')}</button><button data-a="totitle">${L('回標題')}</button><button data-a="hq">${hqTxt()}</button><button data-a="perf">${perfTxt()}</button>${INGAME ? `<button data-a="exit">🏠 ${L('離開')}</button>` : ''}</div></div>`;
   G.paused = true;
 }
+// ---------- 出錯防護（2026/12/22 玩家回報按「下一步」當機）：3D 畫面掛掉或換步驟時程式出錯，跳出可以重新開始的卡，不讓畫面停死 ----------
+let nextAt = 0, crashed = false;
+function crashCard() {
+  if (crashed) return; crashed = true; if (G) G.paused = true;
+  const d = el('div', 'crash', document.body, `<div><h2>${L('畫面出了問題')}</h2><p>${L('這一份要重新做')}</p><button data-c="re" class="go">${L('重新開始')}</button><button data-c="out">${L('離開')}</button></div>`);
+  d.querySelector('[data-c=re]').onclick = () => location.reload();
+  d.querySelector('[data-c=out]').onclick = () => { if (INGAME && parent !== window) parent.postMessage({ type: 'okfx' }, location.origin); else location.href = '../../index.html'; };
+}
+// 掛掉過的手機下次用「流暢」畫質（暫停選單可以自己調回高畫質）；切到背景時被系統收走的不算
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'visible') lsSet('izakaya-okf-hq', '0'); crashCard(); });
+// 按「下一步」後的 10 秒內（含動畫、延遲執行的部分）出錯也算
+addEventListener('error', () => { if (Date.now() - nextAt < 10000) crashCard(); });
+
 // ---------- 輸入 ----------
 let drag = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; SND.tap();
   if (SHOP.act(a)) return;
   if (a === 'totitle' || a === 'start' || a === 'again') SHOP.close();
-  if (a === 'next') { const S = STEP[G.step]; if (S && S.next) S.next(); }
+  if (a === 'next') { nextAt = Date.now(); try { const S = STEP[G.step]; if (S && S.next) S.next(); } catch (err) { console.error(G.step, err); crashCard(); } }
   else if (a === 'snd') b.textContent = SND.toggle() ? '🔊' : '🔇';
   else if (a === 'pause') pause();
   else if (a === 'hq') { HQ = !HQ; lsSet('izakaya-okf-hq', HQ ? '1' : '0'); DPR = Math.min(window.devicePixelRatio || 1, HQ ? 2 : 1.5); renderer.setPixelRatio(DPR); resize(); b.textContent = hqTxt(); }

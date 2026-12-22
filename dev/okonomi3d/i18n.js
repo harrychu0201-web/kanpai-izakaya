@@ -2654,5 +2654,26 @@ export const DICT = {
 "ja": "生地はどこ行った？",
 "ko": "반죽은 어디 갔지?",
 "id": "Adonannya ke mana?"
+},
+"畫面出了問題": {
+"zh-Hans": "画面出了问题",
+"en": "Something went wrong",
+"ja": "画面に問題が起きました",
+"ko": "화면에 문제가 생겼어요",
+"id": "Layarnya bermasalah"
+},
+"這一份要重新做": {
+"zh-Hans": "这一份要重新做",
+"en": "This one has to be made again",
+"ja": "この一枚は作り直しです",
+"ko": "이번 것은 다시 만들어야 해요",
+"id": "Yang ini harus dibuat ulang"
+},
+"重新開始": {
+"zh-Hans": "重新开始",
+"en": "Restart",
+"ja": "やり直す",
+"ko": "다시 시작",
+"id": "Mulai ulang"
 }
 };
