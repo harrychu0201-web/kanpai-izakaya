@@ -18,7 +18,7 @@ cur=$(sed -n "s/^const CACHE='izakaya-v\([0-9]*\)'.*/\1/p" sw.js | head -1)
 if git fetch --depth=1 origin main >/dev/null 2>&1; then
   remote=$(git show origin/main:sw.js | sed -n "s/^const CACHE='izakaya-v\([0-9]*\)'.*/\1/p" | head -1)
   # 除了文件與工具以外，有任何遊戲檔案和遠端不同，版本號就必須比遠端大
-  changed=$(git diff --name-only origin/main -- . ':!tools' ':!CLAUDE.md' ':!README.md' ':!.github' ':!.claude' | grep -v '^sw.js$' || true)
+  changed=$(git diff --name-only origin/main -- . ':!tools' ':!CLAUDE.md' ':!AGENTS.md' ':!HANDOFF.md' ':!MEMORY.md' ':!TASKS.md' ':!CHANGELOG.md' ':!README.md' ':!.github' ':!.claude' | grep -v '^sw.js$' || true)
   if [ -n "$changed" ] && [ "$cur" -le "$remote" ]; then
     echo "  ✗ 遊戲檔案有改（$(echo "$changed" | tr '\n' ' ')），但 sw.js 是 v$cur，遠端已經是 v$remote。請先跑 tools/bump_sw.sh"
     fail=1

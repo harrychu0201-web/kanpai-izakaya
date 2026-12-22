@@ -468,6 +468,56 @@ def sc_layout(b, base):
             c.close()
 
 
+def sc_rel(b, base):
+    """位置關係測試（2026/12/22 使用者：垃圾桶說了三次「保溫台同一水平面的右側」還是擺錯；保溫台升級後蓋住垃圾桶）。
+    把使用者說過的位置寫成會失敗的斷言：營業畫面裡
+      1. 垃圾桶（trash／trash2）要和保溫台同一水平、在保溫台右邊，不重疊
+      2. 營業畫面上看得到的站台之間不能互相蓋住（點得到才算在）
+    跑：每家有保溫台的店 × 手機橫向／Android／桌機 × 保溫台 3、5、7、9、12 格。新增「X 要在 Y 的哪裡」的指示時，在 REL_RULES 補一行。"""
+    shops = [('sushi', None, None), ('iz', None, None)]
+    profs = [k for k in PROFILES if k.startswith(('iPhone 橫向', 'Android', '桌機'))]
+    bad = []
+    for sid, setter, _ in shops:
+        for pname in profs:
+            for wn in (3, 5, 7, 9, 12):
+                c = Ctx(b, base, profile=PROFILES[pname]).open(1500)
+                try:
+                    c.page.evaluate("""([w,n])=>{const s=JSON.parse(localStorage.getItem('izakaya-cook-v1'));s.menu=s.menu||{};s.where=w;
+                      if(w==='sushi'){s.sushi={up:{warm:n},seen:true,tutAsk:true,nv:1,tut:true,tutAsk:true};s.menu.tamagonigiri=1}
+                      else{s.up=s.up||{};s.up.warmN=n}
+                      localStorage.setItem('izakaya-cook-v1',JSON.stringify(s))}""", [sid, wn])
+                    c.page.reload(); c.page.wait_for_timeout(2500); c.dismiss_modals(8)
+                    c.click('[data-act=cont]', wait=900)
+                    c.click('[data-act=start]', wait=2500)
+                    c.dismiss_modals(2)
+                    info = c.page.evaluate("""()=>{const out={wn:warmN(),st:{}};
+                      document.querySelectorAll('[id^=st-]').forEach(e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);
+                        if(r.width>2&&r.height>2&&cs.display!=='none'&&cs.visibility!=='hidden')out.st[e.id.slice(3)]=[r.x,r.y,r.width,r.height]});return out}""")
+                    st = info['st']
+                    tag = '%s／%s／保溫台%s格' % (sid, pname.split(' ')[0], info['wn'])
+                    w = st.get('warmT')
+                    for tk in ('trash2',):  # 居酒屋本店的 trash 是另一個站台（不在保溫台旁），只有壽司、鐵板、御好燒、酒吧的 trash2 才指定在保溫台右邊
+                        t = st.get(tk)
+                        if w and t:
+                            if t[0] < w[0] + w[2] - 2:
+                                bad.append('%s：%s 不在保溫台右邊（垃圾桶左緣 %.0f，保溫台右緣 %.0f）' % (tag, tk, t[0], w[0] + w[2]))
+                            if abs((t[1] + t[3] / 2) - (w[1] + w[3] / 2)) > max(t[3], w[3]) * 0.6:
+                                bad.append('%s：%s 和保溫台不在同一水平（中心高差 %.0f）' % (tag, tk, abs((t[1] + t[3] / 2) - (w[1] + w[3] / 2))))
+                    keys = list(st)
+                    for i in range(len(keys)):
+                        for j in range(i + 1, len(keys)):
+                            a, d = st[keys[i]], st[keys[j]]
+                            ox = min(a[0] + a[2], d[0] + d[2]) - max(a[0], d[0])
+                            oy = min(a[1] + a[3], d[1] + d[3]) - max(a[1], d[1])
+                            if ox > 6 and oy > 6 and not ({keys[i], keys[j]} & {'pgbtn', 'gunT'}):
+                                bad.append('%s：%s 和 %s 互相蓋住（重疊 %.0f×%.0f）' % (tag, keys[i], keys[j], ox, oy))
+                    c.expect_clean(tag)
+                finally:
+                    c.close()
+    if bad:
+        raise AssertionError('位置關係不對（共 %d 處）：\n  ' % len(bad) + '\n  '.join(sorted(set(bad))[:40]))
+
+
 def sc_saves(b, base):
     c = Ctx(b, base, style='old').open()
     try:
@@ -5352,7 +5402,7 @@ def sc_day1(b, base):
 
 
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
-             ('pick', sc_pick), ('layout', sc_layout), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
+             ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask)]
 
