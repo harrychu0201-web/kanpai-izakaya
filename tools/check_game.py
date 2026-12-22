@@ -1088,6 +1088,10 @@ def sc_board(b, base):
         n = c.page.evaluate("document.querySelector('.bdpost:nth-child(1) [data-act=bdvote][data-v=\"-1\"]').innerText")
         if '2' not in n:
             raise AssertionError('倒讚數應從 1 變 2，畫面是「%s」' % n)
+        # 回覆數：沒點開就看得到；0 則不顯示數字
+        num = lambda i: c.page.evaluate("i=>document.querySelector('.bdpost:nth-child('+i+') [data-act=bdopen]').innerText.trim()", i)
+        if num(1) != '💬 回覆 1' or num(2) != '💬 回覆':
+            raise AssertionError('回覆數不對：%s／%s' % (num(1), num(2)))
         # 回覆：展開看到舊回覆、送出一則新的
         c.click('.bdpost:nth-child(1) [data-act=bdopen]', wait=800)
         if '我也這樣覺得' not in c.page.evaluate("document.querySelector('.bdlist').innerText"):
@@ -1096,6 +1100,12 @@ def sc_board(b, base):
         c.click('[data-act=bdcsend]', wait=800)
         if '我贊成' not in c.page.evaluate("document.querySelector('.bdlist').innerText") or c.page.evaluate("window.__bd.calls.filter(x=>x[0]==='cmt').length") != 1:
             raise AssertionError('送出回覆後畫面或後端沒有這則')
+        if num(1) != '💬 回覆 2':
+            raise AssertionError('送出回覆後數字應變 2，實際「%s」' % num(1))
+        c.click('[data-act=bdcdel][data-id=p1]', wait=200)
+        c.click('[data-act=bdcdel][data-id=p1]', wait=500)
+        if num(1) != '💬 回覆 1':
+            raise AssertionError('刪掉回覆後數字應變回 1，實際「%s」' % num(1))
         # 發文：選分類、寫字、發佈 → 出現在最上面；一分鐘內第二則被擋
         c.click('[data-act=bdcat][data-id=item]', wait=200)
         c.page.fill('#bdtext', '想要新菜：玉子燒')

@@ -14,6 +14,9 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C27 · 留言板回覆數 · Claude
+- Harry 同意（2026/12/22）：「💬 回覆」旁顯示回覆數，0 則不顯示，滿 40 則顯示 40+；下載量壓到最低。只抓畫面上看得到的貼文（停 0.3 秒才抓），10 分鐘內不重抓，🔄 重抓。沒改 Firebase 規則。index.html、tools/check_game.py（board 情境）、sw.js。
+- 測過：proof（手機＋桌機）、`--only board`；送出加 1、刪除減 1、打字不中斷、不重複抓。沒測：真機、真的 Firebase 連線、實際下載量。
 ### C26 · 上線證據 `tools/proof.py` · Claude
 - Harry 同意（2026/12/22）。**Codex 請注意：`tools/ship.sh` 現在沒有證據會停住**，用法見 `AGENTS.md`「交件關卡」第 4 點。同一套操作步驟在線上版和改完的版本各跑一次，要重現、要修好、新按鈕要真的點到，並產生改前改後對照圖；外觀有變要 Harry 點頭。`verify_live.sh` 也會檢查最近一次改遊戲的 commit 有沒有證據。只動工具與規則，沒動遊戲、沒 bump sw.js。
 - 測過（副本裡）：沒證據、問題沒重現、還沒修好、新按鈕沒按、用程式假按、沒給作者看圖、跑完又改檔，都會擋；正常流程會過。沒測：真的用它上線一次；3D 店 iframe 裡的操作。

@@ -9024,7 +9024,7 @@ async function cloudInit1(){
       boardList:n=>rt((rd,r)=>rd.get(rd.query(rd.ref(r,'board'),rd.orderByChild('t'),rd.limitToLast(n))).then(s=>{const a=[];s.forEach(c=>{a.push(Object.assign({id:c.key},c.val()))});return a.reverse()})),
       boardPost:(uid,name,cat,text,adm)=>rt((rd,r)=>{const id=rd.push(rd.ref(r,'board')).key,ts=rd.serverTimestamp();const m={uid,name,cat,text,t:ts};if(adm)m.adm=true;
         return rd.update(rd.ref(r),{['board/'+id]:m,['boardlast/'+uid]:ts}).then(()=>id)}),
-      boardCmts:pid=>rt((rd,r)=>rd.get(rd.query(rd.ref(r,'boardc/'+pid),rd.orderByKey(),rd.limitToLast(40))).then(s=>{const a=[];s.forEach(c=>{a.push(Object.assign({id:c.key},c.val()))});return a})),
+      boardCmts:pid=>rt((rd,r)=>rd.get(rd.query(rd.ref(r,'boardc/'+pid),rd.orderByKey(),rd.limitToLast(BDCM_MAX))).then(s=>{const a=[];s.forEach(c=>{a.push(Object.assign({id:c.key},c.val()))});return a})),
       boardCmt:(pid,uid,name,text,adm)=>rt((rd,r)=>{const id=rd.push(rd.ref(r,'boardc/'+pid)).key,ts=rd.serverTimestamp();const m={uid,name,text,t:ts};if(adm)m.adm=true;
         return rd.update(rd.ref(r),{['boardc/'+pid+'/'+id]:m,['boardclast/'+uid]:ts}).then(()=>id)}),
       boardVote:(pid,uid,v)=>rt((rd,r)=>rd.set(rd.ref(r,'board/'+pid+'/v/'+uid),v||null)),
@@ -9804,7 +9804,7 @@ async function noticeRemote(){try{const d=await CL.api.notice();try{if(d&&d.unfl
 /* 留言板 i18n (2026-12-19) */for(const [L,o] of Object.entries({"zh-Hans": {"剛剛才送過，等 10 秒再送喔": "刚刚才发过，等 10 秒再发哦", "留言板": "留言板", "這裡放大家的意見和想法，大家都看得到，也可以互相回覆～": "这里放大家的意见和想法，大家都看得到，也可以互相回复～", "私人問題（只有作者看得到）": "私人问题（只有作者看得到）", "私人問題": "私人问题", "只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～": "只有作者看得到。有任何问题或想私下说的事，写在这里就好～", "寫下你的意見或想法…": "写下你的意见或想法…", "發佈": "发布", "登入後才能發文、回覆和按讚": "登录后才能发文、回复和点赞", "還沒有人留言，來當第一個吧！": "还没有人留言，来当第一个吧！", "回覆": "回复", "還沒有回覆": "还没有回复", "留言板載入失敗，請稍後再試": "留言板加载失败，请稍后再试", "再按一次刪除": "再按一次删除", "回覆這則…（最多 300 字）": "回复这条…（最多 300 字）", "已發佈！": "已发布！", "作者": "作者"}, "en": {"剛剛才送過，等 10 秒再送喔": "You just posted — wait 10 seconds before posting again", "留言板": "Message Board", "這裡放大家的意見和想法，大家都看得到，也可以互相回覆～": "Share your opinions and ideas here. Everyone can see them and reply to each other~", "私人問題（只有作者看得到）": "Private question (author only)", "私人問題": "Private question", "只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～": "Only the author can see this. Write anything you'd rather not post publicly~", "寫下你的意見或想法…": "Write your opinion or idea…", "發佈": "Post", "登入後才能發文、回覆和按讚": "Sign in to post, reply and vote", "還沒有人留言，來當第一個吧！": "No posts yet. Be the first!", "回覆": "Reply", "還沒有回覆": "No replies yet", "留言板載入失敗，請稍後再試": "Could not load the board. Please try again later", "再按一次刪除": "Tap again to delete", "回覆這則…（最多 300 字）": "Reply to this… (max 300 characters)", "已發佈！": "Posted!", "作者": "Author"}, "ja": {"剛剛才送過，等 10 秒再送喔": "さっき送ったばかりです。10秒待ってね", "留言板": "掲示板", "這裡放大家的意見和想法，大家都看得到，也可以互相回覆～": "ここにはみんなの意見やアイデアが載るよ。誰でも見られて、お互いに返信もできるよ～", "私人問題（只有作者看得到）": "個人的な相談（作者だけに届く）", "私人問題": "個人的な相談", "只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～": "作者だけが読めます。公開したくないことはここに書いてね～", "寫下你的意見或想法…": "意見やアイデアを書いてね…", "發佈": "投稿", "登入後才能發文、回覆和按讚": "ログインすると投稿・返信・投票ができます", "還沒有人留言，來當第一個吧！": "まだ投稿がありません。最初の一人になろう！", "回覆": "返信", "還沒有回覆": "まだ返信がありません", "留言板載入失敗，請稍後再試": "掲示板を読み込めませんでした。しばらくしてからもう一度お試しください", "再按一次刪除": "もう一度押すと削除", "回覆這則…（最多 300 字）": "この投稿に返信…（300字まで）", "已發佈！": "投稿しました！", "作者": "作者"}, "ko": {"剛剛才送過，等 10 秒再送喔": "방금 보냈어요. 10초 뒤에 다시 보내 주세요", "留言板": "게시판", "這裡放大家的意見和想法，大家都看得到，也可以互相回覆～": "여기에는 모두의 의견과 아이디어가 올라와요. 누구나 볼 수 있고 서로 답글도 달 수 있어요~", "私人問題（只有作者看得到）": "비공개 문의 (제작자만 볼 수 있음)", "私人問題": "비공개 문의", "只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～": "제작자만 볼 수 있어요. 공개하고 싶지 않은 이야기는 여기에 써 주세요~", "寫下你的意見或想法…": "의견이나 아이디어를 적어 주세요…", "發佈": "올리기", "登入後才能發文、回覆和按讚": "로그인하면 글쓰기, 답글, 투표를 할 수 있어요", "還沒有人留言，來當第一個吧！": "아직 글이 없어요. 첫 번째가 되어 보세요!", "回覆": "답글", "還沒有回覆": "아직 답글이 없어요", "留言板載入失敗，請稍後再試": "게시판을 불러오지 못했어요. 잠시 후 다시 시도해 주세요", "再按一次刪除": "한 번 더 누르면 삭제", "回覆這則…（最多 300 字）": "이 글에 답글… (최대 300자)", "已發佈！": "올렸어요!", "作者": "제작자"}, "id": {"剛剛才送過，等 10 秒再送喔": "Kamu baru saja mengirim — tunggu 10 detik sebelum mengirim lagi", "留言板": "Papan Pesan", "這裡放大家的意見和想法，大家都看得到，也可以互相回覆～": "Di sini tempat berbagi pendapat dan ide. Semua orang bisa melihat dan saling membalas~", "私人問題（只有作者看得到）": "Pertanyaan pribadi (hanya dilihat pembuat)", "私人問題": "Pertanyaan pribadi", "只有作者看得到。有任何問題或想私下說的事，寫在這裡就好～": "Hanya pembuat yang bisa melihat ini. Tulis di sini kalau tidak ingin dipublikasikan~", "寫下你的意見或想法…": "Tulis pendapat atau idemu…", "發佈": "Kirim", "登入後才能發文、回覆和按讚": "Masuk untuk memposting, membalas, dan memberi suara", "還沒有人留言，來當第一個吧！": "Belum ada pesan. Jadilah yang pertama!", "回覆": "Balas", "還沒有回覆": "Belum ada balasan", "留言板載入失敗，請稍後再試": "Gagal memuat papan pesan. Coba lagi nanti", "再按一次刪除": "Ketuk lagi untuk menghapus", "回覆這則…（最多 300 字）": "Balas ini… (maks. 300 karakter)", "已發佈！": "Terkirim!", "作者": "Pembuat"}}))if(I18N[L])Object.assign(I18N[L],o);
 /* 私訊作者 (2026-12-20) */for(const [L,v] of Object.entries({"zh-Hans":"私信作者","en":"Message the author","ja":"作者にメッセージ","ko":"제작자에게 메시지","id":"Pesan ke pembuat"}))if(I18N[L])I18N[L]["私訊作者"]=v;
 /* ===== 留言板（2026-12-19）：公開的意見和想法，大家都看得到、可以按 👍👎、互相回覆；私人問題走原本的表單 showFb（只進作者收件匣） ===== */
-const BRD={cat:'idea',text:'',cmText:'',list:null,at:0,open:null,cm:{},cmAt:{},arm:null,last:0,lastC:0,back:false,err:false,busy:false,wait:0};
+const BRD={cat:'idea',text:'',cmText:'',list:null,at:0,open:null,cm:{},cmAt:{},cmP:{},io:null,ioT:0,arm:null,last:0,lastC:0,back:false,err:false,busy:false,wait:0};
 const bdName=()=>(loadRec().nick||'').slice(0,12);
 const bdCanDel=uid=>!!(CL.user&&(uid===CL.user.uid||(!pview()&&(isAdmin()||CL.isStaff===true))));
 const bdClean=(v,n)=>String(v||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').trim().slice(0,n);
@@ -9813,12 +9813,24 @@ function bdCmtHtml(p){const a=BRD.cm[p.id];
   const rows=a===undefined?`<p class="bdnone">${ldg(T('載入中…'))}</p>`:a.length?a.map(c=>`<div class="bdc"><div class="bdmeta"><b class="bdnm">${esc(c.name||'?')}</b>${c.adm?`<span class="bdadm">${T('作者')}</span>`:''}<span class="bdt">${c.t?chatTime(c.t):''}</span></div><p class="bdtx">${esc(c.text||'')}</p>${bdCanDel(c.uid)?`<button class="bdv del" data-act="bdcdel" data-id="${esc(p.id)}" data-c="${esc(c.id)}">${BRD.arm===p.id+'/'+c.id?T('再按一次刪除'):'🗑'}</button>`:''}</div>`).join(''):`<p class="bdnone">${T('還沒有回覆')}</p>`;
   const inp=CL.user?`<div class="bdcrow"><input class="nickin" id="bdcin" maxlength="300" value="${esc(BRD.cmText)}" placeholder="${T('回覆這則…（最多 300 字）')}" autocomplete="off" oninput="BRD.cmText=this.value"><button class="btn" data-act="bdcsend" data-id="${esc(p.id)}">${T('送出')}</button></div>`:`<p class="bdnone">${T('登入後才能發文、回覆和按讚')}</p>`;
   return `<div class="bdcm">${rows}${inp}</div>`}
+/* 回覆數（2026-12-22）：資料庫不能只問「幾則」，要把回覆抓下來數，所以只抓畫面上看得到的貼文、停留 0.3 秒才抓，抓過 10 分鐘內不重抓；最多讀 40 則，滿了顯示 40+ */
+const BDCM_MAX=40,BDCM_KEEP=600000;
+function bdNum(id){const n=(BRD.cm[id]||[]).length;return n?' '+(n>=BDCM_MAX?BDCM_MAX+'+':n):''}
+function bdFetch(id){if(BRD.cmP[id])return BRD.cmP[id];const t0=Date.now();
+  return BRD.cmP[id]=fbTimeout(CL.api.boardCmts(id)).then(a=>{if(!((BRD.cmAt[id]||0)>t0)){BRD.cm[id]=a;BRD.cmAt[id]=Date.now()}}).finally(()=>{delete BRD.cmP[id]})}
+function bdWatch(l){if(BRD.io)BRD.io.disconnect();clearTimeout(BRD.ioT);if(!window.IntersectionObserver)return;const see=new Set();
+  BRD.io=new IntersectionObserver(es=>{es.forEach(e=>{const id=e.target.dataset.bdn;e.isIntersecting?see.add(id):see.delete(id)});
+    clearTimeout(BRD.ioT);BRD.ioT=setTimeout(()=>{if(!CL.api||!l.isConnected)return;
+      see.forEach(id=>{if(Date.now()-(BRD.cmAt[id]||0)<BDCM_KEEP)return;
+        /* 只改數字那一小塊，不整張重畫，正在打的字才不會中斷 */
+        bdFetch(id).then(()=>{const e=[...document.querySelectorAll('#bdlist [data-bdn]')].find(x=>x.dataset.bdn===id);if(e)e.textContent=bdNum(id)}).catch(e=>console.warn('board count',e))})},300)},{root:l});
+  l.querySelectorAll('[data-bdn]').forEach(e=>BRD.io.observe(e))}
 function bdPostHtml(p){const v=p.v||{},vs=Object.keys(v).map(k=>v[k]),up=vs.filter(x=>x===1).length,dn=vs.filter(x=>x===-1).length,my=CL.user?v[CL.user.uid]:0,id=esc(p.id);
   return `<div class="bdpost"><div class="bdmeta"><span class="bdcat">${bdCatName(p.cat)}</span><b class="bdnm">${esc(p.name||'?')}</b>${p.adm?`<span class="bdadm">${T('作者')}</span>`:''}<span class="bdt">${p.t?chatTime(p.t):''}</span></div>
   <p class="bdtx">${esc(p.text||'')}</p>
-  <div class="bdact"><button class="bdv ${my===1?'on':''}" data-act="bdvote" data-id="${id}" data-v="1">👍${up?' '+up:''}</button><button class="bdv ${my===-1?'on':''}" data-act="bdvote" data-id="${id}" data-v="-1">👎${dn?' '+dn:''}</button><button class="bdv ${BRD.open===p.id?'on':''}" data-act="bdopen" data-id="${id}">💬 ${T('回覆')}</button>${bdCanDel(p.uid)?`<button class="bdv del" data-act="bddel" data-id="${id}">${BRD.arm===p.id?T('再按一次刪除'):'🗑'}</button>`:''}</div>${BRD.open===p.id?bdCmtHtml(p):''}</div>`}
+  <div class="bdact"><button class="bdv ${my===1?'on':''}" data-act="bdvote" data-id="${id}" data-v="1">👍${up?' '+up:''}</button><button class="bdv ${my===-1?'on':''}" data-act="bdvote" data-id="${id}" data-v="-1">👎${dn?' '+dn:''}</button><button class="bdv ${BRD.open===p.id?'on':''}" data-act="bdopen" data-id="${id}">💬 ${T('回覆')}<span data-bdn="${id}">${bdNum(p.id)}</span></button>${bdCanDel(p.uid)?`<button class="bdv del" data-act="bddel" data-id="${id}">${BRD.arm===p.id?T('再按一次刪除'):'🗑'}</button>`:''}</div>${BRD.open===p.id?bdCmtHtml(p):''}</div>`}
 function bdDraw(){const l=$('bdlist');if(!l)return;const st=l.scrollTop,a=BRD.list;
-  l.innerHTML=!a?`<p class="bdnone">${BRD.err?T('留言板載入失敗，請稍後再試'):ldg(T('載入中…'))}</p>`:a.length?a.map(bdPostHtml).join(''):`<p class="bdnone">${T('還沒有人留言，來當第一個吧！')}</p>`;l.scrollTop=st}
+  l.innerHTML=!a?`<p class="bdnone">${BRD.err?T('留言板載入失敗，請稍後再試'):ldg(T('載入中…'))}</p>`:a.length?a.map(bdPostHtml).join(''):`<p class="bdnone">${T('還沒有人留言，來當第一個吧！')}</p>`;l.scrollTop=st;bdWatch(l)}
 async function bdLoad(force){
   if(!force&&BRD.list&&Date.now()-BRD.at<120000){bdDraw();return}
   if(!CL.api){if(++BRD.wait<6)setTimeout(()=>{if($('bdlist'))bdLoad(force)},1500);else{BRD.err=!BRD.list;bdDraw()}return}
@@ -9842,7 +9854,7 @@ async function bdSend(){const t=$('bdtext'),m=$('bdmsg');if(!t||!CL.user||!CL.ap
   if(BRD.busy)return;if(Date.now()-BRD.last<10000){say(T('剛剛才送過，等 10 秒再送喔'));return}
   BRD.busy=true;say(T('送出中…'));
   try{const id=await fbTimeout(CL.api.boardPost(CL.user.uid,name,BRD.cat,text,isAdmin()));BRD.last=Date.now();BRD.text='';if($('bdtext'))$('bdtext').value='';
-    const row={id,uid:CL.user.uid,name,cat:BRD.cat,text,t:Date.now()};if(isAdmin())row.adm=true;BRD.list=[row].concat(BRD.list||[]).slice(0,30);BRD.at=Date.now();bdDraw();const l=$('bdlist');if(l)l.scrollTop=0;say(T('已發佈！'))}
+    const row={id,uid:CL.user.uid,name,cat:BRD.cat,text,t:Date.now()};if(isAdmin())row.adm=true;BRD.cm[id]=[];BRD.cmAt[id]=Date.now();BRD.list=[row].concat(BRD.list||[]).slice(0,30);BRD.at=Date.now();bdDraw();const l=$('bdlist');if(l)l.scrollTop=0;say(T('已發佈！'))}
   catch(e){console.warn('board post',e);const b=/permission/i.test(String(e&&e.code||''))?await CL.api.banned(CL.user.uid).catch(()=>false):false;say(b?T('你已經被禁言，不能再發言。'):T('送出失敗，請稍後再試'))}
   BRD.busy=false}
 async function bdVote(id,v){if(!CL.user||!CL.api){toast(T('登入後才能發文、回覆和按讚'));return}
@@ -9852,7 +9864,7 @@ async function bdVote(id,v){if(!CL.user||!CL.api){toast(T('登入後才能發文
 async function bdOpen(id){if(BRD.open===id){BRD.open=null;bdDraw();return}
   BRD.open=id;BRD.cmText='';bdDraw();if(!CL.api)return;
   if(BRD.cm[id]&&Date.now()-(BRD.cmAt[id]||0)<60000)return;
-  try{BRD.cm[id]=await fbTimeout(CL.api.boardCmts(id));BRD.cmAt[id]=Date.now()}catch(e){console.warn('board cmts',e);BRD.cm[id]=BRD.cm[id]||[];toast(T('留言板載入失敗，請稍後再試'))}
+  try{await bdFetch(id)}catch(e){console.warn('board cmts',e);BRD.cm[id]=BRD.cm[id]||[];toast(T('留言板載入失敗，請稍後再試'))}
   if(BRD.open===id)bdDraw()}
 async function bdCSend(id){const i=$('bdcin');if(!i||!CL.user||!CL.api)return;BRD.cmText=i.value;const text=bdClean(i.value,300);if(!text)return;
   const name=bdName();if(!name||nickBad(name)){BRD.back=true;showNick();return}
