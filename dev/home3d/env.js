@@ -460,17 +460,41 @@ export function makeEnv(o) {
     { name: '中', cap: 1.75, grass: .8, near: 52, far: 85, lod: 38, fog: .0016 },
     { name: '高', cap: 2.25, grass: 1, near: 80, far: 125, lod: 60, fog: .0011 },
   ];
-  const QS = { mode: 'auto', tier: mobile ? 1 : 2, scale: 1, bad: 0, t0: 0, fps: 60 };
+  /* 自動畫質的階梯（由好到省）：[畫質, 解析度]。2026/12/23 作者說很卡：以前每秒 25 格以上就不再降，會停在「有點卡」；
+     現在低於 45 格就往下一階，太慢（低於 25）一次降兩階；最後一階會變糊，低於 26 格才用。這台裝置用到哪一階會記 7 天，下次直接從那裡開始 */
+  const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = mobile ? 1 : 0;
+  const QS = { mode: 'auto', rung: START, tier: LADDER[START][0], scale: 1, bad: 0, t0: 0, fps: 60, skip: 0, base: null, slow: false, hold: false };
+  const setRung = i => { QS.rung = i; QS.tier = LADDER[i][0]; QS.scale = LADDER[i][1]; };
+  try { const m = JSON.parse(localStorage.getItem('h3q') || 'null'); if (m && LADDER[m.i] && m.i > QS.rung && Date.now() - m.t < 7 * 864e5) setRung(m.i); } catch (_) { }
   /* 上次在這台手機畫面記憶體爆掉（WebGL 被系統收回）：一週內直接從低畫質開始，不要再爆一次 */
-  try { if (mobile && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) QS.tier = 0; } catch (_) { }
+  try { if (mobile && QS.rung < 3 && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) setRung(3); } catch (_) { }
   if (Q.has('isq')) { QS.mode = 'fixed'; QS.tier = +Q.get('isq'); }
   let W = 1, Hh = 1, fogNight = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TIERS[QS.tier].cap) * QS.scale;
   function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); COMPOSERS.forEach((c, i) => { if (i !== QS.tier) c.setSize(1, 1, false); }); COMPOSERS[QS.tier].setSize(W, Hh, false);   /* 只有正在用的畫質佔全尺寸的畫面暫存，另外兩組縮到 1×1，手機少吃一大塊記憶體（composer.setSize 會連畫布一起改，所以正在用的那組最後設，畫布才是對的大小） */ camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
   function applyTier() { taaReset(); PK.x = 1e9; const t = TIERS[QS.tier]; const lq = QS.tier === 0; if (!!water.material.defines?.LOWQ !== lq) { water.material.defines = lq ? { LOWQ: '' } : {}; water.material.needsUpdate = true; } scene.fog.density = t.fog * (1 + fogNight * .6); if (grassField) { grassField.geometry.instanceCount = Math.round(grassField.userData.max * t.grass); grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(t.grass); } resize(); }
-  function setScale(v) { QS.scale = Math.max(.8, Math.min(1, v)); resize(); }
+  function goRung(i) { setRung(i); QS.bad = 0; applyTier(); try { if (i > START) localStorage.setItem('h3q', JSON.stringify({ i, t: Date.now() })); else localStorage.removeItem('h3q'); } catch (_) { } }
+  /* 量順不順、要不要換畫質。一定要在「畫這一格之前」呼叫：改畫布大小會把畫好的畫面清掉，畫完才改就會閃一下空白（2026/12/23） */
+  let fLast = 0, fMs = 0, fN = 0;
+  function pace() {
+    const now = performance.now(), gap = now - fLast; fLast = now;
+    if (gap > 1000) { fMs = fN = 0; return; }   // 剛開始、切走再回來、捏角色畫面開著：這段不算
+    fMs += gap; fN++; if (fMs < 1500) return;
+    const fps = fN * 1000 / fMs; fMs = fN = 0; QS.fps = Math.round(fps);
+    if (QS.mode !== 'auto' || Q.has('isshot') || now - QS.t0 < 2000) return;
+    if (QS.skip) { QS.skip = 0; return; }   // 剛換畫質的那一段不準，跳過
+    const last = LADDER.length - 1, cap30 = fps > 26 && fps < 34;
+    if (QS.hold) { if (fps > 25) return; QS.hold = false; }
+    if (fps >= 45 || QS.rung >= last) { QS.bad = 0; QS.base = null; return; }
+    /* 手機省電模式固定每秒 30 格：一路降到「低」還是 30，代表降了沒用，退回原本的畫質。
+       不能只試一階就退：60Hz 螢幕上畫一格 20 毫秒和 30 毫秒都是 30 格，要再省一點才會跳到 60 */
+    if (QS.rung === last - 1 && fps > 26) { if (cap30 && QS.base != null) { goRung(QS.base); QS.hold = true; } QS.base = null; return; }
+    if (++QS.bad < 2) return;
+    if (fps <= 26) { QS.slow = true; QS.base = null; } else if (cap30 && QS.base == null && !QS.slow) QS.base = QS.rung;   // 曾經低於 26 格的就不是「固定 30」，不退回
+    goRung(Math.min(fps < 25 && QS.rung < last - 1 ? QS.rung + 2 : QS.rung + 1, QS.rung === last - 1 ? last : last - 1)); QS.skip = 1;
+  }
   const QORDER = ['auto', 2, 1, 0];
-  function cycleQuality() { const i = (QORDER.indexOf(QS.mode === 'auto' ? 'auto' : QS.tier) + 1) % 4, m = QORDER[i]; if (m === 'auto') { QS.mode = 'auto'; QS.t0 = performance.now(); } else { QS.mode = 'fixed'; QS.tier = m; QS.scale = 1; applyTier(); } return qLabel(); }
+  function cycleQuality() { const i = (QORDER.indexOf(QS.mode === 'auto' ? 'auto' : QS.tier) + 1) % 4, m = QORDER[i]; if (m === 'auto') { QS.mode = 'auto'; QS.t0 = performance.now(); QS.base = null; QS.slow = QS.hold = false; goRung(START); } else { QS.mode = 'fixed'; QS.tier = m; QS.scale = 1; applyTier(); } return qLabel(); }
   const qLabel = () => QS.mode === 'auto' ? '自動（' + TIERS[QS.tier].name + '）' : TIERS[QS.tier].name;
   function setTier(t, sc) { QS.mode = 'fixed'; QS.tier = t; QS.scale = sc ?? 1; applyTier(); }
 
@@ -513,11 +537,11 @@ export function makeEnv(o) {
   function updateEnvMap() { if (envRT) envRT.dispose(); envRT = pm.fromScene(envSc, 0); scene.environment = envRT.texture; envDirty = false; }
 
   /* ── 每幀 ── */
-  let shadowDone = false, frameNo = 0, fpsT = 0, fpsN = 0;
+  let shadowDone = false;
   const LAMPS = o.lampSpots || [];
   let lampT = 0;
   function update(dt, fx, fz, camD) {
-    renderer.info.reset(); frameNo++;
+    renderer.info.reset(); pace();
     if (!window.FREEZE) { UT.value += dt; WIND.value += dt; }
     if (envDirty) updateEnvMap();
     const TT = TIERS[QS.tier];
@@ -552,10 +576,6 @@ export function makeEnv(o) {
   }
   function render(dt) {
     const taa = AA.taa ? TAAS[QS.tier] : null; if (taa) taa.jitter(renderer); COMPOSERS[QS.tier].render(dt); if (taa) taa.unjitter();
-    fpsT += dt; fpsN++;
-    if (fpsT > 1.5) { QS.fps = Math.round(fpsN / fpsT); fpsT = fpsN = 0;
-      if (QS.mode === 'auto' && !Q.has('isshot')) { const early = performance.now() - QS.t0 < 8000, limit = early ? 40 : 25, need = early ? 2 : 3;
-        if (QS.fps < limit && frameNo > 60) { if (++QS.bad >= need) { QS.bad = 0; if (QS.scale > .81) setScale(QS.scale - .1); else if (QS.tier > 0) { QS.tier--; QS.scale = 1; applyTier(); } } } else QS.bad = 0; } }
   }
 
   /* ── 載入模型 ── */

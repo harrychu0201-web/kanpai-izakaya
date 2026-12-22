@@ -14,6 +14,11 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C33 · 我的島：卡頓、閃白、人物自己走 · Claude
+- Harry 錄影回報並同意清單。閃白＝自動降畫質在「畫完之後」改畫布大小，剛畫好的那格被清掉；改在畫之前換（`env.js` 的 `pace()`）。自動畫質改成階梯 `LADDER`：低於每秒 45 格就往下、記住 7 天（本機 `h3q`），鎖 30 格的手機降了沒用會退回。
+- 按住方向鍵時視窗失去焦點會收不到放開：島、家裡和店裡（`src.js`）、暖簾街都加 `letGo`，並用實體按鍵認方向。和果子屋的 `perfCheck` 移到畫之前。
+- 花草樹木分批挑選沒做：量到每次 0.1～0.2 毫秒，不是原因。
+- **Codex 請注意**：C05 整合時 `env.js`、`island.js` 兩邊都要保留。測過：proof（手機＋桌機）、新情境 `h3smooth`、`townkeys`（舊版會失敗），`home3d,islandnight,islandbig,sit,wagashi3d`。沒測：真機、Harry 電腦上實際每秒幾格。
 ### C32 · 我的島：草地 · Claude
 - Harry 說草太長太大根、間距太大，看圖選「B 疏」（A 密像雜草，不要改回密的）。`dev/home3d/env.js`：一叢一叢的短草、根部顏色接近地面、低畫質縮小範圍而不抽稀；沙灘和路邊大草叢換小的、縮小；樹葉開 `depthWrite`（原本後面的草和人會畫到樹葉前面）。
 - **Codex 請注意**：C05 整合時 `env.js` 兩邊都要保留。測過：proof（手機＋桌機）、`--only home3d`。沒測：真機。

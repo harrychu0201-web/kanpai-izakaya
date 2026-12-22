@@ -2738,6 +2738,67 @@ def h3_tap(c, x, y):
     c.page.mouse.move(x, y); c.page.mouse.down(); c.page.mouse.up(); c.page.wait_for_timeout(400)
 
 
+H3SM_HOOK = """(()=>{const R=requestAnimationFrame.bind(window);window.__rs=[];const s=document.createElement('canvas');s.width=s.height=16;const x=s.getContext('2d',{willReadFrequently:true});
+window.requestAnimationFrame=f=>R(t=>{const cv=document.querySelector(window.__cvsel||'.home3 canvas.twcv'),w0=cv&&cv.width;f(t);if(cv&&w0>1&&cv.width!==w0){x.clearRect(0,0,16,16);x.drawImage(cv,0,0,16,16);
+const d=x.getImageData(0,0,16,16).data;let a=0;for(let i=3;i<d.length;i+=4)a+=d[i];__rs.push(Math.round(a/256))}})})()"""
+
+
+def h3sm_walkoff(c, why, key='w'):
+    """按住方向鍵走路 → 視窗失去焦點（點到別的視窗，收不到放開）→ 角色要停下。回傳 (按住時走了多遠, 失去焦點後又走了多遠)"""
+    pos = lambda: c.page.evaluate("(()=>{const h=typeof HOME3!=='undefined'&&HOME3&&document.querySelector('.home3')?HOME3:TOWN,m=h.probe().me;return [m.x,m.z!=null?m.z:m.y]})()")
+    far = lambda a, b: ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
+    c.page.evaluate("document.activeElement&&document.activeElement.blur()")
+    p0 = pos(); c.page.keyboard.down(key); c.page.wait_for_timeout(700); p1 = pos()
+    c.page.evaluate("window.dispatchEvent(new Event('blur'))"); c.page.wait_for_timeout(700); p2 = pos()
+    c.page.wait_for_timeout(1500); p3 = pos(); c.page.keyboard.up(key)
+    if far(p0, p1) < .2:
+        raise AssertionError('%s：按住方向鍵沒有走路，測不到' % why)
+    return round(far(p0, p1), 2), round(far(p2, p3), 2)
+
+
+def sc_h3smooth(b, base):
+    """我的島順不順（2026/12/23 作者錄影：很卡、畫面閃一下、人物自己一直走）：自動降畫質時畫面不能有一格空白、降到哪要記住；
+    按住方向鍵時視窗失去焦點，島上和家裡的人物都要停下"""
+    c = Ctx(b, base); c.ctx.add_init_script(H3SM_HOOK); c.open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        c.page.wait_for_function("__rs.length>0", timeout=120000)   # 測試機一定很慢，會自動降畫質、改畫布大小
+        rs = c.page.evaluate("__rs")
+        if min(rs) < 200:
+            raise AssertionError('自動降畫質時畫面空白了一格（不透明度 %s，應該是 255）' % rs)
+        if not c.page.evaluate("localStorage.getItem('h3q')"):
+            raise AssertionError('降過畫質但沒有記住，下次進來又會從最高畫質開始卡')
+        go, after = h3sm_walkoff(c, '我的島')
+        if after > .1:
+            raise AssertionError('我的島：視窗失去焦點後人物還在自己走（又走了 %s）' % after)
+        i3_enter(c, '回家', where='home')
+        go, after = h3sm_walkoff(c, '家裡')
+        if after > .1:
+            raise AssertionError('家裡：視窗失去焦點後人物還在自己走（又走了 %s）' % after)
+        if c.errors:
+            raise AssertionError('程式錯誤：%s' % c.errors[:3])
+    except Exception:
+        c.page.screenshot(path='/tmp/check-fail.png'); raise
+    finally:
+        c.close()
+
+
+def sc_townkeys(b, base):
+    """暖簾街：按住方向鍵時視窗失去焦點，人物要停下（2026/12/23）"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals(); c.page.evaluate("localStorage.setItem('izakaya-entry','town')")
+        c.click('[data-act=cont]', wait=1500)
+        c.page.wait_for_function("typeof TOWN!=='undefined'&&TOWN&&!!TOWN.probe", timeout=60000); c.page.wait_for_timeout(1500)
+        go, after = h3sm_walkoff(c, '暖簾街', 'd')   # 沿著街走；往前走會撞到店面，本來就會停，測不出來
+        if after > .1:
+            raise AssertionError('暖簾街：視窗失去焦點後人物還在自己走（又走了 %s）' % after)
+    finally:
+        c.close()
+
+
 def sc_homelife(b, base):
     """我的島生活玩法（真實點擊）：小販部限定／福袋扣錢、撿貝殼、走到碼頭甩竿按住收線、背包帶回家、收購進錢包、按鄰居門鈴與進屋坐坐、示範島不做生意、圖鑑雲端合併不掉資料。"""
     c = Ctx(b, base).open()
@@ -5609,7 +5670,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
