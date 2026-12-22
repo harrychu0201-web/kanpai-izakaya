@@ -4,6 +4,7 @@
    所以：劃在哪裡就切在哪裡、任意角度、幾刀都行，厚薄由你自己決定；不是「按一下變成一堆切好的」。
    不是封閉的東西（葉子、海苔這類薄片）只剪開、不補切面。 */
 import * as THREE from 'three';
+import { SECTIONS, LEVELS, speck } from './sections.js';
 
 const EPS = 1e-7;
 
@@ -50,7 +51,7 @@ export function sliceGeometry(geo, n, d, capHex, food) {
   }
   // 補切面：把線段接成一圈一圈的輪廓，再用扇形填滿
   let capped = false;
-  const loops = chain(segs);
+  const loops = chain(segs), big = Math.max(0, ...loops.map(span));
   for (const lp of loops) {
     if (lp.length < 3) continue;
     let cx = 0, cy = 0, cz = 0; for (const p of lp) { cx += p[0]; cy += p[1]; cz += p[2]; } cx /= lp.length; cy /= lp.length; cz /= lp.length;
@@ -58,6 +59,8 @@ export function sliceGeometry(geo, n, d, capHex, food) {
     for (let k = 0; k < lp.length; k++) { const p = lp[k], q = lp[(k + 1) % lp.length]; const ux = p[0] - cx, uy = p[1] - cy, uz = p[2] - cz, vx = q[0] - cx, vy = q[1] - cy, vz = q[2] - cz; const X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; area += Math.abs(X * nx + Y * ny + Z * nz) * 0.5; tris.push([p, q]); }
     if (area < 1e-7) continue;
     capped = true;
+    const small = SECTIONS[food] && span(lp) <= big * .4; if (small) cap.set('#6b7a35'); // 蒂頭、梗的斷面
+    if (SECTIONS[food] && !small) { section(SECTIONS[food], lp, [cx, cy, cz], n, A, B, nT > 9000); continue; }
     for (const [p, q] of tris) {
       for (const side of [0, 1]) {
         const S = side ? B : A, sg = side ? 1 : -1; // A 這塊的切面朝 -n，B 朝 +n
@@ -66,7 +69,7 @@ export function sliceGeometry(geo, n, d, capHex, food) {
         const X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx;
         if ((X * nx + Y * ny + Z * nz) * sg < 0) { const t = b; b = c; c = t; }
         const emit=(v,col)=>{S.p.push(...v);S.n.push(nx*sg,ny*sg,nz*sg);S.c.push(col.r,col.g,col.b)};
-        const rings={carrot:['#ffb446','#ec7623'],cucumber:['#ecf6bd','#629635'],onion:['#fff6d8','#d1ba83'],red_onion:['#fff4fd','#a24d89'],tomato:['#ffba67','#c82516']}[food];
+        const rings={carrot:['#ffb446','#ec7623'],cucumber:['#ecf6bd','#629635'],onion:['#fff6d8','#d1ba83'],red_onion:['#fff4fd','#a24d89']}[food];
         if(!rings){for(const v of [a,b,c])emit(v,cap);continue}
         const core=new THREE.Color(rings[0]),rim=new THREE.Color(rings[1]);
         const at=(v,t)=>a.map((x,i)=>x+(v[i]-x)*t);
@@ -75,9 +78,9 @@ export function sliceGeometry(geo, n, d, capHex, food) {
         for(const [i,t] of levels.entries()){
           const l=at(b,t),r=at(c,t);
           let color=i%2?rim:core;
-          if(food==='cucumber'||food==='tomato'){
+          if(food==='cucumber'){
             const theta=Math.atan2(b[1]-cy,(b[2]-cz)*nx-(b[0]-cx)*nz);
-            const seed=.5+.5*Math.cos(theta*(food==='tomato'?5:3));
+            const seed=.5+.5*Math.cos(theta*3);
             color=i===3?rim:core.clone().lerp(rim,i===2?.10:seed*.46);
             if(i===1&&seed>.73)color.lerp(new THREE.Color('#fff4be'),.88);
           }
@@ -90,6 +93,19 @@ export function sliceGeometry(geo, n, d, capHex, food) {
   }
   const mk = S => { if (!S.p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(S.c, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
   return { a: mk(A), b: mk(B), extA, extB, capped };
+}
+
+const span = lp => { let lo = [9, 9, 9], hi = [-9, -9, -9]; for (const p of lp) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); } return Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); };
+// 有構造的切面：輪廓等距取點，往中心一圈一圈鋪，每個頂點照 sections.js 上色；兩塊各自一面
+function section(S, lp, c, n, A, B, coarse) {
+  const N = coarse ? Math.min(24, S.n) : S.n, len = lp.map((p, i) => { const q = lp[(i + 1) % lp.length]; return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); }), L = len.reduce((a, b) => a + b, 0), ring = [];
+  for (let k = 0, i = 0, acc = 0; k < N; k++) { const t = k / N * L; while (i < lp.length - 1 && acc + len[i] < t) acc += len[i++]; const f = len[i] ? Math.min(1, (t - acc) / len[i]) : 0, p = lp[i], q = lp[(i + 1) % lp.length]; ring.push(p.map((v, j) => v + (q[j] - v) * f)); }
+  const side = p => (p[2] - c[2]) * n.x - (p[0] - c[0]) * n.z; let W = 1e-6, H = 1e-6; for (const p of ring) { W = Math.max(W, Math.abs(side(p))); H = Math.max(H, Math.abs(p[1] - c[1])); }
+  const at = (i, j) => { const u = i < 0 ? 0 : LEVELS[i], e = ring[j % N], p = c.map((v, k) => v + (e[k] - v) * u); const x = side(p) / W, y = (p[1] - c[1]) / H; return { p, k: S.f(u, Math.atan2(e[1] - c[1], side(e)), x, y, speck(i + 2, j % N)) }; };
+  const put = (a, b, d) => { for (const sg of [-1, 1]) { const T = sg < 0 ? A : B; const U = b.p.map((v, i) => v - a.p[i]), V = d.p.map((v, i) => v - a.p[i]); const dot = (U[1] * V[2] - U[2] * V[1]) * n.x + (U[2] * V[0] - U[0] * V[2]) * n.y + (U[0] * V[1] - U[1] * V[0]) * n.z;
+    for (const v of dot * sg < 0 ? [a, d, b] : [a, b, d]) { T.p.push(...v.p); T.n.push(n.x * sg, n.y * sg, n.z * sg); T.c.push(v.k.r, v.k.g, v.k.b); } } };
+  const mid = at(-1, 0);
+  for (let j = 0; j < N; j++) { put(mid, at(0, j), at(0, j + 1)); for (let i = 1; i < LEVELS.length; i++) { const a = at(i - 1, j), b = at(i, j), d = at(i, j + 1), e = at(i - 1, j + 1); put(a, b, d); put(a, d, e); } }
 }
 
 // 線段（每條是起點 xyz＋終點 xyz）接成封閉的圈。端點差不到 1e-4 就算接上。

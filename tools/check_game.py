@@ -4642,7 +4642,7 @@ def sc_kitchen_steak(b, base):
         pg.evaluate("__kt.view('table',true)")
         pg.wait_for_timeout(550)
         chip('沙朗')
-        pg.locator('.chip',has_text='蘆筍').filter(has_text='2 塊').tap()
+        pg.locator('.chip',has_text='蘆筍').filter(has_text='切好了').tap()
         pg.wait_for_timeout(1800)
         assert pg.evaluate('document.body.dataset.bodies')=='3', '牛排和兩段蘆筍應有三個剛體'
         for label in ['黑胡椒','照燒醬']:
@@ -4692,22 +4692,31 @@ def sc_kitchen_plate(b, base):
                     drag(x,115,x,276)
                 shot('cut')
             pg.locator('#ctx button',has_text='收進').first.click()
+        pg.wait_for_function('document.body.dataset.rapier', timeout=30000)
         ev("__kt.view('table',true)")
         wait(800)
         box = pg.locator('.chip',has_text='小黃瓜').first.bounding_box()
         drag(box['x']+30,box['y']+20,422,190)
+        wait(2500)
         shot('plate')
         positions="""()=>__kt.ST.plate.batches[0].meshes.map(m=>{
           const p=m.localToWorld(m.geometry.boundingBox.getCenter(__kt.camera.position.clone()));
           return __kt.proj(p.x,p.y,p.z)})"""
         before = ev(positions)
+        heights = ev('()=>__kt.ST.plate.batches[0].meshes.map(m=>m.localToWorld(m.geometry.boundingBox.getCenter(__kt.camera.position.clone())).y)')
         print(before)
         assert len(before)>=4
         x,y = min(before)
         drag(x,y,339,220)
+        wait(2500)
         shot('move')
         after = ev(positions)
-        assert len(before)==len(after) and sum(abs(a-c)+abs(b-d)>2 for (a,b),(c,d) in zip(before,after))==1
+        assert len(before)==len(after), '拖一塊之後塊數變了'
+        k=before.index([x,y])
+        assert abs(after[k][0]-339)<60 and abs(after[k][1]-220)<60, '拖的那一塊沒有落在放手的地方：%s' % after[k]
+        # 重力與堆疊（2026/12/23）：整批落在手指附近一堆，不會自動散成一圈；至少一塊疊在別塊上面
+        assert all(abs(u-422)<110 and abs(v-190)<95 for u,v in before), '沒有落在放手的地方：%s' % before
+        assert max(heights)-min(heights)>.02, '每一塊都貼在同一個高度，沒有疊起來：%s' % heights
         assert not errors, errors
     finally:
         ctx.close()

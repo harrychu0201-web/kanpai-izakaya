@@ -1,7 +1,13 @@
-import {enablePhysics,finishPhysics,advancePhysics,release} from './physics.js';
+import {loadPhysics,physicsReady,physicsBusy,finishPhysics,advancePhysics,release,grab,moveGrab,bake} from './physics.js';
 let steak=false;
-function fall(s,pieces){
-  if(steak&&(s===ST.plate||s===ST.pan))document.body.dataset.bodies=release(s,pieces)||0;
+// 放手後交給重力：平底鍋和餐盤、所有食材都一樣。掉出盤子的收回備料盤。
+function fall(s,pieces,opt={}){
+  if(!physicsReady()||(s!==ST.plate&&s!==ST.pan))return;
+  wake();
+  document.body.dataset.bodies=release(s,new Set(pieces),{lift:.1,spin:1.5,...opt,flat:b=>!!wholeOf(b.I).flat,done(out){
+    for(const m of out)if(m.userData.batch.st===s)toHand(single(m.userData.batch,m));
+    if(out.length)ui.hint('掉出盤子了，已收回備料盤');
+  }});
 }
 /* 招牌菜工房（本店後廚）— dev/kitchen/kitchen.html
    2026-12-18 Harry 看過第一版後要求：食材去市場／超商買、要有冰箱烤箱炸鍋電鍋像真的廚房、切東西要自己切、介面不要單調、以後這個廚房「什麼都不能自動完成」。
@@ -132,6 +138,7 @@ function cookMat(I) {
   const rawL = Math.max(0.05, raw.r * 0.299 + raw.g * 0.587 + raw.b * 0.114);
   const U = { uCookCol: { value: new THREE.Vector3(ck.r, ck.g, ck.b) }, uRawL: { value: rawL }, uCook: { value: 0 }, uBrown: { value: 0 }, uChar: { value: 0 }, uPale: { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 1.1 });
+  if (wholeOf(I).flat || ['sheet', 'leaf'].includes(I.arch)) m.side = THREE.DoubleSide; // 葉子、薄片會翻面，背面也要看得到
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.fragmentShader = 'uniform vec3 uCookCol; uniform float uRawL, uCook, uBrown, uChar, uPale;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float L0 = dot(diffuseColor.rgb, vec3(.299,.587,.114));
       vec3 ckd = uCookCol * clamp(L0 / uRawL, .35, 1.0) + vec3(clamp(L0 / uRawL - 1.0, 0., 1.) * .35) * uCookCol / max(.001, max(uCookCol.r, max(uCookCol.g, uCookCol.b)));
@@ -239,7 +246,8 @@ function adjust(b,m,x,z,angle=0){
 }
 function stageScale(b,s){
   const r=bRadius(b)/SC;
-  const k=steak&&s===ST.plate&&b.I.arch==='steak'?2.48:s===ST.board?clamp(.39/r,1.3,4.2):s===ST.plate?Math.min(2.1,.43/r):Math.min(SC,s.r*.91/r);
+  const tall=Math.max(.001,...b.meshes.map(m=>(center(m.geometry),m.geometry.boundingBox.max.y))); // 番茄這種圓又高的，砧板上不能頂到上面的提示
+  const k=steak&&s===ST.plate&&b.I.arch==='steak'?2.48:s===ST.board?Math.min(clamp(.39/r,1.3,4.2),Math.max(1.3,.38/tall)):s===ST.plate?Math.min(2.1,.43/r):Math.min(SC,s.r*.91/r);
   b.size=k;b.g.scale.setScalar(k);
 }
 function storeFood(s){
@@ -293,7 +301,9 @@ function beginPrep(hb){
     const m=ray.intersectObjects(s.batches.flatMap(b=>b.meshes),false)[0]?.object;
     if(!m)return true;
     const b=m.userData.batch;
-    action={s,b,m,p,kind:'move'};return true;
+    action={s,b,m,p,kind:'move'};
+    if(s===ST.plate&&physicsReady())Object.assign(action,{hold:grab(b,m),from:p,up:0});
+    return true;
   }
   if(viewName==='cut'&&hb?.b.cracked&&!hb.b.loose){
     action={s,b:hb.b,p,kind:'beat'};return true;
@@ -306,7 +316,18 @@ function beginPrep(hb){
 function prepMove(){
   const {s,b,m,p,kind}=action,q=hitPlane(s.y+.025);if(!q)return;
   const dist=p.distanceTo(q);
-  if(kind==='move'){
+  if(kind==='move'&&action.hold){
+    // 拿在手上：浮在底下的東西上面，放手才落下；原本壓在它上面的先掉下來
+    if(!action.moved&&action.from.distanceTo(q)<.02)return;
+    if(!action.moved){action.moved=true;fall(s,[],{skip:m});SND.tap()}
+    const ext=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(b.size),c=b.g.localToWorld(center(m.geometry)),r0=Math.hypot(ext.x,ext.z)*.5;
+    let x=c.x+q.x-action.from.x-s.x,z=c.z+q.z-action.from.z-s.z;
+    const k=Math.min(1,Math.max(.12,s.r-r0*.4)/Math.max(.001,Math.hypot(x,z)));x*=k;z*=k;
+    const top=topAt(s,x,z,r0*.8,[m])+.035;
+    action.up+=(top-action.up)*.45;
+    const want=b.g.worldToLocal(new THREE.Vector3(s.x+x,s.y+action.up+ext.y/2,s.z+z)).sub(center(m.geometry));
+    moveGrab(action.hold,want.x,want.y,want.z);
+  }else if(kind==='move'){
     const delta=b.g.worldToLocal(q.clone()).sub(b.g.worldToLocal(p.clone())),c=center(m.geometry).add(delta);
     const board=s===ST.board;
     if(!board){
@@ -347,13 +368,17 @@ function prepMove(){
   action.p=q;
 }
 function endPrep(e){
-  const {kind,b,m,moved,s}=action;action=null;pdown=null;turner.visible=false;
-  if(kind==='move'){
+  const {kind,b,m,moved,s,hold}=action;action=null;pdown=null;turner.visible=false;
+  if(kind==='move'&&hold){
+    if(moved){finishPhysics();bake(m)}
+    if(e.clientY>H-76){toHand(single(b,m));ui.hint('這一塊已放進下方備料盤');fall(s,[])}
+    else if(!moved){const c=center(m.geometry);adjust(b,m,c.x,c.z,Math.PI/4);center(m.geometry);fall(s,[m],{lift:.03,spin:0})}
+    else{b.rad=bRadius(b);fall(s,[m],{lift:0,spin:0});SND.plop()}
+  }else if(kind==='move'){
     if(e.clientY>H-76){toHand(single(b,m));ui.hint('這一塊已放進下方備料盤')}
     else if(!moved){const c=center(m.geometry);adjust(b,m,c.x,c.z,Math.PI/4)}
-    if(b.st===s)fall(s,[m]);
   }else if(kind==='beat'&&!b.beat)tapBatch(b);
-  else if(kind==='stir'){fall(s,s.batches.flatMap(q=>q.meshes));SND.hiss()}
+  else if(kind==='stir'){fall(s,s.batches.flatMap(q=>q.meshes),{lift:.015});SND.hiss()}
   else if(kind==='oil')SND.pour();
 }
 
@@ -385,7 +410,46 @@ function crack(b) { // 打蛋：用「打開的蛋」的形狀換掉整顆（手
 // ---------- 把一批放到站台上 ----------
 const SLOT = [[0, 0], [-0.3, 0.12], [0.3, -0.12], [-0.3, -0.14], [0.3, 0.14], [0, 0.2]];
 // 每份食材保留原先的火候和評分，落點、翻面、碰撞則依切塊計算。
+// 這個位置底下已經有多高（世界座標、相對盤面）
+function topAt(s,x,z,r,skip=[]){
+  let top=0;const v=new THREE.Box3();
+  for(const o of s.batches)for(const m of o.meshes){
+    if(skip.includes(m))continue;
+    o.g.updateMatrixWorld(true);center(m.geometry);v.copy(m.geometry.boundingBox).applyMatrix4(o.g.matrixWorld);
+    const dx=Math.max(v.min.x-s.x-x,0,s.x+x-v.max.x),dz=Math.max(v.min.z-s.z-z,0,s.z+z-v.max.z);
+    if(Math.hypot(dx,dz)<r)top=Math.max(top,v.max.y-s.y);
+  }
+  return top;
+}
+// 整批放下＝在手指的位置落成一堆，會滾、會疊；不替玩家排位置。
+function pile(b,s,x,z){
+  const scale=s===ST.plate?2.24:1.38,n=b.meshes.length;
+  b.g.rotation.set(0,0,0);b.g.position.set(s.x,s.y,s.z);b.cx=b.cz=0;
+  b.size=scale;b.g.scale.setScalar(scale);
+  let foot=0,tall=0;
+  for(const m of b.meshes){
+    const g=m.geometry,c=center(g);g.translate(-c.x,-c.y,-c.z);
+    const e=m.userData.edge;
+    if(e){ // 切片會自己躺平：切面朝上
+      g.rotateY(Math.atan2(e.z,e.x));g.computeBoundingBox();
+      const v=g.boundingBox.getSize(new THREE.Vector3());
+      if(v.x<Math.max(v.y,v.z)*.94)g.rotateZ(Math.PI/2);
+      delete m.userData.edge;
+    }
+    g.rotateY(R()*6.28);g.computeBoundingBox();
+    const v=g.boundingBox.getSize(new THREE.Vector3());foot+=Math.hypot(v.x,v.z)*scale*.36/n;tall=Math.max(tall,v.y*scale);
+  }
+  const per=Math.max(4,Math.ceil(n/4)),base=topAt(s,x,z,foot*Math.sqrt(per),b.meshes);
+  b.meshes.forEach((m,i)=>{
+    const j=i%per,layer=Math.floor(i/per),a=j*2.4+layer*1.1,d=foot*1.05*Math.sqrt(j);
+    let u=x+d*Math.cos(a),v=z+d*Math.sin(a);const k=Math.min(1,Math.max(.03,s.r-foot)/Math.max(.001,Math.hypot(u,v)));u*=k;v*=k;
+    const g=m.geometry;g.translate(u/scale,(base+layer*(tall+.012))/scale-g.boundingBox.min.y,v/scale);
+    g.computeBoundingBox();g.computeBoundingSphere();
+  });
+  b.rad=bRadius(b);
+}
 function settle(b,s,x,z){
+  if(physicsReady())return pile(b,s,x,z);
   const plate=s===ST.plate, scale=plate?2.24:1.38;
   b.g.rotation.y=0;b.g.position.set(s.x,s.y,s.z);b.cx=b.cz=0;
   b.size=scale;b.g.scale.setScalar(scale);
@@ -436,33 +500,39 @@ function settle(b,s,x,z){
 function put(b, s, lx, lz) {
   if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); b.st = s; if (!s.batches.includes(b)) s.batches.push(b); b.g.visible = true;
   const i = s.batches.indexOf(b); let cx = 0, cz = 0;
-  if (s.key === 'plate') { cx = lx || 0; cz = lz || 0; if (lx == null && !b.stirred) { const o = s.batches.filter(q => q !== b); if (o.length) { const a = i * 2.4; cx = Math.cos(a) * 0.2; cz = Math.sin(a) * 0.2; } } }
+  if (s.key === 'pan' && lx != null) { cx = lx; cz = lz; }
+  else if (s.key === 'plate') { cx = lx || 0; cz = lz || 0; if (lx == null && !b.stirred) { const o = s.batches.filter(q => q !== b); if (o.length) { const a = i * 2.4; cx = Math.cos(a) * 0.2; cz = Math.sin(a) * 0.2; } } }
   else if (s.key === 'board') { const sl = SLOT[Math.min(i, SLOT.length - 1)]; cx = s.batches.length === 1 ? 0 : sl[0]; cz = s.batches.length === 1 ? 0 : sl[1]; }
   else if (s.batches.length > 1) { const a = i * 2.2 + 0.5; cx = Math.cos(a) * s.r * 0.35; cz = Math.sin(a) * s.r * 0.35; }
   const d0 = Math.hypot(cx, cz), lim = s.key==='plate'?Math.max(.05,s.r-b.rad*.65):s.r*.86; if (d0 > lim) { cx *= lim / d0; cz *= lim / d0; }
   b.cx = cx; b.cz = cz; b.g.position.set(s.x + s.ox + cx, s.y, s.z + s.oz + cz);
   if (s.verb !== '切' && s.key !== 'plate') { const hk = s.key === 'oven' ? 'grill' : s.key; if (b.m !== hk) { b.m = hk; b.hist.push(hk); } }
   b.rad = bRadius(b);
-  if(steak&&(s===ST.plate||s===ST.pan)&&!b.loose){
+  if((s===ST.plate||s===ST.pan)&&!b.loose){
     for(const m of b.meshes){
       if(m.geometry===GC[b.I.id])m.geometry=m.geometry.clone();
       const g=m.geometry,c=center(g);
       g.translate(b.meshes.length===1?-c.x:0,-g.boundingBox.min.y,b.meshes.length===1?-c.z:0);
+      g.computeBoundingBox();
     }
   }
   if((s===ST.plate||s===ST.pan)&&b.meshes.length>1&&!b.loose){
     settle(b,s,cx,cz);return;
   }
   stageScale(b,s);
+  if((s===ST.plate||s===ST.pan)&&b.meshes.length===1&&!b.loose&&physicsReady()){
+    const g=b.meshes[0].geometry,v=g.boundingBox.getSize(new THREE.Vector3());
+    g.translate(0,topAt(s,b.cx,b.cz,Math.hypot(v.x,v.z)*b.size*.36,b.meshes)/b.size,0);g.computeBoundingBox();
+  }
   if(s===ST.pan&&b.loose)b.cx=b.cz=0;
   if(s===ST.pan&&b.loose)b.g.position.set(s.x,s.y,s.z);
 }
 function removeBatch(b) { for(const m of b.meshes)if(m.geometry!==GC[b.I.id])m.geometry.dispose(); b.mat.dispose(); if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); scene.remove(b.g); batches.splice(batches.indexOf(b), 1); for (const k of ['_drop', '_dust', '_flake', '_gold']) if (b[k]) b[k] = null; }
 const inHand = () => batches.filter(b => !b.st);
 function toHand(b) { finishPhysics();
-  if(steak&&b.st&&b.meshes.length===1){
-    const m=b.meshes[0],g=m.geometry,c=center(g);
-    if(g!==GC[b.I.id])g.translate(-c.x,-g.boundingBox.min.y,-c.z);
+  // 收起來的每一塊都放平到底，下次放到別的站台才不會浮著
+  if((b.st===ST.plate||b.st===ST.pan)&&!b.loose){
+    for(const m of b.meshes){const g=m.geometry,c=center(g);if(g!==GC[b.I.id])g.translate(b.meshes.length===1?-c.x:0,-g.boundingBox.min.y,b.meshes.length===1?-c.z:0)}
     b.rad=bRadius(b);
   }
    if (b.st) b.st.batches = b.st.batches.filter(o => o !== b); b.st = null; b.g.visible = false; ui.tray();ui.refresh(); }
@@ -503,27 +573,25 @@ const dropGeo = new THREE.SphereGeometry(1, 8, 6), dustGeo = new THREE.BoxGeomet
 const sauceMat = new THREE.MeshStandardMaterial({ roughness: 0.12, envMapIntensity: 1.6 }), dustMat = new THREE.MeshStandardMaterial({ roughness: 0.9 }), flakeMat = new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, metalness: 0 }), goldMat = new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 1, color: 0xffd060, side: THREE.DoubleSide });
 function dots(owner, kind) { const key = '_' + kind; if (owner[key]) return owner[key]; const cap = kind === 'drop' ? 900 : kind === 'dust' ? 1600 : 220; const g = kind === 'drop' ? dropGeo : kind === 'dust' ? dustGeo : flakeGeo; const m = kind === 'drop' ? sauceMat : kind === 'dust' ? dustMat : kind === 'gold' ? goldMat : flakeMat; const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.castShadow = kind === 'drop'; im.receiveShadow = true; im.frustumCulled = false; im.raycast = () => {}; owner.g.add(im); owner[key] = im; return im; }
 // Soft contact under food, also visible in software rendering and the saved photo.
-const contacts=[],disc=new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2);
-const shades=[.12,.085,.055,.035].map(opacity=>new THREE.MeshBasicMaterial({color:0x45200e,transparent:true,opacity,depthWrite:false}));
+const contacts=[],disc=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+const shadeMat=new THREE.MeshBasicMaterial({map:shade,transparent:true,opacity:.6,depthWrite:false});
 function contactLight(){
   let i=0;
-  if(steak&&viewName==='table')for(const b of ST.plate.batches){
+  if(viewName==='table')for(const b of ST.plate.batches){
     if(b.lifted)continue;
     b.g.updateMatrixWorld(true);
     for(const m of b.meshes){
       if(i>=32)break;
+      const base=m.localToWorld(center(m.geometry).setY(m.geometry.boundingBox.min.y)).y-ST.plate.y;
+      if(base>.07)continue; // 疊在上面的不在盤子上留影子
       let group=contacts[i++];
       if(!group){
-        group=new THREE.Group();
-        shades.forEach((mat,k)=>{
-          const d=new THREE.Mesh(disc,mat);
-          d.scale.setScalar(.85+.13*k);group.add(d);
-        });
+        group=new THREE.Mesh(disc,shadeMat);group.raycast=()=>{};
         contacts.push(group);scene.add(group);
       }
       const c=m.localToWorld(center(m.geometry)),v=m.geometry.boundingBox.getSize(new THREE.Vector3());
-      group.visible=true;group.position.set(c.x+.012,ST.plate.y+.002,c.z+.018);
-      group.rotation.y=b.g.rotation.y;group.scale.set(v.x*b.size*.51,1,v.z*b.size*.51);
+      group.visible=true;group.position.set(c.x+.012,ST.plate.y-.007,c.z+.018);
+      group.rotation.y=b.g.rotation.y;group.scale.set(v.x*b.size*1.25,1,v.z*b.size*1.25);
     }
   }
   for(;i<contacts.length;i++)contacts[i].visible=false;
@@ -792,7 +860,10 @@ function onUp(e) {
         if(m.geometry!==GC[b.I.id])m.geometry.dispose();
         m.geometry=g;
       }
-      b.lifted=false;b.flipped=true;put(b,d.from,d.fromX,d.fromZ);fall(d.from,b.meshes);SND.hiss();ui.hint('翻面了，煎好就拖回下方');return;
+      b.lifted=false;b.flipped=true;
+      if(physicsReady()){const s=d.from;b.g.position.set(s.x+s.ox+b.cx,s.y,s.z+s.oz+b.cz);fall(s,b.meshes,{lift:.09,spin:2})}
+      else put(b,d.from,d.fromX,d.fromZ);
+      SND.hiss();ui.hint('翻面了，煎好就拖回下方');return;
     }
      b.lifted = false; ui.target(null); ui.tray(null, false);
     if(d.mode==='scroll'){b.g.visible=false;return;}
@@ -823,7 +894,7 @@ function dropOn(b, s, lx, lz, from, fx, fz) {
   if (s.key === 'steam' && !RC.lidOpen) { ui.toast('鍋蓋還蓋著，先點鍋蓋掀開'); if (from) put(b, from, fx, fz); else toHand(b); return; }
   if (s.key === 'steam' && RC.on) { ui.toast('電鍋正在煮'); if (from) put(b, from, fx, fz); else toHand(b); return; }
   finishPhysics();
-  put(b, s, s.key === 'plate' ? lx : null, s.key === 'plate' ? lz : null); fall(s,b.meshes); SND.plop();
+  const free=s.key==='plate'||s.key==='pan'&&physicsReady(); put(b, s, free ? lx : null, free ? lz : null); fall(s,b.meshes); SND.plop();
   if (s.verb !== '切' && s.key !== 'plate' && NOCOOK(b.I)) ui.toast(b.I.name + '：這個通常不用煮喔');
   ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '直接拖動一塊，點一下旋轉，拖到底部收回' : s.verb === '切' ? '手指劃過食材＝切' : '放進去了。自己看著進度與顏色，好了拖出來');
 }
@@ -919,7 +990,7 @@ for(const event of ['pointerdown','pointermove','pointerup','pointercancel','cli
 function loop(now){
   if(document.hidden||judge.open()||$('#market').classList.contains('on')||$('#help').classList.contains('on')){
     last=now;SND.sizzle(0);
-  }else if(now<awakeUntil||camT||drag||pobj||knifeAnim||RC.on||bdrag||kdrag||swipe||
+  }else if(now<awakeUntil||physicsBusy()||camT||drag||pobj||knifeAnim||RC.on||bdrag||kdrag||swipe||
        HE.pan.on||HE.pot.on||HE.fry.on||HE.pan.v+HE.pot.v+HE.fry.v>.005||OV.temp||OV.v>.005||puffs.some(p=>p.life>0)||
        Math.abs(FR.k-Number(FR.open))>.002||Math.abs(OV.doorK-Number(OV.open))>.002||Math.abs(RC.lidK-Number(RC.lidOpen))>.002){
     if(!renderer.software||now-last>=32)frame(now);
@@ -946,7 +1017,7 @@ var ui = (() => {
     trayEl.dataset.empty=viewName==='over'||viewName==='fridge'?'去市場買菜，或從冰箱取出食材。':
       viewName==='cut'?'點右側「收進備料盤」，再到爐台。':'把做好的食材拖到這裡，再到餐桌擺盤。';
     if (a === null) { trayEl.classList.toggle('drop', !!drop); return; }
-    trayEl.innerHTML = ''; for (const b of inHand()) { const c = el('div', 'chip', trayEl, `<img alt="" src="${thumb(b.I)}"><span>${b.I.id==='rice'&&b.texture?'白飯':nameOf(b.I)}<small>${(b.loose?(b.stirred?'已翻炒':'已打散'):b.texture)||(b.cracked?'已敲開':pcsOf(b)>1?pcsOf(b)+' 塊':'整個')}${b.d > 0.05 && b.texture!=='冷飯' ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
+    trayEl.innerHTML = ''; for (const b of inHand()) { const c = el('div', 'chip', trayEl, `<img alt="" src="${thumb(b.I)}"><span>${b.I.id==='rice'&&b.texture?'白飯':nameOf(b.I)}<small>${(b.loose?(b.stirred?'已翻炒':'已打散'):b.texture)||(b.cracked?'已敲開':pcsOf(b)>1?'切好了':'整個')}${b.d > 0.05 && b.texture!=='冷飯' ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
   }
   function refresh() { const e = $('#done'); const n = ST.plate.batches.length; e.disabled = n === 0; e.textContent = n ? '完成上菜！' : '盤子還是空的'; }
   // ----- 市場 / 冰箱 的商品格 -----
@@ -997,7 +1068,7 @@ var ui = (() => {
     if(v==='over')btn('牛排時蔬試玩',async()=>{
       if(batches.length)return toast('先完成這道菜，再試牛排');
       hint('正在準備牛排和物理引擎…');
-      try{document.body.dataset.rapier=await enablePhysics()}
+      try{document.body.dataset.rapier=await loadPhysics()}
       catch(e){console.warn(e);hint('物理引擎未載入，請重試');return}
       if(batches.length||viewName!=='over')return;
       steak=true;
@@ -1101,9 +1172,11 @@ function bindCanvas(){
     ui.toast('已切換相容模式，料理進度保留');
   },{once:true});
 }
+// 物理引擎約 0.9MB，畫面出來後在背景載入；載不到就用原本的擺放方式，照樣能做菜
+setTimeout(()=>loadPhysics().then(v=>{document.body.dataset.rapier=v}).catch(e=>console.warn('physics',e)),300);
 bindCanvas(); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
 curCam.p.set(...VIEWS.over.p); curCam.l.set(...VIEWS.over.l); camTo = { p: curCam.p.clone(), l: curCam.l.clone() }; viewName = 'over'; applyCam();
 ui.view('over'); ui.tray(); frame(performance.now()); requestAnimationFrame(loop);
 if (location.protocol==='file:') $('[data-a=home]').textContent='‹ 廚房';
 if (!LS.get('izakaya-kitchen-help2',false)) { $('#help').classList.add('on'); ui.setBlocked(true); try { localStorage.setItem('izakaya-kitchen-help2', '1'); } catch (e) {} }
-window.__kt = { ST, batches, BY, PAN, RC, OV, HE, FRY, FR, HITS, view: setView, proj, makeBatch, put, toHand, hand: inHand, cashSet: v => { CASH = v; }, pantryAdd: (id, n) => { PAN[id] = (PAN[id] || 0) + (n || 1); }, pcs: pcsOf, camera, lvOf, setBlocked: v => ui.setBlocked(v), judge };
+window.__kt = { ST, batches, BY, PAN, RC, OV, HE, FRY, FR, HITS, view: setView, proj, makeBatch, put, toHand, hand: inHand, cashSet: v => { CASH = v; }, pantryAdd: (id, n) => { PAN[id] = (PAN[id] || 0) + (n || 1); }, pcs: pcsOf, camera, lvOf, setBlocked: v => ui.setBlocked(v), judge, finish: finishPhysics };

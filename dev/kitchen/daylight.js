@@ -33,19 +33,6 @@ export function daylight({scene, MD, MESH, canvasTex, R}){
   });
   panel(set,.82,.99,-1.415,2.59,.54,ink(fabric));
   box(set,.82,1.29,-1.39,2.82,.058,.06,wood);
-  const paper=canvasTex(256,256,(g,w,h)=>{
-    for(let y=0;y<h;y++){const a=1-Math.pow(Math.cos(Math.PI*y/15),6);g.fillStyle='rgb('+(201+53*a)+','+(45+35*a)+',29)';g.fillRect(0,y,w,1)}
-    g.fillStyle='#ffefc7';g.font='900 50px "Noto Serif CJK TC",serif';g.textAlign='center';
-    g.fillText('乾',128,111);g.fillText('杯',128,167)
-  });
-  const lantern=std({map:paper,emissive:0x6e1907,roughness:.94});
-  for(const x of [-3.81,3.62]){
-    const l=new THREE.Group();add(set,l,x,1.02,-1.05);
-    const bulb=add(l,MESH(lathe([[.125,0],[.19,.05],[.224,.18],[.23,.38],[.215,.55],[.18,.65],[.13,.69]],36),lantern));
-    bulb.rotation.y=Math.PI;
-    for(let y of [0,.7])add(l,MESH(new THREE.CylinderGeometry(.143,.143,.067,24),M.iron()),0,y);
-    box(l,0,1.12,0,.022,.84,.022,M.iron());
-  }
   for(let j=0;j<7;j++){
     let x=j*.982-2.945;
     for(let [y,h] of [[-.295,.21],[-.625,.4]]){
