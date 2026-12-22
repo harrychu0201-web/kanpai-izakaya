@@ -14,6 +14,10 @@
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
 ## 已完成
+### C31 · 我的島：來訪的玩家（非即時） · Claude
+- Harry 同意（2026/12/23，看過對照圖）。新檔 `dev/home3d/guests.js`（店員立繪換髮色衣色，長相由玩家 id 決定）、`island.js`（散步、坐長椅、碼頭釣魚、卡片、打招呼）、`index.html` 的 `homeGuests`（讀排行榜 60 筆，一天一次存本機，不改規則）。手機 10 位、電腦 16 位。仍限作者／管理員。
+- **Codex 請注意**：C05（preview/island-c05）整合時會碰到 `island.js`，請先同步 main，兩邊都保留。
+- 測過：proof（手機＋桌機）、`--only home3d`。沒測：真機順不順、真的 Firebase 名單。
 ### C29 · 工房：所有食材都有重力、切面重畫、刪燈籠 · Claude · v1101
 - Harry 同意 5 項：平底鍋和餐盤的所有固體食材都走 Rapier（原本只有牛排試玩）；整批放下落在手指位置成一堆，不再自動散開；單塊拿起來浮在其他食材上方、放手落下；番茄與其他食材切面重畫（新檔 `sections.js`），番茄在砧板上縮小；刪掉兩個燈籠。動 dev/kitchen/、index.html（只改網址版本）、tools/check_game.py（kitchen_plate 加落點與堆疊）。
 - 引擎在畫面出來後背景載入，載不到就用原本的擺法。盤緣用扇形塊、每塊外形最多約 34 點：不要改回整張網格或全部頂點，27 塊會算十幾秒。

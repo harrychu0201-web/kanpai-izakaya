@@ -3004,8 +3004,13 @@ def sc_home3d(b, base):
             raise AssertionError('一般玩家在多人模式看到了「我的店」入口（應該只有作者和管理員）')
         c.page.evaluate("closeModal();CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};coopPanel()")
         c.page.wait_for_timeout(400)
+        # 來訪的玩家（2026/12/23）：名單當天已存在本機就不再讀資料庫；要真的站在島上，自己不能出現
+        c.page.evaluate("localStorage.setItem('izakaya-home-guests',JSON.stringify({d:frDay(),a:[{id:'h3-admin',name:'自己'}].concat([...Array(12)].map((_,i)=>({id:'g'+i,name:'店長'+i,days:i+1,best:1000*i,dex:i})))}))")
         c.click('.modal [data-act=h3open]', wait=300)
         ip = i3_wait(c, '去我的島')
+        gs = c.page.evaluate("HOME3.guestInfo().map(g=>g.n)")
+        if len(gs) != 10 or '自己' in gs:
+            raise AssertionError('來訪的玩家應該有 10 位（手機上限）且不含自己：%s' % gs)
         # 效能（2026/11/26 島上很卡：一幀畫一千多次）：不會動的零件要合併，一幀的 draw call 不能爆量
         # 陰影每 0.5 秒重畫一次（那一幀 draw call 會多一倍），所以取樣 12 幀取最少的，量的是一般幀
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
