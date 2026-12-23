@@ -3,7 +3,7 @@ on:
   push:
     branches: [test/android-fs]
 permissions:
-  contents: read
+  contents: write
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -36,6 +36,11 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 tools/android/fs.py /tmp/site /tmp/out || true
-      - uses: actions/upload-artifact@v4
+      - name: save results to this test branch
         if: always()
-        with: { name: "fs-${{ matrix.api }}", path: /tmp/out }
+        run: |
+          d=androidout/${{ matrix.api }}; rm -rf $d; mkdir -p $d; cp /tmp/out/log.txt $d/ || true
+          python3 -c "import cv2,glob,os,sys;[cv2.imwrite(sys.argv[1]+'/'+os.path.basename(f)[:-4]+'.jpg',cv2.resize(cv2.imread(f),None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA),[1,80]) for f in glob.glob('/tmp/out/*.png')]" $d
+          git config user.name android-test; git config user.email actions@users.noreply.github.com
+          git add -f $d; git commit -qm "虛擬機結果 api ${{ matrix.api }}" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin test/android-fs && git push -q origin HEAD:test/android-fs && break; sleep 5; done
