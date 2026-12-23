@@ -5069,6 +5069,37 @@ def sc_nogl(b, base):
             ctx.close()
 
 
+def yu_to_shoes(pg, f, fr, T=120000):
+    """湯屋：從結局出現一路用真實點擊玩到結算（起來 → 搥肩 → 挑牛奶 → 撕紙蓋 → 喝 → 開鞋櫃還鞋 → 結算卡）。
+    2026/12/23 v1121 翻譯函式撞名，還鞋必卡，因為檢查只走到下水。"""
+    m = pg.mouse
+    def until(js, act=None, what=''):
+        t0 = time.time()
+        while not f.evaluate(js):
+            if time.time() - t0 > T / 1000: raise AssertionError('湯屋：卡在「%s」' % what)
+            if act: act()
+            f.evaluate('__yu.tick(6)'); pg.wait_for_timeout(60)
+    def pull(x, y, dy):
+        m.move(x, y); m.down()
+        for k in range(1, 6): m.move(x, y - dy * k / 5); pg.wait_for_timeout(30)
+    until("document.querySelector('#go').classList.contains('on')||__yu.G.step==='lounge'", what='起來'); fr.locator('#go.on').click()
+    def knock():
+        if f.evaluate("__yu.G.step==='lounge'"):
+            k = f.evaluate('__yu.knots()')
+            if k: m.click(*k[0][:2])
+    until("__yu.G.step==='pick'&&!!__yu.G.pick", knock, '搥肩')
+    until("__yu.G.step!=='pick'", lambda: m.click(*f.evaluate('__yu.bottles()[0].slice(1,3)')), '挑牛奶')
+    until("__yu.G.step==='cap'&&!!__yu.G.capUp", what='拿牛奶')
+    vw, vh = pg.evaluate('[innerWidth,innerHeight]'); pull(vw * .6, vh * .7, 130); m.up()
+    until("__yu.G.step==='drink'", what='撕紙蓋'); pull(vw * .6, vh * .8, 180)
+    until("__yu.G.step!=='drink'", what='喝牛奶'); m.up()
+    until("__yu.G.step==='shoes'&&!!__yu.G.lk", what='還鞋：客人問鞋子在哪')
+    i = f.evaluate('__yu.DAY.lk.findIndex(e=>e&&e.g===__yu.G.g.id)'); m.click(*f.evaluate('i=>__yu.lkAt(i)', i))
+    until("document.querySelector('#go').classList.contains('on')", what='還鞋：打開鞋櫃'); fr.locator('#go.on').click()
+    until("!!document.querySelector('#ov.on .res')", what='還鞋：穿鞋走出門')
+    assert f.evaluate('__yu.G.shoe[0].good'), '湯屋：還對了鞋卻算還錯'
+
+
 def sc_yuya(b, base):
     """湯屋「月見湯」（2026/12/23，作者／管理員限定）：一般玩家看不到卡片 → 作者點卡片開 iframe → 開門 → 請進 → 拖木柴進火裡水溫會升
     → 開湯 → 拖小鴨進池子 → 請客人下水出現結局 → 回選店；主存檔只多 yuya 欄位，其他欄位不動。"""
@@ -5127,6 +5158,7 @@ def sc_yuya(b, base):
         fr.locator('#go.on').click()
         fr.locator('#ban.on').wait_for(timeout=T)
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
+        yu_to_shoes(pg, f, fr)
         # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
         f.evaluate('__yu.title()'); fr.locator('[data-a=gd]').click(); f.wait_for_function("__yu.GR.on&&__yu.cur==='grand'&&__yu.GR.N.list.some(q=>q.st==='wait')", timeout=T)
         assert not f.evaluate('__yu.guest.g.visible'), '湯屋：首頁門口的客人跑進大浴場站在池子裡'
@@ -5158,7 +5190,8 @@ def sc_yuya(b, base):
         fr.locator('#go.on').click(); fr.locator('#ov [data-a=t]').click(timeout=T)
         fr.locator('#pz').click(); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
-        bad = [k for k in old if k not in new or (k != 'savedAt' and old[k] != new[k])]
+        assert new['coins'] > old['coins'], '湯屋：結算後錢沒有進錢包'
+        bad = [k for k in old if k not in new or (k not in ('savedAt', 'coins') and old[k] != new[k])]
         if bad: raise AssertionError('湯屋改到主存檔其他欄位：%s' % bad)
         c.expect_clean('湯屋')
     finally:
