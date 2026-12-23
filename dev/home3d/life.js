@@ -67,7 +67,7 @@ const CSS = `
 .lfdex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lfdex span{border:2px solid #3a2a1a;border-radius:10px;padding:4px 8px;background:#fff;font-size:14px}.lfdex span.no{opacity:.4}
 .lf-fishing .i3hud,.lf-fishing .i3joy,.lf-fishing .i3info{display:none!important}
 .lfact{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:4;display:none;border:3px solid #3a2a1a;border-radius:999px;background:#ffd27a;color:#3a2a1a;font-weight:900;font-size:22px;min-height:56px;padding:0 26px;box-shadow:0 4px 0 #0004;white-space:nowrap}
-.lfact.on{display:block}
+.lfact.on{display:block}.i3campon .lfact{bottom:calc(max(14px,var(--sa-bottom,env(safe-area-inset-bottom,0px))) + 66px)}
 .lffish{position:absolute;inset:0;z-index:9;display:none;color:#fff;text-shadow:0 2px 4px #000}
 .lffish.on{display:block}
 .lffish .top{position:absolute;left:50%;top:52px;transform:translateX(-50%);width:min(380px,56%);text-align:center;font-weight:900;font-size:19px}
@@ -119,7 +119,8 @@ export function lifeUI(ctx) {
     if (view === 'bag') {
       const rows = have.map(k => `<div class="lfr"><span class="ic">${ALL[k].i}</span><span class="nm">${ALL[k].n} ×${l.bag[k]}<small>收購價 ${yen(ALL[k].v)}</small></span><button type="button" data-lf="deco" data-k="${k}">🏠 帶回家布置</button></div>`).join('') || '<p>背包是空的～去碼頭釣魚，或到沙灘撿貝殼吧！</p>';
       const n = Object.keys(ALL).filter(k => l.dex[k]).length;
-      h = head('🎒 背包', `<span>💰 ${yen(coins())}</span>`) + `<div class="lfb">${note}${rows}<p><b>圖鑑 ${n}／${Object.keys(ALL).length}</b></p><div class="lfdex">${Object.keys(ALL).map(k => l.dex[k] ? `<span>${ALL[k].i} ${ALL[k].n}</span>` : '<span class="no">？？？</span>').join('')}</div></div>`;
+      const dt = ctx.diary ? `<div class="lfh tabs"><button type="button" class="${tab !== 'diary' ? 'on' : ''}" data-lf="tab" data-k="sell">🐚 收集</button><button type="button" class="${tab === 'diary' ? 'on' : ''}" data-lf="tab" data-k="diary">📖 島日記</button></div>` : '';
+      h = head('🎒 背包', `<span>💰 ${yen(coins())}</span>`) + dt + (tab === 'diary' ? `<div class="lfb">${ctx.diary()}</div>` : `<div class="lfb">${note}${rows}<p><b>圖鑑 ${n}／${Object.keys(ALL).length}</b></p><div class="lfdex">${Object.keys(ALL).map(k => l.dex[k] ? `<span>${ALL[k].i} ${ALL[k].n}</span>` : '<span class="no">？？？</span>').join('')}</div></div>`);
     } else if (view === 'stall') {
       const tabs = [['sell', '💰 收購'], ['lim', '⭐ 今日限定'], ['bag', '🎁 福袋']].map(([k, n]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-lf="tab" data-k="${k}">${n}</button>`).join('');
       let body = '';

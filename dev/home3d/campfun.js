@@ -80,7 +80,7 @@ export function makeCampFun(C) {
   function act(a) { if (a === 'cfdango') dango(); else if (a === 'cfwood') toss(); else if (a === 'cfphoto') photo(); else if (a === 'cfup') C.standUp(); else return false; return true; }
   function update(dt, t) {
     cool -= dt; const near = Math.hypot(me.x - F.x, me.z - F.z), sat = camp.crew.filter(p => p.camp.act === 'sit').length;
-    const on = near < 6.8 && !C.busy(); bar.classList.toggle('on', on); bD.style.display = ON.dango ? '' : 'none'; bW.style.display = ON.wood ? '' : 'none'; bP.style.display = ON.photo && sat ? '' : 'none'; bU.style.display = C.seat() && C.seat().camp ? '' : 'none';
+    const on = near < 6.8 && !C.busy(); bar.classList.toggle('on', on); C.root.classList.toggle('i3campon', on); bD.style.display = ON.dango ? '' : 'none'; bW.style.display = ON.wood ? '' : 'none'; bP.style.display = ON.photo && sat ? '' : 'none'; bU.style.display = C.seat() && C.seat().camp ? '' : 'none';
     const cs = C.seat() && C.seat().camp ? C.seat() : null; if (cs !== lastSt) { lastSt = cs; if (cs && !shot) C.look(Math.atan2(cs.x - F.x, cs.z - F.z) + .5, .27, 4.2); }   /* 一坐下鏡頭就轉到肩膀旁邊，自己的頭才不會擋住火和糰子 */
     /* 木柴 */
     for (const o of fly.slice()) { const u = o.userData; u.t += dt / .62; const k = Math.min(1, u.t); o.position.set(u.a.x + (F.x - u.a.x) * k, u.a.y + (gy + .35 - u.a.y) * k + Math.sin(k * Math.PI) * .62, u.a.z + (F.z - u.a.z) * k); o.rotation.set(k * 5, u.ang, k * 7.5); if (k >= 1) { fly.splice(fly.indexOf(o), 1); land(o); } }

@@ -35,12 +35,12 @@ export function guestStyle(L) {
 }
 export function sitOn2D(p, seatY, hd) {
   p.sit = 1; p.sitY = seatY; p.sitF = [Math.sin(hd || 0), Math.cos(hd || 0)];   /* 椅子面向哪邊 */ if (p.ch?.resident || p.m?.isGroup) return; if (p.sitM) { p.sitM.visible = true; return; }
-  const img = new Image(); img.onload = () => { if (p.ch?.resident || p.sitM) return; const c = lookCanvas(img, p.look), W = c.width, H = c.height, cv = document.createElement('canvas'), hy = Math.round(H * HIP), lap = Math.round(H * LAP), ky = Math.round(H * KNEE), s0 = H - ky, sh = Math.round(s0 * SHIN), lh = lap + sh; cv.width = W; cv.height = hy + lh; const x = cv.getContext('2d');
+  const img = new Image(); img.onload = () => { if (p.ch?.resident || p.sitM) return; let c = null; if (p.look) c = lookCanvas(img, p.look); else { c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); }   /* 島民沒有換色，直接用自己的圖 */ const W = c.width, H = c.height, cv = document.createElement('canvas'), hy = Math.round(H * HIP), lap = Math.round(H * LAP), ky = Math.round(H * KNEE), s0 = H - ky, sh = Math.round(s0 * SHIN), lh = lap + sh; cv.width = W; cv.height = hy + lh; const x = cv.getContext('2d');
     /* 小腿和鞋子（在膝蓋下面，暗一點）→ 往前折的大腿（變寬、變短、上面受光）→ 上半身 */
     x.drawImage(c, 0, ky, W, s0, W * .03, hy + lap, W * .94, sh); x.globalCompositeOperation = 'source-atop'; let g = x.createLinearGradient(0, hy + lap, 0, hy + lap + sh); g.addColorStop(0, 'rgba(16,8,12,.62)'); g.addColorStop(.45, 'rgba(16,8,12,.3)'); g.addColorStop(1, 'rgba(16,8,12,.1)'); x.fillStyle = g; x.fillRect(0, hy + lap, W, sh); x.globalCompositeOperation = 'source-over';
     const L2 = document.createElement('canvas'); L2.width = W; L2.height = lap + 6; const y = L2.getContext('2d'); y.drawImage(c, 0, hy, W, ky - hy, -W * .09, 0, W * 1.18, lap + 6); y.globalCompositeOperation = 'source-atop'; g = y.createLinearGradient(0, 0, 0, lap + 6); g.addColorStop(0, 'rgba(20,10,10,.35)'); g.addColorStop(.3, 'rgba(255,236,200,.26)'); g.addColorStop(.75, 'rgba(255,236,200,.12)'); g.addColorStop(1, 'rgba(20,10,10,.45)'); y.fillStyle = g; y.fillRect(0, 0, W, lap + 6);
     x.drawImage(L2, 0, hy); x.drawImage(c, 0, 0, W, hy + 2, 0, 0, W, hy + 2);
-    const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; const m = new Mesh(sitGeo || (sitGeo = new PlaneGeometry(1, 1).translate(0, .5, 0)), new MeshBasicMaterial({ map: t, transparent: true, alphaTest: .5, side: 2 })); p.sitM = m; p.grp.add(m); }; img.src = BASE[p.look.b];
+    const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; const m = new Mesh(sitGeo || (sitGeo = new PlaneGeometry(1, 1).translate(0, .5, 0)), new MeshBasicMaterial({ map: t, transparent: true, alphaTest: .5, side: 2 })); p.sitM = m; p.grp.add(m); }; img.src = p.look ? BASE[p.look.b] : p.src;
 }
 /* 每一格：坐著就用坐姿那張（面向鏡頭、輕輕呼吸） */
 export function sitTick(p, cam, t) {

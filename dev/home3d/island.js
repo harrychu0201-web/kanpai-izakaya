@@ -20,6 +20,7 @@ import { guestStyle, lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './gue
 import { makeWalkers } from './walkers.js';
 import { campPlace, makeCamp } from './camp.js';
 import { makeCampFun, FUNCSS } from './campfun.js';
+import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 import { makeEnv, H, WL, BOUNDS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
@@ -148,7 +149,7 @@ function natureGlb(onP) {
 export function island(o) {
   const cv = o.cv, root = o.root, cb = o.cb || {}, own = !!o.own;
   const D = o.data || {}; D.ex = Object.assign(defaultEx(), D.ex || {});
-  if (!document.getElementById('i3css')) { const s = document.createElement('style'); s.id = 'i3css'; s.textContent = CSS; document.head.appendChild(s); }
+  if (!document.getElementById('i3css')) { const s = document.createElement('style'); s.id = 'i3css'; s.textContent = CSS + QCSS; document.head.appendChild(s); }
   if (!document.getElementById('czcss')) { const s = document.createElement('style'); s.id = 'czcss'; s.textContent = CZCSS; document.head.appendChild(s); }
   o.root.classList.add('cz', 'czi');
   if (!document.getElementById('h3css') && o.css) { const s = document.createElement('style'); s.id = 'h3css'; s.textContent = o.css; document.head.appendChild(s); }
@@ -452,13 +453,14 @@ export function island(o) {
   function pickProxy(g, ud) { g.updateMatrixWorld(true); const bb = new Box3().setFromObject(g), sz = bb.getSize(new Vector3()), c = bb.getCenter(new Vector3()); g.traverse(m => { delete m.userData.house; delete m.userData.shop; delete m.userData.stall; });
     if (!ud.house && !ud.shop && !ud.stall) return; const px = new Mesh(new BoxGeometry(sz.x, sz.y, sz.z), new MeshBasicMaterial()); px.visible = false; px.position.copy(c); px.userData = Object.assign({ keep: 1 }, ud); scene.add(px); PROXY.push(px); }
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
-  { const skip = new Set([boatG, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
+  { const skip = new Set([boatG, notice, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
     const ms = []; for (const c of scene.children.slice()) collectStatic(c, skip, ms); const wp = new Vector3();
     const plain = ms.filter(m => m.material.isMeshLambertMaterial && !m.material.map && !m.material.transparent && !m.material.vertexColors), rest = ms.filter(m => !plain.includes(m));
     colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / 24) + ',' + Math.floor(wp.z / 24); });
     mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / 24) + ',' + Math.floor(wp.z / 24); }); }
   /* 碼頭範圍可以走 */
   const PIER = [8.5, IZ + 4, 11.5, IZ + 19];
+  let Q = null;   /* 島上的小故事（quests.js），只有自己的島才有 */
 
   const WIND = { value: 0 };
   /* ───────── 新環境（御覽版）：地形、海、天空、植物都在 env.js ───────── */
@@ -539,11 +541,11 @@ export function island(o) {
   if (o.spawn === 'door' && myHouse) { me.x = myHouse.face.x; me.z = myHouse.face.z - myHouse.inw * .9; } else if (o.spawn === 'front' && myHouse) { me.x = myHouse.face.x + .8; me.z = myHouse.face.z - myHouse.inw * 1.9; S0yaw = myHouse.f === 2 ? Math.PI : 0; } else if (o.spawn === 'shop') { me.x = SHOPS[0].face.x; me.z = SHOPS[0].face.z + .9; } else { me.x = 0; me.z = 11.5; }
 
   /* ───────── 碰撞、找路 ───────── */
-  function inIsland(x, z) { if (x >= PIER[0] && x <= PIER[2] && z >= PIER[1] && z <= PIER[3]) return true; if (x < BOUNDS.x0 + 1 || x > BOUNDS.x1 - 1 || z < BOUNDS.z0 + 1 || z > BOUNDS.z1 - 1) return false; return H(x, z) > WL + .12; }
+  function inIsland(x, z) { if (Q && Q.deck(x, z)) return true; if (x >= PIER[0] && x <= PIER[2] && z >= PIER[1] && z <= PIER[3]) return true; if (x < BOUNDS.x0 + 1 || x > BOUNDS.x1 - 1 || z < BOUNDS.z0 + 1 || z > BOUNDS.z1 - 1) return false; return H(x, z) > WL + .12; }
   /* 圓形障礙物分桶（森林、岩石多了，每一步不用全部檢查一次） */
   const BK = 8, bucket = new Map(), bkey = (i, j) => i * 10007 + j;
   for (const c of solidC) { const r = c[2] + 1; for (let i = Math.floor((c[0] - r) / BK); i <= Math.floor((c[0] + r) / BK); i++) for (let j = Math.floor((c[1] - r) / BK); j <= Math.floor((c[1] + r) / BK); j++) { const k = bkey(i, j); if (!bucket.has(k)) bucket.set(k, []); bucket.get(k).push(c); } }
-  function blocked(x, z, rad) { if (!inIsland(x, z)) return true; for (const b of solids) if (x > b[0] - rad && x < b[2] + rad && z > b[1] - rad && z < b[3] + rad) return true; const L = bucket.get(bkey(Math.floor(x / BK), Math.floor(z / BK))); if (L) for (const c of L) if (Math.hypot(x - c[0], z - c[1]) < c[2] + rad) return true; return false; }
+  function blocked(x, z, rad) { if (!inIsland(x, z)) return true; if (Q && Q.block(x, z, rad)) return true; for (const b of solids) if (x > b[0] - rad && x < b[2] + rad && z > b[1] - rad && z < b[3] + rad) return true; const L = bucket.get(bkey(Math.floor(x / BK), Math.floor(z / BK))); if (L) for (const c of L) if (Math.hypot(x - c[0], z - c[1]) < c[2] + rad) return true; return false; }
   const CELL = 1, GX0 = BOUNDS.x0, GZ0 = BOUNDS.z0, GW = BOUNDS.x1 - BOUNDS.x0, GH = BOUNDS.z1 - BOUNDS.z0;
   let grid = null;
   function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + i + .5, GZ0 + j + .5, .35) ? 1 : 0; }
@@ -632,7 +634,7 @@ export function island(o) {
   hudBtns(); updInfo(); setTimeout(joyRest, 50); window.addEventListener('resize', joyRest);
 
   /* 生活玩法（只有自己的島）：釣魚、貝殼、背包、小販部 */
-  const life = own ? lifeUI({ root, D, cb, toast }) : null;
+  const life = own ? lifeUI({ root, D, cb, toast, diary: () => Q ? Q.diary() : '' }) : null;
   const shellG = new Map(); const shellGeo = new SphereGeometry(.42, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
   const SHC = { sakura: '#ff9ac0', hotate: '#ff8a5a', makigai: '#a8703f', hoshisuna: '#ffd23a', hitode: '#e8553f', shinju: '#ffffff', bottle: '#4ab08a' };
   function syncShells() { if (!life) return; const list = life.shellList(), keep = new Set(list.map(q => q.i));
@@ -643,12 +645,12 @@ export function island(o) {
   const FISH_Z = IZ + 15;   // 走到碼頭這麼外面就能甩竿
   let actNow = null;
   const POND = { x: 49, z: 8, r: 4.6 };   // 睡蓮池（東邊新區）：站在池邊就能甩竿
-  function actFind() { if (!life || life.busy || S.mode !== 'walk' || S.ent || S.seat) return null;
+  function actFind() { if (!life || life.busy || S.mode !== 'walk' || S.ent || S.seat) return null; if (Q) { if (Q.talking || Q.show) return null; const n = Q.near(); if (n) return { label: n.label, q: n.fn }; }
     if (me.x >= PIER[0] && me.x <= PIER[2] && me.z > FISH_Z) return { a: 'fish', label: '🎣 甩竿釣魚' };
     if (Math.hypot(me.x - POND.x, me.z - POND.z) < POND.r + 1.6) return { a: 'pond', label: '🎣 在池邊釣魚' };
     for (const q of life.shellList()) if (Math.hypot(me.x - q.x, me.z - q.z) < 1.7) return { a: 'shell', i: q.i, label: q.k === 'bottle' ? '🍾 撿漂流瓶' : '🐚 撿起來' };
     return null; }
-  function doAct() { const a = actNow; if (!a || !life) return; S.tgt = null; closeCard();
+  function doAct() { const a = actNow; if (!a || !life) return; S.tgt = null; closeCard(); if (a.q) { a.q(); return; }
     if (a.a === 'fish') { bobber.position.set(me.x + 2.6, -.2, me.z + 3); bobber.userData.up = WL + .45; S.yawT = Math.PI + .45; S.pitchT = .45; life.startFish(); }
     else if (a.a === 'pond') { const dx = me.x - POND.x, dz = me.z - POND.z, n = Math.hypot(dx, dz) || 1; bobber.position.set(POND.x + dx / n * 2.6, .43, POND.z + dz / n * 2.6); bobber.userData.up = .68;   // 池面比海面高
       let y = Math.atan2(dx, dz) + .45; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = .95; life.startFish(true); }
@@ -684,6 +686,7 @@ export function island(o) {
 
   /* 對話卡 */
   function openCard(p) {
+    if (p.q && Q) { S.tgt = null; Q.talk(p); return; }   /* 故事裡的人 */
     closeCard(); S.talk = p; p.state = 'talk';
     if (p.guest) { const q = p.guest, yen = n => '¥' + Math.round(n).toLocaleString('en-US'), L = [q.days ? `開店第 <b>${q.days}</b> 天` : '', q.best ? `單日最高賺 <b>${yen(q.best)}</b>` : '', q.dex ? `扭蛋圖鑑 <b>${q.dex}</b> 種` : ''].filter(Boolean);
       card.innerHTML = `<div class="h3h"><div class="h3av"></div><div class="h3nm"><b>${esc(q.name)}</b><small>來玩的店長（不在線上）</small></div><button class="h3x" type="button" data-i3="close">×</button></div><p class="h3t">${L.join('<br>') || '剛開店沒多久'}</p><div class="h3bt"><button class="h3n" type="button" data-i3="hi">👋 打招呼</button></div>`;
@@ -695,13 +698,14 @@ export function island(o) {
     card.classList.toggle('r', proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2); card.classList.add('on');
   }
   function infoCard(title, sub, body, btn) { const keepDoor = S.nbDoor; S.nbDoor = null; closeCard(); S.nbDoor = keepDoor; card.innerHTML = `<div class="h3h"><div class="h3nm"><b>${esc(title)}</b><small>${esc(sub || '')}</small></div><button class="h3x" type="button" data-i3="close">×</button></div><p class="h3t">${body}</p>${btn ? `<div class="h3bt">${btn}</div>` : ''}`; card.classList.remove('r'); card.classList.add('on'); }
-  function closeCard() { if (S && S.nbDoor) { S.closing = S.nbDoor; S.nbDoor = null; } card.classList.remove('on'); const p = S.talk; S.talk = null; if (p && p.state === 'talk') { p.state = p.stay ? 'stay' : 'idle'; p.t = rnd(1, 2); } }
+  function closeCard() { if (S && S.nbDoor) { S.closing = S.nbDoor; S.nbDoor = null; } card.classList.remove('on'); if (Q) Q.closed(); const p = S.talk; S.talk = null; if (p && p.state === 'talk') { p.state = p.stay ? 'stay' : 'idle'; p.t = rnd(1, 2); } }
 
   const onClick = e => {
     const b = e.target.closest('[data-i3]'); if (!b || !root.contains(b)) return; const a = b.dataset.i3;
     if (a === 'menu') { setMenu(!S.menu); return; }
     if (S.menu && !['time', 'fp', 'qual'].includes(a)) setMenu(false);
     if (a === 'close') closeCard();
+    else if (a === 'q' && Q) Q.click(b.dataset.k);
     else if (a === 'more' && S.talk) openCard(S.talk);
     else if (a === 'hi' && S.talk && S.talk.guest) { S.talk.hop = 1; }
     else if (a === 'edit') { if (S.mode === 'walk') setMode('edit'); }
@@ -778,7 +782,7 @@ export function island(o) {
   function personAt(cx, cy) { let best = null, bd = 1e9; for (const p of npcs) { if (p.gone) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .2, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .38, 26), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 10 && cy < f.y + 10) { const d = dx; if (d < bd) { bd = d; best = p; } } } return best; }
   function tap(cx, cy) {
     if (S.mode === 'edit' || S.ent || (life && life.busy)) return;
-    const p = personAt(cx, cy); if (p && p.wk) { W.poke(p); return; } if (p) { const d = Math.hypot(p.x - me.x, p.z - me.z); openCard(p); if (d > 3) goTo(p.x + (me.x - p.x) / d * 1.4, p.z + (me.z - p.z) / d * 1.4); return; }
+    const p = personAt(cx, cy); if (p && p.wk) { W.poke(p); return; } if (p && p.q) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 3.6 || p.sit) openCard(p); else { closeCard(); goTo(p.x + (me.x - p.x) / d * 1.5, p.z + (me.z - p.z) / d * 1.5, () => { if (!p.gone && Math.hypot(p.x - me.x, p.z - me.z) < 5) openCard(p); }); } return; } if (p) { const d = Math.hypot(p.x - me.x, p.z - me.z); openCard(p); if (d > 3) goTo(p.x + (me.x - p.x) / d * 1.4, p.z + (me.z - p.z) / d * 1.4); return; }
     ray.setFromCamera(toNdc(cx, cy), camera); const hs = ray.intersectObjects([myHouse.g, ...PROXY], true).filter(h => h.object.isMesh && (h.object.userData.house || h.object.userData.shop || h.object.userData.stall));
     if (hs.length) { const u = hs[0].object.userData;
       if (u.stall) { closeCard(); const d = DOORS.find(x => x.stall); goTo(d.face.x, d.face.z + .5, () => doorAct(d)); return; }
@@ -803,10 +807,13 @@ export function island(o) {
   /* ───────── 控制介面 ───────── */
   /* 路人（walkers.js）：手機最多 6 個、電腦 10 個 */
   const camp = makeCamp({ scene, camera, me, guests, H, findPath, blocked, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), env, bubT, ctex, toast, max: mobile ? 5 : 7, hour: hourNow, fishing: p => rods.some(r => r.p === p), mySeat: () => S.seat, talking: () => S.talk, closeCard, loaded: () => ctl.loaded }, campAt);
-  const fun = makeCampFun({ root, scene, me, H, camp, seat: () => S.seat, sitOn, standUp, toast, busy: () => S.mode !== 'walk' || !!S.ent || !!S.talk || !!(life && life.busy), snap: f => { S.snap = f; }, look: (y, p, d) => { if (S.fp) return; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = p; S.distT = d; }, photo: (c, n) => { try { cb.photo ? cb.photo(c, n) : toast('拍好了！'); } catch (e) { console.warn('photo', e); } } });
+  const fun = makeCampFun({ root, scene, me, H, camp, seat: () => S.seat, sitOn, standUp, toast, busy: () => S.mode !== 'walk' || !!S.ent || !!S.talk || !!(Q && Q.talking) || !!(life && life.busy), snap: f => { S.snap = f; }, look: (y, p, d) => { if (S.fp) return; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = p; S.distT = d; }, photo: (c, n) => { try { cb.photo ? cb.photo(c, n) : toast('拍好了！'); } catch (e) { console.warn('photo', e); } } });
   const W = o.walk ? makeWalkers({ scene, camera, me, npcs, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), mkPerson: (src, h, resident) => mkPerson(src, h * NPCK, {resident}), NODES, findPath, blocked, pier: PIER, rod: addRod, unrod: unRod, hour: hourNow, ctex, rrect, FONT, bubT, max: mobile ? 6 : 10,
+    off: id => !!(Q && Q.off(id)),
     taken: () => npcs.filter(p => !p.gone && !p.wk && p.d && /^mob\d$/.test(p.d.spr)).map(p => +p.d.spr[3]) }) : null;
-  const ctl = { walkers: W, walkerAt() { const r = rect(); for (const p of W ? W.live : []) { if (p.act !== 'chat' && p.act !== 'look') continue; const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); if (f.x > r.left + 200 && f.x < r.right - 160 && f.y > r.top + 90 && f.y < r.bottom - 40 && personAt(f.x, f.y) === p) return { id: p.wd.id, x: f.x, y: f.y }; } return null; },
+  /* 島上的小故事（quests.js） */
+  if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
+  const ctl = { quests: Q, walkers: W, walkerAt() { const r = rect(); for (const p of W ? W.live : []) { if (p.act !== 'chat' && p.act !== 'look') continue; const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); if (f.x > r.left + 200 && f.x < r.right - 160 && f.y > r.top + 90 && f.y < r.bottom - 40 && personAt(f.x, f.y) === p) return { id: p.wd.id, x: f.x, y: f.y }; } return null; },
     get dead() { return S.dead; }, set dead(v) { if (v) dispose(); }, dispose, kind: 'island',
     life, nbState: id => nbState(id),
     goHomeDoor() { const d = DOORS.find(q => q.kind === 'home'); if (d) { me.x = d.face.x; me.z = d.face.z - d.inw * .8; S.cam.set(me.x, 1, me.z); } },
@@ -885,7 +892,7 @@ export function island(o) {
     else doorBtn.classList.remove('on');
     /* 椅子、躺椅：靠近浮出「坐下／躺下」，坐著時頭上是「起來」 */
     nearSeat = null;
-    if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
+    if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
     if ((nearSeat || S.seat) && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on'))) { const st = S.seat || nearSeat, p = proj(new Vector3(st.x, st.y + (S.seat ? (S.fpK > .5 ? .9 : 1.75) : 1.2), st.z)), r = rect(); seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; seatBtn.style.left = clamp(p.x - r.left, 70, r.width - 70) + 'px'; seatBtn.style.top = clamp(p.y - r.top, 70, r.height - 20) + 'px'; seatBtn.classList.add('on'); }
     else seatBtn.classList.remove('on');
     if (S.ent) { const E = S.ent, d = E.d; E.t += dt;
@@ -895,21 +902,22 @@ export function island(o) {
       if (E.t > 1.05 && !E.done) { E.done = 1; enterHouse(d.kind); } }
     if (S.closing) { S.closing.rotation.y = Math.max(0, S.closing.rotation.y - dt * 2.4); if (S.closing.rotation.y <= 0) S.closing = null; }
     /* 站在門前平台上就墊高一點 */
-    me.y = H(me.x, me.z); if (me.x >= PIER[0] && me.x <= PIER[2] && me.z >= PIER[1] && me.z <= PIER[3]) me.y = Math.max(me.y, .3);   /* 碼頭木板上 */
+    me.y = H(me.x, me.z); if (me.x >= PIER[0] && me.x <= PIER[2] && me.z >= PIER[1] && me.z <= PIER[3]) me.y = Math.max(me.y, .3); if (Q && Q.onDeck(me.x, me.z)) me.y = Math.max(me.y, .36);   /* 碼頭木板上 */
     if (!S.seat) for (const hh of houseObjs) { if (+((hh.own ? D.ex : hh.ex).porch) && Math.abs(me.x - hh.x) < HW / 2 + .3) { const lz = (me.z - hh.z) * (hh.f === 2 ? -1 : 1); if (lz > 1.42 && lz < 3.15) me.y = .3; } }
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .08 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .06 : st.y - me.h * .42; } else me.pose = null;
     /* NPC */
     if (W) W.update(dt);
     if (camp) camp.update(dt, t, !ctl.loaded);
     if (fun) fun.update(dt, t);
-    for (const p of npcs) { if (p.wk) continue; p.moving = false;
+    if (Q) Q.update(dt, t);
+    for (const p of npcs) { if (p.wk) continue; if (p.q) { if (!p.path) p.moving = false; if (p.state === 'talk' && !p.sit) p.face = (me.x - p.x) * rgt.x + (me.z - p.z) * rgt.z > 0 ? 1 : -1; if (p.nod > 0) p.nod -= dt; continue; } p.moving = false;
       if (p.state === 'talk') { p.face = (me.x - p.x) * rgt.x + (me.z - p.z) * rgt.z > 0 ? 1 : -1; continue; }
       if (p.state === 'stay') continue;
       if (p.state === 'pose') { p.moving = !!p.poseWalk; continue; }   /* 檢查用：停在指定的走路姿勢 */
       if (p.state === 'idle') { p.t -= dt; if (p.t <= 0) npcNext(p); continue; }
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < .1) { p.state = 'idle'; p.t = Math.random() < .3 ? rnd(3, 8) : rnd(.2, 1); continue; }
       const s = Math.min(d, p.sp * dt); p.x += dx / d * s; p.z += dz / d * s; p.moving = true; p.ph += dt * (4 + p.sp * 3); const sd = dx * rgt.x + dz * rgt.z; if (Math.abs(sd) > .05) p.face = sd > 0 ? 1 : -1; }
-    for (const p of npcs) p.y = p.gy != null ? p.gy : p.wk && p.x >= PIER[0] && p.x <= PIER[2] && p.z >= PIER[1] && p.z <= PIER[3] ? Math.max(.3, H(p.x, p.z)) : H(p.x, p.z);
+    for (const p of npcs) p.y = p.gy != null ? p.gy : (p.wk || p.q) && p.x >= PIER[0] && p.x <= PIER[2] && p.z >= PIER[1] && p.z <= PIER[3] ? Math.max(.3, H(p.x, p.z)) : H(p.x, p.z);
     for (const p of npcs) if (p.hop > 0) { p.hop = Math.max(0, p.hop - dt * 1.1); p.y += Math.abs(Math.sin(p.hop * Math.PI * 2)) * .45; }
     for (const r of rods) { r.fl.position.y = r.fy + Math.sin(t * 1.7 + r.p.ph) * .05; r.fl.rotation.z = Math.sin(t * 1.3 + r.p.ph) * .2; }
     /* 鏡頭 */
@@ -937,12 +945,13 @@ export function island(o) {
     for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && (p.chase || p.wd.id === 'w04') ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
       if (p.ch) { chibiStep(p, dt, t, p.state === 'talk' ? me : (p === me && S.talk ? S.talk : null)); p.grp.position.set(p.x, p.y || 0, p.z); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(hh * .5, hh * .34, 1); }
       else { p.grp.position.set(p.x, (p.y || 0) + bob, p.z); p.m.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), tilt * p.face); p.m.scale.set(w * p.face * (2 - sq), hh * sq, 1); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(w * .7, w * .4, 1); }
-      if (p.tag) p.tag.position.set(p.x, (p.y || 0) + hh + .35, p.z); if (p.bub) { p.bub.visible = p !== S.talk; p.bub.position.set(p.x, hh + .5 + Math.sin(t * 2.3 + p.ph) * .06, p.z); } }
+      if (p.tag) p.tag.position.set(p.x, (p.y || 0) + hh + .35, p.z); if (p.bub) { p.bub.visible = p !== S.talk; p.bub.position.set(p.x, (p.q ? p.y || 0 : 0) + hh + .5 + Math.sin(t * 2.3 + p.ph) * .06, p.z); } }
     /* 來訪的玩家：太遠不畫，名牌近一點才顯示 */
     for (const p of guests) { const d = Math.hypot(p.x - camPos.x, p.z - camPos.z), v = d < 55; p.grp.visible = v; p.sh.visible = v && !p.sit; p.tag.visible = d < 30 && S.talk !== p; }
     if (W) W.late(dt, camPos);
     for (const p of guests) if (p.sitM && !p.ch) sitTick(p, camPos, t);
     if (camp) { camp.hush(!!pc); camp.late(camPos); }
+    if (Q) Q.late(camPos, t);
     if (pc) for (const p of people) { if (p.tag) p.tag.visible = false; if (p.bub) p.bub.visible = false; }
     /* 動畫 */
     water.forEach((w, i) => { if (i === 0) w.rotation.z = t * .3; else w.scale.y = 1 + Math.sin(t * 6) * .08; });

@@ -3092,6 +3092,70 @@ def sc_islandnight(b, base):
         c.close()
 
 
+def sc_islandquest(b, base):
+    """我的島的小故事（2026/12/23 作者：初衷是跟動物森友會一樣放鬆，不解任務沒關係）。
+    1. 完全不理：不跳視窗、存檔裡是空的、棧橋前端照樣能釣魚。
+    2. 理的話：棧橋從頭修到貨船靠岸，每一步真的點按鈕；重開還在；舊存檔合併只會往前。"""
+    seed = {'at': 1, 'q': {'s': {'pier': 5, 'candy': 0}, 'f': {'pw': 1, 'stone': 1}}}
+    c = Ctx(b, base, profile={'viewport': {'width': 844, 'height': 390}})
+    c.ctx.add_init_script("if(window.name==='q'&&!localStorage.getItem('__hs')){localStorage.setItem('izakaya-home-v1',%s);localStorage.setItem('__hs','1')}" % json.dumps(json.dumps(seed)))
+    act = "(()=>{const b=document.querySelector('.lfact.on');return b?b.textContent:''})()"
+
+    def island(why):
+        c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, why)
+        c.page.evaluate("HOME3.setHour(14)"); c.page.wait_for_timeout(600)
+
+    def go(x, z, want):
+        c.page.evaluate("([x,z])=>HOME3.teleport(x,z)", [x, z])
+        for _ in range(60):
+            c.page.wait_for_timeout(150)
+            if want in c.page.evaluate(act):
+                r = c.page.evaluate("(()=>{const r=document.querySelector('.lfact.on').getBoundingClientRect();return Math.min(r.width,r.height)})()")
+                if r < 44:
+                    raise AssertionError('「%s」按鈕只有 %spx，手機按不到' % (want, r))
+                return
+        raise AssertionError('走到 (%s,%s) 沒有出現「%s」，只看到「%s」' % (x, z, want, c.page.evaluate(act)))
+
+    def talk():
+        for _ in range(40):
+            if not c.page.evaluate("HOME3.quests.talking"):
+                return
+            c.click('.h3card .qopt, .h3card [data-k=next]', wait=120)
+        raise AssertionError('對話一直沒結束')
+    try:
+        c.open(); c.dismiss_modals(); island('不理任務')
+        if c.page.evaluate("HOME3.quests.talking||!!document.querySelector('.h3card.on')"):
+            raise AssertionError('一上島就跳視窗，作者要的是放鬆')
+        go(10, 52.4, '釣')
+        q = c.page.evaluate("HOME3.quests.info()")
+        if q['s'] or q['f']:
+            raise AssertionError('什麼都沒做，任務卻自己往前了：%s' % q)
+        c.page.evaluate("window.name='q'"); c.page.reload(); c.page.wait_for_timeout(1500); c.dismiss_modals(); island('修棧橋')
+        go(28, -1.4, '大造'); c.click('.lfact.on', wait=300); talk()
+        for i in range(6):
+            go(9.2, 49.4, '棧橋' if i == 0 else '再敲'); c.click('.lfact.on', wait=900)
+        for _ in range(40):
+            if c.page.evaluate("HOME3.quests.talking"):
+                break
+            c.page.wait_for_timeout(250)
+        talk()
+        if c.page.evaluate("HOME3.quests.info().s.pier") != 7:
+            raise AssertionError('棧橋敲完六下沒有修好')
+        c.page.wait_for_timeout(1200); c.page.evaluate("HOME3.teleport(1.5,51.9)"); c.page.wait_for_timeout(500)
+        if abs(c.page.evaluate("HOME3.probe().me.x") - 1.5) > .3:
+            raise AssertionError('修好的棧橋走不上去')
+        c.page.screenshot(path='/tmp/check-island-quest.png')
+        c.page.reload(); c.page.wait_for_timeout(1500); c.dismiss_modals(); island('重開')
+        if c.page.evaluate("HOME3.quests.info().s.pier") != 7:
+            raise AssertionError('重開之後任務進度不見了')
+        m = c.page.evaluate("()=>{const a={q:{s:{pier:7},f:{pw:1}}};homeLifeMerge(a,{q:{s:{pier:3,hat:1},f:{hat:1}}});return a.q}")
+        if m != {'s': {'pier': 7, 'hat': 1}, 'f': {'pw': 1, 'hat': 1}}:
+            raise AssertionError('兩支手機的任務進度合併錯了：%s' % m)
+    finally:
+        c.close()
+
+
 def sc_islandbig(b, base):
     """新版大島（2026/12/10）：花草樹木模型載得進來、⚙️ 畫質按鈕真實點擊會切換、自動找路走到沙灘／碼頭／北邊小丘頂（腳踩在地上、碼頭站在木板上）、
     網址加 ?oldisland 退回舊版島也開得起來。"""
@@ -6103,7 +6167,7 @@ def sc_guests(b, base):
 SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

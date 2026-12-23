@@ -266,6 +266,7 @@ export function makeEnv(o) {
 
   /* ── 草葉場 ── */
   let grassField = null;
+  let clearAt = null; function clearGrass(x, z, rx, rz) { clearAt = [x, z, rx, rz]; if (grassField) grassField.material.uniforms.uClear.value.set(...clearAt); }
   function makeGrass() {
     /* 2026/12/23 作者看圖選「疏」：地面乾淨、偶爾幾叢短草（密的像雜草）。一片草 1 個三角形，14 片一叢 */
     const N = mobile ? 16000 : 40000, R = mobile ? 22 : 28, TUFT = 14;
@@ -278,11 +279,11 @@ export function makeEnv(o) {
       const a = r() * 6.283, d = Math.sqrt(r()) * .2 / R; off[i * 4] = cx + Math.cos(a) * d; off[i * 4 + 1] = cz + Math.sin(a) * d; off[i * 4 + 2] = ch * (.6 + r() * .4); off[i * 4 + 3] = r() * 6.283; }
     g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4));
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) }, uClear: { value: new THREE.Vector4(0, 0, 0, 0) } }]),
       vertexShader: `
         #include <common>
         #include <fog_pars_vertex>
-        attribute vec4 off; uniform float uT, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
+        attribute vec4 off; uniform vec4 uClear; uniform float uT, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
         varying float vH; varying vec3 vCol; varying float vShade;
         void main(){
           vec2 rel = mod(off.xy * uR - uCam + uR, 2.*uR) - uR; vec2 wxz = uCam + rel;
@@ -291,6 +292,7 @@ export function makeEnv(o) {
           float dist = length(wxz - cameraPosition.xz);
           float fade = (1. - smoothstep(uR*.45, uR*.95, length(rel)));
           float h = (.25 + off.z * .3) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
+          if (uClear.z > 0.) { vec2 q = (wxz - uClear.xy) / uClear.zw; h *= smoothstep(.85, 1.15, length(q)); }   /* 鋪了坐墊的地方不長草 */
           float w = (.042 + off.z * .022) * (1. + smoothstep(4., uR, dist) * 1.8);
           vec3 p = position; vH = p.y;
           float ang = off.w; vec2 dir = vec2(cos(ang), sin(ang));
@@ -312,7 +314,7 @@ export function makeEnv(o) {
           #include <colorspace_fragment>
           #include <fog_fragment>
         }` });
-    mat.uniforms.uHT.value = HT;
+    mat.uniforms.uHT.value = HT; if (clearAt) mat.uniforms.uClear.value.set(...clearAt);
     grassField = new THREE.Mesh(g, mat); grassField.userData.max = N; grassField.userData.R = R; grassField.frustumCulled = false; grassField.userData.keep = 1; scene.add(grassField);
   }
 
@@ -626,7 +628,7 @@ export function makeEnv(o) {
       for (const l of LAMPL) { const u = l.userData; if (u.at === undefined) { u.at = -1; u.k = 0; }
         const keep = lampWant.includes(u.at); u.k = clamp(u.k + (keep ? dt : -dt) * (far ? 1e3 : 1.4), 0, 1);
         if (!keep && u.k <= 0) { const nx = lampWant.find(i => !LAMPL.some(q => q.userData.at === i)); if (nx !== undefined) { u.at = nx; const p = LAMPS[nx]; l.position.set(p[0], p[1], p[2]); if (far) u.k = 1; } }
-        l.intensity = lampK * sm(u.k); }
+        l.intensity = lampK * sm(u.k) * ((LAMPS[u.at] || 0)[3] || 1); }
     } else lampSnap = true;
   }
   function render(dt) {
@@ -663,5 +665,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; COMPOSERS.forEach(c => c.dispose()); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }
