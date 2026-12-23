@@ -1,7 +1,7 @@
 """真的 Android + Chrome 量「滑出系統列時遊戲有沒有動」。用法：fs.py <網站資料夾，內有 cur/ new/> <輸出資料夾>"""
 import sys,os,subprocess,time,json,threading,http.server,socketserver,urllib.request,re
 import cv2,numpy as np,websocket
-SITE,OUT=sys.argv[1:3];os.makedirs(OUT,exist_ok=True);LOG=open(OUT+'/log.txt','w')
+SITE,OUT=sys.argv[1:3];PKG=sys.argv[3] if len(sys.argv)>3 else 'com.android.chrome';os.makedirs(OUT,exist_ok=True);LOG=open(OUT+'/log.txt','w')
 def log(*a):
     s=' '.join(str(x) for x in a);print(s,flush=True);LOG.write(s+'\n');LOG.flush()
 def adb(*a,b=False,t=90):
@@ -69,8 +69,12 @@ def measure2(tag,key):
     """作者影片裡的順序：還沒全螢幕就先滑一次 → 點一下進全螢幕 → 再滑；以及拉過通知欄之後再滑。"""
     w,h=sorted(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]),reverse=True)
     top=f'input swipe {w//2} 2 {w//2} {h//3} 250'
-    for nm in('early','shade'):
-        if nm=='early':
+    for nm in('nofs','early','shade'):
+        if nm=='nofs':
+            if 'icon' not in tag:continue
+            ev("localStorage.setItem('izakaya-fs','0');document.fullscreenElement&&document.exitFullscreen();setTimeout(()=>location.reload(),1500);1",key);time.sleep(16)
+        elif nm=='early':
+            if 'icon' in tag:ev("localStorage.removeItem('izakaya-fs');location.reload();1",key);time.sleep(14)
             ev('document.fullscreenElement&&document.exitFullscreen()',key);time.sleep(4);sh(top);time.sleep(.8);sh(f'input tap {w//2} {h//2}');time.sleep(7)
         else:
             sh('cmd statusbar expand-notifications');time.sleep(2);sh('cmd statusbar collapse');time.sleep(5)
@@ -79,30 +83,30 @@ def measure2(tag,key):
 def land(on):
     sh('settings put system accelerometer_rotation 0');sh('settings put system user_rotation %d'%(1 if on else 0));time.sleep(2)
 def main():
-    log('api',sh('getprop ro.build.version.release'),sh('dumpsys package com.android.chrome | grep -m1 versionName'))
+    log('api',sh('getprop ro.build.version.release'),PKG,sh(f'dumpsys package {PKG} | grep -m1 versionName'))
     adb('root');time.sleep(4);adb('wait-for-device')
     sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton');sh('settings put secure immersive_mode_confirmations confirmed')
-    sh('settings put global hide_error_dialogs 1');sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS');sh('cmd overlay enable com.android.internal.display.cutout.emulation.corner');time.sleep(6)
+    sh('settings put global hide_error_dialogs 1');sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS');sh('cmd overlay enable com.android.internal.display.cutout.emulation.corner');time.sleep(6)
     adb('reverse','tcp:8080','tcp:8080')
-    sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line");sh('am set-debug-app --persistent com.android.chrome');sh('am force-stop com.android.chrome')
+    sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line");sh(f'am set-debug-app --persistent {PKG}');sh(f'am force-stop {PKG}')
     for v in('cur','mid','new'):
         url=f'http://localhost:8080/{v}/index.html';key=f'/{v}/'
-        land(0);sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
+        land(0);sh(f'am start -n {PKG}/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
         log('seed',ev(seed(),key));ev('location.reload()',key);time.sleep(12)
-        land(1);time.sleep(4);v=='new' and (measure(v+'-tab',key),measure2(v+'-tab',key))
+        land(1);time.sleep(4);v=='new' and (measure2(v+'-tab',key))
         ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(2)
         open(f'{SITE}/{v}/inst.html','w').write('<!doctype html><meta name=viewport content="width=device-width"><link rel=manifest href=manifest.webmanifest><title>inst</title><h1>install page')
-        sh('am force-stop com.android.chrome');sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
+        sh(f'am force-stop {PKG}');sh(f'am start -n {PKG}/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
         sh('input keyevent 82');time.sleep(2);shot(v+'-06-menu')
         A2H=('Add to Home screen','Add to home screen','Install app')
         if not tapui(*A2H,tries=2):
             sh('input swipe 700 1500 700 500 300');time.sleep(1);shot(v+'-06b-menu');tapui(*A2H,tries=2)
         shot(v+'-07-add');tapui('Install','Add','Create shortcut',tries=3);time.sleep(2);shot(v+'-08-add');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
-        sh('am force-stop com.android.chrome');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
+        sh(f'am force-stop {PKG}');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
         nm=v.upper()+'FS'
         if tapui(nm,tries=4) or (sh('input swipe 900 1200 100 1200 200') or tapui(nm,tries=4)):
             time.sleep(14);land(1);time.sleep(3);measure(v+'-icon',key);measure2(v+'-icon',key)
-        sh('am force-stop com.android.chrome')
+        sh(f'am force-stop {PKG}')
         ic=sh("pm list packages | grep webapk");log('webapk',ic)
         for p in re.findall(r'package:(\S+)',ic):adb('uninstall',p)
         land(0)

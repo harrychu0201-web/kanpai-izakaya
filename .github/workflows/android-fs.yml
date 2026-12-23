@@ -11,7 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35]
+        include:
+          - { api: 36, chrome: stock }
+          - { api: 35, chrome: latest }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -26,6 +28,12 @@ jobs:
           pip install -q websocket-client opencv-python-headless numpy
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: latest chromium
+        if: matrix.chrome == 'latest'
+        run: |
+          B=https://commondatastorage.googleapis.com/chromium-browser-snapshots
+          for d in Android_Arm64 Android; do r=$(curl -sf $B/$d/LAST_CHANGE) || continue; echo $d $r; curl -sf -o /tmp/c.zip $B/$d/$r/chrome-android.zip && break; done
+          cd /tmp && unzip -q c.zip && find chrome-android -name '*.apk' | xargs ls -la
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -36,11 +44,13 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/android/fs.py /tmp/site /tmp/out || true
+          script: |
+            if [ "${{ matrix.chrome }}" = latest ]; then adb install -r -g $(find /tmp/chrome-android -name 'ChromePublic.apk' | head -1); fi
+            python3 tools/android/fs.py /tmp/site /tmp/out ${{ matrix.chrome == 'latest' && 'org.chromium.chrome' || 'com.android.chrome' }} || true
       - name: save results to this test branch
         if: always()
         run: |
-          d=androidout/${{ matrix.api }}; rm -rf $d; mkdir -p $d; cp /tmp/out/log.txt $d/ || true
+          d=androidout/${{ matrix.chrome }}; rm -rf $d; mkdir -p $d; cp /tmp/out/log.txt $d/ || true
           python3 -c "import cv2,glob,os,sys;[cv2.imwrite(sys.argv[1]+'/'+os.path.basename(f)[:-4]+'.jpg',cv2.resize(cv2.imread(f),None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA),[1,80]) for f in glob.glob('/tmp/out/*.png')]" $d
           git config user.name android-test; git config user.email actions@users.noreply.github.com
           git add -f $d; git commit -qm "虛擬機結果 api ${{ matrix.api }}" || exit 0
