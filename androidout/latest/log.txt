@@ -1,0 +1,88 @@
+api 15 org.chromium.chrome versionName=162.0.8235.0
+Failed to write while dumping service package: Broken pipe
+Starting: Intent { act=android.intent.action.VIEW dat=http://localhost:8080/... pkg=org.chromium.chrome }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: org.chromium.chrome/.browser.document.ChromeLauncherActivity
+WaitTime: 3611
+Complete
+12-23 11:16:30.232  4130  4130 F DEBUG   :       #08 pc 000000000017e98f  [anon:dalvik-main space]
+12-23 11:16:30.232  4130  4130 F DEBUG   :       #09 pc 00000000002332cb  /system/framework/x86_64/boot-framework.oat (android.app.ActivityThread$AndroidOs.access+219) (BuildId: bc047a67a4076b80992fbdfabdfba12acbd1924a)
+12-23 11:16:30.232  4130  4130 F DEBUG   :       #10 pc 000000000008a507  [anon:dalvik-main space]
+12-23 11:16:30.232  4130  4130 F DEBUG   :       #11 pc 000000000014d998  /system/framework/x86_64/boot.oat (java.io.UnixFileSystem.checkAccess+376) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-23 11:16:30.232  4130  4130 F DEBUG   :       #12 pc 00000000007faf4f  [stack]
+12-23 11:16:30.232  4130  4130 F DEBUG   :       #13 pc 000000000013ffe3  /system/framework/x86_64/boot.oat (java.io.File.exists+275) (BuildId: 68b5d9df423be4ebd4a6c38087fc90e635afb135)
+12-23 11:16:30.233  4130  4130 F DEBUG   :       #14 pc 0000000000000001  <unknown>
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x0  0000000000000000  x1  000077e200010260  x2  000000000000000c  x3  000000000000000d
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x4  000077e4e651f740  x5  000077e200224229  x6  000000006fa87e4f  x7  0000000085845dd1
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x8  000000000000000d  x9  74737269662d6f6e  x10 000000000000000c  x11 000000000000000c
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x12 000000006e75722d  x13 0000000000000008  x14 000077e4e651f750  x15 0000000000000000
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x16 000077e4fe8c4c28  x17 000077e4e78ea658  x18 000077e4e4d20000  x19 0000000000000000
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x20 0000000000000000  x21 0000000000000000  x22 0000000000000000  x23 0000000000000000
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x24 0000000000000000  x25 0000000000000000  x26 0000000000000000  x27 0000000000000000
+12-23 11:16:30.261  4130  4130 F DEBUG   :     x28 0000000000000000  x29 0000000000000000  lr  0000000000000000  sp  000077e4e651fff0
+12-23 11:16:30.261  4130  4130 F DEBUG   :     pc  0000000000000000  pst 0000000000000000
+12-23 11:16:30.261  4130  4130 F DEBUG   :   
+12-23 11:16:30.261  4130  4130 F DEBUG   : 1 total frames
+12-23 11:16:30.261  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.261  4130  4130 F DEBUG   :       #00 pc 0000000000000000  <unknown>
+12-23 11:16:30.263  4130  4130 F DEBUG   : 10 total frames
+12-23 11:16:30.263  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.263  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.263  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.263  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.263  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.263  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.263  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.264  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.264  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.268  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.268  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.269  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.269  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.269  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.269  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.269  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.269  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.269  4130  4130 F DEBUG   : 13 total frames
+12-23 11:16:30.269  4130  4130 F DEBUG   : backtrace:
+12-23 11:16:30.432   585   683 W UsageStatsService: Unexpected activity event reported! (org.chromium.chrome/org.chromium.chrome.browser.document.ChromeLauncherActivity event : 23 instanceId : 62298378)
+12-23 11:16:33.022  1456  1472 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~oJnGnJ-6bUo49QApm8RGQw==/org.chromium.chrome-0rHXPS2IJHPPyujlQ69Htg==/base.apk' with 1 weak references
+12-23 11:16:33.294  1177  3267 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 11:16:33.351  1177  1191 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~oJnGnJ-6bUo49QApm8RGQw==/org.chromium.chrome-0rHXPS2IJHPPyujlQ69Htg==/base.apk' with 2 weak references
+12-23 11:16:33.389  4226  4226 E gs.intelligence: Not starting debugger since process cannot load the jdwp agent.
+12-23 11:16:33.755  1177  3891 V SettingsSearchProvider: com.android.settings.development.WirelessDebuggingFragment$2@a8c59f1 tried to add an empty non-indexable key
+12-23 11:16:33.846  1177  3891 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 11:16:37.555  1490  2368 I GmsDebugLogger: [78] 
+12-23 11:16:37.694  1490  2368 I GmsDebugLogger: [73] 1801
+12-23 11:16:37.695  1490  2368 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-23 11:16:37.943  1490  3667 I GmsDebugLogger: [46] container:2423359190800
+12-23 11:16:38.124  1490  1503 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~oJnGnJ-6bUo49QApm8RGQw==/org.chromium.chrome-0rHXPS2IJHPPyujlQ69Htg==/base.apk' with 1 weak references
+12-23 11:16:38.206  1490  2368 I GmsDebugLogger: [83] 1 []
+12-23 11:16:38.321  1490  3308 I GmsDebugLogger: [73] 1801
+12-23 11:16:38.324  1490  3308 I GmsDebugLogger: [30] [TfliteDynamiteDynamite.integ:264010405100800]
+12-23 11:16:38.400  1490  3308 I GmsDebugLogger: [83] 1 [tflite_dynamite]
+12-23 11:16:38.459  1490  3308 I GmsDebugLogger: [73] 1801
+12-23 11:16:38.463  1490  3308 I GmsDebugLogger: [30] [MapsCoreDynamite.integ:241610202100800]
+12-23 11:16:38.465  1490  3308 I GmsDebugLogger: [83] 1 [maps_core]
+12-23 11:16:38.506  1490  3308 I GmsDebugLogger: [73] 1801
+12-23 11:16:38.511  1490  3308 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-23 11:16:38.521  1490  3308 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-23 11:16:38.575  1490  2368 I GmsDebugLogger: [73] 1801
+12-23 11:16:38.578  1490  2368 I GmsDebugLogger: [30] [TfliteDynamiteDynamite.integ:264010405100800]
+12-23 11:16:38.588  1490  2368 I GmsDebugLogger: [83] 1 [tflite_dynamite]
+12-23 11:16:38.593  1490  1500 W gle.android.gms: Missing inline cache for void com.google.android.gms.chimera.debug.ModuleSetJournalUpdate$ModuleSetJournalIntentOperation.a(android.content.Context, byte[], boolean)
+12-23 11:16:41.371  1561  1561 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
+12-23 11:16:54.872  1305  4174 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.chimera_debug [CONTEXT service_id=204 ]
+12-23 11:16:54.872  1305  4174 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.chimera_debug
+12-23 11:16:56.782  1490  4339 I GmsDebugLogger: [73] 1801
+12-23 11:16:56.787  1490  4339 I GmsDebugLogger: [30] [MapsCoreDynamite.integ:241610202100800]
+12-23 11:16:56.791  1490  4339 I GmsDebugLogger: [83] 1 [maps_core]
+12-23 11:16:56.904  1490  4308 I PeopleInitIntentOp: Not initializing debuggability [CONTEXT service_id=5 ]
+12-23 11:16:57.089  1490  4308 I GmsDebugLogger: [73] 1801
+12-23 11:16:57.091  1490  4308 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-23 11:16:57.096  1490  4308 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-23 11:16:57.248  1490  1503 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~oJnGnJ-6bUo49QApm8RGQw==/org.chromium.chrome-0rHXPS2IJHPPyujlQ69Htg==/base.apk' with 1 weak references
+12-23 11:16:57.320  1490  4342 I GmsDebugLogger: [73] 1801
+12-23 11:16:57.323  1490  4342 I GmsDebugLogger: [30] [TfliteDynamiteDynamite.integ:264010405100800]
+12-23 11:16:57.325  1490  4342 I GmsDebugLogger: [83] 1 [tflite_dynamite]
