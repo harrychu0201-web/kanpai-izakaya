@@ -27,6 +27,7 @@
   morph     工作台局部更新（setHTML）和整塊重建結果一致；營業中啤酒機不會每 0.1 秒整塊重建
   wagashi3dk 和果子屋 新廚房（蒸籠／燒烤／烤箱／冷菓／糖飴）12 種新商品真實點擊做完、商店買與上下架、新手教學、招財貓退款
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
+  lblfit    營業畫面的字不能互相蓋住、不能被切掉；淨利不壓星星；晚上天色不蓋窗格和燈籠
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
   kitchen   招牌菜工房：本店進出、買菜、切割、旋鈕、淋醬、評分及收藏
   lbedit    排行榜單筆成績編輯（作者限定）：✏️ 改值／清掉／擋上傳、一般玩家看不到
@@ -2777,6 +2778,74 @@ def sc_h3smooth(b, base):
         go, after = h3sm_walkoff(c, '家裡')
         if after > .1:
             raise AssertionError('家裡：視窗失去焦點後人物還在自己走（又走了 %s）' % after)
+        if c.errors:
+            raise AssertionError('程式錯誤：%s' % c.errors[:3])
+    except Exception:
+        c.page.screenshot(path='/tmp/check-fail.png'); raise
+    finally:
+        c.close()
+
+
+def sc_h3load(b, base):
+    """我的島（2026/12/23）：最花時間的準備要在載入畫面裡做完；自己選的畫質下次進島還在；晚上走路時路燈的光不能突然跳"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("Date.prototype.getHours=()=>22;CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        if c.page.evaluate("!(HOME3.env.QS.t0>0)"):
+            raise AssertionError('載入畫面收掉時，整座島還沒先畫過一次（會在玩家看到島之後才頓）')
+        for _ in range(3):
+            c.click('.home3 [data-i3=qual]', wait=1200)
+        if c.page.evaluate("HOME3.qLabel()") != '低':
+            raise AssertionError('畫質按三下應該是「低」：%s' % c.page.evaluate("HOME3.qLabel()"))
+        j = c.page.evaluate("""async()=>{const L=[];HOME3.env.sun.parent.traverse(l=>{if(l.isPointLight&&l.distance===13)L.push(l)});const at=()=>{const m={};L.forEach(l=>{const k=l.position.x.toFixed(1)+','+l.position.z.toFixed(1);m[k]=(m[k]||0)+l.intensity});return m};
+          let x=-20,p=null,w=0;while(x<8){x+=.4;HOME3.teleport(x,1);await new Promise(r=>requestAnimationFrame(r));const m=at();if(p)for(const k of new Set([...Object.keys(m),...Object.keys(p)]))w=Math.max(w,Math.abs((m[k]||0)-(p[k]||0)));p=m}return w}""")
+        if j > 5:
+            raise AssertionError('晚上走路時路燈的光突然跳（一格變了 %.1f，最亮是 9）' % j)
+        c.click('[data-act=h3back]', wait=1200)
+        c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '再進我的島')
+        if c.page.evaluate("HOME3.qLabel()") != '低':
+            raise AssertionError('自己選的畫質沒有記住：%s' % c.page.evaluate("HOME3.qLabel()"))
+        if c.errors:
+            raise AssertionError('程式錯誤：%s' % c.errors[:3])
+    except Exception:
+        c.page.screenshot(path='/tmp/check-fail.png'); raise
+    finally:
+        c.close()
+
+
+def sc_walkers(b, base):
+    """我的島的路人（2026/12/23）：進島就有人；不會在眼前冒出來或消失；路人之間不撞臉；深夜也有一個；點路人會冒一句話、不開人物卡；玩家一直看得到人"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("window.__h=16;const G=Date.prototype.getHours;Date.prototype.getHours=function(){return window.__h!=null?window.__h:G.call(this)};CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        if len(c.page.evaluate("HOME3.walkers.info()")) < 2:
+            raise AssertionError('剛進島附近沒有路人')
+        r = c.page.evaluate("""()=>{const W=HOME3.walkers,me=HOME3.walkState();let pv=new Set(W.live.map(p=>p.wd.id)),pop=[],dup=0,mx=0,v=0,n=0,big=0,acts={},at={};
+          for(let i=0;i<12000;i++){W.update(.04);mx=Math.max(mx,W.live.length);n++;if(W.live.some(p=>W.seen(p.x,p.z,0)))v++;const nw=new Set(W.live.map(p=>p.wd.id));
+            for(const p of W.live){if(!pv.has(p.wd.id)&&W.seen(p.x,p.z,0)&&Math.hypot(p.x-me.x,p.z-me.z)<55)pop.push(p.wd.id);acts[p.chase?'chase':p.act]=1;const q=at[p.wd.id];if(q&&pv.has(p.wd.id)&&Math.hypot(p.x-q[0],p.z-q[1])>.6)big++;at[p.wd.id]=[p.x,p.z]}
+            const f=W.live.filter(p=>p.wd.face!==4).map(p=>p.wd.face);if(new Set(f).size<f.length)dup++;pv=nw}
+          return {pop,dup,mx,see:v/n,big,acts:Object.keys(acts),max:matchMedia('(pointer:coarse)').matches}}""")
+        if r['pop']: raise AssertionError('路人在玩家眼前憑空出現：%s' % r['pop'][:5])
+        if r['big']: raise AssertionError('路人瞬間移動 %s 次' % r['big'])
+        if r['see'] < .6: raise AssertionError('站在廣場旁，看得到路人的時間只有 %d%%' % (r['see'] * 100))
+        for a in ('chat', 'look', 'chase'):
+            if a not in r['acts']: raise AssertionError('8 分鐘內沒有人做 %s：%s' % (a, r['acts']))
+        c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!HOME3.walkerAt();i++)W.update(.04)}")   # 等到有人停在按鈕沒蓋住的地方
+        q = None
+        for _ in range(20):
+            c.page.wait_for_timeout(300); q = c.page.evaluate("HOME3.walkerAt()")
+            if q: break
+            c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!HOME3.walkerAt();i++)W.update(.04)}")
+        if not q: raise AssertionError('畫面裡找不到可以點的路人：%s' % c.page.evaluate("HOME3.walkers.info()"))
+        c.page.mouse.click(q['x'], q['y']); c.page.wait_for_timeout(500)
+        s = c.page.evaluate("[HOME3.walkers.saying(),!!document.querySelector('.home3 .h3card.on')]")
+        if not s[0] or s[1]: raise AssertionError('點路人應該冒一句話、不開人物卡：%s' % s)
+        n = c.page.evaluate("()=>{window.__h=1;const W=HOME3.walkers;let a=0;for(let i=0;i<9000;i++){W.update(.04);if(i>4000&&W.live.length)a++}return a/5000}")
+        if n < .5: raise AssertionError('深夜幾乎沒有人（%d%%）' % (n * 100))
         if c.errors:
             raise AssertionError('程式錯誤：%s' % c.errors[:3])
     except Exception:
@@ -5717,10 +5786,64 @@ def sc_day1(b, base):
         c.close()
 
 
-SCENARIOS = [('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+LBLFIT_JS = """()=>{const o=[];const vis=e=>e.offsetParent&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden';
+const L=[...document.querySelectorAll('#stations .lbl')].filter(vis).filter(e=>e.textContent.trim()).map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width&&r.left<innerWidth&&r.right>0);
+const S=document.querySelector('#stations').getBoundingClientRect();
+for(let i=0;i<L.length;i++){const a=L[i][1];if(a.left<-1||a.right>innerWidth+1||a.bottom>innerHeight+1)o.push('超出 '+L[i][0].textContent);
+for(let j=i+1;j<L.length;j++){const b=L[j][1],x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>1.5&&y>2)o.push('疊 '+L[i][0].textContent+' × '+L[j][0].textContent+' '+x.toFixed(0))}}
+document.querySelectorAll('#stations .locked').forEach(k=>{const st=k.parentElement,l=st.querySelector('.lbl');if(!l||!vis(k))return;const a=l.getBoundingClientRect(),b=k.getBoundingClientRect();if(b.width<st.getBoundingClientRect().width*.8)return;if(a.left<b.left-1.5||a.right>b.right+1.5)o.push('鎖住被切 '+l.textContent)});
+const em=document.querySelector('.goal em');if(em){const r=document.createRange();r.selectNodeContents(em);const a=r.getBoundingClientRect(),g=document.querySelector('.goal').getBoundingClientRect();if(a.right>g.right)o.push('淨利超出');[...document.querySelectorAll('.goal span')].forEach((s,i)=>{const b=s.getBoundingClientRect();if(b.left<a.right-1&&b.right>a.left)o.push('淨利壓第'+(i+1)+'顆星');if(b.right>g.right+1)o.push('星超出')})}
+return o}"""
+
+
+def sc_lblfit(b, base):
+    """營業畫面的字不能互相蓋住、不能被切掉（2026/12/23 作者：「我之前生氣你的就是這些小地方」）。
+    四家 2D 店 × 每一頁 × 第 1 天與第 60 天 × 六種語言裡最長的幾種：食材標籤不互相蓋住、不超出畫面、鎖住的格子不露出半截字；
+    淨利從負的到七位數都不能壓到星星；晚上的天色只能塗在窗紙上，窗前的燈籠要在天色前面。"""
+    seed = dict(SEED_SAVE)
+    seed.update({'coins': 30000000, 'up': {'seats': 6, 'grill': 5, 'fryer': 3, 'warmN': 6, 'taps': 2, 'tap': True, 'warm': True, 'decor': True, 'cat': False}})
+    bad = []
+    for lang in ('zh-Hant', 'en', 'id'):
+        for day in (60, 1):
+            c = Ctx(b, base, seed=False)
+            c.ctx.add_init_script("if(!localStorage.getItem('__lf')){localStorage.setItem('%s',%s);localStorage.setItem('%s',JSON.stringify({tut:1}));localStorage.setItem('izakaya-lang','%s');localStorage.setItem('__lf','1')}"
+                                  % (SAVE_KEY, json.dumps(json.dumps(dict(seed, day=day))), REC_KEY, lang))
+            c.open()
+            try:
+                ev = c.page.evaluate
+                c.dismiss_modals(8)
+                ev("CL.user={email:ADMIN_EMAIL,uid:'lf',name:'lf',photo:''}")
+                c.click('[data-act=cont]', wait=900)
+                ev("(()=>{ST.menu=ST.menu||{};for(const k in ITEMS)ST.menu[k]=1;ST.rm={up:{staff:0},seen:true,menu:{}};ST.sushi={up:{},seen:true,nv:1,tut:true,tutAsk:true,menu:{}};ST.tep={up:{},menu:{}};save()})()")
+                for w in (('iz', 'rm', 'sushi', 'tep') if day == 60 else ('iz',)):
+                    ev("w=>{closeModal();ST.where=w;showDayIntro()}", w)
+                    c.page.wait_for_timeout(300)
+                    c.click('.modal [data-act=start]', wait=900)
+                    for pg in (1, 2, 3):
+                        if pg > 1:
+                            q = c.page.locator('[data-pgk="%d"]' % pg)
+                            if not q.count():
+                                continue
+                            q.first.click(); c.page.wait_for_timeout(250)
+                        for n in ((20190,) if pg > 1 else (0, -13300, 1234567, 20190)):
+                            ev("n=>{R.earned=n>0?n:0;R.cost=n<0?-n:0;renderHUD()}", n); c.page.wait_for_timeout(60)
+                            bad += ['%s 第%d天 %s 第%d頁：%s' % (lang, day, w, pg, x) for x in ev(LBLFIT_JS)]
+                    if w == 'iz':
+                        ok = ev("(()=>{const s=document.getElementById('artsky');if(!s)return true;const g=s.closest('[clip-path]');return !!g&&!!g.nextElementSibling&&g.nextElementSibling.localName==='image'&&(g.nextElementSibling.getAttribute('href')||'').includes('art-kitchen')})()")
+                        if not ok:
+                            bad.append('居酒屋：晚上的天色蓋住窗格或燈籠')
+                    ev("()=>{R=null}")
+                c.expect_clean('標籤檢查 %s' % lang)
+            finally:
+                c.close()
+    if bad:
+        raise AssertionError('畫面上的字互相蓋住或被切掉（共 %d 處）：\n  ' % len(set(bad)) + '\n  '.join(sorted(set(bad))[:40]))
+
+
+SCENARIOS = [('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

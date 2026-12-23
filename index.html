@@ -55,11 +55,11 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .pill.clock{gap:6px;font-size:13px}.pill.clock b{font-size:19px;color:#fff3c4}
 .pill b{font-family:var(--f-disp);font-weight:400;font-size:17px;color:var(--amber);font-variant-numeric:tabular-nums}
 .day{background:var(--lacquer);border-color:var(--lacquer-d);font-family:var(--f-disp);font-weight:400;font-size:17px}
-.goal{flex:1 1 260px;min-width:200px;position:relative;height:30px;background:#1a0e08;border:2px solid #5a3420;border-radius:999px;overflow:hidden}
+.goal{flex:1 1 260px;min-width:200px;position:relative;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px;height:30px;background:#1a0e08;border:2px solid #5a3420;border-radius:999px;overflow:hidden}
 .goal i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#e8932a,var(--amber));border-radius:999px;transition:width .3s}
 .goal span{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:16px;color:#6b4a30;text-shadow:0 1px 0 #000}
 .goal span.on{color:#fff6c2;text-shadow:0 0 6px #ff9a2a}
-.goal em{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-style:normal;font-family:var(--f-ui);font-weight:500;font-size:15px;color:#fff;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+.goal .gt{flex:1 1 72px;min-width:72px;height:calc(100% - 8px);position:relative;background:#000a;border-radius:999px;overflow:hidden}.goal em{flex:none;white-space:nowrap;font-style:normal;font-family:var(--f-ui);font-weight:500;font-size:15px;color:#fff;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 .hud .icon-btn{width:36px;height:36px;border-radius:50%;background:#1a0e08;border:2px solid #5a3420;display:grid;place-items:center;font-size:13px;line-height:1;padding:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
 .hud .icon-btn .ico{display:block;line-height:1}
 .hud .icon-btn svg{width:50%;height:50%;display:block;fill:#f3dfb4}
@@ -4817,9 +4817,20 @@ const WARM_NAME={miso:'味噌',dandan:'擔擔',chashurice:'叉燒飯',tsukemen:'
 function warmIcon(key){const b=key.split(':')[0];
   if(SUKEYS.includes(b)&&!SU_SASH[b]&&!SU_SAL[b]&&b!=='vanillaice')return sv(plateG()+`<g transform="translate(12 -3) scale(.76)">${suG(b,'done')}</g>`);
   return icon(key)}
+/* 保溫台台身（單人、多人共用）：空的時候要看得出是保溫台——不鏽鋼台身、每格一個不鏽鋼盤、底部一點暖光、冒熱氣（不要畫成橘紅色鐵網，會被認成燒烤台）。台身壓低，不擋中間客人的下巴（2026/12/23，原本是一塊米白長方形） */
+function warmTray(tw,h,m){const big=h>54,sw=(tw-8)/m,ty=big?20:15,by=h-3,fy=by-(big?13:10),x0=12;
+  let s=`<defs><linearGradient id="wmB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset="1" stop-color="#b4bbc3"/></linearGradient><linearGradient id="wmF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f979f"/><stop offset="1" stop-color="#666e77"/></linearGradient><linearGradient id="wmW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#565d66"/><stop offset=".55" stop-color="#8b8f92"/><stop offset="1" stop-color="#e2b27a"/></linearGradient></defs>
+  <path d="M${x0} ${ty}H${tw-x0}L${tw-3} ${fy}H3Z" fill="url(#wmB)" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M3 ${fy}H${tw-3}V${by-4}q0 4-4 4H7q-4 0-4-4Z" fill="url(#wmF)" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>`;
+  const px=(x,y)=>{const k=(y-ty)/(fy-ty),c=tw/2;return (c+(x-c)*((tw-2*x0)/(tw-6)+(1-(tw-2*x0)/(tw-6))*k)).toFixed(1)},y1=ty+4,y2=fy-3;
+  for(let i=0;i<m;i++){const x=4+i*sw+4,w=sw-8,q=n=>x+w*n;
+    s+=`<path d="M${px(x,y1)} ${y1}L${px(x+w,y1)} ${y1}L${px(x+w,y2)} ${y2}L${px(x,y2)} ${y2}Z" fill="url(#wmW)" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`;
+    const yb=y1+(y2-y1)*.34,cx=x+w/2,hv=d=>`M${(cx+d).toFixed(1)} ${ty+5}q-3-4 0-8t0-8`;
+    s+=`<path d="M${px(x+w*.12,yb)} ${yb.toFixed(1)}L${px(x+w*.88,yb)} ${yb.toFixed(1)}L${px(x+w*.92,y2-2)} ${y2-2}L${px(x+w*.08,y2-2)} ${y2-2}Z" fill="#f3d6ae" opacity=".55"/><path d="M${px(x+3,y1+2)} ${y1+2}L${px(x+w-3,y1+2)} ${y1+2}" stroke="#2c3138" stroke-width="2.4" opacity=".55"/><path d="${hv(-w*.14)}${hv(w*.14)}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".75"/>`}
+  s+=`<circle cx="${tw-16}" cy="${(fy+by)/2}" r="${big?3.4:2.8}" fill="#ff7a2a" stroke="${O}" stroke-width="1.4"/><circle cx="${tw-26}" cy="${(fy+by)/2}" r="${big?3.4:2.8}" fill="#d9dde2" stroke="${O}" stroke-width="1.4"/>`;
+  return s}
 function warmHTML(){
   const n=warmN(),m=n,tw=L.warmT.w,sw=(tw-8)/n,big=L.warmT.h>54,h=big?74:54,ic=big?Math.min(68,sw-4):Math.min(54,sw-6);
-  let s=`<svg viewBox="0 0 ${tw} ${h}" style="position:absolute;inset:0"><rect x="2" y="6" width="${tw-4}" height="${h-8}" rx="10" fill="#d7dce2" stroke="${O}" stroke-width="3"/><rect x="8" y="12" width="${tw-16}" height="${h-20}" rx="6" fill="#ffd9a0" opacity=".55"/><path d="M8 ${h-10}h${tw-16}" stroke="#ff8a3a" stroke-width="3" opacity=".6"/></svg>`;
+  let s=`<svg viewBox="0 0 ${tw} ${h}" style="position:absolute;inset:0">${warmTray(tw,h,m)}</svg>`;
   for(let i=0;i<m;i++){const x=4+i*sw;
     const w=R.warm[i];
     s+=`<div class="st slot" data-warm="${i}" style="left:${x+(big?2:3)}px;top:2px;width:${sw-(big?4:6)}px;height:${h-4}px">${w?`<div style="position:absolute;left:50%;top:${-8+(h-ic+8)/2}px;width:${ic}px;height:${ic-8}px;transform:translateX(-50%)">${warmIcon(w.key)}</div><span style="position:absolute;left:0;right:0;bottom:-1px;text-align:center;font-size:${big?12:9}px;line-height:${big?14:11}px;font-weight:700;color:#fff;background:rgba(40,28,20,.78);border-radius:4px;white-space:nowrap;overflow:hidden">${T(WARM_NAME[w.key]||(ITEMS[w.key]&&ITEMS[w.key].zh)||'')}</span>`:''}</div>`}
@@ -4943,10 +4954,30 @@ function morphKids(a,b){const an=Array.from(a.childNodes),bn=Array.from(b.childN
 function setHTML(el,h){if(cache.get(el)===h)return;cache.set(el,h);
   if(!el.firstChild){el.innerHTML=h;return}
   try{MORPH_T.innerHTML=h;morphKids(el,MORPH_T.content)}catch(e){el.innerHTML=h}}
+/* 食材標籤不能蓋到隔壁、也不能被切掉（2026/12/23）：跟隔壁標籤不會碰到就維持一行；會碰到才改兩行（名稱／價錢，或從空白斷開），再不行才縮字。還沒解鎖的不寫價錢 */
+const LBMW=new Map(),LBQ={L:null,w:{}};let LBCV=null;
+function lbW(s){let v=LBMW.get(s);if(v===undefined){if(!LBCV)LBCV=document.createElement('canvas').getContext('2d');LBCV.font='13px '+(getComputedStyle(document.body).fontFamily||'sans-serif');v=LBCV.measureText(s).width;LBMW.set(s,v)}return v}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{LBMW.clear();LBQ.L=null});
+const LBRE=/<span class="lbl">([^<]+)<\/span>/g;
+const lbOn=h=>typeof h==='string'&&h.includes('class="lbl"');
+const lbLock=h=>h.includes('class="locked"')&&(h.match(/class="lbl"/g)||[]).length===1;
+function lbNote(k,h){let w=0;if(lbOn(h)){const lk=lbLock(h);for(const m of h.matchAll(LBRE))w=Math.max(w,lbW(lk?m[1].replace(/ ¥.*$/,''):m[1])+16)}LBQ.w[k]=k==='rmtop'||k==='tap'?L[k].w:w}
+function lbHit(k){const b=L[k],w=LBQ.w[k],c=b.x+b.w*(b.k||1)/2,y=b.y+b.h*(b.k||1);if(!w)return false;
+  for(const j in L){const o=L[j],v=LBQ.w[j];if(j===k||!v)continue;const e=$('st-'+j);if(!e||e.hidden||Math.abs(o.y+o.h*(o.k||1)-y)>17)continue;
+    if((w*(b.k||1)+v*(o.k||1))/2+2>Math.abs(o.x+o.w*(o.k||1)/2-c))return true}
+  if(!LBQ.R)LBQ.R=Math.max(...Object.values(L).map(o=>(o.x+o.w*(o.k||1))||0))+4;return c-w*(b.k||1)/2<2||c+w*(b.k||1)/2>LBQ.R}
+function lblFit(k,h){if(L[k]&&(k==='rmtop'||k==='tap'&&tapsN()>1)){const r=k==='tap'?L[k].w/tapsN()-3:L[k].w-2;return h.replace(/<span class="lbl" style="font-size:(\d+)px;padding:0 (\d+)px">([^<]+)/g,(m,f,p,s)=>lbW(s)*f/13+2*p<=r?m:`<span class="lbl" style="font-size:${Math.max(7,Math.floor((r-4)/lbW(s)*130)/10)}px;padding:0 2px">${s}`)}if(!lbOn(h)||!L[k])return h;lbNote(k,h);const b=L[k],n=(h.match(LBRE)||[]).length;
+  const room=k==='tap'?b.w/Math.max(1,tapsN())-2:b.w+1,lock=lbLock(h),hit=n>1||lbHit(k);
+  return h.replace(LBRE,(m,s)=>{if(lock)s=s.replace(/ ¥.*$/,'');if(lbW(s)+16<=room||(!hit&&!lock))return `<span class="lbl">${s}</span>`;
+    let i=s.indexOf(' ¥');if(i<0&&s.includes(' ')){const c=s.length/2;i=[...s.matchAll(/ /g)].map(x=>x.index).sort((p,q)=>Math.abs(p-c)-Math.abs(q-c))[0]}
+    const ln=i>0?[s.slice(0,i),s.slice(i+1)]:[s],w=Math.max(...ln.map(lbW)),f=Math.max(8.5,Math.min(12,Math.floor((room-8)/w*130)/10));
+    return `<span class="lbl" style="font-size:${f}px;line-height:1.12;padding:2px 4px;border-radius:8px;text-align:center">${ln.join('<br>')}</span>`})}
+const stationHTML=k=>k==='gunT'?gunStandHTML():k==='grill'?grillHTML():k==='fryer'?fryerHTML():k==='warmT'?warmHTML():k==='teppan'?teppanHTML():k==='tempura'?tempuraHTML():k==='maki'?makiHTML():k==='sal'?salHTML():k==='tpn'?tpnHTML():k==='rmpan'?rmpanHTML():k==='rfry'?rfryHTML():k==='tyaki'?tyakiHTML():k==='tako'?takoHTML():k==='lamen'?lamenHTML():k==='tsk'?tskHTML():k==='tama'?stepHTML('tama'):k==='onig'?stepHTML('onig'):k==='mpot'?mpotHTML():k==='pgbtn'?pgHTML():k==='suord'?suOrdHTML():stHTML(k);
 function renderStations(){
+  if(LBQ.L!==L){LBQ.L=L;LBQ.w={};LBQ.R=0;for(const k in L){const e=$('st-'+k);if(e)try{lbNote(k,stationHTML(k))}catch(_){}}}
   for(const k in L){const el=$('st-'+k);if(!el)continue;
     if(el.hidden&&k!=='pgbtn')continue;
-    setHTML(el,k==='gunT'?gunStandHTML():k==='grill'?grillHTML():k==='fryer'?fryerHTML():k==='warmT'?warmHTML():k==='teppan'?teppanHTML():k==='tempura'?tempuraHTML():k==='maki'?makiHTML():k==='sal'?salHTML():k==='tpn'?tpnHTML():k==='rmpan'?rmpanHTML():k==='rfry'?rfryHTML():k==='tyaki'?tyakiHTML():k==='tako'?takoHTML():k==='lamen'?lamenHTML():k==='tsk'?tskHTML():k==='tama'?stepHTML('tama'):k==='onig'?stepHTML('onig'):k==='mpot'?mpotHTML():k==='pgbtn'?pgHTML():k==='suord'?suOrdHTML():stHTML(k));
+    setHTML(el,lblFit(k,stationHTML(k)));
     el.classList.toggle('held',(!!R.held&&R.held.src===k&&R.held.i==null)||(CUR==='oko'&&!!R.okHand&&OKTILE[k]===R.okHand));
     if(k==='gunT')el.classList.toggle('alert',gunAlert());
     if(CUR==='bar'&&k==='trash2')el.style.outline=R.bsel==='trash'?'3px solid #ffd23a':'';}
@@ -5310,7 +5341,10 @@ function crisisCook(){
 }
 function sky(){const e=$('sky');if(!R)return;const h0=hourNow(),cn=chOn(),h=cn&&h0<16?(h0<5?24:h0<6.5?18.6:16):h0;const c=cn&&h0>=6.5&&h0<16?['#9fd4ff','#dff1ff',.12]:cn&&h0>=5&&h0<6.5?['#7a3a6a','#ffb08a',.4]:h<17.5?['#ffd08a','#ffb04a',.22]:h<18.3?['#8a3a6a','#ff7a2a',.36]:h<19?['#3a2452','#c24a4a',.42]:['#070b1c','#14143a',.96];if(e){const t=$('skyT'),b=$('skyB');if(t)t.setAttribute('stop-color',c[0]);if(b)b.setAttribute('stop-color',c[1]);e.setAttribute('fill','url(#skygrad)');e.setAttribute('opacity',c[2])}const m=$('moon');if(m)m.setAttribute('opacity',h>=19?1:h>=18.6?.4:0);
   /* art room: same sky colour on the art window, moon in the window, and the room dims a little as the evening goes on */
-  const as=$('artsky');if(as){as.setAttribute('fill',c[1]);as.setAttribute('opacity',c[2])}const am=$('artmoon');if(am)am.setAttribute('opacity',h>=19?1:h>=18.6?.4:0);const ad=$('artdim');if(ad)ad.setAttribute('opacity',h<17.5?0:h<18.3?.05:h<19?.12:.2)}
+  const as=$('artsky');if(as){as.setAttribute('fill',h>=19?'#232a63':c[1]);as.setAttribute('opacity',h>=19?.88:c[2])}const am=$('artmoon');if(am)am.setAttribute('opacity',h>=19?1:h>=18.6?.4:0);const ad=$('artdim');if(ad)ad.setAttribute('opacity',h<17.5?0:h<18.3?.05:h<19?.12:.2)}
+/* 本店背景圖的窗戶：天色和月亮只塗在窗紙的格子裡，窗框、窗格不動，窗前的燈籠再疊回最前面（2026/12/23：原本整塊長方形蓋住窗格和燈籠，晚上像圖沒載入）。
+   座標是照背景圖 art-kitchen 量的，換背景圖要重量。 */
+const artWin=()=>`<defs><clipPath id="awPane"><path d="M662 168.5H681.5V232.5H662zM662 243H681.5V321H662zM662 332H681.5V390H662zM692.5 168.5H715V232.5H692.5zM692.5 243H715V321H692.5zM692.5 332H715V390H692.5zM724 168.5H750V232.5H724zM724 243H750V321H724zM724 332H750V390H724zM761.5 168.5H785V232.5H761.5zM761.5 243H785V321H761.5zM761.5 332H785V390H761.5zM796.5 168.5H822V232.5H796.5zM796.5 243H822V321H796.5zM796.5 332H822V390H796.5zM833.5 168.5H857.5V232.5H833.5zM833.5 243H857.5V321H833.5zM833.5 332H857.5V390H833.5zM868.5 175.5H894V232.5H868.5zM868.5 244H894V321H868.5zM868.5 332H894V387H868.5zM903 175.5H927V232.5H903zM903 244H927V321H903zM903 332H927V387H903zM938 175.5H962V232.5H938zM938 244H962V321H938zM938 332H962V387H938zM972.5 175.5H993.5V232.5H972.5zM972.5 244H993.5V321H972.5zM972.5 332H993.5V387H972.5zM1016 175.5H1042V232.5H1016zM1016 244H1042V321H1016zM1016 332H1042V387H1016zM1051.5 175.5H1075.5V232.5H1051.5zM1051.5 244H1075.5V321H1051.5zM1051.5 332H1075.5V387H1051.5zM1085 175.5H1110.5V232.5H1085zM1085 244H1110.5V321H1085zM1085 332H1110.5V387H1085zM1120.5 175.5H1145V232.5H1120.5zM1120.5 244H1145V321H1120.5zM1120.5 332H1145V387H1120.5zM1167 168.5H1185.5V232.5H1167zM1167 243H1185.5V321H1167zM1167 332H1185.5V390H1167zM1197 168.5H1218.5V232.5H1197zM1197 243H1218.5V321H1197zM1197 332H1218.5V390H1197zM1229 168.5H1252.5V232.5H1229zM1229 243H1252.5V321H1229zM1229 332H1252.5V390H1229zM1264 168.5H1290V232.5H1264zM1264 243H1290V321H1264zM1264 332H1290V390H1264zM1301 168.5H1324.5V232.5H1301zM1301 243H1324.5V321H1301zM1301 332H1324.5V390H1301zM1333 168.5H1355V232.5H1333zM1333 243H1355V321H1333zM1333 332H1355V390H1333z"/></clipPath><clipPath id="awLamp"><path d="M1235 137h38q9 0 10 13q4 20 2 48q-1 28-9 33v10h-44v-10q-8-5-10-33q-2-28 2-48q1-13 11-13z"/></clipPath><radialGradient id="awMoon"><stop offset="0" stop-color="#fff6d6"/><stop offset=".3" stop-color="#ffefc0" stop-opacity=".95"/><stop offset=".42" stop-color="#b9c4ff" stop-opacity=".5"/><stop offset="1" stop-color="#6a78d8" stop-opacity="0"/></radialGradient></defs><g clip-path="url(#awPane)" style="pointer-events:none"><rect id="artsky" x="652" y="158" width="716" height="248" fill="#ffb04a" opacity=".25"/><g id="artmoon" opacity="0"><circle cx="742" cy="216" r="96" fill="url(#awMoon)"/></g></g><image href="${ARTIMG.kitchen}" x="0" y="0" width="1900" height="918" preserveAspectRatio="none" clip-path="url(#awLamp)" style="pointer-events:none"/>`;
 function live(){return R&&!R.settled?ST.coins+R.earned-R.cost-R.stolen-R.fines:ST.coins}
 function canPay(n){if(live()>=n)return true;toast(T('錢包沒錢了，買不起食材！'));askLoan();return false}
 const LOAN_MIN=1000,LOAN_MAX=100000,LOAN_PRESETS=[5000,10000,30000,50000];
@@ -6003,7 +6037,7 @@ function renderHUD(){document.body.classList.toggle('playing',!!R);
   if(!ST){$('hud').innerHTML='';return}
   const g=R?R.goals:null,e=Math.max(0,net()+(R?R.rent:0)),max=g?g[2]*1.1:1;
   setHTML($('hud'),`<div class="pill day">${R&&R.where==='rm'?'🍜 ':R&&R.where==='sushi'?'🍣 ':R&&R.where==='tep'?'🔥 ':R&&R.where==='oko'?'🥞 ':R&&R.where==='bar'?'🍸 ':''}${T('第 {0} 天',ST.day)}</div>
-    ${R?`<div class="goal" aria-label="${T('今日淨利')}"><i style="width:${Math.min(100,e/max*100)}%"></i><em>${T('淨利 {0}',yen(net()))}</em>${g.map(v=>`<span class="${e>=v?'on':''}" style="left:${v/max*100}%">★</span>`).join('')}</div>
+    ${R?`<div class="goal" aria-label="${T('今日淨利')}"><em>${T('淨利 {0}',yen(net()))}</em><div class="gt"><i style="width:${Math.min(100,e/max*100)}%"></i>${g.map(v=>`<span class="${e>=v?'on':''}" style="left:${v/max*100}%">★</span>`).join('')}</div></div>
     <div class="pill clock"><b>${clockStr()}</b>${PERIOD(hourNow())}</div>${R.ev&&R.ev.ev?`<div class="pill ev" title="${esc(evDesc(R.ev))}">${evLabel(R.ev)}</div>`:''}`:'<div style="flex:1"></div>'}
     ${CUR==='oko'?okHudPills():CUR==='bar'?barHudPills():CUR==='tep'?tpHudPills():CUR==='sushi'?(suStaffLv()&&!soloK('sushistaff')?`<div class="pill staff">${T('店員')} <b style="font-size:14px;font-family:var(--f-ui);font-weight:900">${T('健太郎')}${'★'.repeat(suStaffLv()-1)}</b></div>`:''):CUR==='rm'?((rmStaffLv()||rmStaff2Lv()||rmFryStaffLv())?`<div class="pill staff">${T('店員')} <b style="font-size:14px;font-family:var(--f-ui);font-weight:900">${[rmStaffLv()?T('小葵')+'★'.repeat(rmStaffLv()-1):'',rmStaff2Lv()?T('山田')+'★'.repeat(rmStaff2Lv()-1):'',rmFryStaffLv()?T('大輔')+'★'.repeat(rmFryStaffLv()-1):''].filter(Boolean).join('・')}</b></div>`:''):(staffLv('waiter')||staffLv('helper')||staffLv('chef'))?`<div class="pill staff">${T('店員')} <b style="font-size:14px;font-family:var(--f-ui);font-weight:900">${[staffLv('waiter')?T('小美')+(staffLv('waiter')>1?'★'.repeat(staffLv('waiter')-1):''):'',staffLv('helper')?T('阿健')+(staffLv('helper')>1?'★'.repeat(staffLv('helper')-1):''):'',staffLv('chef')?T('阿強')+(staffLv('chef')>1?'★'.repeat(staffLv('chef')-1):''):''].filter(Boolean).join('・')}</b></div>`:''}
     ${(()=>{const w=R?live():ST.coins;return `<div class="pill ${w<0?'neg':''}">${T('錢包')} <b>${w<0?'−':''}¥${Math.abs(Math.round(w)).toLocaleString('en-US')}</b></div>`})()}${ST.debt?`<div class="pill staff">${T('借款')} <b>${yen(ST.debt)}</b></div>`:''}
@@ -8272,7 +8306,7 @@ drawBg=function(){_drawBg();if(!artOn()||CUR==='sushi'||CUR==='tep'||CUR==='oko'
   const mk=()=>{const im=document.createElementNS(NS,'image');im.setAttribute('href',ARTIMG.kitchen);im.setAttribute('x',0);im.setAttribute('y',oy);im.setAttribute('width',W);im.setAttribute('height',ih);im.setAttribute('preserveAspectRatio','xMidYMid slice');return im};
   /* the art room has its own lit window, so the time of day is drawn on top of it: window sky tint, moon and a light room dim (see sky()) */
   const mkBg=()=>{const s=document.createElementNS(NS,'svg');s.setAttribute('x',0);s.setAttribute('y',oy);s.setAttribute('width',W);s.setAttribute('height',ih);s.setAttribute('viewBox','0 0 1900 918');s.setAttribute('preserveAspectRatio','xMidYMid slice');const HD=(()=>{try{const hh=ST&&evNow().hol;return hh?holDeco(hh):''}catch(e){return ''}})();
-    s.innerHTML=`<image href="${ARTIMG.kitchen}" x="0" y="0" width="1900" height="918" preserveAspectRatio="none"/>${HD}${dkArtDeco()}<rect id="artsky" x="652" y="158" width="716" height="248" fill="#ffb04a" opacity=".25" style="pointer-events:none"/><g id="artmoon" opacity="0" style="pointer-events:none"><circle cx="700" cy="196" r="22" fill="#fff6d6"/></g><rect id="artdim" x="0" y="0" width="1900" height="918" fill="#070b1c" opacity="0" style="pointer-events:none"/>`;return s};
+    s.innerHTML=`<image href="${ARTIMG.kitchen}" x="0" y="0" width="1900" height="918" preserveAspectRatio="none"/>${artWin()}${HD}${dkArtDeco()}<rect id="artdim" x="0" y="0" width="1900" height="918" fill="#070b1c" opacity="0" style="pointer-events:none"/>`;return s};
   bg.insertBefore(mkBg(),bg.firstChild);
   const ct=$('counter'),g=ct.firstElementChild;if(g)[...g.children].forEach(e=>{if(e.tagName==='rect'||e.tagName==='path')e.style.display='none'});
   const cy=Math.round(oy+ih*.507)-1,cp=document.createElementNS(NS,'clipPath');cp.setAttribute('id','artclip');const cr=document.createElementNS(NS,'rect');cr.setAttribute('x',0);cr.setAttribute('y',cy);cr.setAttribute('width',W);cr.setAttribute('height',H-cy);cp.appendChild(cr);
@@ -9663,7 +9697,7 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
    <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的島</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-ba24b551.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-9d961fa9.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
@@ -9671,7 +9705,7 @@ let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
 function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>我的島</b>（3D・測試中，只有作者和管理員看得到）<br><small>在島上散步、設計自己房子的外觀、進屋布置；走進好友的島逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去我的島</button><button class="btn alt" data-act="h3demo">逛示範島</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-ba24b551.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-9d961fa9.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -10918,7 +10952,7 @@ function cxSkel(L,pg){const wh=isPhone()?64:54,w=[L.warm[0],L.warm[1],L.warm[2],
   g+=`<rect x="10" y="16" width="230" height="150" fill="#ff5a10" opacity=".18"/>`;for(let i=0;i<9;i++)g+=`<path d="M10 ${26+i*17}h230" stroke="#8a9098" stroke-width="2.5"/>`;
   const basket=`<rect x="3" y="8" width="30" height="72" rx="4" fill="none" stroke="#5a5f66" stroke-width="3"/><path d="M3 30h30M3 52h30M13 8v72M23 8v72" stroke="#5a5f66" stroke-width="1.5"/>`;
   return `<div class="cxk" style="width:${L.W}px;height:${L.H}px">`
-   +cxBox(w,'wm',sv(`<rect x="2" y="6" width="${tw-4}" height="${wh-8}" rx="10" fill="#d7dce2" stroke="${O}" stroke-width="3"/><rect x="8" y="12" width="${tw-16}" height="${wh-20}" rx="6" fill="#ffd9a0" opacity=".55"/><path d="M8 ${wh-10}h${tw-16}" stroke="#ff8a3a" stroke-width="3" opacity=".6"/>`,`0 0 ${tw} ${wh}`),'',`<span class="cxpart" id="cxp-wm"></span>`)
+   +cxBox(w,'wm',sv(warmTray(tw,wh,CO_WARM),`0 0 ${tw} ${wh}`),'',`<span class="cxpart" id="cxp-wm"></span>`)
    +(pg===1?(''
    +`<div class="cxs" style="left:${L.grill[0]}px;top:${L.grill[1]}px;width:250px;height:182px;cursor:default">${sv(g,'0 0 250 182')}<div class="cxpart" id="cxp-gr"></div><span class="cxl">燒烤台</span></div>`
    +cxRawSk('neg',L.rawN)+cxRawSk('tsu',L.rawT)
