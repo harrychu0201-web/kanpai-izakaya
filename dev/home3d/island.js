@@ -476,6 +476,7 @@ export function island(o) {
   /* ───────── 人 ───────── */
   /* 3D 角色：面向走路的方向（停下來保持原本方向；聊天時面向對方），身高跟原本立牌一樣 */
   function chibiStep(p, dt, t, look) {
+    if(p.ch.resident)p.stepDistance=p.lx===undefined?0:Math.hypot(p.x-p.lx,p.z-p.lz);
     if (p.lx !== undefined) { const dx = p.x - p.lx, dz = p.z - p.lz; if (dx * dx + dz * dz > 1e-6) p.hd2 = Math.atan2(dx, dz); }
     p.lx = p.x; p.lz = p.z;
     if (look && look !== p) p.hd2 = Math.atan2(look.x - p.x, look.z - p.z);
@@ -508,6 +509,20 @@ export function island(o) {
     A.root.visible = false; A.ready.then(() => env.prepMats(A.root, undefined, 1, false)).catch(e => { if (!A.ok) throw e; }).then(() => { A.root.visible = true; if (p.ch !== A) put(); }).catch(() => { if (p.ch === A) { p.grp.remove(A.root); bill(p, p.src); } });
     return A;
   }
+  // GLB 下載可並行。解析完成後分批組裝，避免同一幀一次建立整群居民。
+  let buildQueue=Promise.resolve(), deadline=null;
+  function residentTurn(){
+    buildQueue=buildQueue.then(async()=>{
+      if(S0dead())return false;
+      if(deadline===null)deadline=performance.now()+6;
+      if(performance.now()>=deadline){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        deadline=performance.now()+6;
+      }
+      return !S0dead();
+    });
+    return buildQueue;
+  }
   function mkPerson(src, h, opt) {
     opt = opt || {}; const grp = new Group(); scene.add(grp);
     const ck = CHIBI_ON && specKey(src);
@@ -516,7 +531,8 @@ export function island(o) {
     const spec = opt.look ? guestStyle(opt.look) : styles[opt.resident];
     if (spec) {
       p.m = new Group(); p.mat = {opacity:1}; grp.add(p.m);
-      resident(spec,p).then(ch => {
+      resident(spec,p,residentTurn).then(ch => {
+        if(!ch)return;
         if (S0dead()) { ch.dispose(); return; }
         grp.remove(p.m); grp.add(ch.root);
         Object.assign(p,{m:ch.root,mat:ch.mat,ch});

@@ -47,10 +47,32 @@ export const styles = {
  w16:'m ccc5bf 89624d 565443 senior glasses scarf'
 };
 const files={f:'img/av/res-mei-96d1b4d4.glb',m:'img/av/res-night-fc33d9e5.glb'};
-const cache={};
-export async function resident(spec,p){
+const cache={}, baked=new WeakMap();
+// 同一底模只做一次世界座標轉換，臉部另複製以便個別釋放。
+function transformed(o){
+ let geo=baked.get(o);
+ if(!geo){
+   geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+   if(o.matrixWorld.determinant()<0){
+     const a=geo.index.array;
+     for(let j=0;j<a.length;j+=3)[a[j],a[j+1]]=[a[j+1],a[j]];
+   }
+   baked.set(o,geo);
+ }
+ return geo;
+}
+const tones=['ffc69f','f3b694','ffbc91','dc9879','eeb18d','ffcfaa'];
+function complexion(spec){
+ let h=0;
+ for(const c of spec)h=(Math.imul(31,h)+c.charCodeAt(0))>>>0;
+ return new Color('#'+tones[h%tones.length]);
+}
+
+export async function resident(spec,p,turn){
  const [sex,hair,shirt,pants,...tags]=spec.split(' '), f=sex==='f', has=k=>tags.includes(k);
  const base=await (cache[sex] ||= new GLTFLoader().loadAsync(files[sex]).catch(e=>{delete cache[sex];throw e}));
+ if(turn && !await turn())return null;
+ const skin=complexion(spec);
  const root=new Group(), body=new Group(), joints={}, batches=new Map();
  root.add(body);body.scale.setScalar(1/(.9*1.58));body.position.y=-.007;
  const mat=new MeshLambertMaterial({vertexColors:true,side:2});
@@ -80,18 +102,19 @@ export async function resident(spec,p){
    if(!o.isMesh)return;
    let g=B;
    for(let a=o.parent;a;a=a.parent)if(joints[a.name]){g=joints[a.name];break}
-   const k=o.name,i=Number(k.match(/^part(\d+)/)?.[1]),geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+   const k=o.name,i=Number(k.match(/^part(\d+)/)?.[1]),geo=transformed(o);
    let c=o.material.color;
-   if(o.matrixWorld.determinant()<0){const a=geo.index.array;for(let j=0;j<a.length;j+=3)[a[j],a[j+1]]=[a[j+1],a[j]];}
+
    if(o.material.map){
-     geo.translate(-H.position.x,-H.position.y,-H.position.z);
+     const faceGeo=geo.clone().translate(-H.position.x,-H.position.y,-H.position.z);
      const face=new MeshBasicMaterial({map:o.material.map,side:2});
      // 眼皮沿臉部局部座標閉合，轉頭時仍貼著臉頰。
      face.onBeforeCompile=shader=>{
        shader.uniforms.blink=blink;
+       shader.uniforms.skinTone={value:skin};
        shader.uniforms.ageLines={value:age};
        shader.vertexShader='varying vec3 cheek;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncheek=position;');
-       shader.fragmentShader='varying vec3 cheek; uniform float blink,ageLines;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+       shader.fragmentShader='varying vec3 cheek; uniform float blink,ageLines; uniform vec3 skinTone;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
          if(blink>0. && cheek.z>.12){
            vec2 q=vec2(abs(cheek.x)-.095,cheek.y+.102);
            float lid=(1.-smoothstep(.076,.094,length(q*vec2(1.,1.13))))*blink;
@@ -99,6 +122,12 @@ export async function resident(spec,p){
            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(1.,.76,.63),vec3(.068,.032,.025),line),lid);
          }
          // 在臉的局部座標畫短弧，依像素寬度柔化，遠景淡出。
+         // 暖膚色保留眼白、高光、深色睫毛和原有腮紅。
+         vec3 rgb=diffuseColor.rgb;
+         float skinMask=smoothstep(.035,.135,rgb.r-rgb.b)*smoothstep(.2,.65,rgb.r);
+         vec2 eye=(vec2(abs(cheek.x),cheek.y)-vec2(.095,-.102))/vec2(.056,.049);
+         if(cheek.z>.12)skinMask*=mix(smoothstep(.69,1.17,length(eye)),1.,blink);
+         diffuseColor.rgb=mix(rgb, rgb*skinTone/vec3(1.,.76,.63),skinMask);
          if(ageLines>0.){
            vec2 q=vec2(abs(cheek.x),cheek.y);
            float aa=max(.0009,fwidth(cheek.y)*.58);
@@ -119,11 +148,12 @@ export async function resident(spec,p){
            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.146,.09),opacity);
          }`);
      };
-     H.add(new Mesh(geo,face));return;
+     H.add(new Mesh(faceGeo,face));return;
    }
    if(!f&&i===37&&[42,48].includes(+k.split("_")[1])||!f&&i===39&&/_(41|47)$/.test(k)||!f&&i===38&&k.endsWith("_53"))return;
    if(g===H){
      const ear=f?(i>=12&&i<=14||i>=23&&i<=25):(i>=10&&i<=12||i>=18&&i<=20);
+     if(ear)c=c.clone().lerp(skin,.68);
      if(!ear){
        if(f&&(i===11||i>=39&&i<=48))return;
        if(has('senior')&&i>=13)return;
@@ -134,6 +164,7 @@ export async function resident(spec,p){
    else if(/Knot|Obi|Sash/.test(k))c=color(has('gold')?'db992d':shirt).multiplyScalar(.73);
    else if(/Seal|Petal/.test(k))return;
    else if(/Wrap|Sleeve/.test(k)||i===4||i===38||i===5&&g!==B||!f&&/^Forearm/.test(k))c=color(shirt).multiplyScalar(i===38?.68:1);
+   if(o.material.name==='Skin' || o.material.name==='Ear')c=skin;
    append(g,geo,c);
  });
  function piece(g,geo,h,x,y,z,rz=0,rx=0){
@@ -212,22 +243,30 @@ export async function resident(spec,p){
  }
  for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
  const seed=p.ph;
- let wave=0,cool=0;
+ let wave=0,cool=0,last,weight=0,cycle;
  return {root,mat,ok:true,resident:true,update(move,phase,t){
-   const stride=move&&!p.sit?Math.sin(phase*2):0;
+   // 用實際位移帶動腳步，起停逐漸收放。左右膝只在往前擺腿時彎曲。
+   const dt=last==null?.08:Math.min(.12,Math.max(0,t-last));last=t;
+   weight+=((move&&!p.sit?1:0)-weight)*(1-Math.exp(-dt*15));
+   if(p.sit)weight=0;
+   if(cycle==null||p.stepDistance==null||p.poseWalk)cycle=phase*2;
+   else cycle+=Math.min(1.25,p.stepDistance*9.6/Math.max(.5,p.h));
+   const stride=Math.sin(cycle)*weight, swing=Math.cos(cycle)*weight;
    const breath=Math.sin(t*2.1+seed);
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));
-   if(p.greeting&&t>cool){wave=t+1.15;cool=t+18}
-   const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
+   if(!move&&p.greeting&&t>cool){wave=t+1.15;cool=t+18}
+   const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73)*(1-weight);
    for(const [side,s] of [['left',1],['right',-1]]){
      const arm=joints[side+'UpperArm'],leg=joints[side+'UpperLeg'];
-     arm.rotation.set(p.sit?-.82:p.fishing?-.97:s*.43*stride,0,s*(.07+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
-     leg.rotation.x=p.sit?-1.5:-s*.41*stride;
-     joints[side+'LowerLeg'].rotation.x=p.sit?1.5:move?.33*Math.max(0,-s*Math.cos(phase*2)):0;
+     arm.rotation.set(p.sit?-.82:p.fishing?-.97:s*.30*stride,0,s*(.07+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
+     leg.rotation.x=p.sit?-1.5:-s*.36*stride;
+     joints[side+'LowerLeg'].rotation.x=p.sit?1.5:.46*Math.max(0,s*swing);
    }
-   H.rotation.y=move||p.greeting?0:.14*Math.sin(t*.94+seed);
+   H.rotation.y=p.greeting?0:.065*(1-weight)*Math.sin(t*.94+seed)-.038*stride;
+   H.rotation.z=.036*swing;
    H.rotation.x=.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
-   B.rotation.y=.075*stride;
-   body.position.y=-.007+.024*Math.abs(stride)+.003*breath;
+   B.rotation.y=.063*stride;
+   body.rotation.z=-.023*swing;
+   body.position.y=-.007+.012*swing*swing+.003*breath;
  },dispose(){root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }
