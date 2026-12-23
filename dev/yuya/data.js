@@ -115,6 +115,7 @@ export const GBY = Object.fromEntries(GUEST.map(g => [g.id, g]));
    mood 立繪表情、fx 特效、tint 會不會被染色、tip 好笑小費、hint 圖鑑裡還沒解鎖時的提示 */
 const F = (id, n, say, mood, fx, tip, hint, on) => ({ id, n, say, mood, fx, tip, hint, on });
 export const END = [
+  F('bang', '爆炸頭', ['……咳。', '我、我是來洗乾淨的。'], 'worry', 'afro', 8000, '爐子塞得下，不代表可以一直塞', x => x.boom),
   F('boil', '人體沸騰', ['燙燙燙燙燙！', '蛋！我是蛋！'], 'angry', 'jump', 0, '柴，加，再加。', x => x.T >= 48),
   F('volcano', '可樂火山', ['噴、噴出來了啊啊啊！', '誰把薄荷放進可樂的！'], 'angry', 'geyser', 6000, '可樂最怕遇到一種涼涼的葉子', x => x.has('cola') && x.has('mint')),
   F('capy', '水豚入浴', ['……旁邊那位，是誰？', '牠比我還會泡。'], 'happy', 'capy', 9000, '柚子很多、有木頭香、水溫剛剛好的時候，牠會來', x => x.has('yuzu') >= 3 && x.has('hinoki') >= 1 && x.T >= 38.5 && x.T <= 43.5),

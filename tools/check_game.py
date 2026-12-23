@@ -4965,10 +4965,18 @@ def sc_yuya(b, base):
         vw, vh = pg.evaluate('[innerWidth,innerHeight]')
         fr.locator('[data-a=go]').click(); fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
+        for _ in range(3): fr.locator('.chip[data-id=log]').click()
+        f.wait_for_function('__yu.G.fuel.log>=4', timeout=T)
         fr.locator('#go.on').click(); fr.locator('.chip[data-id=duck]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         drag('duck', vw * .5, vh * .45); f.wait_for_function('__yu.G.items.duck===1', timeout=T); fr.locator('#go.on').click()
         fr.locator('#ban.on').wait_for(timeout=T)
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
+        # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
+        f.evaluate('__yu.title()'); fr.locator('[data-a=gd]').click(); f.wait_for_function("__yu.GR.on&&__yu.cur==='grand'&&__yu.GR.N.list.some(q=>q.st==='wait')", timeout=T)
+        t1 = f.evaluate('__yu.GR.pools[1].T'); fr.locator('.chip.fuel').click(); q = f.evaluate('__yu.proj(0,.2,-.78)'); pg.mouse.click(*q); f.wait_for_function('t=>__yu.GR.pools[1].T>t', arg=t1, timeout=T); fr.locator('.chip.fuel').click()
+        q = f.evaluate("(()=>{const q=__yu.GR.N.list.find(q=>q.st==='wait');return [__yu.proj(q.gr.position.x,.8,q.gr.position.z),__yu.proj(-2.45,.2,-.78)]})()"); pg.mouse.move(*q[0]); pg.mouse.down()
+        for k in range(1, 6): pg.mouse.move(q[0][0] + (q[1][0] - q[0][0]) * k / 5, q[0][1] + (q[1][1] - q[0][1]) * k / 5); pg.wait_for_timeout(80)
+        pg.mouse.up(); f.wait_for_function('__yu.GR.pools[0].q.length>0', timeout=T)
         # 刷池子：按住拖，髒污要真的變少；鞋櫃門點了要打開
         f.evaluate("__yu.title();__yu.scrubOn({cols:['#c0504a'],log:[{g:{id:'reiko'}}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
         m = pg.mouse; m.move(vw * .3, vh * .5); m.down()
