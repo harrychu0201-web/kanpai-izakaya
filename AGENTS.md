@@ -1,7 +1,7 @@
 # 乾杯！居酒屋 — 給 AI 助理（Codex）的工作規則
 
 > 這份檔案限 32 KiB（Codex 超過會截斷後面的內容），所以重要的放最前面。
-> 完整版（含各店面的詳細設計決定與踩過的坑）在同一個 repo 的 `CLAUDE.md`：**動到和果子屋、大阪燒工坊、我的島、捏角色、排行榜、下載費之前，先讀 `CLAUDE.md` 對應段落。** 兩份規則衝突時，以本檔最前面的「溝通與做事方式」為準。
+> 完整版（含各店面的詳細設計決定與踩過的坑）在同一個 repo 的 `CLAUDE.md`：**動到和果子屋、大阪燒工坊、湯屋、我的島、捏角色、排行榜、下載費之前，先讀 `CLAUDE.md` 對應段落。** 兩份規則衝突時，以本檔最前面的「溝通與做事方式」為準。
 
 ## 溝通與做事方式（作者 Harry 的固定要求）
 1. **一律用繁體中文回覆**，不要整段用英文。程式碼、指令、檔名照原樣。
@@ -175,7 +175,7 @@
 - **存檔絕對不能刪或改玩家既有記錄**：只能新增欄位、保留舊欄位（`localStorage` 的 `izakaya-cook-v1`、`izakaya-rec-v1`、點食成金存檔都一樣）。新增任何存檔欄位，**必須同時在 `mergeRec` 加合併規則**（取最大值／聯集，不能讓某一台裝置的副本整份蓋掉另一份），並測「本機空白 vs 雲端完整」。（扭蛋圖鑑、簽到連續天數都因為 mergeRec 沒規則被蓋掉過。）
 - **舞台縮成四分之一**反覆出現（iPhone Safari／主畫面模式）：根因是 shrink-only 的寬高釘選，以及 Safari 頁面縮放時 `screen.width/height` 小於 layout viewport。規則：任何 viewport 釘選只能用在 Android，而且**必須能重新長回來**；測版面一定要包含「layout viewport = 2 倍螢幕」。`fitGuard`（sw.js v765）是最後防線，不要拿掉。
 - **不要用會切掉介面或犧牲其他功能的修法**（例如讓系統列蓋住、裁掉畫面邊緣）。
-- **Android 全螢幕滑出狀態列，整個畫面往下掉（2026/12/23，10 月起修了很多次沒修好）**：根因是 `env(safe-area-inset-*)` 在系統列滑出時變大，不是視窗尺寸。全螢幕的安全區與尺寸由 `index.html` 的 `LK` 鎖定；新樣式一律寫 `var(--sa-top,env(safe-area-inset-top,0px))`，不要直接用 `env()`。改到版面要跑 `--only fslock`。
+- **Android 全螢幕滑出狀態列，整個畫面往下掉（2026/12/23，10 月起修了很多次沒修好）**：根因是 `env(safe-area-inset-*)` 在系統列滑出時變大，不是視窗尺寸。全螢幕的安全區與尺寸由 `index.html` 的 `LK` 鎖定；新樣式一律寫 `var(--sa-top,env(safe-area-inset-top,0px))`，不要直接用 `env()`。改到版面要跑 `--only fslock`。 **第二個根因（同日）**：`manifest.webmanifest` 的 `display` 寫 `fullscreen` 時，從主畫面圖示開，系統列滑出會把整個視窗擠小、往下推，網頁修不了；一定要用 `standalone`，全螢幕只由 `goFS()` 進。headless 測不到這個，要用真的 Android：分支 `test/android-fs` 的 `.github/workflows/android-fs.yml`（push 就跑，結果存回該分支 `androidout/`）；手機正式版 Chrome 的行為要加 `--disable-features=WebAppShortEdgesCutoutMode` 才重現得出來。
 - **觸控目標大小**：舞台被縮放（橫向 iPhone 約 0.6），CSS px ≠ 實際 px。用 `getBoundingClientRect` 在 844x390 量，實際至少 44px。
 - **橫向手機 + 有好友** 的畫面要測（一鍵送禮列曾把「加好友」輸入框擠出畫面）。
 - **玩家停在舊版**是很多重複回報的真正原因：遇到「同步失敗」「功能沒反應」類回報，先檢查玩家是不是舊版（更新路徑），再查程式。
