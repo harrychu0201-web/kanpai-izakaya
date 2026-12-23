@@ -1,0 +1,41 @@
+api 15 org.chromium.chrome versionName=162.0.8235.0
+Failed to write while dumping service package: Broken pipe
+seed NO TAB /cur/
+NOT FOUND ('Wait', 'No thanks')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Install', 'Add', 'Create shortcut')
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('CURFS',)
+NOT FOUND ('CURFS',)
+webapk 
+seed NO TAB /mid/
+NOT FOUND ('Wait', 'No thanks')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Install', 'Add', 'Create shortcut')
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('MIDFS',)
+NOT FOUND ('MIDFS',)
+webapk 
+seed NO TAB /new/
+early rest  NO TAB /new/
+early bars  NO TAB /new/
+Traceback (most recent call last):
+  File "/home/runner/work/kanpai-izakaya/kanpai-izakaya/tools/android/fs.py", line 113, in <module>
+    try:main()
+        ~~~~^^
+  File "/home/runner/work/kanpai-izakaya/kanpai-izakaya/tools/android/fs.py", line 96, in main
+    land(1);time.sleep(4);v=='new' and (measure2(v+'-tab',key))
+                                        ~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/runner/work/kanpai-izakaya/kanpai-izakaya/tools/android/fs.py", line 82, in measure2
+    shift(a,b,f'{tag} {nm} +0.6s');shift(a,c,f'{tag} {nm} +1.5s');time.sleep(7);log(nm,'after',ev(M,key));shift(a,shot(f'{tag}-{nm}-4'),f'{tag} {nm} recovered')
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/kanpai-izakaya/kanpai-izakaya/tools/android/fs.py", line 57, in shift
+    x,y=int(w*cx),int(h*cy);d=int(h*.09);T=a[y-d:y+d,x-2*d:x+2*d];r=cv2.matchTemplate(b,T,cv2.TM_CCOEFF_NORMED);_,m,_,l=cv2.minMaxLoc(r)
+                                                                    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+cv2.error: OpenCV(5.1.0) /io/opencv/modules/imgproc/src/templmatch.cpp:551: error: (-215:Assertion failed) corr.rows <= img.rows + templ.rows - 1 && corr.cols <= img.cols + templ.cols - 1 in function 'crossCorr'
+
+
