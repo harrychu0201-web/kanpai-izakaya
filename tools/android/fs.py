@@ -74,11 +74,11 @@ def main():
     sh('settings put global hide_error_dialogs 1');sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS');sh('cmd overlay enable com.android.internal.display.cutout.emulation.corner');time.sleep(6)
     adb('reverse','tcp:8080','tcp:8080')
     sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line");sh('am set-debug-app --persistent com.android.chrome');sh('am force-stop com.android.chrome')
-    for v in('cur','new'):
+    for v in('cur','mid','new'):
         url=f'http://localhost:8080/{v}/index.html';key=f'/{v}/'
         land(0);sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
         log('seed',ev(seed(),key));ev('location.reload()',key);time.sleep(12)
-        land(1);time.sleep(4);measure(v+'-tab',key)
+        land(1);time.sleep(4);v!='mid' and measure(v+'-tab',key)
         ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(2)
         open(f'{SITE}/{v}/inst.html','w').write('<!doctype html><meta name=viewport content="width=device-width"><link rel=manifest href=manifest.webmanifest><title>inst</title><h1>install page')
         sh('am force-stop com.android.chrome');sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
@@ -86,7 +86,7 @@ def main():
         A2H=('Add to Home screen','Add to home screen','Install app')
         if not tapui(*A2H,tries=2):
             sh('input swipe 700 1500 700 500 300');time.sleep(1);shot(v+'-06b-menu');tapui(*A2H,tries=2)
-        shot(v+'-07-add');tapui('Create shortcut','Install','Add',tries=3);time.sleep(2);shot(v+'-08-add');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
+        shot(v+'-07-add');tapui('Install','Add','Create shortcut',tries=3);time.sleep(2);shot(v+'-08-add');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
         sh('am force-stop com.android.chrome');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
         nm=v.upper()+'FS'
         if tapui(nm,tries=4) or (sh('input swipe 900 1200 100 1200 200') or tapui(nm,tries=4)):
