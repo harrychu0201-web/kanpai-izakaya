@@ -31,9 +31,10 @@ jobs:
         if: matrix.chrome == 'latest'
         run: |
           B=https://commondatastorage.googleapis.com/chromium-browser-snapshots
-          for d in Android_Arm64 Android; do r=$(curl -sf $B/$d/LAST_CHANGE) || continue; echo $d $r; curl -sf -o /tmp/c.zip $B/$d/$r/chrome-android.zip && break; done
-          curl -s "$B/?delimiter=/&prefix=Android" | grep -o '<Prefix>[^<]*' | sort -u; python3 -c "import zipfile;print([n for n in zipfile.ZipFile('/tmp/c.zip').namelist() if n.endswith('.apk')])"
-          cd /tmp && unzip -q c.zip && find chrome-android -name '*.apk' | xargs ls -la
+          d=AndroidDesktop_x64; r=$(curl -sf $B/$d/LAST_CHANGE); echo $d $r
+          curl -s "$B/?delimiter=/&prefix=$d/$r/" | grep -o '<Key>[^<]*'
+          for z in chrome-android-desktop.zip chrome-android.zip; do curl -sf -o /tmp/c.zip $B/$d/$r/$z && break; done
+          mkdir -p /tmp/chrome-android && cd /tmp/chrome-android && unzip -q /tmp/c.zip && find . -name '*.apk' | xargs ls -la
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -46,7 +47,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb shell getprop ro.product.cpu.abilist
-            if [ "${{ matrix.chrome }}" = latest ]; then adb install -r -g $(find /tmp/chrome-android -name 'ChromePublic.apk' | head -1); fi
+            if [ "${{ matrix.chrome }}" = latest ]; then adb install -r -g $(find /tmp/chrome-android -name 'Chrome*.apk' | head -1); fi
             python3 tools/android/fs.py /tmp/site /tmp/out ${{ matrix.chrome == 'latest' && 'org.chromium.chrome' || 'com.android.chrome' }} || true
       - name: save results to this test branch
         if: always()
