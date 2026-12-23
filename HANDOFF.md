@@ -17,8 +17,10 @@ C34 · Claude 進行中 · 新店：湯屋「月見湯」，已進 main，只給
 - Harry（2026/12/23）：下一間店做湯屋，參考真的湯屋，要好玩、細節多、美術好看，直接做，早上看成品；最後放進居酒屋。
 - 新檔全在 `dev/yuya/`（`src.js` 流程、`scenes.js` 四個場景與壁畫、`props.js` 模型、`water.js` 水面、`data.js` 客人／湯料／結局／商店、`icons.js` 平面小圖），改了跑 `dev/yuya/build.sh /path/to/node_modules`。模型庫沿用 `wagashi3d/models.js`。`index.html` 加 `yuCard`／`yuDev`（作者、管理員限定）、`yuyaStore`（存檔在主存檔 `yuya` 欄位，錢包共用，不改 Firebase 規則）。測試 `--only yuya`。
 - 結局、湯料、客人代號存在玩家存檔裡，不改名。湯料與柴火模型只建一次再複製，不要每次重建貼圖（會漏記憶體）。
-- 第三批（同分支，待 Harry 看圖）：燃料點一下就丟、塞太多會爆（`stuffed`／`explode`）；`bake.js` 把不動的零件合併、`warm()` 開場先載好、自動畫質 `pace()`；大浴場模式 `grand.js`（存檔欄位 `gd`）；標題圖 `logo-*.webp`（原稿 `logo.src.html`）。湯料盤改成自己處理捲動（`touch-action:none`），不要改回 `pan-x`，不然斜著拖會被手機當成捲動搶走。
-- 第二批（分支 preview/yuya，待 Harry 看圖）：還鞋子、兩人一起泡（`data.js` 的 `DUO`）、打烊刷池子找失物（`LOST`）；模型在 `extra.js`（鞋、下足箱、失物、池底）。存檔新增 `lost`、`ret`、`duo`、`sh`，代號不改名。
+- 第三批（Harry 2026/12/23 看圖後說「好可以」，隨這版上線，仍只給作者和管理員）：燃料點一下就丟、塞太多會爆（`stuffed`／`explode`）；`bake.js` 把不動的零件合併、`warm()` 開場先載好、自動畫質 `pace()`；大浴場模式 `grand.js`（存檔欄位 `gd`）；標題圖 `logo-*.webp`（原稿 `logo.src.html`）。湯料盤改成自己處理捲動（`touch-action:none`），不要改回 `pan-x`，不然斜著拖會被手機當成捲動搶走。
+- 第二批（同一版上線）：還鞋子、兩人一起泡（`data.js` 的 `DUO`）、打烊刷池子找失物（`LOST`）；模型在 `extra.js`（鞋、下足箱、失物、池底）。存檔新增 `lost`、`ret`、`duo`、`sh`，代號不改名。
+- 爆炸後的客人整個變黑炭、只剩眼睛（`src.js` 客人材質的 `soot`、`eyeOf`）。
+- 下一步：大浴場解鎖不同溫泉，先做露天風呂；先給 Harry 示意圖，點頭才動工。
 - 沒做：五種語言、開放給玩家的解鎖價。沒測：真機順暢度與手感、真的 Firebase 登入。
 
 ## 已完成
