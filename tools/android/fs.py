@@ -65,6 +65,17 @@ def measure(tag,key):
     for nm,sw in(('top',f'{w//2} 2 {w//2} {h//3} 250'),('right',f'{w-2} {h//2} {int(w*.7)} {h//2} 250')):
         sh('input swipe '+sw);time.sleep(.5);b=shot(f'{tag}-2-{nm}-a');log(nm,'now  ',ev(M,key));c=shot(f'{tag}-2-{nm}-b')
         shift(a,b,f'{tag} {nm} +0.5s');shift(a,c,f'{tag} {nm} later');time.sleep(6);log(nm,'after',ev(M,key));d=shot(f'{tag}-3-{nm}-after');shift(a,d,f'{tag} {nm} recovered')
+def measure2(tag,key):
+    """作者影片裡的順序：還沒全螢幕就先滑一次 → 點一下進全螢幕 → 再滑；以及拉過通知欄之後再滑。"""
+    w,h=sorted(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]),reverse=True)
+    top=f'input swipe {w//2} 2 {w//2} {h//3} 250'
+    for nm in('early','shade'):
+        if nm=='early':
+            ev('document.fullscreenElement&&document.exitFullscreen()',key);time.sleep(4);sh(top);time.sleep(.8);sh(f'input tap {w//2} {h//2}');time.sleep(7)
+        else:
+            sh('cmd statusbar expand-notifications');time.sleep(2);sh('cmd statusbar collapse');time.sleep(5)
+        log(nm,'rest ',ev(M,key));a=shot(f'{tag}-{nm}-1');sh(top);time.sleep(.6);b=shot(f'{tag}-{nm}-2');log(nm,'bars ',ev(M,key));time.sleep(.5);c=shot(f'{tag}-{nm}-3')
+        shift(a,b,f'{tag} {nm} +0.6s');shift(a,c,f'{tag} {nm} +1.5s');time.sleep(7);log(nm,'after',ev(M,key));shift(a,shot(f'{tag}-{nm}-4'),f'{tag} {nm} recovered')
 def land(on):
     sh('settings put system accelerometer_rotation 0');sh('settings put system user_rotation %d'%(1 if on else 0));time.sleep(2)
 def main():
@@ -78,7 +89,7 @@ def main():
         url=f'http://localhost:8080/{v}/index.html';key=f'/{v}/'
         land(0);sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
         log('seed',ev(seed(),key));ev('location.reload()',key);time.sleep(12)
-        land(1);time.sleep(4);v!='mid' and measure(v+'-tab',key)
+        land(1);time.sleep(4);v=='new' and (measure(v+'-tab',key),measure2(v+'-tab',key))
         ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(2)
         open(f'{SITE}/{v}/inst.html','w').write('<!doctype html><meta name=viewport content="width=device-width"><link rel=manifest href=manifest.webmanifest><title>inst</title><h1>install page')
         sh('am force-stop com.android.chrome');sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
@@ -90,7 +101,7 @@ def main():
         sh('am force-stop com.android.chrome');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
         nm=v.upper()+'FS'
         if tapui(nm,tries=4) or (sh('input swipe 900 1200 100 1200 200') or tapui(nm,tries=4)):
-            time.sleep(14);land(1);time.sleep(3);measure(v+'-icon',key)
+            time.sleep(14);land(1);time.sleep(3);measure(v+'-icon',key);measure2(v+'-icon',key)
         sh('am force-stop com.android.chrome')
         ic=sh("pm list packages | grep webapk");log('webapk',ic)
         for p in re.findall(r'package:(\S+)',ic):adb('uninstall',p)
