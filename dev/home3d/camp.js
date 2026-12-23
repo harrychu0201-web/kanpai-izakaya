@@ -50,22 +50,24 @@ export function campPlace({ scene, H, SEATS, solidC }) {
 
 /* C：{ scene, camera, me, guests, H, findPath, rgt, env, bubT, toast, max, hour } */
 export function makeCamp(C, place) {
-  const { scene, H, me } = C, gy = H(F.x, F.z), v3 = new Vector3(), U = { uT: { value: 0 }, uN: { value: 0 } }, crew = [];
-  let on = null, told = false, chatT = 3;
+  const { scene, H, me } = C, gy = H(F.x, F.z), v3 = new Vector3(), U = { uT: { value: 0 }, uN: { value: 0 }, uH: { value: 1 } }, crew = [];
+  let fireS = 1, hush = false, on = null, told = false, chatT = 3;
   /* ── 火 ── */
   const flame = new Mesh(new PlaneGeometry(1.75, 1.7), new ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: AdditiveBlending, side: 2, vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform float uT; uniform float uN; varying vec2 vU;
+    fragmentShader: `uniform float uT; uniform float uN; uniform float uH; varying vec2 vU;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main(){ vec2 p = vec2((vU.x - .5) * 2., vU.y); float t = mod(uT, 400.);
-        float w = n(vec2(p.x * 2.2, p.y * 2.4 - t * 1.9)) * .6 + n(vec2(p.x * 5., p.y * 5. - t * 3.3)) * .4;
-        p.x += (w - .5) * .7 * p.y; float f = -1.;
+        float w = n(vec2(p.x * 2.2, p.y * 2.4 * uH - t * 1.9)) * .6 + n(vec2(p.x * 5., p.y * 5. * uH - t * 3.3)) * .4;
+        p.x += (w - .5) * (.7 + (uH - 1.) * .55) * p.y; float f = -1.;
         /* 五根高低不同、各自伸縮的火舌疊在一起 */
         for (int i = 0; i < 5; i++) { float k = float(i), ox = (k - 2.) * .2 + sin(t * (1.1 + k * .23) + k * 2.) * .05, H = (i == 2 ? .96 : (i == 1 || i == 3) ? .74 : .5) * (.86 + .14 * sin(t * (3.1 + k * .7) + k * 1.9)), W = i == 2 ? .42 : .34, y = p.y / H;
-          float b = 1. - abs(p.x - ox * (1. - y * .35)) / (W * pow(max(0., 1. - y), .75) * (.75 + y * .6) + .015); f = max(f, b - y * .25 + (w - .5) * .7); }
+          float b = 1. - abs(p.x - ox * (1. - y * .35)) / (W * pow(max(0., 1. - y), .75) * (.75 + y * .6) + .015); f = max(f, b - y * .25 + (w - .5) * .7 - smoothstep(.82, 1.02, y) * 2.); }
+        /* 火變大時中間要有明暗、分得出一根根火舌，不能變成一整片光 */
+        float B = clamp((uH - 1.) * 2., 0., 1.), gap = n(vec2(p.x * 4.5 + 7., p.y * 2.2 * uH - t * 2.4)); f -= B * smoothstep(.45, .8, gap) * (.25 + p.y * .75);
         float a = smoothstep(.0, .22, f) * smoothstep(0., .07, p.y);
         vec3 c = mix(vec3(.85, .07, .0), vec3(1., .3, .02), smoothstep(.05, .4, f)); c = mix(c, vec3(1., .62, .12), smoothstep(.42, .72, f - p.y * .3)); c = mix(c, vec3(1., .85, .45), smoothstep(.75, 1., f - p.y * .6));
-        gl_FragColor = vec4(c * a * mix(.95, .92, uN), a); }` }));
+        gl_FragColor = vec4(c * a * mix(.95, .92, uN) * (1. - B * .38), a); }` }));
   flame.position.set(F.x, gy + .87, F.z); flame.renderOrder = 4; scene.add(flame);
   const SN = 26, sp = new Float32Array(SN * 3), sd = new Float32Array(SN * 2); for (let i = 0; i < SN; i++) { sp[i * 3] = (Math.random() - .5) * .5; sp[i * 3 + 2] = (Math.random() - .5) * .5; sd[i * 2] = Math.random(); sd[i * 2 + 1] = .16 + Math.random() * .2; }
   const sg = new BufferGeometry(); sg.setAttribute('position', new BufferAttribute(sp, 3)); sg.setAttribute('sd', new BufferAttribute(sd, 2));
@@ -77,24 +79,29 @@ export function makeCamp(C, place) {
 
   /* ── 烤糰子 ── */
   /* 糰子：三顆串在竹籤上，籤尖露出來；表面有烤網的焦痕，烤愈久愈金黃 */
-  const RAW = new Color('#f6dcae'), GOLD = new Color('#dd9340'), BURN = new Color('#8e4a1e'), stickM = new MeshStandardMaterial({ vertexColors: true, roughness: .9, emissive: new Color('#5a3c1c'), emissiveIntensity: .5 });
+  const RAW = new Color('#f6dcae'), GOLD = new Color('#dd9340'), BURN = new Color('#8e4a1e'), BLACK = new Color('#5c4d46'), stickM = new MeshStandardMaterial({ vertexColors: true, roughness: .9, emissive: new Color('#5a3c1c'), emissiveIntensity: .5 });
   const stickG = (() => { const g = new CylinderGeometry(.007, .024, 1, 7, 8); g.translate(0, .5, 0); const p = g.attributes.position, c = new Float32Array(p.count * 3), q = new Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i); q.set('#d9b27a').lerp(new Color('#7a5230'), Math.max(0, (y - .9) * 6)); c[i * 3] = q.r; c[i * 3 + 1] = q.g; c[i * 3 + 2] = q.b; } g.setAttribute('color', new BufferAttribute(c, 3)); return g; })();
   const mochiG = (() => { const g = new SphereGeometry(.108, 18, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + Math.sin(x * 31 + z * 17) * .03 + Math.sin(y * 23) * .025; p.setXYZ(i, x * k, y * .92 * k, z * k); } g.computeVertexNormals(); return g; })();
   const mochiT = C.ctex(128, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#b9854c'); g.addColorStop(.2, '#ffffff'); g.addColorStop(.75, '#f4e3c8'); g.addColorStop(1, '#a9743f'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.lineCap = 'round';
     for (let i = 0; i < 8; i++) { const X = i * 16 + 6; x.strokeStyle = 'rgba(92,46,16,.85)'; x.lineWidth = 4.5; x.beginPath(); x.moveTo(X, 16 + (i % 3) * 3); x.lineTo(X + 6, 46 - (i % 2) * 5); x.stroke(); } x.fillStyle = 'rgba(120,64,24,.5)'; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc((i * 37) % w, 14 + (i * 23) % 36, 2 + i % 3, 0, 7); x.fill(); } });
   /* 圓球的明暗直接畫在材質球上（不受旁邊的火過曝）：左上反光、邊緣深，看起來才是圓的、有刷醬 */
   const ball = C.ctex(128, 128, (x, w, h) => { const g = x.createRadialGradient(50, 42, 4, 64, 64, 66); g.addColorStop(0, '#ffffff'); g.addColorStop(.35, '#eadfd2'); g.addColorStop(.72, '#a88a70'); g.addColorStop(1, '#4a2c1a'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(46, 34, 11, 6, -.5, 0, 7); x.fill(); });
-  function giveStick(p) {
-    if (p.stick) return; const st = p.camp.seat, dx = F.x - st.x, dz = F.z - st.z, q = Math.hypot(dx, dz), a = new Vector3(st.x + dx / q * .34 + dz / q * .12, st.y + p.h * .2, st.z + dz / q * .42 - dx / q * .16), b = new Vector3(F.x - dx / q * .72, gy + .86, F.z - dz / q * .72), len = a.distanceTo(b);
+  function giveStick(p, my, right) {   /* my：玩家自己坐的位子；right：竹籤拿在右手 */
+    if (p.stick) return p.stick; const st = my || p.camp.seat, dx = F.x - st.x, dz = F.z - st.z, q = Math.hypot(dx, dz), a = right ? new Vector3(st.x + dx / q * .5 - dz / q * .2, st.y + p.h * .3, st.z + dz / q * .5 + dx / q * .2) : new Vector3(st.x + dx / q * .34 + dz / q * .12, st.y + p.h * .2, st.z + dz / q * .42 - dx / q * .16), b = new Vector3(F.x - dx / q * .72, gy + .86, F.z - dz / q * .72), len = a.distanceTo(b);
     const g = new Group(); g.position.copy(a); g.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize()); const s = new Mesh(stickG, stickM); s.scale.y = len; g.add(s);
     const m = new MeshMatcapMaterial({ color: RAW.clone(), map: mochiT, matcap: ball }), food = [0, 1, 2].map(i => { const f = new Mesh(mochiG, m); f.position.y = len - .21 - i * .182; f.rotation.y = i * 1.9; g.add(f); return f; });
-    scene.add(g); p.stick = { g, m, food, k: .15 + Math.random() * .6, q0: g.quaternion.clone(), eat: 0 };
+    scene.add(g); p.stick = { g, m, food, k: .15 + Math.random() * .6, q0: g.quaternion.clone(), a0: a.clone(), dir: b.clone().sub(a).normalize(), len, eat: 0, pull: 0 }; return p.stick;
   }
-  function dropStick(p) { if (!p.stick) return; scene.remove(p.stick.g); p.stick.m.dispose(); p.stick = null; }
+  function dropStick(p) { if (!p.stick) return; if (p === me && small) small.visible = false; scene.remove(p.stick.g); p.stick.m.dispose(); p.stick = null; }
+  function cook(k) { const c = new Color(); if (k < .7) c.copy(RAW).lerp(GOLD, k / .7); else if (k < 1) c.copy(GOLD).lerp(BURN, (k - .7) * 3.3); else c.copy(BURN).lerp(BLACK, Math.min(1, (k - 1) * 4)); return c; }
+  /* 烤過頭會著火：糰子上面一小撮火 */
+  let small = null;
+  function tickStick(p, t, fire) { const s = p.stick; if (!s) return; s.g.rotation.setFromQuaternion(s.q0); s.g.rotateY(t * .9); s.g.position.copy(s.a0).addScaledVector(s.dir, -s.pull * s.len * .62); s.g.position.y += s.pull * .28; s.m.color.copy(cook(s.k));
+    if (!small) { small = new Mesh(flame.geometry, flame.material); small.scale.setScalar(.34); small.renderOrder = 5; scene.add(small); } small.visible = fire; if (fire) { small.position.copy(s.a0).addScaledVector(s.dir, s.len - .4); small.position.y += .3; small.rotation.y = flame.rotation.y; } }
   function roast(p, dt, t) {
     const s = p.stick; s.g.rotation.setFromQuaternion(s.q0); s.g.rotateY(t * .5 + p.ph); s.g.rotateX(Math.sin(t * .9 + p.ph) * .018);
     if (s.eat > 0) { s.eat -= dt; s.food[0].visible = s.eat > 5.8; s.food[1].visible = s.eat > 4.6; s.food[2].visible = s.eat > 3.4; if (s.eat <= 0) { s.k = .1; s.food.forEach(f => f.visible = true); } return; }
-    s.k += dt / 34; if (s.k < .7) s.m.color.copy(RAW).lerp(GOLD, s.k / .7); else s.m.color.copy(GOLD).lerp(BURN, (s.k - .7) * 1.1);
+    s.k += dt / 34 * fireS; if (s.k < .7) s.m.color.copy(RAW).lerp(GOLD, s.k / .7); else s.m.color.copy(GOLD).lerp(BURN, (s.k - .7) * 1.1);
     if (s.k >= 1) { s.eat = 6.5; p.hop = 1; }
   }
 
@@ -132,7 +139,7 @@ export function makeCamp(C, place) {
     for (const p of crew.slice()) { if (p.camp.act !== 'sit') { walk(p, dt); continue; } if (p.state !== 'talk') p.face = (F.x - p.x) * C.rgt.x + (F.z - p.z) * C.rgt.z > 0 ? 1 : -1; if (p.nod > 0) p.nod -= dt; if (p.stick) roast(p, dt, t); }
     const near = Math.hypot(me.x - F.x, me.z - F.z) < 45;
     chatT -= dt; if (chatT <= 0 && near) { const S = crew.filter(p => p.camp.act === 'sit' && p.state !== 'talk'); chatT = 2 + Math.random() * 2.4; if (S.length > 1) { const a = S[Math.floor(Math.random() * S.length)], b = S[(S.indexOf(a) + 1) % S.length]; puffP = a; puffT = 1.5; b.nod = .9; } }
-    if (puffP && (puffT -= dt) > 0 && puffP.camp) { const k = Math.min(1, (1.5 - puffT) * 7, puffT * 7); puff.visible = near; puff.scale.set(.72 * k + .001, .63 * k + .001, 1); puff.position.set(puffP.x, puffP.y + puffP.h + (puffP.camp.i % 2 ? 1.2 : .85), puffP.z); } else puff.visible = false;
+    if (puffP && (puffT -= dt) > 0 && puffP.camp) { const k = Math.min(1, (1.5 - puffT) * 7, puffT * 7); puff.visible = near && !hush; puff.scale.set(.72 * k + .001, .63 * k + .001, 1); puff.position.set(puffP.x, puffP.y + puffP.h + (puffP.camp.i % 2 ? 1.2 : .85), puffP.z); } else puff.visible = false;
     if (on && !told && C.loaded() && !near && crew.length) { told = true; C.toast('🔥 大家在西邊沙灘圍著營火～'); }
   }
   /* 鏡頭定好之後：火舌轉向鏡頭 */
@@ -140,6 +147,8 @@ export function makeCamp(C, place) {
     for (const p of crew) { const sat = p.camp.act === 'sit'; if (p.stick) p.stick.g.visible = Math.hypot(p.x - cam.x, p.z - cam.z) < 45;
       if (sat && p.sitM) p.sitM.material.color.setRGB(1.02 * fl, .84 * fl, .66 * fl);   /* 火光照在身上 */
       if (sat && p.tag) { p.tag.scale.set(1.7, .37, 1); p.tag.position.y += (p.camp.i % 2) * .4 - .06; } } }
+  function setFire(k) { fireS = k; const h = 1 + (k - 1) * .62; U.uH.value = h; flame.scale.set(1 + (k - 1) * .5, h, 1); flame.position.y = gy + .85 * h + .02; C.env.fireK(k); }
   function plain(p) { if (p.sitM) p.sitM.material.color.setRGB(1, 1, 1); if (p.tag) p.tag.scale.set(2.2, .48, 1); }
-  return { update, late, ready, crew, info: () => ({ on, crew: crew.map(p => ({ n: p.guest.name, act: p.camp.act, x: +p.x.toFixed(1), z: +p.z.toFixed(1), stick: !!p.stick, k: p.stick ? +p.stick.k.toFixed(2) : null })), free: place.seats.filter(s => !s.guest).length }), dispose() { crew.forEach(dropStick); } };
+  const back = place.seats.filter(q => q.own);
+  return { F, giveStick, dropStick, tickStick, cook, setFire, freeSeat: () => back.find(q => !q.guest) || place.seats.find(q => !q.guest), photoSeat: i => back[i || 0], hush(v) { hush = v; }, update, late, ready, crew, info: () => ({ on, crew: crew.map(p => ({ n: p.guest.name, act: p.camp.act, x: +p.x.toFixed(1), z: +p.z.toFixed(1), stick: !!p.stick, k: p.stick ? +p.stick.k.toFixed(2) : null })), free: place.seats.filter(s => !s.guest).length }), dispose() { crew.forEach(dropStick); } };
 }

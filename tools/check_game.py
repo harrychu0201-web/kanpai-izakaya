@@ -3143,13 +3143,29 @@ def sc_home3d(b, base):
             raise AssertionError('來訪的玩家應該有 10 位（手機上限）且不含自己：%s' % gs)
         # 西灘營火（2026/12/23）：晚上 5 位訪客過去圍坐、留位子給玩家；天亮全部回原位
         c.page.evaluate("HOME3.setHour(13)"); c.page.wait_for_timeout(2500)
-        c.page.evaluate("HOME3.setHour(21)")
-        for _ in range(40):
+        c.page.evaluate("HOME3.teleport(-60,37.2);HOME3.setHour(21)")   # 玩家先站到營火旁，訪客從附近走進來，不用從鎮上走一分鐘
+        for _ in range(60):
             c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
             if len(cp['crew']) == 5 and all(q['act'] == 'sit' for q in cp['crew']): break
         else: raise AssertionError('晚上營火旁應該坐 5 位訪客：%s' % cp)
         if cp['free'] < 4: raise AssertionError('營火旁沒有留位子給玩家：%s' % cp)
-        c.page.evaluate("HOME3.setHour(13)")
+        # 營火旁自己動手（2026/12/23）：烤糰子、丟木柴、拍合照，三顆按鈕都要真的按得動
+        c.page.evaluate("HOME3.teleport(-60,37.2)"); c.page.wait_for_timeout(1500)
+        def camp_btn(k):
+            r = c.page.evaluate("k=>{const b=document.querySelector('[data-i3='+k+']').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.height]}", k)
+            if r[2] < 44: raise AssertionError('營火按鈕 %s 看不到或太小：%s' % (k, r))
+            c.page.mouse.click(r[0], r[1])
+        def camp_wait(js, msg, n=40):
+            for _ in range(n):
+                c.page.wait_for_timeout(500)
+                if c.page.evaluate(js): return
+            raise AssertionError('%s：%s' % (msg, c.page.evaluate("HOME3.fun()")))
+        camp_btn('cfdango'); camp_wait("HOME3.fun().k>.12", '坐下後糰子沒有開始烤')
+        c.page.evaluate("HOME3.funTest.k(1.4)"); camp_btn('cfdango'); camp_wait("HOME3.fun().k===null", '糰子吃不掉')
+        camp_btn('cfwood'); camp_wait("HOME3.fun().logs>=1&&HOME3.fun().size>1.05", '丟木柴後火沒有變大')
+        camp_btn('cfphoto'); camp_wait("!!window.__campPhoto&&!!document.querySelector('#shcOv.ready .shcpic img')", '合照沒有拍出來', 80)
+        c.page.evaluate("document.querySelector('#shcOv [data-shc=x]').click();document.querySelector('[data-i3=cfup]').click()")
+        c.page.evaluate("HOME3.teleport(0,11.5);HOME3.setYaw(.35);HOME3.setHour(13)")
         for _ in range(40):
             c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
             if not cp['crew']: break
@@ -5031,8 +5047,13 @@ def sc_yuya(b, base):
     c = Ctx(b, base).open()
     try:
         pg = c.page; c.dismiss_modals(); c.click('[data-act=cont]', wait=1000)
-        if c.has('[data-act=yuya]'): raise AssertionError('一般玩家不該看到湯屋')
-        pg.evaluate("CL.user={email:ADMIN_EMAIL,uid:'t',name:'t',photo:''};showDayIntro()"); pg.wait_for_timeout(700)
+        # 沒買時是鎖頭卡；錢不夠買不了；花 1 萬買下直接開店，之後變成「湯屋」卡
+        pg.evaluate("ST.coins=9999;delete ST.yuya;delete ST.yuown;save();showDayIntro()"); pg.wait_for_timeout(500)
+        assert not c.has('[data-act=yuya]'), '沒買月見湯卻看得到入口'
+        c.click('.shopcar [data-act=yuhome]'); assert pg.locator('.modal [data-act=yubuy]').is_disabled(), '錢不夠也能買月見湯'
+        pg.evaluate("ST.coins=60000;save();yuHome()"); c.click('.modal [data-act=yubuy]'); pg.wait_for_selector('#yu3 iframe')
+        o = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY)); assert o['coins'] == 50000 and o.get('yuown') == 1, '買月見湯扣錢不對 %s' % o['coins']
+        pg.evaluate("document.getElementById('yu3').remove();showDayIntro()"); pg.wait_for_timeout(700)
         old = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         c.click('.shopcar [data-act=yuya]'); f = None; t0 = time.time()
         while f is None or not f.evaluate("!!document.body&&!!document.body.dataset.ready"):
@@ -5045,8 +5066,20 @@ def sc_yuya(b, base):
             for k in range(1, 7): m.move(r['x'] + 35 + (x - r['x'] - 35) * k / 6, r['y'] + 30 + (y - r['y'] - 30) * k / 6); pg.wait_for_timeout(120)
             pg.wait_for_timeout(500); m.up()
         vw, vh = pg.evaluate('[innerWidth,innerHeight]')
+        # 首頁是櫃台：四個玩法都在畫面裡、按鈕不出界不互蓋；門口站的就是今天第一位客人；點相簿和木箱也打得開；☰ 有選單
+        f.wait_for_function("__yu.cur==='lobby'&&__yu.guest.g.visible", timeout=T); g0 = f.evaluate('__yu.guest.id')
+        lb = f.evaluate("[...document.querySelectorAll('#ov.lob .lb')].map(b=>{const r=b.getBoundingClientRect();return [b.dataset.k,r.left,r.top,r.right,r.bottom]})")
+        assert sorted(a[0] for a in lb) == ['book', 'gd', 'go', 'shop'], '湯屋櫃台：按鈕不齊 %s' % lb
+        for i, a in enumerate(lb):
+            assert a[1] >= 0 and a[2] >= 0 and a[3] <= vw and a[4] <= vh and a[4] - a[2] >= 44, '湯屋櫃台：按鈕出界或太小 %s' % a
+            for b2 in lb[i + 1:]: assert a[3] <= b2[1] or b2[3] <= a[1] or a[4] <= b2[2] or b2[4] <= a[2], '湯屋櫃台：按鈕互蓋 %s %s' % (a, b2)
+        for at, word in (([-.93, .74, 1.2], '圖鑑'), ([1.5, .8, 1.3], '草本')):
+            pg.mouse.click(*f.evaluate('a=>__yu.proj(...a)', at)); fr.locator('#ov .card').wait_for(timeout=T); assert word in fr.locator('#ov').inner_text() or word == '圖鑑'; fr.locator('#ov [data-a=x]').click()
+            f.wait_for_function("document.querySelector('#ov').classList.contains('lob')", timeout=T)
+        fr.locator('#pz').click(); fr.locator('#ov [data-a=out]').wait_for(timeout=T); fr.locator('#ov [data-a=x]').click()
         # 鞋子真的穿在腳上、走路時兩隻腳會動、進門脫掉變光腳
-        fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.01&&__dn<-.01})()", timeout=T, polling=30)
+        fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.045&&__dn<-.045})()", timeout=T, polling=30)
+        assert f.evaluate('__yu.guest.id') == g0, '湯屋：門口站的和進來的不是同一位'
         fr.locator('#go.on').wait_for(timeout=T); assert f.evaluate("__yu.guest.legs.legs.every(l=>!l.shoe&&l.bare.visible)"), '湯屋：進門後鞋子沒脫掉'
         fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
@@ -5058,10 +5091,26 @@ def sc_yuya(b, base):
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
         # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
         f.evaluate('__yu.title()'); fr.locator('[data-a=gd]').click(); f.wait_for_function("__yu.GR.on&&__yu.cur==='grand'&&__yu.GR.N.list.some(q=>q.st==='wait')", timeout=T)
+        assert not f.evaluate('__yu.guest.g.visible'), '湯屋：首頁門口的客人跑進大浴場站在池子裡'
         t1 = f.evaluate('__yu.GR.pools[1].T'); fr.locator('.chip.fuel').click(); q = f.evaluate('__yu.proj(0,.2,-.78)'); pg.mouse.click(*q); f.wait_for_function('t=>__yu.GR.pools[1].T>t', arg=t1, timeout=T); fr.locator('.chip.fuel').click()
         q = f.evaluate("(()=>{const q=__yu.GR.N.list.find(q=>q.st==='wait');return [__yu.proj(q.gr.position.x,.8,q.gr.position.z),__yu.proj(-2.45,.2,-.78)]})()"); pg.mouse.move(*q[0]); pg.mouse.down()
         for k in range(1, 6): pg.mouse.move(q[0][0] + (q[1][0] - q[0][0]) * k / 5, q[0][1] + (q[1][1] - q[0][1]) * k / 5); pg.wait_for_timeout(80)
         pg.mouse.up(); f.wait_for_function('__yu.GR.pools[0].q.length>0', timeout=T)
+        # 自由玩法：泡著的人拉去別池、兩種湯混成隱藏湯、怪東西丟進池子、牛奶倒進池子
+        def dg(a, z):
+            pg.mouse.move(*a); pg.mouse.down()
+            for k in range(1, 7): pg.mouse.move(a[0] + (z[0] - a[0]) * k / 6, a[1] + (z[1] - a[1]) * k / 6); pg.wait_for_timeout(90)
+            pg.mouse.up()
+        at = lambda i: f.evaluate('i=>__yu.proj(__yu.GR.pools[i].x,.2,-.78)', i)
+        chip = lambda s: (lambda r: [r['x'] + 30, r['y'] + 30])(fr.locator(s).bounding_box())
+        f.evaluate("()=>{const R=__yu.GR;R.pools[0].q.forEach(q=>q.pr=-9);R.pools[1].mix=[];R.addMix(R.pools[1],'duck')}")
+        dg(f.evaluate("(()=>{const q=__yu.GR.pools[0].q[0];return __yu.proj(q.x,.58,q.z)})()"), at(1)); f.wait_for_function('__yu.GR.pools[1].q.length>0', timeout=T)
+        # 有人排在池子正前方時，按池子裡的臉要抓到池子裡那位
+        g = f.evaluate("""()=>{const R=__yu.GR,N=R.N,s=R.pools[1].q[0],w=N.list.find(q=>q.st==='wait'||q.st==='in')||null;s.pr=-9;if(!w)return 0;w.st='wait';const tx=__yu.proj(s.x,.62,s.z)[0],X=[0,1,2,3,4,5,6].map(i=>-3.12+i*.78).sort((a,b)=>Math.abs(__yu.proj(a,.6,1.3)[0]-tx)-Math.abs(__yu.proj(b,.6,1.3)[0]-tx))[0];w.x=w.tx=X;w.z=w.tz=1.3;w.gr.position.set(X,0,1.3);const p=__yu.proj(s.x,.62,s.z);R.down(p[0],p[1]);R.move(p[0]+30,p[1]-30);const ok=s.st==='lift';R.up(p[0],p[1]);return ok?1:2}""")
+        assert g != 2, '湯屋：想拉池子裡的人卻抓到排隊的人'
+        dg(chip('.chip[data-id=yuzu]'), at(1)); f.wait_for_function("__yu.GR.pools[1].cb&&__yu.GR.pools[1].cb.id==='gold'&&__yu.GR.gd.mx.gold>0", timeout=T)
+        o = fr.locator('.chip.odd').get_attribute('data-id'); dg(chip('.chip.odd'), at(0)); f.wait_for_function('o=>__yu.GR.pools[0].mix.some(m=>m.id===o)', arg=o, timeout=T)
+        dg(chip('.chip.dr[data-id=milk]'), at(0)); f.wait_for_function("__yu.GR.pools[0].mix.some(m=>m.id==='milk')", timeout=T)
         # 刷池子：按住拖，髒污要真的變少；鞋櫃門點了要打開
         f.evaluate("__yu.title();__yu.scrubOn({cols:['#c0504a'],log:[{g:{id:'reiko'}}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
         m = pg.mouse; m.move(vw * .3, vh * .5); m.down()
@@ -5069,7 +5118,7 @@ def sc_yuya(b, base):
         m.up()
         if f.evaluate('__yu.SCR.k') < .03: f.wait_for_function('__yu.SCR.k>.03', timeout=T)
         fr.locator('#go.on').click(); fr.locator('#ov [data-a=t]').click(timeout=T)
-        fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
+        fr.locator('#pz').click(); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         bad = [k for k in old if k not in new or (k != 'savedAt' and old[k] != new[k])]
         if bad: raise AssertionError('湯屋改到主存檔其他欄位：%s' % bad)
@@ -5606,6 +5655,27 @@ def sc_fslock(b, base):
         if c.page.evaluate("LK.on||!!document.documentElement.style.getPropertyValue('--sa-top')"):
             raise AssertionError('離開全螢幕後鎖定沒有解除')
         c.expect_clean('全螢幕鎖定')
+    finally:
+        c.close()
+    # 還沒更新安裝設定的舊圖示（一開就全螢幕）：系統列會真的把視窗擠小，舞台要跟著縮，按鈕不能被切掉
+    if json.load(open(os.path.join(ROOT, 'manifest.webmanifest'), encoding='utf-8'))['display'] != 'standalone':
+        raise AssertionError('manifest 的 display 要是 standalone，寫 fullscreen 會讓圖示開啟時整個視窗被系統列推動')
+    c = Ctx(b, base, profile=PROFILES['Android 橫向 915x412'], fsask=True)
+    try:
+        cdp = c.ctx.new_cdp_session(c.page)
+        c.page.add_init_script("(()=>{const m=window.matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: fullscreen)'?{matches:true,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:m(q)})()")
+        c.open(2600)
+        if not c.page.evaluate("matchMedia('(display-mode: fullscreen)').matches"):
+            raise AssertionError('沒有模擬到圖示開啟的模式，後面測的不算')
+        c.page.wait_for_timeout(1500)
+        if c.has('[data-act=noticeok]'):
+            c.click('[data-act=noticeok]', wait=500)
+        c.dismiss_modals()
+        cdp.send('Emulation.setDeviceMetricsOverride', {'width': 867, 'height': 376, 'deviceScaleFactor': 2, 'mobile': True})
+        c.page.wait_for_timeout(1200)
+        bad = c.page.evaluate("[...document.querySelectorAll('.home button')].map(e=>[e.dataset.act||e.className,e.getBoundingClientRect()]).filter(([n,r])=>r.width&&(r.right>innerWidth+1||r.bottom>innerHeight+1)).map(([n,r])=>n+' '+Math.round(r.right)+','+Math.round(r.bottom))")
+        if bad:
+            raise AssertionError('舊圖示開啟時，系統列滑出會切掉按鈕：%s' % bad[:5])
     finally:
         c.close()
     c = Ctx(b, base, profile=PROFILES['iPhone 橫向 844x390']).open()
