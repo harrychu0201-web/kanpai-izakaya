@@ -27,6 +27,7 @@
   morph     工作台局部更新（setHTML）和整塊重建結果一致；營業中啤酒機不會每 0.1 秒整塊重建
   wagashi3dk 和果子屋 新廚房（蒸籠／燒烤／烤箱／冷菓／糖飴）12 種新商品真實點擊做完、商店買與上下架、新手教學、招財貓退款
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
+  lblfit    營業畫面的字不能互相蓋住、不能被切掉；淨利不壓星星；晚上天色不蓋窗格和燈籠
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
   kitchen   招牌菜工房：本店進出、買菜、切割、旋鈕、淋醬、評分及收藏
   lbedit    排行榜單筆成績編輯（作者限定）：✏️ 改值／清掉／擋上傳、一般玩家看不到
@@ -5770,7 +5771,61 @@ def sc_day1(b, base):
         c.close()
 
 
-SCENARIOS = [('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+LBLFIT_JS = """()=>{const o=[];const vis=e=>e.offsetParent&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden';
+const L=[...document.querySelectorAll('#stations .lbl')].filter(vis).filter(e=>e.textContent.trim()).map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width&&r.left<innerWidth&&r.right>0);
+const S=document.querySelector('#stations').getBoundingClientRect();
+for(let i=0;i<L.length;i++){const a=L[i][1];if(a.left<-1||a.right>innerWidth+1||a.bottom>innerHeight+1)o.push('超出 '+L[i][0].textContent);
+for(let j=i+1;j<L.length;j++){const b=L[j][1],x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>1.5&&y>2)o.push('疊 '+L[i][0].textContent+' × '+L[j][0].textContent+' '+x.toFixed(0))}}
+document.querySelectorAll('#stations .locked').forEach(k=>{const st=k.parentElement,l=st.querySelector('.lbl');if(!l||!vis(k))return;const a=l.getBoundingClientRect(),b=k.getBoundingClientRect();if(b.width<st.getBoundingClientRect().width*.8)return;if(a.left<b.left-1.5||a.right>b.right+1.5)o.push('鎖住被切 '+l.textContent)});
+const em=document.querySelector('.goal em');if(em){const r=document.createRange();r.selectNodeContents(em);const a=r.getBoundingClientRect(),g=document.querySelector('.goal').getBoundingClientRect();if(a.right>g.right)o.push('淨利超出');[...document.querySelectorAll('.goal span')].forEach((s,i)=>{const b=s.getBoundingClientRect();if(b.left<a.right-1&&b.right>a.left)o.push('淨利壓第'+(i+1)+'顆星');if(b.right>g.right+1)o.push('星超出')})}
+return o}"""
+
+
+def sc_lblfit(b, base):
+    """營業畫面的字不能互相蓋住、不能被切掉（2026/12/23 作者：「我之前生氣你的就是這些小地方」）。
+    四家 2D 店 × 每一頁 × 第 1 天與第 60 天 × 六種語言裡最長的幾種：食材標籤不互相蓋住、不超出畫面、鎖住的格子不露出半截字；
+    淨利從負的到七位數都不能壓到星星；晚上的天色只能塗在窗紙上，窗前的燈籠要在天色前面。"""
+    seed = dict(SEED_SAVE)
+    seed.update({'coins': 30000000, 'up': {'seats': 6, 'grill': 5, 'fryer': 3, 'warmN': 6, 'taps': 2, 'tap': True, 'warm': True, 'decor': True, 'cat': False}})
+    bad = []
+    for lang in ('zh-Hant', 'en', 'id'):
+        for day in (60, 1):
+            c = Ctx(b, base, seed=False)
+            c.ctx.add_init_script("if(!localStorage.getItem('__lf')){localStorage.setItem('%s',%s);localStorage.setItem('%s',JSON.stringify({tut:1}));localStorage.setItem('izakaya-lang','%s');localStorage.setItem('__lf','1')}"
+                                  % (SAVE_KEY, json.dumps(json.dumps(dict(seed, day=day))), REC_KEY, lang))
+            c.open()
+            try:
+                ev = c.page.evaluate
+                c.dismiss_modals(8)
+                ev("CL.user={email:ADMIN_EMAIL,uid:'lf',name:'lf',photo:''}")
+                c.click('[data-act=cont]', wait=900)
+                ev("(()=>{ST.menu=ST.menu||{};for(const k in ITEMS)ST.menu[k]=1;ST.rm={up:{staff:0},seen:true,menu:{}};ST.sushi={up:{},seen:true,nv:1,tut:true,tutAsk:true,menu:{}};ST.tep={up:{},menu:{}};save()})()")
+                for w in (('iz', 'rm', 'sushi', 'tep') if day == 60 else ('iz',)):
+                    ev("w=>{closeModal();ST.where=w;showDayIntro()}", w)
+                    c.page.wait_for_timeout(300)
+                    c.click('.modal [data-act=start]', wait=900)
+                    for pg in (1, 2, 3):
+                        if pg > 1:
+                            q = c.page.locator('[data-pgk="%d"]' % pg)
+                            if not q.count():
+                                continue
+                            q.first.click(); c.page.wait_for_timeout(250)
+                        for n in ((20190,) if pg > 1 else (0, -13300, 1234567, 20190)):
+                            ev("n=>{R.earned=n>0?n:0;R.cost=n<0?-n:0;renderHUD()}", n); c.page.wait_for_timeout(60)
+                            bad += ['%s 第%d天 %s 第%d頁：%s' % (lang, day, w, pg, x) for x in ev(LBLFIT_JS)]
+                    if w == 'iz':
+                        ok = ev("(()=>{const s=document.getElementById('artsky');if(!s)return true;const g=s.closest('[clip-path]');return !!g&&!!g.nextElementSibling&&g.nextElementSibling.localName==='image'&&(g.nextElementSibling.getAttribute('href')||'').includes('art-kitchen')})()")
+                        if not ok:
+                            bad.append('居酒屋：晚上的天色蓋住窗格或燈籠')
+                    ev("()=>{R=null}")
+                c.expect_clean('標籤檢查 %s' % lang)
+            finally:
+                c.close()
+    if bad:
+        raise AssertionError('畫面上的字互相蓋住或被切掉（共 %d 處）：\n  ' % len(set(bad)) + '\n  '.join(sorted(set(bad))[:40]))
+
+
+SCENARIOS = [('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
