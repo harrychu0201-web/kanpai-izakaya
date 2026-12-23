@@ -1,0 +1,134 @@
+api 16 com.android.chrome versionName=133.0.6943.137
+Failed to write while dumping service package: Broken pipe
+seed 1
+NOT FOUND ('Wait', 'No thanks')
+tap Add to Home screen
+tap Install
+tap Install
+tap Add to home screen
+tap CURFS
+--- cur-icon mCurrentFocus=Window{e9b604a u0 com.android.chrome/org.chromium.chrome.browser.webapps.WebappActivity}
+Failed to write while dumping service window: Broken pipe
+before tap {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,343,187,57","box":"6,4,855,390"}
+after tap  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"6,4,903,390"}
+top now   {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon top +0.5s [(0, 0, 0.88), (0, 0, 0.89), (0, 0, 0.88)]
+SHIFT cur-icon top later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+top after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon top recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right now   {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon right +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT cur-icon right later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon right recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+nofs rest  {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,341,187,57","box":"6,4,855,390"}
+nofs bars  {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,341,187,57","box":"6,4,855,390"}
+SHIFT cur-icon nofs +0.6s [(0, 0, 0.99), (0, 0, 0.99), (0, 0, 0.99)]
+SHIFT cur-icon nofs +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+nofs after {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,341,187,57","box":"6,4,855,390"}
+SHIFT cur-icon nofs recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"6,4,903,390"}
+early bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon early +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT cur-icon early +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon early recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+shade bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon shade +0.6s [(0, 0, 0.99), (0, 0, 0.99), (0, 0, 0.99)]
+SHIFT cur-icon shade +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT cur-icon shade recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+webapk 
+seed 1
+NOT FOUND ('Wait', 'No thanks')
+tap Add to Home screen
+tap Install
+tap Install
+tap Add to home screen
+tap MIDFS
+--- mid-icon mCurrentFocus=Window{1eed3f2 u0 com.android.chrome/org.chromium.chrome.browser.webapps.WebappActivity}
+Failed to write while dumping service window: Broken pipe
+before tap {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,343,187,57","box":"6,4,855,390"}
+after tap  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+top now   {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon top +0.5s [(0, 0, 0.99), (0, 0, 0.99), (0, 0, 0.99)]
+SHIFT mid-icon top later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+top after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon top recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right now   {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon right +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT mid-icon right later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon right recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+nofs rest  {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,343,187,57","box":"6,4,855,390"}
+nofs bars  {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,343,187,57","box":"6,4,855,390"}
+SHIFT mid-icon nofs +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT mid-icon nofs +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+nofs after {"in":"867x412","envTR":"0,0","fsEl":false,"dm":"fullscreen","home":"0,0,867,412","btn":"152,343,187,57","box":"6,4,855,390"}
+SHIFT mid-icon nofs recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+early bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon early +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT mid-icon early +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon early recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+shade bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon shade +0.6s [(0, 0, 0.99), (0, 0, 0.99), (0, 0, 0.99)]
+SHIFT mid-icon shade +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"fullscreen","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT mid-icon shade recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+webapk 
+seed 1
+early rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"browser","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+early bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"browser","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-tab early +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-tab early +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"browser","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-tab early recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"browser","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+shade bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"browser","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-tab shade +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-tab shade +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"browser","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-tab shade recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+NOT FOUND ('Wait', 'No thanks')
+tap Add to Home screen
+tap Install
+tap Install
+tap Add to home screen
+tap NEWFS
+--- new-icon mCurrentFocus=Window{8f5aa96 u0 com.android.chrome/org.chromium.chrome.browser.webapps.WebappActivity}
+Failed to write while dumping service window: Broken pipe
+before tap {"in":"819x388","envTR":"0,0","fsEl":false,"dm":"standalone","home":"0,0,819,388","btn":"131,322,180,55","box":"7,4,805,366"}
+after tap  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+top now   {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon top +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-icon top later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+top after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon top recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right now   {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon right +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-icon right later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon right recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+nofs rest  {"in":"819x388","envTR":"0,0","fsEl":false,"dm":"standalone","home":"0,0,819,388","btn":"131,322,180,55","box":"7,4,805,366"}
+nofs bars  {"in":"819x388","envTR":"0,0","fsEl":false,"dm":"standalone","home":"0,0,819,388","btn":"131,322,180,55","box":"7,4,805,366"}
+SHIFT new-icon nofs +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-icon nofs +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+nofs after {"in":"819x388","envTR":"0,0","fsEl":false,"dm":"standalone","home":"0,0,819,388","btn":"131,322,180,55","box":"7,4,805,366"}
+SHIFT new-icon nofs recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+early bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon early +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-icon early +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon early recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade rest  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+shade bars  {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon shade +0.6s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-icon shade +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade after {"in":"915x412","envTR":"0,0","fsEl":true,"dm":"standalone","home":"0,0,915,412","btn":"170,339,198,60","box":"48,4,861,390"}
+SHIFT new-icon shade recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+webapk 
