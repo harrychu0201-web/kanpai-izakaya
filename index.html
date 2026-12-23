@@ -711,7 +711,7 @@ const LK={on:false,o:'',w:0,h:0,sa:null,t0:0,late:0};
 (function(){
   const H=document.documentElement,ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios||!matchMedia('(pointer:coarse)').matches)return;
-  const mq=matchMedia('(display-mode: fullscreen)'),SD=['top','right','bottom','left'];let A,B;
+  const mq=matchMedia('(display-mode: fullscreen)'),APPFS=mq.matches&&!document.fullscreenElement/* 舊圖示：安裝設定是一開就全螢幕，系統列會真的把視窗擠小（不是蓋在上面），舞台要跟著縮，不然按鈕被切掉 */,SD=['top','right','bottom','left'];let A,B;
   const typing=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
   const raw=()=>A?[A.offsetHeight,B.offsetWidth,B.offsetHeight,A.offsetWidth]:[0,0,0,0];
   function refit(){setTimeout(()=>{try{fit()}catch(e){}},0)}
@@ -725,7 +725,7 @@ const LK={on:false,o:'',w:0,h:0,sa:null,t0:0,late:0};
     if(!LK.on||(LK.o!==o&&!ty)){LK.on=true;LK.o=o;LK.t0=performance.now();LK.w=w;LK.h=h;LK.sa=s;setTimeout(tick,2600)}
     else if(!ty){
       const dw=LK.w-w,dh=LK.h-h;
-      if(accept===true||performance.now()-LK.t0<2500||dw>120||dh>120){LK.w=w;LK.h=h;LK.sa=s}
+      if(APPFS||accept===true||performance.now()-LK.t0<2500||dw>120||dh>120){LK.w=w;LK.h=h;LK.sa=s}
       else{LK.w=Math.max(LK.w,w);LK.h=Math.max(LK.h,h);LK.sa=s.map((v,i)=>Math.min(v,LK.sa[i]))}
     }
     document.querySelectorAll('iframe').forEach(share);
@@ -8404,7 +8404,8 @@ lockLand();addEventListener('pointerup',lockLand,{once:true});
 function FSPREF(){try{const v=localStorage.getItem('izakaya-fs');return v!==null?v==='1':localStorage.getItem('izakaya-fsask')!=='1'}catch(e){return true}}
 function startGo(){goFS();startDay();if(chOn())DAYLEN=159*24/8.5;playReset();refitBurst();let seen=false;try{seen=localStorage.getItem('izakaya-iostip')==='1'}catch(e){}if(IOS&&!STANDALONE&&!seen)setTimeout(()=>{if(R&&!TUT)iosTip()},400)}
 function goFS(){if(!TOUCH||IOS||!FSPREF()||document.fullscreenElement||document.webkitFullscreenElement)return;
-  /* manifest display:"fullscreen" only stops Chrome drawing its own address bar — it does NOT hide the Android status bar or nav bar by itself (confirmed on device: both stayed visible on launch from an installed icon). Only the real Fullscreen API actually hides them, so always call it on first touch instead of skipping when display-mode already reports fullscreen. */
+  /* 安裝設定（manifest）的 display 一定要是 standalone，全螢幕只由這裡用 Fullscreen API 進。
+     寫成 fullscreen 的話，從主畫面圖示開時系統列滑出會把整個視窗擠小、往下推（2026/12/23 用 Android 虛擬機重現）；Fullscreen API 則是半透明蓋在上面、畫面不動。 */
   const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f)return;try{const p=f.call(e,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}catch(x){}}
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function iosTip(){const w=$('modalLayer');const was=R&&R.paused;if(R)R.paused=true;modal(`<h2>${T('iPhone 要這樣全螢幕')}</h2><p>${T('iPhone 的 Safari 不支援網頁全螢幕，但可以把遊戲加到主畫面，之後從桌面圖示打開就會是全螢幕，跟 App 一樣。')}</p><div class="how"><div class="how-row"><div><b>1.</b> ${T('點 Safari 下方（或上方）的<b>分享</b>按鈕（方框加向上箭頭）')}</div></div><div class="how-row"><div><b>2.</b> ${T('往下滑，選<b>「加入主畫面」</b>')}</div></div><div class="how-row"><div><b>3.</b> ${T('回到手機桌面，點「乾杯！居酒屋」圖示開始玩')}</div></div></div><div class="btns"><button class="btn" data-act="iostipok">${T('知道了')}</button></div>`);IOSTIPR=!was}

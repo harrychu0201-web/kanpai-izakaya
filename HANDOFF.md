@@ -26,6 +26,12 @@ C34 · Claude 進行中 · 新店：湯屋「月見湯」，已進 main，只給
 - 沒做：五種語言、開放給玩家的解鎖價。沒測：真機順暢度與手感、真的 Firebase 登入。
 
 ## 已完成
+### 主畫面圖示開啟時，系統列滑出會推動整個視窗（2026-12-23）· Claude
+- Harry 同意：先用 GitHub 的 Android 虛擬機測，不會動才上線；安裝設定改一般開啟、點第一下進全螢幕；舊圖示的按鈕不能被切掉
+- 動到：`manifest.webmanifest`（`display` 改 `standalone`）、`index.html`（`LK` 的 `APPFS`、`goFS` 註解）、`tools/check_game.py`（`fslock`）
+- 測過：Android 15＋Chromium 162 虛擬機，舊圖示重現視窗被推動，新設定滑出狀態列、導覽列、拉過通知欄後都是 0 位移；`proof`、`--only fslock,fsask,boot`
+- 沒確認：Harry 的手機；已安裝的圖示要等 Chrome 自己更新安裝設定
+
 ### C38 · 我的島：營火旁烤糰子、丟木柴、拍合照 · Claude
 - Harry 看過圖同意（2026/12/23）。新檔 `dev/home3d/campfun.js`，三件事各有開關（檔案最上面 `ON`），各自一個 commit。連丟約六根木柴會「轟！」。合照只在玩家手機裡做，不上傳；相紙和分享在 `index.html` 的 `campPhoto`。
 - 測過：proof（手機、電腦）、`--only home3d`、盲測。沒測：真機、系統分享視窗。

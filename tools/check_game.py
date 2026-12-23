@@ -5624,6 +5624,27 @@ def sc_fslock(b, base):
         c.expect_clean('全螢幕鎖定')
     finally:
         c.close()
+    # 還沒更新安裝設定的舊圖示（一開就全螢幕）：系統列會真的把視窗擠小，舞台要跟著縮，按鈕不能被切掉
+    if json.load(open(os.path.join(ROOT, 'manifest.webmanifest'), encoding='utf-8'))['display'] != 'standalone':
+        raise AssertionError('manifest 的 display 要是 standalone，寫 fullscreen 會讓圖示開啟時整個視窗被系統列推動')
+    c = Ctx(b, base, profile=PROFILES['Android 橫向 915x412'], fsask=True)
+    try:
+        cdp = c.ctx.new_cdp_session(c.page)
+        c.page.add_init_script("(()=>{const m=window.matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: fullscreen)'?{matches:true,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:m(q)})()")
+        c.open(2600)
+        if not c.page.evaluate("matchMedia('(display-mode: fullscreen)').matches"):
+            raise AssertionError('沒有模擬到圖示開啟的模式，後面測的不算')
+        c.page.wait_for_timeout(1500)
+        if c.has('[data-act=noticeok]'):
+            c.click('[data-act=noticeok]', wait=500)
+        c.dismiss_modals()
+        cdp.send('Emulation.setDeviceMetricsOverride', {'width': 867, 'height': 376, 'deviceScaleFactor': 2, 'mobile': True})
+        c.page.wait_for_timeout(1200)
+        bad = c.page.evaluate("[...document.querySelectorAll('.home button')].map(e=>[e.dataset.act||e.className,e.getBoundingClientRect()]).filter(([n,r])=>r.width&&(r.right>innerWidth+1||r.bottom>innerHeight+1)).map(([n,r])=>n+' '+Math.round(r.right)+','+Math.round(r.bottom))")
+        if bad:
+            raise AssertionError('舊圖示開啟時，系統列滑出會切掉按鈕：%s' % bad[:5])
+    finally:
+        c.close()
     c = Ctx(b, base, profile=PROFILES['iPhone 橫向 844x390']).open()
     try:
         if c.page.evaluate('LK.on'):
