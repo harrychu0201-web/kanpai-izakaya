@@ -8,7 +8,7 @@ import { Group, Mesh, BufferGeometry, BufferAttribute, Points, MeshStandardMater
 /* 三件事各自的開關（各自一個 commit，要拿掉哪個就關哪個） */
 const ON = {
   dango: true,
-  wood: false,
+  wood: true,
   photo: false,
 };
 export const FUNCSS = `.i3camp{position:absolute;left:50%;bottom:max(14px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);display:none;gap:10px;z-index:4;width:max-content;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
