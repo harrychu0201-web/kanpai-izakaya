@@ -46,6 +46,48 @@ export const styles = {
  w15:'m eae4dd 587693 474351 senior glasses',
  w16:'m ccc5bf 89624d 565443 senior glasses scarf'
 };
+// 顏色、眼寬、眼高、眼距、嘴型、眉斜、年齡、雀斑。0 為笑眼，嘴型 0/1/2/3 分別是貓嘴、微笑、開口笑、小圓嘴。
+const portraits={
+ chiyo:   ['65402f',.056,0,.097,1,-.007,1],
+ kazuo:   ['594335',.037,.031,.104,1,-.009,1],
+ taizo:   ['704734',.049,0,.091,2,-.012,1],
+ soichiro:['52505d',.039,.037,.104,1,-.005,1],
+ reiko:   ['65506b',.053,.034,.099,1,.004,1],
+ mob7:    ['583f36',.04,.031,.104,3,-.006,1],
+ w15:     ['634833',.048,0,.105,1,-.011,1],
+ w16:     ['4d5455',.033,.035,.099,1,-.005,1],
+ misaki:  ['87494c',.061,.052,.094,1,.006],
+ ren:     ['3e586e',.052,.058,.102,1,-.003],
+ hinata:  ['ac6029',.055,.064,.089,2,.003,0,1],
+ riko:    ['a04960',.063,.068,.095,0,-.002],
+ emily:   ['328678',.056,.06,.1,2,-.004,0,1],
+ nakamura:['4e3a35',.041,.036,.095,3,.001,.65],
+ kuroda:  ['4c413e',.041,.04,.1,1,0,.4],
+ sachiko: ['774736',.054,0,.093,2,.003,.35],
+ ryuji:   ['613929',.049,.042,.093,1,.006,.35,1],
+ mob0:    ['5d5167',.056,.06,.094,1,-.005],
+ mob1:    ['826445',.052,.054,.09,3,-.006,0,1],
+ mob2:    ['815048',.051,.048,.104,1,.005],
+ mob3:    ['48404a',.046,.04,.096,2,-.005,.5],
+ mob4:    ['8e4d29',.056,.067,.094,2,0,0,1],
+ mob5:    ['664a36',.05,.044,.093,1,-.005],
+ mob6:    ['80514a',.055,.04,.098,0,.002,.4],
+ w01:     ['664235',.052,.061,.1,0,-.002],
+ w02:     ['946039',.058,.055,.094,2,.004,0,1],
+ w03:     ['4c3e38',.053,.045,.091,1,-.002],
+ w04:     ['59556a',.049,.057,.092,2,.003,0,1],
+ w05:     ['664135',.04,.048,.102,0,-.003,.3],
+ w06:     ['725441',.051,0,.103,1,-.005,.4],
+ w07:     ['434b4e',.044,.037,.092,1,-.008,.5],
+ w08:     ['64503b',.049,0,.095,2,.006,.35],
+ w09:     ['754332',.055,.07,.099,2,0],
+ w10:     ['865839',.06,.062,.09,0,-.003,0,1],
+ w11:     ['49404a',.052,.041,.093,2,.006],
+ w12:     ['77613f',.046,.054,.098,1,-.006,0,1],
+ w13:     ['915941',.058,.058,.093,1,.003,0,1],
+ w14:     ['514466',.059,.05,.1,0,-.006],
+};
+const styleIds=new Map(Object.entries(styles).map(([id,s])=>[s,id]));
 const files={f:'img/av/res-mei-96d1b4d4.glb',m:'img/av/res-night-fc33d9e5.glb'};
 const cache={};
 export async function resident(spec,p){
@@ -83,18 +125,9 @@ export async function resident(spec,p){
    if(o.material.map){
      geo.translate(-H.position.x,-H.position.y,-H.position.z);
      const face=new MeshBasicMaterial({map:o.material.map,side:2});
-     // 眼皮沿臉部局部座標閉合，轉頭時仍貼著臉頰。
-     face.onBeforeCompile=shader=>{
-       shader.uniforms.blink=blink;
-       shader.vertexShader='varying vec3 cheek;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncheek=position;');
-       shader.fragmentShader='varying vec3 cheek; uniform float blink;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-         if(blink>0. && cheek.z>.12){
-           vec2 q=vec2(abs(cheek.x)-.095,cheek.y+.102);
-           float lid=(1.-smoothstep(.076,.094,length(q*vec2(1.,1.13))))*blink;
-           float line=(1.-smoothstep(.004,.009,abs(q.y+.005+q.x*q.x*4.)))*(1.-smoothstep(.043,.057,abs(q.x)));
-           diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(1.,.76,.63),vec3(.068,.032,.025),line),lid);
-         }`);
-     };
+     const id=styleIds.get(spec);
+     const profile=portraits[id] || portraits[f?'misaki':'ren'];
+     paintFace(face,profile,blink,H.position.y);
      H.add(new Mesh(geo,face));return;
    }
    if(!f&&i===37&&[42,48].includes(+k.split("_")[1])||!f&&i===39&&/_(41|47)$/.test(k)||!f&&i===38&&k.endsWith("_53"))return;
@@ -102,7 +135,8 @@ export async function resident(spec,p){
      const ear=f?(i>=12&&i<=14||i>=23&&i<=25):(i>=10&&i<=12||i>=18&&i<=20);
      if(!ear){
        if(f&&(i===11||i>=39&&i<=48))return;
-       if(has('senior')&&i>=13)return;
+       if((has('senior')||has('beard'))&&i>=13)return;
+       if(has('bun')&&[18,19,29,30,34,35,36,37,38,49,50,51,52,53].includes(i))return;
        c=color(hair).multiplyScalar(.74+.085*(i%5));
      }
    }else if(/^Pants/.test(k)||i===37)c=color(pants);
@@ -130,12 +164,21 @@ export async function resident(spec,p){
    tuft(H,h,0,1.617,0,.037,.019,.037);
  }
  tuft(B,'ffd9bf',0,.95,0,.063,.074,.059);
- if(has('senior'))for(let s=-2;s<=2;s++)tuft(H,hair,s*.086,1.427-.017*s*s,.123,.094,.091,.105,s*.25);
- if(has('bun')){tuft(H,hair,0,1.51,-.245,.158,.15,.15);tube(H,'a84136',.012,[-.14,1.49,-.26],[0,1.51,-.24],[.18,1.63,-.24]);}
+ if(has('senior')){
+   for(let s=-2;s<=2;s++)tuft(H,hair,s*.085,1.426-.017*s*s,.129,.098,.086,.108,s*.25);
+   for(const s of [-1,1])tuft(H,hair,s*.216,1.245,.067,.056,.114,.091,s*.27);
+ }
+ if(has('beard')){
+   for(let s=-3;s<=3;s++)tuft(H,hair,s*.079,1.443-.013*s*s,.129,.109,.117,.115,s*.22);
+   for(const s of [-1,1])tuft(H,hair,s*.23,1.242,.073,.073,.122,.092,s*.14);
+ }
+ if(has('bun')){
+   for(let i=0;i<3;i++)tuft(H,hair,-.021+i*.03,1.368+i*.052,.194-i*.028,.219-i*.017,.086,.089,.38);
+   tuft(H,hair,-.052,1.537,-.218,.171,.161,.162);tube(H,'a84136',.012,[-.14,1.49,-.26],[0,1.51,-.24],[.18,1.63,-.24]);}
  for(const s of [-1,1]){
    if(has('long')||has('bob'))tuft(H,hair,s*.143,has('long')?1.019:1.113,-.164,.14,has('long')?.305:.19,.153,s*.14);
    if(has('twins')){tuft(H,hair,s*.32,1.172,-.155,.129,.291,.133,s*.34);tuft(H,'fff4ec',s*.269,1.368,-.107,.092,.068,.092);}
-   if(has('pearl')){ ring(H,'493536',s*.095,1.406,.249,.072,.01);tuft(H,'44343b',s*.095,1.406,.249,.071,.07,.01); }
+   if(has('pearl')){ ring(H,'493536',s*.095,1.406,.355,.072,.01);tuft(H,'44343b',s*.095,1.406,.355,.071,.07,.013); }
    else if(has('glasses')||has('shades')){
      const h=has('shades')?'352935':'594447';
      ring(H,h,s*.107,1.103,.291,.084,.008);
@@ -146,6 +189,7 @@ export async function resident(spec,p){
    if(has('pearl'))tuft(H,'fff7dd',s*.238,1.046,.13,.027,.032,.026);
    if(has('bow'))tuft(B,'ca4263',s*.037,.886,.124,.044,.03,.017,s*.2);
  }
+ if(has('pearl'))tube(H,'493536',.009,[-.033,1.41,.355],[0,1.42,.36],[.033,1.41,.355]);
  if(!has('pearl')&&(has('glasses')||has('shades')))tube(H,'57413c',.007,[-.026,1.108,.29],[0,1.116,.298],[.026,1.108,.29]);
  if(has('beard'))for(let i=-3;i<=3;i++)tuft(H,hair,i*.046,.958+i*i*.008,.182-i*i*.006,.059,.087,.065);
  if(has('braid'))for(let i=0;i<6;i++)tuft(H,hair,.12+.018*(i%2),1.15-i*.075,-.317,.084-i*.006,.093,.071);
@@ -202,3 +246,66 @@ export async function resident(spec,p){
    body.position.y=-.007+.024*Math.abs(stride)+.003*breath;
  },dispose(){root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }
+
+// 在原本的曲面上畫五官，單位同模型。所有人共用同一份 shader，材質只換參數。
+function paintFace(face,[iris,w,h,gap,mouth,brow,age=0,freckles=0],blink,headY){
+ face.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{blink,iris:{value:colorOf(iris)},eye:{value:[w,h,gap,brow]},mood:{value:[mouth,age,freckles,headY]}});
+   shader.vertexShader='varying vec3 cheek;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncheek=position;');
+   shader.fragmentShader=`
+ varying vec3 cheek;
+ uniform vec3 iris;
+ uniform vec4 eye,mood;
+ uniform float blink;
+ float ink(float d){float a=max(.0009,fwidth(d)*.6);return 1.-smoothstep(-a,a,d);}
+ float oval(vec2 q,vec2 r){return ink(length(q/r)-1.);}
+ float arc(vec2 q,float w,float bend,float t){
+   float u=clamp(q.x/w,-1.,1.);
+   return ink(length(q-vec2(u*w,bend*u*u))-t*(1.-.46*u*u));
+ }
+ `+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ vec2 pos=vec2(abs(cheek.x),cheek.y+mood.w);
+ float age=mood.y;
+ vec3 coffee=vec3(.056,.023,.024);
+ vec3 skin=mix(vec3(1.,.768,.647),vec3(.98,.676,.535),age*.43);
+ vec2 blush=(pos-vec2(.137,1.043))/vec2(.053,.025);
+ skin=mix(skin,vec3(1.,.285,.235),.56*exp(-dot(blush,blush)));
+ vec2 q=pos-vec2(eye.z,1.107-age*.008);
+ float lid=eye.y<.001?1.:blink;
+ float ht=max(.009,eye.y);
+ vec2 r=vec2(eye.x,ht);
+ vec2 v=q/r;
+ vec3 opened=mix(skin,vec3(1.,.96,.9),oval(q,r));
+ vec2 pupil=vec2(v.x/.81,(v.y-.045)/1.03);
+ vec3 tone=mix(iris*1.72+vec3(.16,.092,.045),iris*.38,smoothstep(-.91,.51,v.y));
+ tone=mix(tone,coffee,.86*oval(v-vec2(-.04,.12),vec2(.47,.64)));
+ tone=mix(tone,coffee,.67*smoothstep(.87,1.,length(pupil)));
+ opened=mix(opened,tone,ink(length(pupil)-1.));
+ float lash=ink(abs(length(v)-1.)-.096)*smoothstep(-.17,.56,v.y);
+ opened=mix(opened,coffee,lash);
+ vec2 glint=vec2(v.x*sign(cheek.x),v.y);
+ opened=mix(opened,vec3(1.),oval(glint-vec2(-.29,.43),vec2(.16)));
+ opened=mix(opened,vec3(1.,.89,.75),oval(glint-vec2(.34,-.46),vec2(.08))*.84);
+ vec3 closed=mix(skin,coffee,arc(q-vec2(0.,-.003),eye.x*.85,-.019,.007));
+ vec3 c=mix(opened,closed,lid);
+ vec2 brow=q-vec2(0.,max(.058,ht+.033)+eye.w*q.x/.05);
+ c=mix(c,mix(coffee,vec3(.31,.20,.15),age),arc(brow,.044,-.012,.0045+.004*age));
+ vec2 fold=q-vec2(eye.x+.01,-.017);
+ float creases=arc(fold-vec2(.009,-.32*fold.x),.013,0.,.0022)+arc(fold-vec2(.009,-.012-.57*fold.x),.011,0.,.0019);
+ c=mix(c,vec3(.46,.178,.11),age*clamp(creases,0.,1.)*.65);
+ vec2 spots=pos-vec2(.12,1.043);
+ c=mix(c,vec3(.48,.16,.086),mood.z*.78*(oval(spots,vec2(.0037))+oval(spots-vec2(.016,.006),vec2(.0035))+oval(spots-vec2(.012,-.01),vec2(.003))));
+ vec2 lip=pos-vec2(0.,1.007);
+ vec3 cocoa=vec3(.22,.058,.043);
+ if(mood.x<.5)c=mix(c,cocoa,arc(lip-vec2(.016,0.),.016,.009,.0034));
+ else if(mood.x<1.5)c=mix(c,cocoa,arc(lip,.031,.013,.0035));
+ else if(mood.x<2.5){
+   vec2 m=lip-vec2(0.,.004);
+   c=mix(c,mix(vec3(.88,.188,.17),cocoa,smoothstep(-.005,.004,m.y)),oval(m,vec2(.032,.022))*ink(m.y-.011-.18*m.x));
+ }else c=mix(c,cocoa,oval(lip-vec2(0.,.005),vec2(.011,.01)));
+ c=mix(c,vec3(.95,.385,.247),oval(pos-vec2(0.,1.045),vec2(.009+.008*age,.006+.006*age))*.68);
+ diffuseColor.rgb=mix(diffuseColor.rgb,c,smoothstep(.061,.129,cheek.z));
+ `);
+ };
+}
+const colorOf=hex=>new Color('#'+hex);
