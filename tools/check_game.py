@@ -2833,10 +2833,13 @@ def sc_walkers(b, base):
         if r['see'] < .6: raise AssertionError('站在廣場旁，看得到路人的時間只有 %d%%' % (r['see'] * 100))
         for a in ('chat', 'look', 'chase'):
             if a not in r['acts']: raise AssertionError('8 分鐘內沒有人做 %s：%s' % (a, r['acts']))
-        c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!W.live.some(p=>p.act==='chat'&&W.seen(p.x,p.z,-.3));i++)W.update(.04)}")
-        c.page.wait_for_timeout(500)
-        q = c.page.evaluate("HOME3.walkerAt()")
-        if not q: raise AssertionError('畫面裡找不到可以點的路人')
+        c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!HOME3.walkerAt();i++)W.update(.04)}")   # 等到有人停在按鈕沒蓋住的地方
+        q = None
+        for _ in range(20):
+            c.page.wait_for_timeout(300); q = c.page.evaluate("HOME3.walkerAt()")
+            if q: break
+            c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!HOME3.walkerAt();i++)W.update(.04)}")
+        if not q: raise AssertionError('畫面裡找不到可以點的路人：%s' % c.page.evaluate("HOME3.walkers.info()"))
         c.page.mouse.click(q['x'], q['y']); c.page.wait_for_timeout(500)
         s = c.page.evaluate("[HOME3.walkers.saying(),!!document.querySelector('.home3 .h3card.on')]")
         if not s[0] or s[1]: raise AssertionError('點路人應該冒一句話、不開人物卡：%s' % s)
