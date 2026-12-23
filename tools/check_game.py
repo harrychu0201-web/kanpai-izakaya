@@ -5047,8 +5047,13 @@ def sc_yuya(b, base):
     c = Ctx(b, base).open()
     try:
         pg = c.page; c.dismiss_modals(); c.click('[data-act=cont]', wait=1000)
-        if c.has('[data-act=yuya]'): raise AssertionError('一般玩家不該看到湯屋')
-        pg.evaluate("CL.user={email:ADMIN_EMAIL,uid:'t',name:'t',photo:''};showDayIntro()"); pg.wait_for_timeout(700)
+        # 沒買時是鎖頭卡；錢不夠買不了；花 1 萬買下直接開店，之後變成「湯屋」卡
+        pg.evaluate("ST.coins=9999;delete ST.yuya;delete ST.yuown;save();showDayIntro()"); pg.wait_for_timeout(500)
+        assert not c.has('[data-act=yuya]'), '沒買月見湯卻看得到入口'
+        c.click('.shopcar [data-act=yuhome]'); assert pg.locator('.modal [data-act=yubuy]').is_disabled(), '錢不夠也能買月見湯'
+        pg.evaluate("ST.coins=60000;save();yuHome()"); c.click('.modal [data-act=yubuy]'); pg.wait_for_selector('#yu3 iframe')
+        o = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY)); assert o['coins'] == 50000 and o.get('yuown') == 1, '買月見湯扣錢不對 %s' % o['coins']
+        pg.evaluate("document.getElementById('yu3').remove();showDayIntro()"); pg.wait_for_timeout(700)
         old = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         c.click('.shopcar [data-act=yuya]'); f = None; t0 = time.time()
         while f is None or not f.evaluate("!!document.body&&!!document.body.dataset.ready"):
@@ -5086,10 +5091,23 @@ def sc_yuya(b, base):
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
         # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
         f.evaluate('__yu.title()'); fr.locator('[data-a=gd]').click(); f.wait_for_function("__yu.GR.on&&__yu.cur==='grand'&&__yu.GR.N.list.some(q=>q.st==='wait')", timeout=T)
+        assert not f.evaluate('__yu.guest.g.visible'), '湯屋：首頁門口的客人跑進大浴場站在池子裡'
         t1 = f.evaluate('__yu.GR.pools[1].T'); fr.locator('.chip.fuel').click(); q = f.evaluate('__yu.proj(0,.2,-.78)'); pg.mouse.click(*q); f.wait_for_function('t=>__yu.GR.pools[1].T>t', arg=t1, timeout=T); fr.locator('.chip.fuel').click()
         q = f.evaluate("(()=>{const q=__yu.GR.N.list.find(q=>q.st==='wait');return [__yu.proj(q.gr.position.x,.8,q.gr.position.z),__yu.proj(-2.45,.2,-.78)]})()"); pg.mouse.move(*q[0]); pg.mouse.down()
         for k in range(1, 6): pg.mouse.move(q[0][0] + (q[1][0] - q[0][0]) * k / 5, q[0][1] + (q[1][1] - q[0][1]) * k / 5); pg.wait_for_timeout(80)
         pg.mouse.up(); f.wait_for_function('__yu.GR.pools[0].q.length>0', timeout=T)
+        # 自由玩法：泡著的人拉去別池、兩種湯混成隱藏湯、怪東西丟進池子、牛奶倒進池子
+        def dg(a, z):
+            pg.mouse.move(*a); pg.mouse.down()
+            for k in range(1, 7): pg.mouse.move(a[0] + (z[0] - a[0]) * k / 6, a[1] + (z[1] - a[1]) * k / 6); pg.wait_for_timeout(90)
+            pg.mouse.up()
+        at = lambda i: f.evaluate('i=>__yu.proj(__yu.GR.pools[i].x,.2,-.78)', i)
+        chip = lambda s: (lambda r: [r['x'] + 30, r['y'] + 30])(fr.locator(s).bounding_box())
+        f.evaluate("()=>{const R=__yu.GR;R.pools[0].q.forEach(q=>q.pr=-9);R.pools[1].mix=[];R.addMix(R.pools[1],'duck')}")
+        dg(f.evaluate("(()=>{const q=__yu.GR.pools[0].q[0];return __yu.proj(q.x,.58,q.z)})()"), at(1)); f.wait_for_function('__yu.GR.pools[1].q.length>0', timeout=T)
+        dg(chip('.chip[data-id=yuzu]'), at(1)); f.wait_for_function("__yu.GR.pools[1].cb&&__yu.GR.pools[1].cb.id==='gold'&&__yu.GR.gd.mx.gold>0", timeout=T)
+        o = fr.locator('.chip.odd').get_attribute('data-id'); dg(chip('.chip.odd'), at(0)); f.wait_for_function('o=>__yu.GR.pools[0].mix.some(m=>m.id===o)', arg=o, timeout=T)
+        dg(chip('.chip.dr[data-id=milk]'), at(0)); f.wait_for_function("__yu.GR.pools[0].mix.some(m=>m.id==='milk')", timeout=T)
         # 刷池子：按住拖，髒污要真的變少；鞋櫃門點了要打開
         f.evaluate("__yu.title();__yu.scrubOn({cols:['#c0504a'],log:[{g:{id:'reiko'}}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
         m = pg.mouse; m.move(vw * .3, vh * .5); m.down()
