@@ -3,7 +3,7 @@
    座標沿用舊島：小鎮在 x -46～70、z -34～20，海在南邊（+z），碼頭在 x≈10、z 38～54。 */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, FXAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect } from 'postprocessing';
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, FXAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect, Effect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { TAAPass } from './taa.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -97,8 +97,8 @@ export function makeEnv(o) {
   const sky = skyMesh(2000, true); scene.add(sky);
   const pm = new THREE.PMREMGenerator(renderer); const envSc = new THREE.Scene(); envSc.add(skyMesh(100, false)); let envRT = null;
   scene.fog = new THREE.FogExp2('#a6d2f0', .0011);
-  const hemi = new THREE.HemisphereLight('#e8f6ff', '#7d9a5a', .55); scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff1d8', 3.1); sun.castShadow = true; const SS = mobile ? 2048 : 4096; sun.shadow.mapSize.set(SS, SS);
+  const hemi = new THREE.HemisphereLight('#fff3dc', '#b39a6a', .8); scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#ffe6bd', 2.9); sun.castShadow = true; const SS = mobile ? 2048 : 4096; sun.shadow.mapSize.set(SS, SS);
   const SHC = { x: -2, z: -80 };
   Object.assign(sun.shadow.camera, { left: -175, right: 175, top: 175, bottom: -175, near: 1, far: 900 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .08;
   sun.target.position.set(SHC.x, 0, SHC.z); scene.add(sun, sun.target); sun.layers.enable(31); const shRT = new THREE.WebGLRenderTarget(4, 4); sun.shadow.camera.updateProjectionMatrix();
@@ -150,9 +150,10 @@ export function makeEnv(o) {
     for (let i = 0; i < p.count; i++) { const y = Hraw(p.getX(i), p.getZ(i)); p.setY(i, y); hv[i] = y; }
     GH = hv;   // 之後 H() 都照網格三角形算
     g.computeVertexNormals(); const nn = g.attributes.normal, spl = new Float32Array(p.count * 3);
+    const townD = (x, z) => { let d = Math.hypot(x, z) - 6.4; for (const q of (o.roads || [])) d = Math.min(d, segDist(x, z, q[0], q[1], q[2], q[3])); return d; };
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i), C = coast(x, z);
       let sand = 1 - smoothstep(sandW(x, z, C.wS) - 2, sandW(x, z, C.wS) + 2, C.c); sand = Math.max(sand, 1 - smoothstep(WL + .05, WL + .3, y)); sand *= 1 - C.wE * .85;
-      const pd = pathD(x, z); const dirt = C.c > 6 && rectDist(x, z) > .5 ? 1 - smoothstep(1.2, 2.6, pd + (fbm(x * .4, z * .4, 2) - .5) * 1.2) : 0;
+      const pd = pathD(x, z); const dirt = C.c > 6 && rectDist(x, z) > .5 ? 1 - smoothstep(1.2, 2.6, pd + (fbm(x * .4, z * .4, 2) - .5) * 1.2) : 1 - smoothstep(1.2, 2.0, townD(x, z) + (fbm(x * .35, z * .35, 2) - .5) * .5);
       const rock = Math.max(smoothstep(.74, .56, nn.getY(i)), C.wE * (1 - smoothstep(4, 10, C.sE)) * smoothstep(WL, WL + 1.2, y) * smoothstep(3, 10, rectDist(x, z) + 6));
       spl[i * 3] = sand; spl[i * 3 + 1] = dirt; spl[i * 3 + 2] = rock; }
     /* 草地遮罩＋高度：給草葉著色器、水的深淺用（512×512，一格約 0.65 公尺） */
@@ -183,10 +184,10 @@ export function makeEnv(o) {
           float bn = (mac2.r - .5) * .9;
           float sandW = clamp(vSp.x + bn * .35, 0., 1.), dirtW = clamp(vSp.y + bn * .5 - .1, 0., 1.), rockW = clamp(vSp.z + bn * .3, 0., 1.);
           vec3 gA = texture2D(tG, wuv / 5.).rgb, gB = texture2D(tG, wuv / 11. + .5).rgb;
-          vec3 grass = mix(gA, gB, .35) * mix(vec3(1.18,1.1,.72), vec3(.88,1.02,.9), mac.r);
-          vec3 sand = mix(texture2D(tS, wuv / 4.5).rgb, texture2D(tS, wuv / 13.).rgb, .4) * (.92 + mac.g * .16) * vec3(.9,.84,.74);
+          vec3 grass = mix(gA, gB, .35) * mix(vec3(1.62,1.06,1.0), vec3(1.42,1.02,1.0), mac.r);
+          vec3 sand = mix(texture2D(tS, wuv / 4.5).rgb, texture2D(tS, wuv / 13.).rgb, .4) * (.92 + mac.g * .16) * vec3(1.14,1.0,.82);
           float wet = 1. - smoothstep(uWL - .25, uWL + .55, vWp.y); sand *= mix(1., .68, wet); sand = mix(sand, sand * vec3(.9,.95,1.05), wet);
-          vec3 dirt = texture2D(tD, wuv / 3.5).rgb * (.92 + mac.r * .16);
+          vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.72,.44,.22), .78) * 1.1 * (.92 + mac.r * .16);
           vec3 rock = texture2D(tR, wuv / 6.).rgb;
           vec3 col = mix(grass, sand, smoothstep(.35, .65, sandW)); col = mix(col, dirt, smoothstep(.3, .7, dirtW)); col = mix(col, rock, smoothstep(.35, .7, rockW));
           gl_FragColor = vec4(col, 1.);
@@ -447,19 +448,22 @@ export function makeEnv(o) {
   /* ── 後製與畫質 ── */
   const mkComposer = () => { const c = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }); c.addPass(new RenderPass(scene, camera)); return c; };
   const bloomFx = () => new BloomEffect({ intensity: .8, luminanceThreshold: 4.0, luminanceSmoothing: .4, mipmapBlur: true, radius: .55 });
+  class Warm extends Effect { constructor() { super('Warm', `void mainImage(const in vec4 c, const in vec2 uv, out vec4 o){ vec3 v = c.rgb; float l = dot(v, vec3(.3,.59,.11));
+    v = mix(vec3(l), v, 1.12); v *= vec3(1.13, 1.03, .84); v += vec3(.016,.009,.0) * (1. - l); 
+    o = vec4(max(v, 0.), c.a); }`); } }
   const toneFx = () => new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   const blooms = [];
   const composerHi = mkComposer();
   const ao = new N8AOPostPass(scene, camera, 1, 1); Object.assign(ao.configuration, { aoRadius: 2.2, distanceFalloff: .6, intensity: 2.2, color: new THREE.Color('#2a2418'), halfRes: true, aoSamples: 12, denoiseSamples: 6 });
   const taaHi = new TAAPass(camera), taaMid = new TAAPass(camera);
   const bH = bloomFx(), bM = bloomFx(); blooms.push(bH, bM);
-  const effHi = new EffectPass(camera, bH, new BrightnessContrastEffect({ contrast: .08 }), toneFx(), new VignetteEffect({ offset: .32, darkness: .42 })); composerHi.addPass(ao); composerHi.addPass(taaHi); composerHi.addPass(effHi);
-  const effMid = new EffectPass(camera, bM, new BrightnessContrastEffect({ contrast: .08 }), toneFx(), new VignetteEffect({ offset: .32, darkness: .42 })); const composerMid = mkComposer(); composerMid.addPass(taaMid); composerMid.addPass(effMid);
+  const effHi = new EffectPass(camera, bH, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx(), new VignetteEffect({ offset: .32, darkness: .2 })); composerHi.addPass(ao); composerHi.addPass(taaHi); composerHi.addPass(effHi);
+  const effMid = new EffectPass(camera, bM, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx(), new VignetteEffect({ offset: .32, darkness: .2 })); const composerMid = mkComposer(); composerMid.addPass(taaMid); composerMid.addPass(effMid);
   const fxaaMid = new EffectPass(camera, new FXAAEffect()), fxaaHi = new EffectPass(camera, new FXAAEffect()); composerMid.addPass(fxaaMid); composerHi.addPass(fxaaHi);
   const AA = { taa: Q.get('istaa') !== '0' }; function applyAA() { taaMid.enabled = taaHi.enabled = AA.taa; fxaaMid.enabled = fxaaHi.enabled = !AA.taa; effMid.renderToScreen = effHi.renderToScreen = AA.taa; fxaaMid.renderToScreen = fxaaHi.renderToScreen = !AA.taa; taaMid.reset = taaHi.reset = true; }
   const TAAS = [null, taaMid, taaHi]; const taaReset = () => { taaMid.reset = taaHi.reset = true; };
   applyAA();
-  const composerLow = mkComposer(); composerLow.addPass(new EffectPass(camera, new BrightnessContrastEffect({ contrast: .08 }), toneFx())); composerLow.addPass(new EffectPass(camera, new FXAAEffect()));
+  const composerLow = mkComposer(); composerLow.addPass(new EffectPass(camera, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx())); composerLow.addPass(new EffectPass(camera, new FXAAEffect()));
   const COMPOSERS = [composerLow, composerMid, composerHi];
   const TIERS = [
     { name: '低', cap: 1.25, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 },
@@ -636,7 +640,7 @@ export function makeEnv(o) {
     new GLTFLoader().parse(buf, '', g => { try {
       const lib = {}; for (const c of g.scene.children) if (c.name.startsWith('M_')) lib[c.name.slice(2)] = c;
       g.scene.traverse(ob => { if (!ob.isMesh) return; const m = ob.material; m.side = THREE.DoubleSide;
-        if (m.transparent || m.alphaMode === 'BLEND') { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }   /* 沒開 depthWrite，樹後面的草和人會畫到樹葉前面（2026/12/23） */
+        if (/cherry|blossom/i.test(m.name + (q => q ? q.name : '')(m.map)) && !/bark|trunk/i.test(m.name)) { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat lm = dot(diffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor.rgb = mix(vec3(.95,.20,.25), vec3(1.25,.45,.45), smoothstep(.08,.5,lm));'); }; m.customProgramCacheKey = () => 'cherry'; } if (m.transparent || m.alphaMode === 'BLEND') { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }   /* 沒開 depthWrite，樹後面的草和人會畫到樹葉前面（2026/12/23） */
         if (m.map) m.map.anisotropy = 8;
         m.roughness = Math.max(m.roughness ?? 1, .75); m.metalness = 0;
         const n = (m.name || '') + (ob.name || '');

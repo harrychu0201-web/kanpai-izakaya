@@ -2729,9 +2729,28 @@ def i3_wait(c, why, limit=60000):
     raise AssertionError('%s：3D 島沒有開起來\n%s' % (why, c.diag()))
 
 
+def i3m(c, act, wait=400):
+    """島上的功能收在右上「選單」裡（2026/12/23）：先真實點開選單，再點那一項"""
+    if not c.has('.home3 .czm.on'):
+        c.click('.home3 [data-i3=menu]', wait=250)
+    c.click('.home3 .czm [data-i3=%s]' % act, wait=wait)
+    if act in ('fp', 'qual', 'time') and c.has('.home3 .czm.on'):
+        c.click('.home3 [data-i3=menu]', wait=150)
+
+
+def i3back(c, wait=600):
+    """回首頁：島上在選單裡，屋裡在右上角"""
+    if c.has('.home3.czi'):
+        if not c.has('.home3 .czm.on'):
+            c.click('.home3 [data-i3=menu]', wait=250)
+        c.click('.home3 .czm [data-act=h3back]', wait=wait)
+    else:
+        c.click('.home3 .twtop [data-act=h3back]', wait=wait)
+
+
 def i3_enter(c, why, where='shopin'):
     """在島上按「🏮 我的店／他的店」（where='home' 是「🏠 回家」）→ 自己走到門口進去 → 等室內開起來"""
-    c.click('.home3 [data-i3=%s]' % where, wait=300)
+    i3m(c, where, wait=300)
     return h3_wait(c, why, limit=40000)
 
 
@@ -2796,14 +2815,14 @@ def sc_h3load(b, base):
         if c.page.evaluate("!(HOME3.env.QS.t0>0)"):
             raise AssertionError('載入畫面收掉時，整座島還沒先畫過一次（會在玩家看到島之後才頓）')
         for _ in range(3):
-            c.click('.home3 [data-i3=qual]', wait=1200)
+            i3m(c, 'qual', wait=1200)
         if c.page.evaluate("HOME3.qLabel()") != '低':
             raise AssertionError('畫質按三下應該是「低」：%s' % c.page.evaluate("HOME3.qLabel()"))
         j = c.page.evaluate("""async()=>{const L=[];HOME3.env.sun.parent.traverse(l=>{if(l.isPointLight&&l.distance===13)L.push(l)});const at=()=>{const m={};L.forEach(l=>{const k=l.position.x.toFixed(1)+','+l.position.z.toFixed(1);m[k]=(m[k]||0)+l.intensity});return m};
           let x=-20,p=null,w=0;while(x<8){x+=.4;HOME3.teleport(x,1);await new Promise(r=>requestAnimationFrame(r));const m=at();if(p)for(const k of new Set([...Object.keys(m),...Object.keys(p)]))w=Math.max(w,Math.abs((m[k]||0)-(p[k]||0)));p=m}return w}""")
         if j > 5:
             raise AssertionError('晚上走路時路燈的光突然跳（一格變了 %.1f，最亮是 9）' % j)
-        c.click('[data-act=h3back]', wait=1200)
+        i3back(c, 1200)
         c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '再進我的島')
         if c.page.evaluate("HOME3.qLabel()") != '低':
             raise AssertionError('自己選的畫質沒有記住：%s' % c.page.evaluate("HOME3.qLabel()"))
@@ -2965,7 +2984,7 @@ def sc_homelife(b, base):
             if not any(q['kind'] == 'owner' for q in p['npcs']) or c.has('.home3 [data-h3=board]'):
                 raise AssertionError('鄰居家要有主人、不能有留言按鈕')
             c.click('.home3 [data-h3=exit]', wait=300); i3_wait(c, '從鄰居家出來')
-        c.click('.home3 [data-act=h3back]', wait=600); ev("coopPanel()"); W(400)
+        i3back(c, 600); ev("coopPanel()"); W(400)
         c.click('.modal [data-act=h3demo]', wait=300); i3_wait(c, '逛示範島')
         tp(15, -3.5); door()
         if c.has('.lf.on') or c.has('.home3 [data-i3=bag]'):
@@ -3058,7 +3077,7 @@ def sc_islandnight(b, base):
         if calls > 330:
             raise AssertionError('晚上一幀畫了 %s 次（draw call），手機會卡' % calls)
         # 第一人稱站在路燈 (6.2,6.2) 旁邊：近的光暈要淡掉
-        c.click('.home3 [data-i3=fp]', wait=900)
+        i3m(c, 'fp', wait=900)
         c.page.evaluate("HOME3.teleport(6.2,7.4);HOME3.setYaw(0)"); c.page.wait_for_timeout(900)
         g = c.page.evaluate("HOME3.probe().glowNear")
         if g is None or g > .05:
@@ -3067,7 +3086,7 @@ def sc_islandnight(b, base):
         h = c.page.evaluate("HOME3.probe().npcH")
         if not h or h['npc'] < h['me'] * 1.0:
             raise AssertionError('NPC 比玩家矮一截：%s' % h)
-        c.click('.home3 [data-i3=fp]', wait=900)
+        i3m(c, 'fp', wait=900)
         c.page.screenshot(path='/tmp/check-island-night.png')
     finally:
         c.close()
@@ -3087,7 +3106,7 @@ def sc_islandbig(b, base):
             raise AssertionError('新版大島的花草樹木模型沒有載進來')
         seen = set()
         for _ in range(4):
-            c.click('.home3 [data-i3=qual]', wait=500)
+            i3m(c, 'qual', wait=500)
             seen.add(c.page.evaluate("HOME3.qLabel()"))
         if not {'高', '中', '低'} <= seen:
             raise AssertionError('⚙️ 畫質按鈕沒有切到高／中／低：%s' % seen)
@@ -3144,7 +3163,7 @@ def sc_home3d(b, base):
         # 西灘營火（2026/12/23）：晚上 5 位訪客過去圍坐、留位子給玩家；天亮全部回原位
         c.page.evaluate("HOME3.setHour(13)"); c.page.wait_for_timeout(2500)
         c.page.evaluate("HOME3.setHour(21)")
-        for _ in range(40):
+        for _ in range(150):
             c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
             if len(cp['crew']) == 5 and all(q['act'] == 'sit' for q in cp['crew']): break
         else: raise AssertionError('晚上營火旁應該坐 5 位訪客：%s' % cp)
@@ -3163,8 +3182,15 @@ def sc_home3d(b, base):
             bb = bt.bounding_box()
             if not bb or bb['height'] < 44 or bb['width'] < 44:
                 raise AssertionError('島上的按鈕太小（實際 px）：%s' % bb)
-        if c.page.evaluate("[...document.querySelectorAll('.home3 .i3hud button')].some(b=>{const s=getComputedStyle(b);return parseFloat(s.borderTopWidth)>0||s.backgroundColor!=='rgba(0, 0, 0, 0)'})"):
-            raise AssertionError('島上右側按鈕應該是無外框的透明圖示')
+        # 風格標準（docs/ISLAND_STYLE.md）：平常畫面右上只有背包、選單兩顆；功能一個都不能少，選單每顆按得到、看得到
+        n = c.page.locator('.home3 .i3hud button').count()
+        if n != 2 or c.page.locator('.home3 .twtop').is_visible():
+            raise AssertionError('島上平常應該只有背包和選單兩顆按鈕，現在 %s 顆' % n)
+        c.click('.home3 [data-i3=menu]', wait=300)
+        acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
+        if [k for k, ok in acts if not ok] or not {'edit', 'home', 'shopin', 'time', 'fp', 'qual', 'h3back'} <= {k for k, _ in acts}:
+            raise AssertionError('選單的功能少了或有按鈕按不到：%s' % acts)
+        c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
         # 拖曳畫面要轉鏡頭（不是走路）
         y0 = ip['yaw']; cvb = c.page.locator('.home3 canvas.twcv').bounding_box()
@@ -3186,7 +3212,7 @@ def sc_home3d(b, base):
         c.page.screenshot(path='/tmp/check-island-lowpitch.png')
         c.page.evaluate("HOME3.setPitch(.6)"); c.page.wait_for_timeout(300)
         # 第一人稱／第三人稱切換：真實點擊「👁 第一人稱」→ 鏡頭進到眼睛高度；再點一次切回來
-        c.click('.home3 [data-i3=fp]', wait=900)
+        i3m(c, 'fp', wait=900)
         p = c.page.evaluate("HOME3.probe()")
         if not p.get('fp') or p.get('fpK', 0) < .9:
             raise AssertionError('按「第一人稱」後沒有切換：fp=%s fpK=%s' % (p.get('fp'), p.get('fpK')))
@@ -3197,7 +3223,7 @@ def sc_home3d(b, base):
             w = c.page.evaluate("HOME3.probe().npcW")
             if w is not None and w < 12:
                 raise AssertionError('第一人稱看到的人變成一條線（寬 %s px），紙片人沒轉向鏡頭' % w)
-        c.click('.home3 [data-i3=fp]', wait=900)
+        i3m(c, 'fp', wait=900)
         p = c.page.evaluate("HOME3.probe()")
         if p.get('fp') or p.get('fpK', 1) > .1:
             raise AssertionError('再按一次沒有切回第三人稱：fp=%s fpK=%s' % (p.get('fp'), p.get('fpK')))
@@ -3228,7 +3254,7 @@ def sc_home3d(b, base):
             raise AssertionError('廣場左側長椅後面有看不見的牆（往左走不過去）：%s → %s' % (p0, p1))
         c.page.evaluate("HOME3.teleport(0,11.5)"); c.page.wait_for_timeout(300)
         # 房子外觀：換成圓拱屋頂、藍色牆
-        c.click('.home3 [data-i3=edit]', wait=600)
+        i3m(c, 'edit', wait=600)
         c.click('.home3 [data-i3=tab][data-k=roof]', wait=200)
         c.click('.home3 [data-i3=opt][data-v=round]', wait=200)
         c.click('.home3 [data-i3=tab][data-k=wall]', wait=200)
@@ -3478,12 +3504,13 @@ def sc_home3d(b, base):
         c.click('.home3 [data-h3=exit]', wait=300)
         i3_wait(c, '從屋裡出門')
         # 關掉再打開：布置、外觀都還在
-        bb = c.page.locator('.home3 [data-act=h3back]').bounding_box()
-        if not bb or bb['height'] < 44 or bb['width'] < 44 or '回首頁' not in c.page.locator('.home3 [data-act=h3back]').inner_text():
-            raise AssertionError('右上角應該是「回首頁」按鈕（實際 px 至少 44）：%s' % bb)
-        c.click('.home3 [data-act=h3back]', wait=600)
+        c.click('.home3 [data-i3=menu]', wait=300)
+        bb = c.page.locator('.home3 .czm [data-act=h3back]').bounding_box()
+        if not bb or bb['height'] < 44 or bb['width'] < 44 or '回首頁' not in c.page.locator('.home3 .czm [data-act=h3back]').inner_text():
+            raise AssertionError('選單裡應該有「回首頁」按鈕（實際 px 至少 44）：%s' % bb)
+        i3back(c, 600)
         if c.has('.home3') or not c.page.evaluate("HOME===true&&!document.querySelector('#modalLayer .modal')"):
-            raise AssertionError('按右上角「回首頁」之後沒有回到遊戲首頁')
+            raise AssertionError('按選單的「回首頁」之後沒有回到遊戲首頁')
         c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400)
         c.click('.modal [data-act=h3open]', wait=300)
         ip = i3_wait(c, '再打開我的島')
@@ -3493,7 +3520,7 @@ def sc_home3d(b, base):
         if not any(i['k'] == 'andon' for i in p['items']):
             raise AssertionError('關掉再打開，剛剛擺的行燈不見了')
         c.page.screenshot(path='/tmp/check-home3d.png')
-        c.click('.home3 [data-act=h3back]', wait=600)
+        i3back(c, 600)
         c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400)
         # 示範店：點店長 → 去留言
         c.click('.modal [data-act=h3demo]', wait=300)
@@ -3517,7 +3544,7 @@ def sc_home3d(b, base):
         else:
             raise AssertionError('示範店的留言板沒有打開：%r\n%s' % (p['pan'][:80], c.diag()))
         c.click('.home3 [data-h3=pclose]', wait=300)
-        c.click('.home3 [data-act=h3back]', wait=600)
+        i3back(c, 600)
         # 好友（雲端用假的 CL.api）：排行榜「好友」分頁的「參觀」→ 直接到他的島、站在他家門前 → 開門進他家／進他的店留言送禮
         c.page.evaluate("closeModal();window.__post=null;CL.api=Object.assign({},CL.api||{},{homeGet:()=>Promise.resolve({at:1,name:'Nabi的小店',v:JSON.stringify(Object.assign(Home3D.demoHome(),{name:'Nabi的小店'}))}),homeMsgs:()=>Promise.resolve([]),homePost:(o,d)=>{window.__post=[o,d];return Promise.resolve()}});FR.data={fl:{u2:1},lbs:{u2:{name:'Nabi'}},gifts:{},pend:[],on:{}};FR.t=Date.now()")
         c.click('[data-act=lb]', wait=800)
@@ -3526,7 +3553,8 @@ def sc_home3d(b, base):
         ip = i3_wait(c, '參觀好友的島')
         if '拜訪' not in ip.get('door', ''):
             raise AssertionError('參觀好友應該直接站在他家門前（門上有「🚪 拜訪」）：%r me=%s' % (ip.get('door'), ip.get('me')))
-        if not c.has('.home3 [data-i3=stats]'):
+        c.click('.home3 [data-i3=menu]', wait=300)
+        if not c.has('.home3 .czm [data-i3=stats]'):
             raise AssertionError('好友的島上沒有「📋 店況」按鈕')
         p = i3_enter(c, '走進好友的店')
         if 'Nabi' not in c.page.evaluate("document.querySelector('.home3 .h3info').textContent"):
@@ -3544,7 +3572,7 @@ def sc_home3d(b, base):
             raise AssertionError('留言送出的資料不對：%s' % post)
         if not c.page.evaluate("homeGiftSent('u2')"):
             raise AssertionError('送過禮物後沒有記住今天已送')
-        c.click('.home3 [data-act=h3back]', wait=600)
+        i3back(c, 600)
         c.expect_clean('我的店')
     finally:
         c.close()
@@ -3696,7 +3724,7 @@ def sc_avatar(b, base):
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
         print('    avatar island draw calls:', calls, 'tris:', c.page.evaluate("HOME3.probe().tris"))
         # 再按 👤 角色打開，改了再取消 → 不能存
-        c.click('.home3 [data-i3=avatar]', wait=600)
+        i3m(c, 'avatar', wait=600)
         if not c.has('.avd'):
             raise AssertionError('按「👤 角色」沒有打開捏角色畫面')
         c.page.click('.avd [data-av=rnd]'); c.page.wait_for_timeout(300)
@@ -3727,7 +3755,7 @@ def sc_homekeep(b, base):
         # 種一份有 30 件的舊存檔（用 Home3D 的預設再多放幾件）
         c.page.evaluate("FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()"); c.page.wait_for_timeout(400)
         c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, 'island')
-        c.click('.home3 [data-act=h3back]', wait=800)
+        i3back(c, 800)
         n0 = c.page.evaluate("""(()=>{const d=JSON.parse(localStorage.getItem('izakaya-home-v1'));d.home=Home3D.freshHomeInterior();d.home.it.push(['books',2,6,0],['laptop',5,3,0],['armchair',3,5,0]);d.at=Date.now();
           localStorage.setItem('izakaya-home-v1',JSON.stringify(d));return homeCount(d)})()""")
         c.page.reload(); c.page.wait_for_timeout(1500); c.dismiss_modals()

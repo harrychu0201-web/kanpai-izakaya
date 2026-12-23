@@ -15,6 +15,7 @@
 | C28 | 牛排時蔬試玩 | Codex | 已完成 | kitchen_steak |
 | C33 | 我的島卡頓、閃白、自己走 | Claude | 已完成 | 等 Harry 回報每秒幾格 |
 | C35 | 我的島進島停頓、記憶體 | Claude | 已完成 | 等 Harry 真機回報 |
+| C38 | 我的島舒適風格與介面 | Claude | 待看圖 | `preview/island-cozy`，標準在 `docs/ISLAND_STYLE.md` |
 | C36 | 我的島路人 | Claude | 已完成 | 等 Harry 試玩 |
 | C05 | 擴島與主城 | Codex | 待看圖 | [實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05) |
 
