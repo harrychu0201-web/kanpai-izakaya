@@ -5105,6 +5105,9 @@ def sc_yuya(b, base):
         chip = lambda s: (lambda r: [r['x'] + 30, r['y'] + 30])(fr.locator(s).bounding_box())
         f.evaluate("()=>{const R=__yu.GR;R.pools[0].q.forEach(q=>q.pr=-9);R.pools[1].mix=[];R.addMix(R.pools[1],'duck')}")
         dg(f.evaluate("(()=>{const q=__yu.GR.pools[0].q[0];return __yu.proj(q.x,.58,q.z)})()"), at(1)); f.wait_for_function('__yu.GR.pools[1].q.length>0', timeout=T)
+        # 有人排在池子正前方時，按池子裡的臉要抓到池子裡那位
+        g = f.evaluate("""()=>{const R=__yu.GR,N=R.N,s=R.pools[1].q[0],w=N.list.find(q=>q.st==='wait'||q.st==='in')||null;s.pr=-9;if(!w)return 0;w.st='wait';const tx=__yu.proj(s.x,.62,s.z)[0],X=[0,1,2,3,4,5,6].map(i=>-3.12+i*.78).sort((a,b)=>Math.abs(__yu.proj(a,.6,1.3)[0]-tx)-Math.abs(__yu.proj(b,.6,1.3)[0]-tx))[0];w.x=w.tx=X;w.z=w.tz=1.3;w.gr.position.set(X,0,1.3);const p=__yu.proj(s.x,.62,s.z);R.down(p[0],p[1]);R.move(p[0]+30,p[1]-30);const ok=s.st==='lift';R.up(p[0],p[1]);return ok?1:2}""")
+        assert g != 2, '湯屋：想拉池子裡的人卻抓到排隊的人'
         dg(chip('.chip[data-id=yuzu]'), at(1)); f.wait_for_function("__yu.GR.pools[1].cb&&__yu.GR.pools[1].cb.id==='gold'&&__yu.GR.gd.mx.gold>0", timeout=T)
         o = fr.locator('.chip.odd').get_attribute('data-id'); dg(chip('.chip.odd'), at(0)); f.wait_for_function('o=>__yu.GR.pools[0].mix.some(m=>m.id===o)', arg=o, timeout=T)
         dg(chip('.chip.dr[data-id=milk]'), at(0)); f.wait_for_function("__yu.GR.pools[0].mix.some(m=>m.id==='milk')", timeout=T)
