@@ -3141,6 +3141,19 @@ def sc_home3d(b, base):
         gs = c.page.evaluate("HOME3.guestInfo().map(g=>g.n)")
         if len(gs) != 10 or '自己' in gs:
             raise AssertionError('來訪的玩家應該有 10 位（手機上限）且不含自己：%s' % gs)
+        # 西灘營火（2026/12/23）：晚上 5 位訪客過去圍坐、留位子給玩家；天亮全部回原位
+        c.page.evaluate("HOME3.setHour(13)"); c.page.wait_for_timeout(2500)
+        c.page.evaluate("HOME3.setHour(21)")
+        for _ in range(40):
+            c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
+            if len(cp['crew']) == 5 and all(q['act'] == 'sit' for q in cp['crew']): break
+        else: raise AssertionError('晚上營火旁應該坐 5 位訪客：%s' % cp)
+        if cp['free'] < 4: raise AssertionError('營火旁沒有留位子給玩家：%s' % cp)
+        c.page.evaluate("HOME3.setHour(13)")
+        for _ in range(40):
+            c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
+            if not cp['crew']: break
+        else: raise AssertionError('天亮後訪客沒有離開營火：%s' % cp)
         # 效能（2026/11/26 島上很卡：一幀畫一千多次）：不會動的零件要合併，一幀的 draw call 不能爆量
         # 陰影每 0.5 秒重畫一次（那一幀 draw call 會多一倍），所以取樣 12 幀取最少的，量的是一般幀
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
@@ -5034,11 +5047,26 @@ def sc_yuya(b, base):
         vw, vh = pg.evaluate('[innerWidth,innerHeight]')
         fr.locator('[data-a=go]').click(); fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
+        for _ in range(3): fr.locator('.chip[data-id=log]').click()
+        f.wait_for_function('__yu.G.fuel.log>=4', timeout=T)
         fr.locator('#go.on').click(); fr.locator('.chip[data-id=duck]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         drag('duck', vw * .5, vh * .45); f.wait_for_function('__yu.G.items.duck===1', timeout=T); fr.locator('#go.on').click()
         fr.locator('#ban.on').wait_for(timeout=T)
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
-        f.evaluate('__yu.title()'); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
+        # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
+        f.evaluate('__yu.title()'); fr.locator('[data-a=gd]').click(); f.wait_for_function("__yu.GR.on&&__yu.cur==='grand'&&__yu.GR.N.list.some(q=>q.st==='wait')", timeout=T)
+        t1 = f.evaluate('__yu.GR.pools[1].T'); fr.locator('.chip.fuel').click(); q = f.evaluate('__yu.proj(0,.2,-.78)'); pg.mouse.click(*q); f.wait_for_function('t=>__yu.GR.pools[1].T>t', arg=t1, timeout=T); fr.locator('.chip.fuel').click()
+        q = f.evaluate("(()=>{const q=__yu.GR.N.list.find(q=>q.st==='wait');return [__yu.proj(q.gr.position.x,.8,q.gr.position.z),__yu.proj(-2.45,.2,-.78)]})()"); pg.mouse.move(*q[0]); pg.mouse.down()
+        for k in range(1, 6): pg.mouse.move(q[0][0] + (q[1][0] - q[0][0]) * k / 5, q[0][1] + (q[1][1] - q[0][1]) * k / 5); pg.wait_for_timeout(80)
+        pg.mouse.up(); f.wait_for_function('__yu.GR.pools[0].q.length>0', timeout=T)
+        # 刷池子：按住拖，髒污要真的變少；鞋櫃門點了要打開
+        f.evaluate("__yu.title();__yu.scrubOn({cols:['#c0504a'],log:[{g:{id:'reiko'}}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
+        m = pg.mouse; m.move(vw * .3, vh * .5); m.down()
+        for k in range(1, 9): m.move(vw * (.3 + .05 * k), vh * .5); pg.wait_for_timeout(60)
+        m.up()
+        if f.evaluate('__yu.SCR.k') < .03: f.wait_for_function('__yu.SCR.k>.03', timeout=T)
+        fr.locator('#go.on').click(); fr.locator('#ov [data-a=t]').click(timeout=T)
+        fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         bad = [k for k in old if k not in new or (k != 'savedAt' and old[k] != new[k])]
         if bad: raise AssertionError('湯屋改到主存檔其他欄位：%s' % bad)
@@ -5825,7 +5853,87 @@ def sc_lblfit(b, base):
         raise AssertionError('畫面上的字互相蓋住或被切掉（共 %d 處）：\n  ' % len(set(bad)) + '\n  '.join(sorted(set(bad))[:40]))
 
 
-SCENARIOS = [('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+def guests_shop(c, hol='xmas'):
+    """進無限挑戰標準模式開店，把所有座位坐滿：前面放指定節日的特殊客人（真的走 spawn 的挑選）。"""
+    c.dismiss_modals()
+    c.click('[data-act=chopen]', wait=500)
+    c.click('.modal [data-act=chstart]', wait=1200)
+    c.click('.modal [data-act=start]', wait=1000)
+    c.page.evaluate("""h=>{ST.today=Object.assign({},ST.today,{day:ST.day,hol:h});const r=Math.random;R.cool=1e9;
+      for(let i=0;i<R.seats.length;i++){if(R.seats[i])continue;let n=0;Math.random=()=>n++>500?r():r()*.44;try{spawn()}finally{Math.random=r}}
+      R.seats.forEach(c=>{if(c){c.pat=c.max=9999}})}""", hol)
+    c.page.wait_for_timeout(4500)
+
+
+def three_strikes(c):
+    """三種失誤各一次：烤焦、等太久、上錯客人（真的點客人）。"""
+    pg = c.page
+    pg.evaluate("R.grill[0]={kind:'tsukune',t:999}")
+    pg.wait_for_timeout(700)
+    pg.evaluate("(()=>{const c=R.seats.find(x=>x&&x.st==='wait');c.order=['beer','karaage'];c.filled=[false,false];c.extra=null;c.pat=0})()")
+    pg.wait_for_timeout(2600)
+    i = pg.evaluate("(()=>{const c=R.seats.find(x=>x&&x.st==='wait');c.order=['tsukune','edamame'];c.filled=[false,false];c.extra=null;c.pat=c.max=9999;R.taps[0]={st:'full',t:9};R.held={src:'tap',i:0,key:'beer'};renderCust();return c.seat})()")
+    r = pg.evaluate("i=>{const b=R.seats[i].el.querySelector('.spr').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height*.35]}", i)
+    pg.mouse.click(*r)
+    pg.wait_for_timeout(1200)
+
+
+def sc_guests(b, base):
+    """特殊客人立繪、三次失誤清單、合成一本的圖鑑（2026-12-23）。"""
+    for hol in ('valentine', 'halloween', 'xmas'):
+        c = Ctx(b, base).open()
+        try:
+            guests_shop(c, hol)
+            r = c.page.evaluate("""()=>{const cs=R.seats.filter(Boolean),sp=cs.filter(c=>c.hg),bases=sp.map(c=>c.look.base).filter(Boolean),all=cs.map(c=>c.look.spr);
+              return {badge:document.querySelectorAll('.hg-badge').length,n:sp.length,uniq:new Set(all).size===all.length,twin:bases.some(x=>all.includes(x)),
+                img:sp.every(c=>[...c.el.querySelectorAll('.spr img')].every(i=>i.complete&&i.naturalWidth>0)&&[...c.el.querySelectorAll('.spr img')].filter(i=>getComputedStyle(i).display!=='none').length===1)}}""")
+            if r['badge'] or not r['n'] or not r['uniq'] or r['twin'] or not r['img']:
+                raise AssertionError('%s 的特殊客人不對：%s' % (hol, r))
+            if hol == 'xmas':
+                three_strikes(c)
+                rows = c.page.evaluate("[...document.querySelectorAll('.modal .chlog>div')].map(d=>d.querySelector('b').textContent+'|'+d.querySelectorAll('i').length)")
+                if rows != ['食物燒焦|1', '客人等太久生氣走了|2', '上錯客人|3']:
+                    raise AssertionError('三次失誤清單不對：%s\n%s' % (rows, c.diag()))
+                if c.page.evaluate("CHEND.split('<small>').length-1") != 3:  # 看完排行榜按返回時用的是 CHEND；排行榜要連線，這裡測不到按鈕
+                    raise AssertionError('返回用的結束畫面沒有失誤清單')
+            c.expect_clean('特殊客人／失誤清單 ' + hol)
+        finally:
+            c.close()
+    for w, h in ((844, 390), (667, 375), (1366, 768)):
+        c = Ctx(b, base, profile={'viewport': {'width': w, 'height': h}}).open()
+        try:
+            c.dismiss_modals()
+            c.click('.sideb[data-act=dex]', wait=400)
+            if c.has('.dxtabs [data-tab=s]'):
+                raise AssertionError('還沒遇過神祕訪客，分頁不該出現')
+            c.page.evaluate("(()=>{const r=loadRec();r.dxs={};r.met={misaki:1,kazuo:1};r.metDates={misaki:'2026-12-01'};r.hg={x1:2,h3:1};r.sg={fox:3};r.mishap={charcoal:4};saveRec(r)})()")
+            c.click('.modal [data-act=closem]', wait=300)
+            before = c.page.evaluate("(()=>{const r=loadRec();return JSON.stringify([r.met,r.metDates,r.hg,r.sg,r.mishap])})()")
+            c.click('.sideb[data-act=dex]', wait=400)
+            for tab, on, tot in (('c', 2, None), ('h', 2, 7), ('s', 1, 6)):
+                c.click('.dxtabs [data-tab=%s]' % tab, wait=400)
+                r = c.page.evaluate("({n:document.querySelectorAll('.dxl button').length,on:document.querySelectorAll('.dxl button:not(.lock)').length,t:Math.min(...[...document.querySelectorAll('.dxtabs button,.dxl button')].map(e=>Math.min(e.getBoundingClientRect().height,e.getBoundingClientRect().width))),name:document.querySelector('.dxi b').textContent})")
+                if r['on'] != on or (tot and r['n'] != tot) or r['t'] < 44 or r['name'] == '？？？':
+                    raise AssertionError('圖鑑 %s 分頁不對（%dx%d）：%s' % (tab, w, h, r))
+                c.click('.dxl button.lock >> nth=0', wait=300)
+                if c.page.evaluate("document.querySelector('.dxi b').textContent") != '？？？' or not c.has('.dxp.lock'):
+                    raise AssertionError('點沒遇過的客人，應該只顯示黑影')
+                low = c.page.evaluate("(()=>{const k=document.querySelector('.modal .card').getBoundingClientRect();return Math.max(...[...document.querySelectorAll('.dxl button,.dxtabs .btn')].map(e=>e.getBoundingClientRect().bottom))-k.bottom})()")
+                if low > 0 and tab != 'c':
+                    raise AssertionError('圖鑑 %s 分頁有東西被切掉 %dpx（%dx%d）' % (tab, low, w, h))
+            c.click('.dxtabs [data-tab=m]', wait=300)
+            if not c.has('.modal .mdx-c'):
+                raise AssertionError('事故分頁沒有內容')
+            c.click('.modal [data-act=calendar]', wait=300)
+            c.click('.modal [data-act=closem]', wait=300)
+            if c.page.evaluate("(()=>{const r=loadRec();return JSON.stringify([r.met,r.metDates,r.hg,r.sg,r.mishap])})()") != before:
+                raise AssertionError('看圖鑑把玩家的收集紀錄改掉了')
+            c.expect_clean('圖鑑')
+        finally:
+            c.close()
+
+
+SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]

@@ -612,7 +612,7 @@ export function makeEnv(o) {
       }
     }
     if (grassField) { grassField.material.uniforms.uT.value = UT.value; grassField.material.uniforms.uCam.value.set(camera.position.x * .5 + fx * .5, camera.position.z * .5 + fz * .5); }
-    fireLights.forEach((f, i) => { f.intensity = f.userData.k * (6 + Math.sin(UT.value * 13 + i) * 1.2 + Math.sin(UT.value * 7.3 + i * 2) * .9) * (1 + nightNow * .6); });
+    fireLights.forEach((f, i) => { f.intensity = f.userData.k * (6 + Math.sin(UT.value * 13 + i) * 1.2 + Math.sin(UT.value * 7.3 + i * 2) * .9) * (1 + nightNow * (f.userData.k === 1 ? 2.2 : .6)); });
     clouds.rotation.y += dt * .0016;
     sky.position.copy(camera.position);
     /* 真的燈光只有 4 盞：要換到別的路燈時，先在原地慢慢變暗，暗了才搬過去再慢慢亮（以前直接搬，地面會突然亮一塊暗一塊） */
@@ -647,7 +647,7 @@ export function makeEnv(o) {
       });
       if (envDirty) updateEnvMap();
       stats = buildInstances(lib); makeGrass();
-      for (const f of fires) { const pl = new THREE.PointLight('#ffad5a', 6 * f.k, 9, 1.6); pl.position.set(f.x, H(f.x, f.z) + 1.1, f.z); pl.userData.k = f.k; scene.add(pl); fireLights.push(pl); }
+      for (const f of fires) { const pl = new THREE.PointLight('#ffad5a', 6 * f.k, f.k === 1 ? 15 : 9, 1.6); pl.position.set(f.x, H(f.x, f.z) + 1.1, f.z); pl.userData.k = f.k; scene.add(pl); fireLights.push(pl); }
       applyTier(); onDone && onDone(stats);
     } catch (e) { onFail && onFail(e); } }, onFail);
   }

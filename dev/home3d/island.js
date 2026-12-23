@@ -15,8 +15,9 @@ import { NPCS, KIND } from '../town3d/npcs.js';
 import { ctex, rrect, GLOW, FONT } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { lifeUI, neighborState } from './life.js';
-import { lookOf, lookLoader, lookUrl } from './guests.js';
+import { lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './guests.js';
 import { makeWalkers } from './walkers.js';
+import { campPlace, makeCamp } from './camp.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 import { makeEnv, H, WL, BOUNDS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
@@ -377,6 +378,7 @@ export function island(o) {
   function townFree(x, z, m) { if (onRoad(x, z, m)) return false; if (Math.hypot(x, z) < PLAZA_R + .6 + m) return false; for (const b of LOTS) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; for (const b of solids) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; for (const c of solidC) if (Math.hypot(x - c[0], z - c[1]) < c[2] + m) return false; for (const c of KEEP) if (Math.hypot(x - c[0], z - c[1]) < c[2] + m) return false; return true; }
   const env = makeEnv({ renderer, scene, camera, mobile, townFree, keepOut: KEEP, streetTrees: STREET, lampSpots: LAMPSP });
   for (const c of env.colliders) solidC.push(c);
+  const campAt = campPlace({ scene, H, SEATS, solidC });   /* 西灘營火：座位和漂流木 */
 
   /* ───────── 人 ───────── */
   /* 3D 角色：面向走路的方向（停下來保持原本方向；聊天時面向對方），身高跟原本立牌一樣 */
@@ -477,9 +479,9 @@ export function island(o) {
   function unRod(r) { const i = rods.indexOf(r); if (i >= 0) rods.splice(i, 1); scene.remove(r.g); r.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
   (o.guests || []).slice(0, mobile ? 10 : 16).forEach((q, i) => {
     const look = lookOf(q.id, usedLook), p = mkPerson('', 1.56, { name: q.name, nk: 'guest', look }); p.d = { spr: 'guest', name: q.name }; p.guest = q; p.sp = rnd(1, 1.5); p.state = 'idle'; p.t = rnd(0, 3);
-    const seat = i % 4 === 1 ? SEATS.filter(z => z.k === 'sit' && !z.guest && !SEATS.some(y => y.guest && Math.hypot(y.x - z.x, y.z - z.z) < 1.6)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] : null;   /* 廣場附近先坐，一張椅子只坐一位，另一邊留給玩家 */
+    const seat = i % 4 === 1 ? SEATS.filter(z => z.k === 'sit' && !z.camp && !z.guest && !SEATS.some(y => y.guest && Math.hypot(y.x - z.x, y.z - z.z) < 1.6)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] : null;   /* 廣場附近先坐，一張椅子只坐一位，另一邊留給玩家 */
     if (i === 0 || i === 2) { const dx = i ? 1 : -1; p.x = i ? PIER[2] - .45 : PIER[0] + .45; p.z = IZ + 12.4 + i * 1.2; p.state = 'stay'; p.stay = 1; p.gy = .3; p.face = dx; addRod(p, dx); }
-    else if (seat) { seat.guest = p; p.x = seat.x; p.z = seat.z; p.state = 'stay'; p.stay = 1; p.gy = seat.y - p.h * .3; p.sit = 1; }
+    else if (seat) { seat.guest = p; p.townSeat = seat; p.x = seat.x; p.z = seat.z; p.state = 'stay'; p.stay = 1; p.gy = seat.y - p.h * .3; sitOn2D(p, seat.y, seat.hd); }
     else { const near = NODES.map((n, k) => k).filter(k => NODES[k].n.length && Math.abs(NODES[k].x) < 40).sort((a, b) => Math.hypot(NODES[a].x, NODES[a].z) - Math.hypot(NODES[b].x, NODES[b].z)); const ni = near[(i * 3) % Math.min(near.length, 11)]; p.node = ni; p.x = NODES[ni].x + rnd(-1.4, 1.4); p.z = NODES[ni].z + rnd(-1.4, 1.4); }
     guests.push(p); npcs.push(p); });
   function npcNext(p) { const nd = NODES[p.node]; if (!nd.n.length) return; const nx = nd.n[Math.floor(Math.random() * nd.n.length)]; p.node = nx; const t = NODES[nx]; p.tx = t.x + rnd(-1.2, 1.2); p.tz = t.z + rnd(-1.2, 1.2); p.state = 'walk'; }
@@ -683,6 +685,7 @@ export function island(o) {
 
   /* ───────── 控制介面 ───────── */
   /* 路人（walkers.js）：手機最多 6 個、電腦 10 個 */
+  const camp = makeCamp({ scene, camera, me, guests, H, findPath, blocked, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), env, bubT, ctex, toast, max: mobile ? 5 : 7, hour: hourNow, fishing: p => rods.some(r => r.p === p), mySeat: () => S.seat, talking: () => S.talk, closeCard, loaded: () => ctl.loaded }, campAt);
   const W = o.walk ? makeWalkers({ scene, camera, me, npcs, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), mkPerson: (src, h) => mkPerson(src, h * NPCK), NODES, findPath, blocked, pier: PIER, rod: addRod, unrod: unRod, hour: hourNow, ctex, rrect, FONT, bubT, max: mobile ? 6 : 10,
     taken: () => npcs.filter(p => !p.gone && !p.wk && p.d && /^mob\d$/.test(p.d.spr)).map(p => +p.d.spr[3]) }) : null;
   const ctl = { walkers: W, walkerAt() { const r = rect(); for (const p of W ? W.live : []) { if (p.act !== 'chat' && p.act !== 'look') continue; const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); if (f.x > r.left + 200 && f.x < r.right - 160 && f.y > r.top + 90 && f.y < r.bottom - 40 && personAt(f.x, f.y) === p) return { id: p.wd.id, x: f.x, y: f.y }; } return null; },
@@ -690,6 +693,7 @@ export function island(o) {
     life, nbState: id => nbState(id),
     goHomeDoor() { const d = DOORS.find(q => q.kind === 'home'); if (d) { me.x = d.face.x; me.z = d.face.z - d.inw * .8; S.cam.set(me.x, 1, me.z); } },
     guestInfo() { return guests.map(p => { const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); return { n: p.guest.name, x: +p.x.toFixed(1), z: +p.z.toFixed(1), st: p.state, look: p.look.key, sx: Math.round(f.x), sy: Math.round(f.y), tex: !!p.mat.map }; }); },
+    camp: () => camp.info(),
     seatIdx(k) { return SEATS.findIndex(q => q.k === k); },
     seatInfo(i) { const st = SEATS[i || 0]; return st ? { x: st.x, z: st.z, ax: st.ax, az: st.az, k: st.k } : null; },
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
@@ -772,6 +776,7 @@ export function island(o) {
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .08 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .06 : st.y - me.h * .42; } else me.pose = null;
     /* NPC */
     if (W) W.update(dt);
+    if (camp) camp.update(dt, t, !ctl.loaded);
     for (const p of npcs) { if (p.wk) continue; p.moving = false;
       if (p.state === 'talk') { p.face = (me.x - p.x) * rgt.x + (me.z - p.z) * rgt.z > 0 ? 1 : -1; continue; }
       if (p.state === 'stay') continue;
@@ -810,6 +815,8 @@ export function island(o) {
     /* 來訪的玩家：太遠不畫，名牌近一點才顯示 */
     for (const p of guests) { const d = Math.hypot(p.x - camPos.x, p.z - camPos.z), v = d < 55; p.grp.visible = v; p.sh.visible = v && !p.sit; p.tag.visible = d < 30 && S.talk !== p; }
     if (W) W.late(dt, camPos);
+    for (const p of guests) if (p.sitM) sitTick(p, camPos, t);
+    if (camp) camp.late(camPos);
     /* 動畫 */
     water.forEach((w, i) => { if (i === 0) w.rotation.z = t * .3; else w.scale.y = 1 + Math.sin(t * 6) * .08; });
     const bt = boatG; if (bt) { bt.position.y = WL + .25 + Math.sin(t * 1.2) * .08; bt.rotation.z = Math.sin(t * .9) * .04; }
@@ -828,6 +835,7 @@ export function island(o) {
     /* 最花時間的準備（著色器、第一次畫整座島）都在載入畫面還蓋著的時候做完，玩家看到島時就不會頓 */
     try { await env.prepare(k => { ld.innerHTML = '🏮 正在把島蓋起來… ' + Math.round(k * 100) + '%'; }); } catch (e) { console.warn('prepare', e); }
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; }
+    if (camp) camp.ready();
     if (W) W.seed();
     S.last = performance.now(); frame(S.last); requestAnimationFrame(() => { ld.remove(); ctl.loaded = true; setTimeout(() => { if (!S.dead && !S.lost) env.prepLater().catch(e => console.warn('prepLater', e)); }, 400); ok(st); }); }, e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; no(e); }), 30); })).catch(e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; });
   return ctl;
