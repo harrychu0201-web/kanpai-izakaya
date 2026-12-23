@@ -62,6 +62,9 @@ export async function resident(spec,p){
  }
  const {Head:H,hips:B}=joints;
  const blink={value:0};
+ const ren=spec===styles.ren;
+ const age=spec===styles.reiko?.65:
+   [styles.chiyo,styles.kazuo,styles.taizo,styles.soichiro,styles.mob7,styles.w15,styles.w16].includes(spec)?1:0;
  function append(g,geo,c){
    const {P,N,C,I}=batches.get(g),offset=P.length/3;
    const {position:v,normal:n}=geo.attributes;
@@ -86,13 +89,34 @@ export async function resident(spec,p){
      // 眼皮沿臉部局部座標閉合，轉頭時仍貼著臉頰。
      face.onBeforeCompile=shader=>{
        shader.uniforms.blink=blink;
+       shader.uniforms.ageLines={value:age};
        shader.vertexShader='varying vec3 cheek;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncheek=position;');
-       shader.fragmentShader='varying vec3 cheek; uniform float blink;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+       shader.fragmentShader='varying vec3 cheek; uniform float blink,ageLines;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
          if(blink>0. && cheek.z>.12){
            vec2 q=vec2(abs(cheek.x)-.095,cheek.y+.102);
            float lid=(1.-smoothstep(.076,.094,length(q*vec2(1.,1.13))))*blink;
            float line=(1.-smoothstep(.004,.009,abs(q.y+.005+q.x*q.x*4.)))*(1.-smoothstep(.043,.057,abs(q.x)));
            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(1.,.76,.63),vec3(.068,.032,.025),line),lid);
+         }
+         // 在臉的局部座標畫短弧，依像素寬度柔化，遠景淡出。
+         if(ageLines>0.){
+           vec2 q=vec2(abs(cheek.x),cheek.y);
+           float aa=max(.0009,fwidth(cheek.y)*.58);
+           float x=q.x-.173;
+           float fan=(1.-smoothstep(.009,.018,abs(x)))*
+             (1.-smoothstep(.001,.002+aa,min(abs(q.y+.121-.25*x),abs(q.y+.136+.21*x))));
+           float u=(q.x-.111)/.031;
+           float lid=(1.-smoothstep(.55,1.,abs(u)))*
+             (1.-smoothstep(.0007,.0016+aa,abs(q.y+.169-.006*u*u)));
+           float v=(q.y+.194)/.018;
+           float smile=(1.-smoothstep(.60,1.,abs(v)))*
+             (1.-smoothstep(.001,.002+aa,abs(q.x-.059+.008*v+.005*v*v)));
+           float t=q.x/.065;
+           float brow=(1.-smoothstep(.65,1.,t))*
+             (1.-smoothstep(.0007,.0016+aa,abs(q.y-.068-.007*t*t)));
+           float opacity=max(max(fan*.61,lid*.44),max(smile*.48,brow*.31))*ageLines;
+           opacity*=smoothstep(.08,.14,cheek.z)*(1.-smoothstep(.004,.013,aa));
+           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.146,.09),opacity);
          }`);
      };
      H.add(new Mesh(geo,face));return;
@@ -138,15 +162,20 @@ export async function resident(spec,p){
    if(has('pearl')){ ring(H,'493536',s*.095,1.406,.249,.072,.01);tuft(H,'44343b',s*.095,1.406,.249,.071,.07,.01); }
    else if(has('glasses')||has('shades')){
      const h=has('shades')?'352935':'594447';
-     ring(H,h,s*.107,1.103,.291,.084,.008);
-     tube(H,h,.006,[s*.18,1.127,.29],[s*.24,1.126,.209],[s*.25,1.11,.09]);
+     const cx=ren?.098:.107, radius=ren?.070:.084;
+     ring(H,h,s*cx,ren?1.118:1.103,.291,radius,ren?.0056:.008);
+     const joint=ren?cx+Math.sqrt(radius*radius-.024*.024):.18;
+     tube(H,h,ren?.0045:.006,[s*joint,ren?1.142:1.127,ren?.291:.29],[s*.24,1.126,.209],[s*.25,1.11,.09]);
      if(has('shades')&&!has('pearl'))tuft(H,h,s*.107,1.103,.29,.083,.08,.009);
    }
    if(has('moustache')||has('beard'))tuft(H,hair,s*.049,1.036,.26,.063,.024,.024,-s*.2);
    if(has('pearl'))tuft(H,'fff7dd',s*.238,1.046,.13,.027,.032,.026);
    if(has('bow'))tuft(B,'ca4263',s*.037,.886,.124,.044,.03,.017,s*.2);
  }
- if(!has('pearl')&&(has('glasses')||has('shades')))tube(H,'57413c',.007,[-.026,1.108,.29],[0,1.116,.298],[.026,1.108,.29]);
+ if(!has('pearl')&&(has('glasses')||has('shades'))){
+   const span=ren?.029:.026, y=ren?1.123:1.108;
+   tube(H,'57413c',ren?.005:.007,[-span,y,.29],[0,y+.008,.298],[span,y,.29]);
+ }
  if(has('beard'))for(let i=-3;i<=3;i++)tuft(H,hair,i*.046,.958+i*i*.008,.182-i*i*.006,.059,.087,.065);
  if(has('braid'))for(let i=0;i<6;i++)tuft(H,hair,.12+.018*(i%2),1.15-i*.075,-.317,.084-i*.006,.093,.071);
  if(has('clip')||has('streak'))tube(H,has('clip')?'ffdc71':'b9b2a7',.016,[.14,1.364,.295],[.184,1.33,.272],[.209,1.281,.249]);

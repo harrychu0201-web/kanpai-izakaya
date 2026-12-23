@@ -11,6 +11,7 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+R38F · Codex 待看圖 · 第一版島民微調蓮的鏡框和長輩細紋。
 R38 · Codex 待 Harry 看圖 · preview/island-residents 分支我的島戶外 38 種人物及訪客改用共用 3D 底模。[對照圖](docs/island-r38)。手機尺寸和桌機開島、轉視角與點擊對話通過，未測實機與多人連線，未上線。
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
