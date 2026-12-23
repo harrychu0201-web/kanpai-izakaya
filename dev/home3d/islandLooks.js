@@ -1,4 +1,5 @@
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
+import { prepareLook, lookMaterial } from './softToon.js';
 import { Box3, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -17,12 +18,13 @@ async function getScene(id) {
 export async function dress(A, body, mats) {
   const model = await getScene(A.av.look);
   if (A.disposed) return A;
+  prepareLook(model);
   const materials = new Map();
   model.traverse(obj => {
     if (!obj.isMesh) return;
     const src = obj.material;
     if (!materials.has(src)) {
-      const copy = src.clone();
+      const copy = lookMaterial(src);
       copy.userData.wasT = copy.transparent;
       copy.userData.dw = copy.depthWrite;
       mats.push(copy);

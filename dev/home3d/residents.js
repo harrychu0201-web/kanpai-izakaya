@@ -1,7 +1,8 @@
 /* 戶外人物：由小美、小夜原檔減面。保留臉部 UV，依肩、髖、頸拆成可動零件。
    帽沿外翻、帽帶壓住帽冠，鏡圈由細金屬線彎成，鼻樑與鏡腳分開。
    書包為圓角皮面，外袋較淺、扣環磨亮。髮束由髮根向下收細。 */
-import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry} from 'three';
+import {softMaterial, FABRIC, HAIR, SKIN, FACE} from './softToon.js';
+import {Group,Mesh,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry} from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -95,22 +96,23 @@ export async function resident(spec,p){
  const base=await (cache[sex] ||= new GLTFLoader().loadAsync(files[sex]).catch(e=>{delete cache[sex];throw e}));
  const root=new Group(), body=new Group(), joints={}, batches=new Map();
  root.add(body);body.scale.setScalar(1/(.9*1.58));body.position.y=-.007;
- const mat=new MeshLambertMaterial({vertexColors:true,side:2});
+ const mat=softMaterial(new MeshLambertMaterial({vertexColors:true,side:2}));
  const color=h=>new Color('#'+h);
  const model=base.scene; model.updateMatrixWorld(true);
  for(const name of ['hips','Head','leftUpperArm','rightUpperArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']){
    const g=new Group();g.name=name;g.position.copy(model.getObjectByName(name).getWorldPosition(new Vector3()));
-   joints[name]=g;body.add(g);batches.set(g,{P:[],N:[],C:[],I:[]});
+   joints[name]=g;body.add(g);batches.set(g,{P:[],N:[],C:[],I:[],R:[]});
  }
  const {Head:H,hips:B}=joints;
  const blink={value:0};
- function append(g,geo,c){
-   const {P,N,C,I}=batches.get(g),offset=P.length/3;
+ function append(g,geo,c,part=g===H?HAIR:FABRIC){
+   const {P,N,C,I,R}=batches.get(g),offset=P.length/3;
    const {position:v,normal:n}=geo.attributes;
    for(let i=0;i<v.count;i++){
      P.push(v.getX(i)-g.position.x,v.getY(i)-g.position.y,v.getZ(i)-g.position.z);
      N.push(n.getX(i),n.getY(i),n.getZ(i));
      C.push(c.r,c.g,c.b);
+     R.push(v.getX(i),v.getY(i),v.getZ(i),part);
    }
    if(geo.index)for(const i of geo.index.array)I.push(i+offset);
    else for(let i=0;i<v.count;i++)I.push(i+offset);
@@ -120,19 +122,23 @@ export async function resident(spec,p){
    let g=B;
    for(let a=o.parent;a;a=a.parent)if(joints[a.name]){g=joints[a.name];break}
    const k=o.name,i=Number(k.match(/^part(\d+)/)?.[1]),geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
-   let c=o.material.color;
+   let c=o.material.color,part=o.material.name==='Skin'?SKIN:FABRIC;
    if(o.matrixWorld.determinant()<0){const a=geo.index.array;for(let j=0;j<a.length;j+=3)[a[j],a[j+1]]=[a[j+1],a[j]];}
    if(o.material.map){
+     const pos=geo.attributes.position, rest=[];
+     for(let j=0;j<pos.count;j++)rest.push(pos.getX(j),pos.getY(j),pos.getZ(j),FACE);
+     geo.setAttribute('restPart',new Float32BufferAttribute(rest,4));
      geo.translate(-H.position.x,-H.position.y,-H.position.z);
-     const face=new MeshBasicMaterial({map:o.material.map,side:2});
+     const face=new MeshLambertMaterial({map:o.material.map,side:2});
      const id=styleIds.get(spec);
      const profile=portraits[id] || portraits[f?'misaki':'ren'];
      paintFace(face,profile,blink,H.position.y);
-     H.add(new Mesh(geo,face));return;
+     H.add(new Mesh(geo,softMaterial(face)));return;
    }
    if(!f&&i===37&&[42,48].includes(+k.split("_")[1])||!f&&i===39&&/_(41|47)$/.test(k)||!f&&i===38&&k.endsWith("_53"))return;
    if(g===H){
      const ear=f?(i>=12&&i<=14||i>=23&&i<=25):(i>=10&&i<=12||i>=18&&i<=20);
+     part=ear?SKIN:HAIR;
      if(!ear){
        if(f&&(i===11||i>=39&&i<=48))return;
        if((has('senior')||has('beard'))&&i>=13)return;
@@ -144,7 +150,7 @@ export async function resident(spec,p){
    else if(/Knot|Obi|Sash/.test(k))c=color(has('gold')?'db992d':shirt).multiplyScalar(.73);
    else if(/Seal|Petal/.test(k))return;
    else if(/Wrap|Sleeve/.test(k)||i===4||i===38||i===5&&g!==B||!f&&/^Forearm/.test(k))c=color(shirt).multiplyScalar(i===38?.68:1);
-   append(g,geo,c);
+   append(g,geo,c,part);
  });
  function piece(g,geo,h,x,y,z,rz=0,rx=0){
    geo.rotateX(rx).rotateZ(rz).translate(x,y,z);append(g,geo,color(h));
@@ -220,9 +226,10 @@ export async function resident(spec,p){
    for(let i=0;i<6;i++)tuft(g,'ea7b91',x+.04*Math.cos(i*1.047),y+.04*Math.sin(i*1.047),z,.032,.032,.027);
    tuft(g,'ffd36c',x,y,z+.023,.031,.031,.025);
  }
- for(const [g,{P,N,C,I}] of batches){
+ for(const [g,{P,N,C,I,R}] of batches){
    const geo=new BufferGeometry();
    for(const [key,a] of [['position',P],['normal',N],['color',C]])geo.setAttribute(key,new Float32BufferAttribute(a,3));
+   geo.setAttribute("restPart",new Float32BufferAttribute(R,4));
    geo.setIndex(I);g.add(new Mesh(geo,mat));
  }
  for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
