@@ -31,6 +31,18 @@ def tapui(*pats,tries=8):
                     sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');log('tap',p);time.sleep(2);return True
         time.sleep(1.5)
     log('NOT FOUND',pats);return False
+def texts(tag):
+    x=ui();log(tag,[t for t in dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"',x))][:45])
+def install(v):
+    """新版 Chromium 的安裝選單"""
+    w,h=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1])
+    if not tapui('.*[Mm]ore options.*','.*Customize.*',tries=2):sh(f'input tap {int(w*.9)} {int(h*.917)}');time.sleep(2)
+    texts('menu');shot(v+'-m1')
+    for i in range(4):
+        if tapui('Install page as app.*','Install app.*','Add to [Hh]ome screen.*',tries=1):break
+        if not tapui('Cast, save.*','Save and share.*','Save, share.*','Apps','More tools',tries=1):sh(f'input swipe {w//2} {int(h*.8)} {w//2} {int(h*.4)} 300');time.sleep(1)
+        texts('menu%d'%i);shot(f'{v}-m2{i}')
+    texts('dlg');shot(v+'-m3')
 def tabs():
     adb('forward','tcp:9222','localabstract:chrome_devtools_remote')
     for _ in range(20):
@@ -69,6 +81,7 @@ def measure2(tag,key):
     """作者影片裡的順序：還沒全螢幕就先滑一次 → 點一下進全螢幕 → 再滑；以及拉過通知欄之後再滑。"""
     w,h=sorted(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]),reverse=True)
     top=f'input swipe {w//2} 2 {w//2} {h//3} 250'
+    log('env',ev('JSON.stringify([navigator.userAgent,matchMedia("(pointer:coarse)").matches,TOUCH,IOS,FSPREF()])',key))
     for nm in('nofs','early','shade'):
         if nm=='nofs':
             if 'icon' not in tag:continue
@@ -99,11 +112,13 @@ def main():
         ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(2)
         open(f'{SITE}/{v}/inst.html','w').write('<!doctype html><meta name=viewport content="width=device-width"><link rel=manifest href=manifest.webmanifest><title>inst</title><h1>install page')
         sh(f'am force-stop {PKG}');sh(f'am start -p {PKG} -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
-        sh('input keyevent 82');time.sleep(2);shot(v+'-06-menu')
-        A2H=('Add to Home screen','Add to home screen','Install app')
-        if not tapui(*A2H,tries=2):
-            sh('input swipe 700 1500 700 500 300');time.sleep(1);shot(v+'-06b-menu');tapui(*A2H,tries=2)
-        shot(v+'-07-add');tapui('Install','Add','Create shortcut',tries=3);time.sleep(2);shot(v+'-08-add');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
+        if 'chromium' in PKG:install(v)
+        else:
+            sh('input keyevent 82');time.sleep(2);shot(v+'-06-menu')
+            A2H=('Add to Home screen','Add to home screen','Install app')
+            if not tapui(*A2H,tries=2):
+                sh('input swipe 700 1500 700 500 300');time.sleep(1);shot(v+'-06b-menu');tapui(*A2H,tries=2)
+        shot(v+'-07-add');tapui('Install','Add','Create shortcut',tries=3);time.sleep(2);shot(v+'-08-add');'chromium' in PKG and texts('after');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
         sh(f'am force-stop {PKG}');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
         nm=v.upper()+'FS'
         if tapui(nm,tries=4) or (sh('input swipe 900 1200 100 1200 200') or tapui(nm,tries=4)):
