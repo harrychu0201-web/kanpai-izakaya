@@ -5045,7 +5045,10 @@ def sc_yuya(b, base):
             for k in range(1, 7): m.move(r['x'] + 35 + (x - r['x'] - 35) * k / 6, r['y'] + 30 + (y - r['y'] - 30) * k / 6); pg.wait_for_timeout(120)
             pg.wait_for_timeout(500); m.up()
         vw, vh = pg.evaluate('[innerWidth,innerHeight]')
-        fr.locator('[data-a=go]').click(); fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
+        # 鞋子真的穿在腳上、走路時兩隻腳會動、進門脫掉變光腳
+        fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.01&&__dn<-.01})()", timeout=T, polling=30)
+        fr.locator('#go.on').wait_for(timeout=T); assert f.evaluate("__yu.guest.legs.legs.every(l=>!l.shoe&&l.bare.visible)"), '湯屋：進門後鞋子沒脫掉'
+        fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
         for _ in range(3): fr.locator('.chip[data-id=log]').click()
         f.wait_for_function('__yu.G.fuel.log>=4', timeout=T)
