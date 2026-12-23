@@ -9,7 +9,7 @@ import { Group, Mesh, BufferGeometry, BufferAttribute, Points, MeshStandardMater
 const ON = {
   dango: true,
   wood: true,
-  photo: false,
+  photo: true,
 };
 export const FUNCSS = `.i3camp{position:absolute;left:50%;bottom:max(14px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);display:none;gap:10px;z-index:4;width:max-content;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
 .i3camp.on{display:flex}.i3cb{display:flex;align-items:center;gap:7px;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font:inherit;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;white-space:nowrap;cursor:pointer}
