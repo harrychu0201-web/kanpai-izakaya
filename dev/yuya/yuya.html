@@ -41,6 +41,13 @@ body[data-s=boiler] #hint{top:auto;bottom:calc(var(--sb) + 104px)}#hint.on{opaci
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.06)}100%{transform:none}}
 #th{position:fixed;right:var(--sr);top:calc(var(--st) + 56px);display:none;border-radius:12px;padding:6px 10px 7px;z-index:3;font-weight:900;font-size:22px;text-align:center;line-height:1}
 #th.on{display:block}#th small{display:block;font-size:12px;margin-bottom:3px;color:#8a4a2a}#th i{display:block;width:78px;height:8px;border-radius:5px;margin-top:5px;background:linear-gradient(90deg,#7fc0e4,#ffe08a 45%,#f0932a 68%,#d8301e);position:relative;border:1px solid var(--ink)}#th i::after{content:"";position:absolute;left:var(--p,50%);top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+#who.duo{max-width:min(560px,66vw);gap:6px;padding:3px 8px 3px 4px}#who.duo span{display:grid;grid-template-columns:36px 1fr;column-gap:6px;font-size:12.5px;line-height:1.25;flex:1;min-width:0}#who.duo i{width:36px;height:38px;grid-row:1/3}#who.duo u{text-decoration:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.duo[data-s=boiler] #stp,body.duo[data-s=bath] #stp{display:none!important}
+#cash{margin-left:auto}body[data-s=shoes] #say{left:46%;right:calc(var(--sr) + 122px);max-width:none;font-size:16px;padding:15px 14px 11px;min-height:74px}
+.res .in .row{position:sticky;bottom:-14px;background:var(--paper);padding:7px 0 14px;margin-bottom:-14px}
+#cl{position:fixed;left:50%;top:var(--st);transform:translateX(-50%);display:none;border-radius:12px;padding:6px 14px 8px;z-index:3;font-weight:900;font-size:22px;text-align:center;line-height:1}#cl.on{display:block}#cl small{font-size:13px;margin-right:6px;color:#8a4a2a}#cl i{display:block;width:170px;height:9px;border-radius:5px;margin-top:6px;background:linear-gradient(90deg,#4fb4bc var(--p,0%),#d9c79a 0);border:1px solid var(--ink)}
+.fd{display:flex;gap:10px;margin:10px 0}.fd>div{flex:1;background:#fff8e8;border:2px solid #d9b680;border-radius:12px;padding:8px;text-align:center;font-size:14px;font-weight:600;line-height:1.4}.fd b{display:block;font-size:16px}
+.sts{display:flex;gap:4px;margin-top:3px}.sts i{font-style:normal;flex:1;text-align:center;border-radius:7px;background:#ead6b0;color:#a8875c;padding:2px 0;font-weight:800}.sts i.on{background:var(--red);color:#fff}
 #ban{position:fixed;left:calc(var(--sl) + 6px);top:calc(var(--st) + 58px);display:none;z-index:6;text-align:left;pointer-events:none}
 #ban.on{display:block}#ban b{display:inline-block;font:900 min(46px,11.6vh)/1.1 var(--serif);color:#fff6dc;padding:8px 20px;background:var(--red);border:3px solid #4a160c;box-shadow:0 5px 0 #4a160c;transform:rotate(-2.5deg);animation:slam .4s cubic-bezier(.2,1.6,.4,1)}
 #ban small{display:block;margin:0 0 7px;width:max-content;background:var(--ink);color:#ffd98a;border-radius:10px;padding:2px 14px;font-size:14px;font-weight:800}
@@ -78,13 +85,13 @@ body[data-s=boiler] #hint{top:auto;bottom:calc(var(--sb) + 104px)}#hint.on{opaci
 <body>
 <canvas id="cv"></canvas>
 <div id="top"><button id="pz" class="pan" aria-label="暫停">☰</button><button id="who" class="pan"></button><div id="stp"></div><div id="cash" class="pan"></div></div>
-<div id="hint"></div><div id="th" class="pan"></div><div id="bub" class="pan"></div><div id="ban"></div><div id="say" class="pan"></div>
+<div id="hint"></div><div id="th" class="pan"></div><div id="cl" class="pan"></div><div id="bub" class="pan"></div><div id="ban"></div><div id="say" class="pan"></div>
 <div id="foot"><div id="tray"></div><button id="go2" class="pan"></button><button id="go"></button></div>
 <svg id="hand" viewBox="0 0 58 58"><path d="M20 33V11q0-5 4.5-5t4.5 5v14l1-4q4-2 6 2l1 1q4-1 5 3 5 0 5 5v9q0 12-12 12h-6q-6 0-10-6l-9-13q-2-4 2-5 3-1 8 4z" fill="#fff6e6" stroke="#3a2014" stroke-width="3" stroke-linejoin="round"/></svg>
 <div id="ov" class="ov"></div>
 <div id="noren"><span>月</span><span>見</span><span>湯</span></div>
 <div id="load"><section><div>ゆ</div>燒水中<i></i></section></div>
 <script src="../glhelp.js"></script>
-<script src="yuya-36fb5f42.js"></script>
+<script src="yuya-f3dbb3de.js"></script>
 </body>
 </html>

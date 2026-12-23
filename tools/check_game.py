@@ -4969,7 +4969,14 @@ def sc_yuya(b, base):
         drag('duck', vw * .5, vh * .45); f.wait_for_function('__yu.G.items.duck===1', timeout=T); fr.locator('#go.on').click()
         fr.locator('#ban.on').wait_for(timeout=T)
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
-        f.evaluate('__yu.title()'); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
+        # 刷池子：按住拖，髒污要真的變少；鞋櫃門點了要打開
+        f.evaluate("__yu.title();__yu.scrubOn({cols:['#c0504a'],log:[{g:{id:'reiko'}}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
+        m = pg.mouse; m.move(vw * .3, vh * .5); m.down()
+        for k in range(1, 9): m.move(vw * (.3 + .05 * k), vh * .5); pg.wait_for_timeout(60)
+        m.up()
+        if f.evaluate('__yu.SCR.k') < .03: f.wait_for_function('__yu.SCR.k>.03', timeout=T)
+        fr.locator('#go.on').click(); fr.locator('#ov [data-a=t]').click(timeout=T)
+        fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         bad = [k for k in old if k not in new or (k != 'savedAt' and old[k] != new[k])]
         if bad: raise AssertionError('湯屋改到主存檔其他欄位：%s' % bad)
