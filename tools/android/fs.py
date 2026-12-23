@@ -91,12 +91,14 @@ def main():
     sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line");sh(f'am set-debug-app --persistent {PKG}');sh(f'am force-stop {PKG}')
     for v in('cur','mid','new'):
         url=f'http://localhost:8080/{v}/index.html';key=f'/{v}/'
-        land(0);sh(f'am start -n {PKG}/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
+        land(0);log(sh(f'am start -W -p {PKG} -a android.intent.action.VIEW -d {url}')[-300:]);time.sleep(20)
+        if not tabs():log(sh('logcat -d -b crash | tail -40'));log(sh(f'logcat -d | grep -iE "chromium|AndroidRuntime|linker|DEBUG" | tail -40'));shot('notabs');return
+        time.sleep(1);shot(v+'-00-first')
         log('seed',ev(seed(),key));ev('location.reload()',key);time.sleep(12)
         land(1);time.sleep(4);v=='new' and (measure2(v+'-tab',key))
         ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(2)
         open(f'{SITE}/{v}/inst.html','w').write('<!doctype html><meta name=viewport content="width=device-width"><link rel=manifest href=manifest.webmanifest><title>inst</title><h1>install page')
-        sh(f'am force-stop {PKG}');sh(f'am start -n {PKG}/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
+        sh(f'am force-stop {PKG}');sh(f'am start -p {PKG} -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
         sh('input keyevent 82');time.sleep(2);shot(v+'-06-menu')
         A2H=('Add to Home screen','Add to home screen','Install app')
         if not tapui(*A2H,tries=2):
