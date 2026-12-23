@@ -18,7 +18,9 @@ def shot(n=None):
     if n:cv2.imwrite(f'{OUT}/{n}.png',im)
     return im
 def ui():
-    sh('uiautomator dump /sdcard/u.xml');return adb('exec-out','cat','/sdcard/u.xml')
+    r=sh('uiautomator dump /sdcard/u.xml')
+    if 'dumped' not in r:log('dump:',r[:120])
+    return adb('exec-out','cat','/sdcard/u.xml')
 def tapui(*pats,tries=8):
     for _ in range(tries):
         x=ui()
@@ -69,6 +71,7 @@ def main():
     log('api',sh('getprop ro.build.version.release'),sh('dumpsys package com.android.chrome | grep -m1 versionName'))
     adb('root');time.sleep(4);adb('wait-for-device')
     sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton');sh('settings put secure immersive_mode_confirmations confirmed')
+    sh('settings put global hide_error_dialogs 1');sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS');sh('cmd overlay enable com.android.internal.display.cutout.emulation.corner');time.sleep(6)
     adb('reverse','tcp:8080','tcp:8080')
     sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line");sh('am set-debug-app --persistent com.android.chrome');sh('am force-stop com.android.chrome')
     for v in('cur','new'):
@@ -76,10 +79,13 @@ def main():
         land(0);sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
         log('seed',ev(seed(),key));ev('location.reload()',key);time.sleep(12)
         land(1);time.sleep(4);measure(v+'-tab',key)
-        ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(3);shot(v+'-05-menu')
-        tapui('More options','Customize and control Google Chrome','Update available. More options');shot(v+'-06-menu')
-        if not tapui('Add to Home screen','Add to home screen','Install app',tries=3):
-            sh('input swipe 700 1500 700 600 300');time.sleep(1);tapui('Add to Home screen','Add to home screen','Install app',tries=3)
+        ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(2)
+        open(f'{SITE}/{v}/inst.html','w').write('<!doctype html><meta name=viewport content="width=device-width"><link rel=manifest href=manifest.webmanifest><title>inst</title><h1>install page')
+        sh('am force-stop com.android.chrome');sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8080/{v}/inst.html');time.sleep(8);tapui('Wait','No thanks',tries=1)
+        sh('input keyevent 82');time.sleep(2);shot(v+'-06-menu')
+        A2H=('Add to Home screen','Add to home screen','Install app')
+        if not tapui(*A2H,tries=2):
+            sh('input swipe 700 1500 700 500 300');time.sleep(1);shot(v+'-06b-menu');tapui(*A2H,tries=2)
         shot(v+'-07-add');tapui('Create shortcut','Install','Add',tries=3);time.sleep(2);shot(v+'-08-add');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
         sh('am force-stop com.android.chrome');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
         nm=v.upper()+'FS'
