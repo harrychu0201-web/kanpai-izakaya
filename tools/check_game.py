@@ -5061,8 +5061,20 @@ def sc_yuya(b, base):
             for k in range(1, 7): m.move(r['x'] + 35 + (x - r['x'] - 35) * k / 6, r['y'] + 30 + (y - r['y'] - 30) * k / 6); pg.wait_for_timeout(120)
             pg.wait_for_timeout(500); m.up()
         vw, vh = pg.evaluate('[innerWidth,innerHeight]')
+        # 首頁是櫃台：四個玩法都在畫面裡、按鈕不出界不互蓋；門口站的就是今天第一位客人；點相簿和木箱也打得開；☰ 有選單
+        f.wait_for_function("__yu.cur==='lobby'&&__yu.guest.g.visible", timeout=T); g0 = f.evaluate('__yu.guest.id')
+        lb = f.evaluate("[...document.querySelectorAll('#ov.lob .lb')].map(b=>{const r=b.getBoundingClientRect();return [b.dataset.k,r.left,r.top,r.right,r.bottom]})")
+        assert sorted(a[0] for a in lb) == ['book', 'gd', 'go', 'shop'], '湯屋櫃台：按鈕不齊 %s' % lb
+        for i, a in enumerate(lb):
+            assert a[1] >= 0 and a[2] >= 0 and a[3] <= vw and a[4] <= vh and a[4] - a[2] >= 44, '湯屋櫃台：按鈕出界或太小 %s' % a
+            for b2 in lb[i + 1:]: assert a[3] <= b2[1] or b2[3] <= a[1] or a[4] <= b2[2] or b2[4] <= a[2], '湯屋櫃台：按鈕互蓋 %s %s' % (a, b2)
+        for at, word in (([-.93, .74, 1.2], '圖鑑'), ([1.5, .8, 1.3], '草本')):
+            pg.mouse.click(*f.evaluate('a=>__yu.proj(...a)', at)); fr.locator('#ov .card').wait_for(timeout=T); assert word in fr.locator('#ov').inner_text() or word == '圖鑑'; fr.locator('#ov [data-a=x]').click()
+            f.wait_for_function("document.querySelector('#ov').classList.contains('lob')", timeout=T)
+        fr.locator('#pz').click(); fr.locator('#ov [data-a=out]').wait_for(timeout=T); fr.locator('#ov [data-a=x]').click()
         # 鞋子真的穿在腳上、走路時兩隻腳會動、進門脫掉變光腳
-        fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.01&&__dn<-.01})()", timeout=T, polling=30)
+        fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.045&&__dn<-.045})()", timeout=T, polling=30)
+        assert f.evaluate('__yu.guest.id') == g0, '湯屋：門口站的和進來的不是同一位'
         fr.locator('#go.on').wait_for(timeout=T); assert f.evaluate("__yu.guest.legs.legs.every(l=>!l.shoe&&l.bare.visible)"), '湯屋：進門後鞋子沒脫掉'
         fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
@@ -5085,7 +5097,7 @@ def sc_yuya(b, base):
         m.up()
         if f.evaluate('__yu.SCR.k') < .03: f.wait_for_function('__yu.SCR.k>.03', timeout=T)
         fr.locator('#go.on').click(); fr.locator('#ov [data-a=t]').click(timeout=T)
-        fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
+        fr.locator('#pz').click(); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         bad = [k for k in old if k not in new or (k != 'savedAt' and old[k] != new[k])]
         if bad: raise AssertionError('湯屋改到主存檔其他欄位：%s' % bad)
