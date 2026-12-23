@@ -3141,6 +3141,19 @@ def sc_home3d(b, base):
         gs = c.page.evaluate("HOME3.guestInfo().map(g=>g.n)")
         if len(gs) != 10 or '自己' in gs:
             raise AssertionError('來訪的玩家應該有 10 位（手機上限）且不含自己：%s' % gs)
+        # 西灘營火（2026/12/23）：晚上 5 位訪客過去圍坐、留位子給玩家；天亮全部回原位
+        c.page.evaluate("HOME3.setHour(13)"); c.page.wait_for_timeout(2500)
+        c.page.evaluate("HOME3.setHour(21)")
+        for _ in range(40):
+            c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
+            if len(cp['crew']) == 5 and all(q['act'] == 'sit' for q in cp['crew']): break
+        else: raise AssertionError('晚上營火旁應該坐 5 位訪客：%s' % cp)
+        if cp['free'] < 4: raise AssertionError('營火旁沒有留位子給玩家：%s' % cp)
+        c.page.evaluate("HOME3.setHour(13)")
+        for _ in range(40):
+            c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
+            if not cp['crew']: break
+        else: raise AssertionError('天亮後訪客沒有離開營火：%s' % cp)
         # 效能（2026/11/26 島上很卡：一幀畫一千多次）：不會動的零件要合併，一幀的 draw call 不能爆量
         # 陰影每 0.5 秒重畫一次（那一幀 draw call 會多一倍），所以取樣 12 幀取最少的，量的是一般幀
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
