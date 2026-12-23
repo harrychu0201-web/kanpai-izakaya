@@ -5086,7 +5086,17 @@ def sc_yuya(b, base):
         for _ in range(3): fr.locator('.chip[data-id=log]').click()
         f.wait_for_function('__yu.G.fuel.log>=4', timeout=T)
         fr.locator('#go.on').click(); fr.locator('.chip[data-id=duck]').wait_for(timeout=T); pg.wait_for_timeout(1500)
-        drag('duck', vw * .5, vh * .45); f.wait_for_function('__yu.G.items.duck===1', timeout=T); fr.locator('#go.on').click()
+        drag('duck', vw * .5, vh * .45); f.wait_for_function('__yu.G.items.duck===1', timeout=T)
+        # 丟料後沒攪：手指示範畫圈；真的攪過就收掉。料沒有份數上限，漂著的東西不會無限變多
+        f.wait_for_function("getComputedStyle(document.querySelector('#hand')).display==='block'&&!__yu.SV.seen.stir", timeout=T)
+        ps = [f.evaluate('a=>__yu.proj(Math.cos(a)*.8,0,.05+Math.sin(a)*.5)', k * .5) for k in range(20)]
+        pg.mouse.move(*ps[0]); pg.mouse.down()
+        for q in ps: pg.mouse.move(*q); pg.wait_for_timeout(60)
+        pg.mouse.up(); assert f.evaluate("!!__yu.SV.seen.stir&&getComputedStyle(document.querySelector('#hand')).display==='none'"), '湯屋：攪過水之後手指示範沒收掉'
+        for _ in range(24): fr.locator('.chip[data-id=duck]').click()
+        assert f.evaluate('__yu.G.items.duck') == 25, '湯屋：料還有份數上限'
+        f.evaluate("()=>{for(let i=0;i<40;i++)__yu.drop('yuzu',(i%9-4)*.4,(i%5-3)*.3)}"); f.wait_for_function('__yu.G.n===65&&__yu.FL.length<=42', timeout=T)
+        fr.locator('#go.on').click()
         fr.locator('#ban.on').wait_for(timeout=T)
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
         # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
