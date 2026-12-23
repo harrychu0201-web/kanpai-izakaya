@@ -1,0 +1,50 @@
+api 14 versionName=113.0.5672.136
+Failed to write while dumping service package: Broken pipe
+seed 1
+--- cur-tab mCurrentFocus=Window{1c9b19 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+Failed to write while dumping service window: Broken pipe
+before tap {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+after tap  {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+top now   {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT cur-tab top +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT cur-tab top later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+top after {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT cur-tab top recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right now   {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT cur-tab right +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT cur-tab right later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right after {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT cur-tab right recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+NOT FOUND ('More options', 'Customize and control Google Chrome', 'Update available. More options')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Create shortcut', 'Install', 'Add')
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('CURFS',)
+NOT FOUND ('CURFS',)
+webapk 
+seed 1
+--- new-tab mCurrentFocus=Window{1c9b19 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+Failed to write while dumping service window: Broken pipe
+before tap {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+after tap  {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+top now   {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT new-tab top +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-tab top later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+top after {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT new-tab top recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right now   {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT new-tab right +0.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+SHIFT new-tab right later [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+right after {"in":"818x332","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,332","btn":"131,266,180,55","box":"22,4,775,310"}
+SHIFT new-tab right recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+NOT FOUND ('More options', 'Customize and control Google Chrome', 'Update available. More options')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Add to Home screen', 'Add to home screen', 'Install app')
+NOT FOUND ('Create shortcut', 'Install', 'Add')
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('NEWFS',)
+NOT FOUND ('NEWFS',)
+webapk 
