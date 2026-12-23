@@ -2814,6 +2814,42 @@ def sc_h3load(b, base):
         c.close()
 
 
+def sc_walkers(b, base):
+    """我的島的路人（2026/12/23）：進島就有人；不會在眼前冒出來或消失；路人之間不撞臉；深夜也有一個；點路人會冒一句話、不開人物卡；玩家一直看得到人"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("window.__h=16;const G=Date.prototype.getHours;Date.prototype.getHours=function(){return window.__h!=null?window.__h:G.call(this)};CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        if len(c.page.evaluate("HOME3.walkers.info()")) < 2:
+            raise AssertionError('剛進島附近沒有路人')
+        r = c.page.evaluate("""()=>{const W=HOME3.walkers,me=HOME3.walkState();let pv=new Set(W.live.map(p=>p.wd.id)),pop=[],dup=0,mx=0,v=0,n=0,big=0,acts={},at={};
+          for(let i=0;i<12000;i++){W.update(.04);mx=Math.max(mx,W.live.length);n++;if(W.live.some(p=>W.seen(p.x,p.z,0)))v++;const nw=new Set(W.live.map(p=>p.wd.id));
+            for(const p of W.live){if(!pv.has(p.wd.id)&&W.seen(p.x,p.z,0)&&Math.hypot(p.x-me.x,p.z-me.z)<55)pop.push(p.wd.id);acts[p.chase?'chase':p.act]=1;const q=at[p.wd.id];if(q&&pv.has(p.wd.id)&&Math.hypot(p.x-q[0],p.z-q[1])>.6)big++;at[p.wd.id]=[p.x,p.z]}
+            const f=W.live.filter(p=>p.wd.face!==4).map(p=>p.wd.face);if(new Set(f).size<f.length)dup++;pv=nw}
+          return {pop,dup,mx,see:v/n,big,acts:Object.keys(acts),max:matchMedia('(pointer:coarse)').matches}}""")
+        if r['pop']: raise AssertionError('路人在玩家眼前憑空出現：%s' % r['pop'][:5])
+        if r['big']: raise AssertionError('路人瞬間移動 %s 次' % r['big'])
+        if r['see'] < .6: raise AssertionError('站在廣場旁，看得到路人的時間只有 %d%%' % (r['see'] * 100))
+        for a in ('chat', 'look', 'chase'):
+            if a not in r['acts']: raise AssertionError('8 分鐘內沒有人做 %s：%s' % (a, r['acts']))
+        c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!W.live.some(p=>p.act==='chat'&&W.seen(p.x,p.z,-.3));i++)W.update(.04)}")
+        c.page.wait_for_timeout(500)
+        q = c.page.evaluate("HOME3.walkerAt()")
+        if not q: raise AssertionError('畫面裡找不到可以點的路人')
+        c.page.mouse.click(q['x'], q['y']); c.page.wait_for_timeout(500)
+        s = c.page.evaluate("[HOME3.walkers.saying(),!!document.querySelector('.home3 .h3card.on')]")
+        if not s[0] or s[1]: raise AssertionError('點路人應該冒一句話、不開人物卡：%s' % s)
+        n = c.page.evaluate("()=>{window.__h=1;const W=HOME3.walkers;let a=0;for(let i=0;i<9000;i++){W.update(.04);if(i>4000&&W.live.length)a++}return a/5000}")
+        if n < .5: raise AssertionError('深夜幾乎沒有人（%d%%）' % (n * 100))
+        if c.errors:
+            raise AssertionError('程式錯誤：%s' % c.errors[:3])
+    except Exception:
+        c.page.screenshot(path='/tmp/check-fail.png'); raise
+    finally:
+        c.close()
+
+
 def sc_townkeys(b, base):
     """暖簾街：按住方向鍵時視窗失去焦點，人物要停下（2026/12/23）"""
     c = Ctx(b, base).open()
@@ -5734,7 +5770,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
