@@ -39,7 +39,7 @@ def install(v):
     if not tapui('.*[Mm]ore options.*','.*Customize.*',tries=2):sh(f'input tap {int(w*.9)} {int(h*.917)}');time.sleep(2)
     texts('menu');shot(v+'-m1')
     for i in range(4):
-        if tapui('Install page as app.*','Install app.*','Add to [Hh]ome screen.*',tries=1):break
+        if tapui('Install and create shortcut','Install page as app.*','Install app.*','Add to [Hh]ome screen.*',tries=1):break
         if not tapui('Cast, save.*','Save and share.*','Save, share.*','Apps','More tools',tries=1):sh(f'input swipe {w//2} {int(h*.8)} {w//2} {int(h*.4)} 300');time.sleep(1)
         texts('menu%d'%i);shot(f'{v}-m2{i}')
     texts('dlg');shot(v+'-m3')
@@ -88,7 +88,9 @@ def measure2(tag,key):
             ev("localStorage.setItem('izakaya-fs','0');document.fullscreenElement&&document.exitFullscreen();setTimeout(()=>location.reload(),1500);1",key);time.sleep(16)
         elif nm=='early':
             if 'icon' in tag:ev("localStorage.removeItem('izakaya-fs');location.reload();1",key);time.sleep(14)
-            ev('document.fullscreenElement&&document.exitFullscreen()',key);time.sleep(4);sh(top);time.sleep(.8);sh(f'input tap {w//2} {h//2}');time.sleep(7)
+            ev('document.fullscreenElement&&document.exitFullscreen()',key);time.sleep(4);ev("(()=>{const e=document.documentElement,f=e.requestFullscreen;window.__fe=[];e.requestFullscreen=function(o){__fe.push('call '+JSON.stringify(o));const p=f.call(e,o);p.then(()=>__fe.push('ok'),x=>__fe.push(String(x)));return p}})()",key);sh(top);time.sleep(.8);sh(f'input tap {w//2} {h//2}');time.sleep(5)
+            if '"fsEl":true' not in str(ev(M,key)):log('no fs',ev('JSON.stringify(__fe)',key),ev('document.querySelector(".modal")?document.querySelector(".modal").innerText.slice(0,80):0',key));sh(f'input tap {w//2} {int(h*.45)}');time.sleep(5);log('retry',ev('JSON.stringify(__fe)',key))
+            time.sleep(3)
         else:
             sh('cmd statusbar expand-notifications');time.sleep(2);sh('cmd statusbar collapse');time.sleep(5)
         log(nm,'rest ',ev(M,key));a=shot(f'{tag}-{nm}-1');sh(top);time.sleep(.6);b=shot(f'{tag}-{nm}-2');log(nm,'bars ',ev(M,key));time.sleep(.5);c=shot(f'{tag}-{nm}-3')
