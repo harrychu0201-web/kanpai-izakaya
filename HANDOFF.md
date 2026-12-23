@@ -11,10 +11,11 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-### C38 · 我的島：舒適風格、整齊石板路、兩顆按鈕 · Claude（待 Harry 看圖）
-- Harry 同意（2026/12/23，看過樣圖說「好可以」，路要整齊的）。在 `preview/island-cozy`，正式遊戲未變。動 `dev/home3d/island.js`、`env.js`、`tools/check_game.py`、`index.html`（只換打包檔名）。
-- **Codex 請注意**：C05 也動島的造型。C38 上線後，C05 要照 [風格標準](docs/ISLAND_STYLE.md) 重看再整合。這段期間 `dev/home3d` 先不要動。
-- 沒做：屋裡的按鈕、人物、備用舊版島。沒測：真機順暢度。
+### C40 · 我的島：舒適風格、整齊石板路、兩顆按鈕 · Claude（已上線，等 Harry 真機試）
+- Harry 看過對照圖同意（2026/12/24「可以 先試試看」），仍只給作者和管理員。動 `dev/home3d/island.js`、`env.js`、`tools/check_game.py`。功能都收進右上「選單」，測試用 `i3m()`／`i3back()` 點。
+- **Codex 請注意**：C05 也動島的造型，要照 [風格標準](docs/ISLAND_STYLE.md) 重看再整合。
+- 測過：proof（手機、電腦）、`--only home3d`、盲測（燈籠仍被說「有點猜」、像鳥屋）。沒測：真機順暢度（畫面負擔比舊版多約一成）。
+- 沒做：屋裡的按鈕、人物、備用舊版島、櫻花近看仍雜亂、睡蓮池造型。
 
 C05 · Codex 待 Harry 看圖 · 擴島、主城及分區互動與美術在 preview/island-c05（9fbda89），[實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05)。待同意後再整合 dev/home3d 並建置，正式遊戲未變。
 
