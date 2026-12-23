@@ -1,0 +1,108 @@
+api 15 org.chromium.chrome versionName=162.0.8235.0
+Failed to write while dumping service package: Broken pipe
+Starting: Intent { act=android.intent.action.VIEW dat=http://localhost:8080/... pkg=org.chromium.chrome }
+Status: ok
+LaunchState: COLD
+Activity: org.chromium.chrome/.browser.ChromeTabbedActivity
+TotalTime: 3279
+WaitTime: 3280
+Complete
+seed 1
+NOT FOUND ('Wait', 'No thanks')
+tap .*Customize.*
+menu ['Back', 'Forward', 'Bookmark', 'Download', 'Refresh', 'New tab', 'New Incognito tab', 'Add tab to new group', 'History', 'Delete browsing data', 'Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu0 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu1 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu2 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu3 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+dlg ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install', 'Add', 'Create shortcut')
+after ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('CURFS',)
+NOT FOUND ('CURFS',)
+webapk 
+Starting: Intent { act=android.intent.action.VIEW dat=http://localhost:8080/... pkg=org.chromium.chrome }
+Status: ok
+LaunchState: COLD
+Activity: org.chromium.chrome/.browser.ChromeTabbedActivity
+TotalTime: 1548
+WaitTime: 1552
+Complete
+seed 1
+NOT FOUND ('Wait', 'No thanks')
+tap .*Customize.*
+menu ['Back', 'Forward', 'Bookmark', 'Download', 'Refresh', 'New tab', 'New Incognito tab', 'Add tab to new group', 'History', 'Delete browsing data', 'Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu0 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu1 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu2 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu3 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+dlg ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install', 'Add', 'Create shortcut')
+after ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('MIDFS',)
+NOT FOUND ('MIDFS',)
+webapk 
+Starting: Intent { act=android.intent.action.VIEW dat=http://localhost:8080/... pkg=org.chromium.chrome }
+Status: ok
+LaunchState: COLD
+Activity: org.chromium.chrome/.browser.ChromeTabbedActivity
+TotalTime: 1550
+WaitTime: 1551
+Complete
+seed 1
+env ["Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/162.0.0.0 Mobile Safari/537.36",true,true,false,true]
+early rest  {"in":"818x275","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,275","btn":"131,209,180,55","box":"93,4,633,253"}
+early bars  {"in":"818x275","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,275","btn":"131,209,180,55","box":"93,4,633,253"}
+SHIFT new-tab early +0.6s [(0, 0, 0.49), (0, 1, 0.57), (0, 0, 0.76)]
+SHIFT new-tab early +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+early after {"in":"818x275","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,275","btn":"131,209,180,55","box":"93,4,633,253"}
+SHIFT new-tab early recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade rest  {"in":"818x275","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,275","btn":"131,209,180,55","box":"93,4,633,253"}
+shade bars  {"in":"818x275","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,275","btn":"131,209,180,55","box":"93,4,633,253"}
+SHIFT new-tab shade +0.6s [(0, 0, 0.99), (0, 0, 0.98), (0, 0, 0.99)]
+SHIFT new-tab shade +1.5s [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+shade after {"in":"818x275","envTR":"0,0","fsEl":false,"dm":"browser","home":"0,0,818,275","btn":"131,209,180,55","box":"93,4,633,253"}
+SHIFT new-tab shade recovered [(0, 0, 1.0), (0, 0, 1.0), (0, 0, 1.0)]
+NOT FOUND ('Wait', 'No thanks')
+tap .*Customize.*
+menu ['Back', 'Forward', 'Bookmark', 'Download', 'Refresh', 'New tab', 'New Incognito tab', 'Add tab to new group', 'History', 'Delete browsing data', 'Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu0 ['Delete browsing data', 'Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu1 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu2 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install page as app.*', 'Install app.*', 'Add to [Hh]ome screen.*')
+NOT FOUND ('Cast, save.*', 'Save and share.*', 'Save, share.*', 'Apps', 'More tools')
+menu3 ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+dlg ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install', 'Add', 'Create shortcut')
+after ['Site controls', 'Downloads', 'Bookmarks', 'Recent tabs', 'Open extensions menu', 'Share…', 'Ask Gemini', 'Find in page', 'Show Reading mode', 'Install and create shortcut', 'Desktop site', 'Turn on Request desktop site', 'Settings', 'Help &amp; feedback']
+NOT FOUND ('Install', 'Add', 'Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY')
+NOT FOUND ('Add automatically', 'Add to home screen', 'Add')
+NOT FOUND ('NEWFS',)
+NOT FOUND ('NEWFS',)
+webapk 
