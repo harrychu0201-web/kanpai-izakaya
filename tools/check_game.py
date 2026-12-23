@@ -2785,6 +2785,35 @@ def sc_h3smooth(b, base):
         c.close()
 
 
+def sc_h3load(b, base):
+    """我的島（2026/12/23）：最花時間的準備要在載入畫面裡做完；自己選的畫質下次進島還在；晚上走路時路燈的光不能突然跳"""
+    c = Ctx(b, base).open()
+    try:
+        c.dismiss_modals()
+        c.page.evaluate("Date.prototype.getHours=()=>22;CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        if c.page.evaluate("!(HOME3.env.QS.t0>0)"):
+            raise AssertionError('載入畫面收掉時，整座島還沒先畫過一次（會在玩家看到島之後才頓）')
+        for _ in range(3):
+            c.click('.home3 [data-i3=qual]', wait=1200)
+        if c.page.evaluate("HOME3.qLabel()") != '低':
+            raise AssertionError('畫質按三下應該是「低」：%s' % c.page.evaluate("HOME3.qLabel()"))
+        j = c.page.evaluate("""async()=>{const L=[];HOME3.env.sun.parent.traverse(l=>{if(l.isPointLight&&l.distance===13)L.push(l)});const at=()=>{const m={};L.forEach(l=>{const k=l.position.x.toFixed(1)+','+l.position.z.toFixed(1);m[k]=(m[k]||0)+l.intensity});return m};
+          let x=-20,p=null,w=0;while(x<8){x+=.4;HOME3.teleport(x,1);await new Promise(r=>requestAnimationFrame(r));const m=at();if(p)for(const k of new Set([...Object.keys(m),...Object.keys(p)]))w=Math.max(w,Math.abs((m[k]||0)-(p[k]||0)));p=m}return w}""")
+        if j > 5:
+            raise AssertionError('晚上走路時路燈的光突然跳（一格變了 %.1f，最亮是 9）' % j)
+        c.click('[data-act=h3back]', wait=1200)
+        c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '再進我的島')
+        if c.page.evaluate("HOME3.qLabel()") != '低':
+            raise AssertionError('自己選的畫質沒有記住：%s' % c.page.evaluate("HOME3.qLabel()"))
+        if c.errors:
+            raise AssertionError('程式錯誤：%s' % c.errors[:3])
+    except Exception:
+        c.page.screenshot(path='/tmp/check-fail.png'); raise
+    finally:
+        c.close()
+
+
 def sc_townkeys(b, base):
     """暖簾街：按住方向鍵時視窗失去焦點，人物要停下（2026/12/23）"""
     c = Ctx(b, base).open()
@@ -5705,7 +5734,7 @@ def sc_day1(b, base):
 SCENARIOS = [('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('sit', sc_sit), ('avatar', sc_avatar), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

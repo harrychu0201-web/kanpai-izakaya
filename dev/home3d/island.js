@@ -401,7 +401,7 @@ export function island(o) {
     const A = makeAvatar(av, { seed }); const old = p.ch && p.ch.dispose ? p.ch : null;
     const put = () => { if (S0dead()) { A.dispose(); return; } if (old) { p.grp.remove(old.root); old.dispose(); } else if (p.m && p.m !== A.root) { p.grp.remove(p.m); } p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; p.ar = .5; p.w = p.h * .5; };
     if (!p.m) { p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; }
-    A.ready.then(() => { if (p.ch !== A) put(); }).catch(() => { if (p.ch === A) { p.grp.remove(A.root); bill(p, p.src); } });
+    A.root.visible = false; A.ready.then(() => env.prepMats(A.root, undefined, 1, false)).catch(e => { if (!A.ok) throw e; }).then(() => { A.root.visible = true; if (p.ch !== A) put(); }).catch(() => { if (p.ch === A) { p.grp.remove(A.root); bill(p, p.src); } });
     return A;
   }
   function mkPerson(src, h, opt) {
@@ -709,7 +709,7 @@ export function island(o) {
   /* 手機畫面記憶體不夠時，系統會把 WebGL 收回（畫面卡住或全黑，看起來像當機）：
      記下來（下次從低畫質開始），顯示提示，自動用低畫質重新開島；30 秒內又爆就停下來讓玩家自己按 */
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.lost || S.dead) return; S.lost = true;
-    try { localStorage.setItem('h3lost', String(Date.now())); } catch (_) { }
+    try { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } catch (_) { }
     let again = false; try { again = Date.now() - (+sessionStorage.getItem('h3lostT') || 0) < 30000; sessionStorage.setItem('h3lostT', String(Date.now())); } catch (_) { }
     const box = document.createElement('div'); box.className = 'h3lost';
     box.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,16,12,.82);color:#fff;font:600 15px/1.5 sans-serif;text-align:center;z-index:50;padding:20px';
@@ -718,7 +718,7 @@ export function island(o) {
     if (again) box.querySelector('button').onclick = go; else setTimeout(go, 900); }, false);
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.lost) return;
-    if (S.avEd) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
+    if (S.avEd && S.warmed) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
     const h = hourNow(); if (Math.abs(h - lastH) > .02) { applyTime(h); lastH = h; updInfo(); }
     if (shFlag) { env.shadowDirty(); shFlag = false; }
@@ -816,6 +816,10 @@ export function island(o) {
   /* 花草樹木模型（4.5MB）：第一次進島才下載，之後瀏覽器記住（sw.js 的 img 快取）；下載時島上顯示進度 */
   const ld = document.createElement('div'); ld.className = 'tw3load'; ld.style.zIndex = '30'; ld.innerHTML = '🏮 正在載入島上的花草樹木…'; root.appendChild(ld); ctl.loaded = false;
   const glbP = o.glb ? Promise.resolve(o.glb) : natureGlb(p => { ld.innerHTML = '🏮 正在載入島上的花草樹木… ' + Math.round(p * 100) + '%'; });
-  ctl.ready = glbP.then(buf => new Promise((ok, no) => { if (S.dead) return; ld.innerHTML = '🏮 正在把島蓋起來…'; setTimeout(() => env.load(buf, st => { ld.remove(); ctl.loaded = true;  if (S.dead) return; applyTime(hourNow()); lastH = hourNow(); updInfo(); S.last = performance.now(); S.raf = requestAnimationFrame(frame); ok(st); }, e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; no(e); }), 30); })).catch(e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; });
+  ctl.ready = glbP.then(buf => new Promise((ok, no) => { if (S.dead) return; ld.innerHTML = '🏮 正在把島蓋起來…'; setTimeout(() => env.load(buf, async st => { if (S.dead) return; applyTime(hourNow()); lastH = hourNow(); updInfo(); resize();
+    /* 最花時間的準備（著色器、第一次畫整座島）都在載入畫面還蓋著的時候做完，玩家看到島時就不會頓 */
+    try { await env.prepare(k => { ld.innerHTML = '🏮 正在把島蓋起來… ' + Math.round(k * 100) + '%'; }); } catch (e) { console.warn('prepare', e); }
+    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; }
+    S.last = performance.now(); frame(S.last); requestAnimationFrame(() => { ld.remove(); ctl.loaded = true; setTimeout(() => { if (!S.dead && !S.lost) env.prepLater().catch(e => console.warn('prepLater', e)); }, 400); ok(st); }); }, e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; no(e); }), 30); })).catch(e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; });
   return ctl;
 }
