@@ -709,7 +709,7 @@ const LK={on:false,o:'',w:0,h:0,sa:null,t0:0,late:0};
 (function(){
   const H=document.documentElement,ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios||!matchMedia('(pointer:coarse)').matches)return;
-  const mq=matchMedia('(display-mode: fullscreen)'),SD=['top','right','bottom','left'];let A,B;
+  const mq=matchMedia('(display-mode: fullscreen)'),APPFS=mq.matches&&!document.fullscreenElement/* 舊圖示：安裝設定是一開就全螢幕，系統列會真的把視窗擠小（不是蓋在上面），舞台要跟著縮，不然按鈕被切掉 */,SD=['top','right','bottom','left'];let A,B;
   const typing=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
   const raw=()=>A?[A.offsetHeight,B.offsetWidth,B.offsetHeight,A.offsetWidth]:[0,0,0,0];
   function refit(){setTimeout(()=>{try{fit()}catch(e){}},0)}
@@ -723,7 +723,7 @@ const LK={on:false,o:'',w:0,h:0,sa:null,t0:0,late:0};
     if(!LK.on||(LK.o!==o&&!ty)){LK.on=true;LK.o=o;LK.t0=performance.now();LK.w=w;LK.h=h;LK.sa=s;setTimeout(tick,2600)}
     else if(!ty){
       const dw=LK.w-w,dh=LK.h-h;
-      if(accept===true||performance.now()-LK.t0<2500||dw>120||dh>120){LK.w=w;LK.h=h;LK.sa=s}
+      if(APPFS||accept===true||performance.now()-LK.t0<2500||dw>120||dh>120){LK.w=w;LK.h=h;LK.sa=s}
       else{LK.w=Math.max(LK.w,w);LK.h=Math.max(LK.h,h);LK.sa=s.map((v,i)=>Math.min(v,LK.sa[i]))}
     }
     document.querySelectorAll('iframe').forEach(share);

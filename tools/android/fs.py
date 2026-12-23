@@ -1,0 +1,94 @@
+"""真的 Android + Chrome 量「滑出系統列時遊戲有沒有動」。用法：fs.py <網站資料夾，內有 cur/ new/> <輸出資料夾>"""
+import sys,os,subprocess,time,json,threading,http.server,socketserver,urllib.request,re
+import cv2,numpy as np,websocket
+SITE,OUT=sys.argv[1:3];os.makedirs(OUT,exist_ok=True);LOG=open(OUT+'/log.txt','w')
+def log(*a):
+    s=' '.join(str(x) for x in a);print(s,flush=True);LOG.write(s+'\n');LOG.flush()
+def adb(*a,b=False,t=90):
+    r=subprocess.run(['adb',*a],capture_output=True,timeout=t);return r.stdout if b else (r.stdout+r.stderr).decode('utf8','replace').strip()
+def sh(c,**k):return adb('shell',c,**k)
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(s,*a,**k):super().__init__(*a,directory=SITE,**k)
+    def log_message(s,*a):pass
+class S(socketserver.ThreadingMixIn,http.server.HTTPServer):daemon_threads=True
+H.extensions_map['.webmanifest']='application/manifest+json'
+threading.Thread(target=S(('127.0.0.1',8080),H).serve_forever,daemon=True).start()
+def shot(n=None):
+    im=cv2.imdecode(np.frombuffer(adb('exec-out','screencap','-p',b=True),np.uint8),1)
+    if n:cv2.imwrite(f'{OUT}/{n}.png',im)
+    return im
+def ui():
+    sh('uiautomator dump /sdcard/u.xml');return adb('exec-out','cat','/sdcard/u.xml')
+def tapui(*pats,tries=8):
+    for _ in range(tries):
+        x=ui()
+        for p in pats:
+            for n in re.findall(r'<node [^>]*>',x):
+                if re.search(r'(?:text|content-desc)="(?:%s)"'%p,n):
+                    a=list(map(int,re.findall(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)[0]))
+                    sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');log('tap',p);time.sleep(2);return True
+        time.sleep(1.5)
+    log('NOT FOUND',pats);return False
+def tabs():
+    adb('forward','tcp:9222','localabstract:chrome_devtools_remote')
+    for _ in range(20):
+        try:return json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=5))
+        except Exception:time.sleep(1.5)
+    return []
+def ev(js,key):
+    for t in tabs():
+        if t.get('type')=='page' and key in t.get('url',''):
+            w=websocket.create_connection(t['webSocketDebuggerUrl'],timeout=30,suppress_origin=True)
+            w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':js,'returnByValue':True,'awaitPromise':True}}))
+            while 1:
+                m=json.loads(w.recv())
+                if m.get('id')==1:w.close();return m['result'].get('result',{}).get('value',m['result'])
+    return 'NO TAB '+key
+M='''(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round).join()};const p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;width:env(safe-area-inset-right);height:env(safe-area-inset-top)';document.body.appendChild(p);const r=JSON.stringify({in:innerWidth+'x'+innerHeight,envTR:p.offsetHeight+','+p.offsetWidth,fsEl:!!document.fullscreenElement,dm:['fullscreen','standalone','browser'].find(d=>matchMedia('(display-mode:'+d+')').matches),home:q('.home'),btn:q('.home [data-act=cont]'),box:q('#box')});p.remove();return r})()'''
+SEED="localStorage.setItem('izakaya-lang','zh-Hant');localStorage.setItem('izakaya-cook-v1',JSON.stringify(%s));localStorage.setItem('izakaya-rec-v1',JSON.stringify(%s));1"
+def seed():
+    return SEED%(json.dumps({'day':5,'coins':900000,'debt':0,'loans':0,'dues':[],'dec':{},'up':{'seats':3,'grill':3,'fryer':2,'warmN':3},'stars':{}}),'{}')
+def shift(a,b,n):
+    """在畫面中間取三塊，量滑出系統列前後在螢幕上移動了幾像素。"""
+    h,w=a.shape[:2];o=[]
+    for cx,cy in((.35,.3),(.5,.55),(.3,.75)):
+        x,y=int(w*cx),int(h*cy);d=int(h*.09);T=a[y-d:y+d,x-2*d:x+2*d];r=cv2.matchTemplate(b,T,cv2.TM_CCOEFF_NORMED);_,m,_,l=cv2.minMaxLoc(r)
+        o.append((l[0]-(x-2*d),l[1]-(y-d),round(float(m),2)))
+    log('SHIFT',n,o);return o
+def measure(tag,key):
+    sz=sh('wm size');w,h=sorted(map(int,re.findall(r'(\d+)x(\d+)',sz)[-1]),reverse=True)
+    log('---',tag,sh("dumpsys window | grep -m1 mCurrentFocus"));log('before tap',ev(M,key));shot(tag+'-0-open')
+    sh(f'input tap {w//2} {int(h*.5)}');time.sleep(7)
+    log('after tap ',ev(M,key));a=shot(tag+'-1-rest')
+    for nm,sw in(('top',f'{w//2} 2 {w//2} {h//3} 250'),('right',f'{w-2} {h//2} {int(w*.7)} {h//2} 250')):
+        sh('input swipe '+sw);time.sleep(.5);b=shot(f'{tag}-2-{nm}-a');log(nm,'now  ',ev(M,key));c=shot(f'{tag}-2-{nm}-b')
+        shift(a,b,f'{tag} {nm} +0.5s');shift(a,c,f'{tag} {nm} later');time.sleep(6);log(nm,'after',ev(M,key));d=shot(f'{tag}-3-{nm}-after');shift(a,d,f'{tag} {nm} recovered')
+def land(on):
+    sh('settings put system accelerometer_rotation 0');sh('settings put system user_rotation %d'%(1 if on else 0));time.sleep(2)
+def main():
+    log('api',sh('getprop ro.build.version.release'),sh('dumpsys package com.android.chrome | grep -m1 versionName'))
+    adb('root');time.sleep(4);adb('wait-for-device')
+    sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton');sh('settings put secure immersive_mode_confirmations confirmed')
+    adb('reverse','tcp:8080','tcp:8080')
+    sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications' > /data/local/tmp/chrome-command-line");sh('am set-debug-app --persistent com.android.chrome');sh('am force-stop com.android.chrome')
+    for v in('cur','new'):
+        url=f'http://localhost:8080/{v}/index.html';key=f'/{v}/'
+        land(0);sh(f'am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d {url}');time.sleep(14);shot(v+'-00-first')
+        log('seed',ev(seed(),key));ev('location.reload()',key);time.sleep(12)
+        land(1);time.sleep(4);measure(v+'-tab',key)
+        ev('document.exitFullscreen&&document.exitFullscreen()',key);land(0);time.sleep(3);shot(v+'-05-menu')
+        tapui('More options','Customize and control Google Chrome','Update available. More options');shot(v+'-06-menu')
+        if not tapui('Add to Home screen','Add to home screen','Install app',tries=3):
+            sh('input swipe 700 1500 700 600 300');time.sleep(1);tapui('Add to Home screen','Add to home screen','Install app',tries=3)
+        shot(v+'-07-add');tapui('Create shortcut','Install','Add',tries=3);time.sleep(2);shot(v+'-08-add');tapui('Install','Add','Add to home screen','Add automatically','ADD AUTOMATICALLY',tries=3);time.sleep(3);shot(v+'-09-add');tapui('Add automatically','Add to home screen','Add',tries=2);time.sleep(8)
+        sh('am force-stop com.android.chrome');sh('input keyevent 3');time.sleep(3);shot(v+'-10-home')
+        nm=v.upper()+'FS'
+        if tapui(nm,tries=4) or (sh('input swipe 900 1200 100 1200 200') or tapui(nm,tries=4)):
+            time.sleep(14);land(1);time.sleep(3);measure(v+'-icon',key)
+        sh('am force-stop com.android.chrome')
+        ic=sh("pm list packages | grep webapk");log('webapk',ic)
+        for p in re.findall(r'package:(\S+)',ic):adb('uninstall',p)
+        land(0)
+try:main()
+except Exception as e:
+    import traceback;log(traceback.format_exc());shot('crash')
