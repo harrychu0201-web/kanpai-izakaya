@@ -3162,13 +3162,29 @@ def sc_home3d(b, base):
             raise AssertionError('來訪的玩家應該有 10 位（手機上限）且不含自己：%s' % gs)
         # 西灘營火（2026/12/23）：晚上 5 位訪客過去圍坐、留位子給玩家；天亮全部回原位
         c.page.evaluate("HOME3.setHour(13)"); c.page.wait_for_timeout(2500)
-        c.page.evaluate("HOME3.setHour(21)")
-        for _ in range(150):
+        c.page.evaluate("HOME3.teleport(-60,37.2);HOME3.setHour(21)")   # 玩家先站到營火旁，訪客從附近走進來，不用從鎮上走一分鐘
+        for _ in range(60):
             c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
             if len(cp['crew']) == 5 and all(q['act'] == 'sit' for q in cp['crew']): break
         else: raise AssertionError('晚上營火旁應該坐 5 位訪客：%s' % cp)
         if cp['free'] < 4: raise AssertionError('營火旁沒有留位子給玩家：%s' % cp)
-        c.page.evaluate("HOME3.setHour(13)")
+        # 營火旁自己動手（2026/12/23）：烤糰子、丟木柴、拍合照，三顆按鈕都要真的按得動
+        c.page.evaluate("HOME3.teleport(-60,37.2)"); c.page.wait_for_timeout(1500)
+        def camp_btn(k):
+            r = c.page.evaluate("k=>{const b=document.querySelector('[data-i3='+k+']').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.height]}", k)
+            if r[2] < 44: raise AssertionError('營火按鈕 %s 看不到或太小：%s' % (k, r))
+            c.page.mouse.click(r[0], r[1])
+        def camp_wait(js, msg, n=40):
+            for _ in range(n):
+                c.page.wait_for_timeout(500)
+                if c.page.evaluate(js): return
+            raise AssertionError('%s：%s' % (msg, c.page.evaluate("HOME3.fun()")))
+        camp_btn('cfdango'); camp_wait("HOME3.fun().k>.12", '坐下後糰子沒有開始烤')
+        c.page.evaluate("HOME3.funTest.k(1.4)"); camp_btn('cfdango'); camp_wait("HOME3.fun().k===null", '糰子吃不掉')
+        camp_btn('cfwood'); camp_wait("HOME3.fun().logs>=1&&HOME3.fun().size>1.05", '丟木柴後火沒有變大')
+        camp_btn('cfphoto'); camp_wait("!!window.__campPhoto&&!!document.querySelector('#shcOv.ready .shcpic img')", '合照沒有拍出來', 80)
+        c.page.evaluate("document.querySelector('#shcOv [data-shc=x]').click();document.querySelector('[data-i3=cfup]').click()")
+        c.page.evaluate("HOME3.teleport(0,11.5);HOME3.setYaw(.35);HOME3.setHour(13)")
         for _ in range(40):
             c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
             if not cp['crew']: break

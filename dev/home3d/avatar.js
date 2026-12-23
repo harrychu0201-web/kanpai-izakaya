@@ -490,6 +490,7 @@ function pose(A, w, ph, t, o2) {
   setRot(R.leftUpperArm, s * sw * .9, 0, -arm + br); setRot(R.rightUpperArm, -s * sw * .9, 0, arm - br);
   setRot(R.leftLowerArm, 0, -.15 - w * .2, 0); setRot(R.rightLowerArm, 0, .15 + w * .2, 0);
   }
+  if (o2.hold) { setRot(R.rightUpperArm, -1.05, .35, arm - .35); setRot(R.rightLowerArm, 0, .75, 0); }   /* 拿著竹籤往前伸 */
   setRot(R.spine, .04 * w + br * .5, s * .06 * w, 0);
   setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w), 0);
   if (R.hips) R.hips.b.position.y = R.hips.lp.y + Math.abs(c) * .015 * w;

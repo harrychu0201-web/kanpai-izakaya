@@ -559,7 +559,7 @@ export function makeEnv(o) {
   const cA = new THREE.Color(), cB = new THREE.Color(), v3 = new THREE.Vector3();
   const sunDirOf = h => { const t = (h - 6) / 12.6; const el = Math.sin(clamp(t, -.2, 1.2) * Math.PI) * 1.05; const az = lerp(-1.25, 1.25, clamp(t, 0, 1)); return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.max(Math.sin(el), -.3), Math.cos(az) * Math.cos(el) * .9 + .25).normalize(); };
   const moonDirOf = h => { const hh = (h + 12) % 24; const d = sunDirOf(hh); d.x *= -1; d.y = Math.max(d.y, .25); return d.normalize(); };
-  let lightDir = new THREE.Vector3(), lampK = 0, lastShadowKey = '', nightNow = 0, shadowPending = true;
+  let fireBoost = 1; let lightDir = new THREE.Vector3(), lampK = 0, lastShadowKey = '', nightNow = 0, shadowPending = true;
   function setTime(h) {
     let i = 0; while (i < KEY.length - 2 && h >= KEY[i + 1][0]) i++; const a = KEY[i], b = KEY[i + 1], t = clamp((h - a[0]) / (b[0] - a[0]), 0, 1);
     const mixA = (k, out) => out.setRGB(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t));
@@ -616,7 +616,7 @@ export function makeEnv(o) {
       }
     }
     if (grassField) { grassField.material.uniforms.uT.value = UT.value; grassField.material.uniforms.uCam.value.set(camera.position.x * .5 + fx * .5, camera.position.z * .5 + fz * .5); }
-    fireLights.forEach((f, i) => { f.intensity = f.userData.k * (6 + Math.sin(UT.value * 13 + i) * 1.2 + Math.sin(UT.value * 7.3 + i * 2) * .9) * (1 + nightNow * (f.userData.k === 1 ? 2.2 : .6)); });
+    fireLights.forEach((f, i) => { f.intensity = f.userData.k * (6 + Math.sin(UT.value * 13 + i) * 1.2 + Math.sin(UT.value * 7.3 + i * 2) * .9) * (1 + nightNow * (f.userData.k === 1 ? 2.2 : .6)) * (f.userData.k === 1 ? fireBoost : 1); });
     clouds.rotation.y += dt * .0016;
     sky.position.copy(camera.position);
     /* 真的燈光只有 4 盞：要換到別的路燈時，先在原地慢慢變暗，暗了才搬過去再慢慢亮（以前直接搬，地面會突然亮一塊暗一塊） */
@@ -634,7 +634,7 @@ export function makeEnv(o) {
   }
 
   /* ── 載入模型 ── */
-  const fireLights = [];
+  const fireLights = []; 
   let stats = null;
   function load(buf, onDone, onFail) {
     new GLTFLoader().parse(buf, '', g => { try {
@@ -663,5 +663,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; COMPOSERS.forEach(c => c.dispose()); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }
