@@ -4880,6 +4880,25 @@ def sc_corner(b, base):
         ctx.close()
 
 
+KT_POS = """([s,i])=>(__kt.ST[s].batches[i]?.meshes||[]).map(m=>{m.geometry.computeBoundingBox();
+  const p=m.localToWorld(m.geometry.boundingBox.getCenter(__kt.camera.position.clone()));return __kt.proj(p.x,p.y,p.z)})"""
+
+
+def kt_hold(pg, a, c):
+    """長按食材，等整份浮起來再拖到 c。"""
+    pg.evaluate("document.querySelector('#hint').textContent=''")
+    pg.mouse.move(*a); pg.mouse.down()
+    pg.wait_for_function("document.querySelector('#hint').textContent.startsWith('整份拿起來')", timeout=9000)
+    pg.mouse.move((a[0]+c[0])/2, (a[1]+c[1])/2, steps=4); pg.mouse.move(*c, steps=4); pg.mouse.up(); pg.wait_for_timeout(350)
+
+
+def kt_store(pg, st, i=0):
+    """長按整份拖進備料盤。"""
+    pg.wait_for_timeout(400)
+    kt_hold(pg, pg.evaluate(KT_POS, [st, i])[0], (420, 362))
+    if pg.evaluate("s=>__kt.ST[s].batches.length", st): raise AssertionError('長按拖到備料盤，沒有整份收起來')
+
+
 def sc_kitchen_steak(b, base):
     """切蘆筍、手轉旋鈕、翻牛排、落盤、醬料與照片。"""
     ctx = b.new_context(viewport=dict(width=844,height=390), has_touch=True, is_mobile=True, user_agent=UA_IOS)
@@ -4905,8 +4924,12 @@ def sc_kitchen_steak(b, base):
         pg.wait_for_timeout(850)
         chip('蘆筍')
         swipe(422,128,422,251)
+        assert pg.evaluate('__kt.ST.board.batches[0].meshes.length')==1, '沒拿刀就切到了'
+        pg.tap('#knifetag')
+        swipe(422,128,422,251)
         assert pg.evaluate('__kt.ST.board.batches[0].meshes.length')==2, '蘆筍應切成兩段'
-        btn('收進')
+        pg.tap('#knifetag')
+        kt_store(pg,'board')
         pg.evaluate("__kt.view('stove',true)")
         pg.wait_for_timeout(750)
         chip('沙朗')
@@ -4967,10 +4990,12 @@ def sc_kitchen_plate(b, base):
             pg.locator('.chip').last.tap()
             shot(food)
             if food=='cucumber':
+                pg.tap('#knifetag')
                 for x in [350,396,443,488]:
                     drag(x,115,x,276)
                 shot('cut')
-            pg.locator('#ctx button',has_text='收進').first.click()
+                pg.tap('#knifetag')
+            kt_store(pg,'board')
         pg.wait_for_function('document.body.dataset.rapier', timeout=30000)
         ev("__kt.view('table',true)")
         wait(800)
@@ -5057,25 +5082,25 @@ def sc_kitchen_mix(b, base):
         drag((460, 195), -100, 0)
         shot('egg')
         check('__kt.ST.board.batches[0].loose')
-        btn('收進')
+        kt_store(pg,'board')
         chip('青蔥')
         shot('green')
+        pg.tap('#knifetag')
         for x in [355, 411, 474]:
             drag((x, 114), 0, 180)
         shot('slices')
         check('__kt.ST.board.batches[0].meshes.length>=3')
-        btn('移動')
+        pg.tap('#knifetag')
         centers = '__kt.ST.board.batches[0].meshes.map(m=>m.geometry.boundingBox.min.z)'
         before = ev(centers)
         drag((385, 195), -40, 58)
         after = ev(centers)
         assert len(before) == len(after) and sum((abs(x - y) > 0.001 for x, y in zip(before, after))) == 1
         shot('moved')
-        btn('收進')
+        kt_store(pg,'board')
         view('stove')
         btn('倒油')
         drag((253, 190), 110, 0)
-        btn('翻炒')
         for t in ['雞蛋', '白飯', '青蔥']:
             chip(t)
         drag(pos('knob0'), 90)
@@ -5093,6 +5118,60 @@ def sc_kitchen_mix(b, base):
         assert '蛋炒飯' in pg.locator('.dn').input_value()
     finally:
         ctx.close()
+
+def sc_kitchen_hands(b, base):
+    """拿菜、拿刀、翻炒、旋鈕（2026/12/24 Harry 定案）：拖＝一塊，長按＝整份，點刀才切，鍋裡拖＝翻炒，旋鈕點一下換火力。"""
+    ctx = b.new_context(viewport=dict(width=844, height=390), has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    pg = ctx.new_page(); errors = []
+    pg.on('pageerror', lambda exc: errors.append(str(exc)))
+    ev, wait = pg.evaluate, pg.wait_for_timeout
+    cdp = ctx.new_cdp_session(pg)
+    def drag(a, c):
+        # 帶著真手指的時間送出：測試機畫一格可能要半秒，照送出的時間算會變成長按
+        t = time.time(); f = lambda k, x, y, at, **o: cdp.send('Input.dispatchMouseEvent', dict(type=k, x=x, y=y, button='left', timestamp=at, **o))
+        f('mousePressed', *a, t, buttons=1, clickCount=1)
+        for i in range(1, 9): f('mouseMoved', a[0]+(c[0]-a[0])*i/8, a[1]+(c[1]-a[1])*i/8, t+i*.03, buttons=1)
+        f('mouseReleased', *c, time.time(), clickCount=1); wait(400)
+    n = lambda st: [x for x in ev("s=>__kt.ST[s].batches.map(b=>b.meshes.length)", st)]
+    pos = lambda st: ev(KT_POS, [st, 0])
+    far = lambda p, q: abs(p[0]-q[0]) + abs(p[1]-q[1])
+    try:
+        pg.goto(base+'/dev/kitchen/kitchen.html'); pg.wait_for_function('window.__kt'); pg.tap('[data-a=helpx]')
+        pg.wait_for_function("document.body.dataset.rapier==='0.17.3'")
+        ev("()=>{__kt.view('cut',true);__kt.toHand(__kt.makeBatch(__kt.BY.carrot))}"); wait(700)
+        pg.locator('.chip').first.tap(); wait(500)
+        tag, tray = pg.locator('#knifetag').bounding_box(), pg.locator('#tray').bounding_box()
+        assert min(tag['width'], tag['height']) >= 44 and tag['y']+tag['height'] <= tray['y'], '拿刀按鈕太小或被備料盤蓋住：%s' % tag
+        drag((422,125),(422,245)); assert n('board') == [1], '沒拿刀就切到了'
+        pg.tap('#knifetag')
+        for x in (350,390,430,470): drag((x,110),(x,285))
+        k = n('board')[0]; assert k >= 4, '拿刀切四下只有 %s 塊' % k
+        pg.tap('#knifetag')
+        a = pos('board'); m = sorted(a)[1]; i = a.index(m); drag(m, (m[0]-10, m[1]+45)); z = pos('board')
+        assert n('board') == [k] and far(a[i], z[i]) > 20 and all(far(p,q) < 3 for t,(p,q) in enumerate(zip(a,z)) if t != i), '直接拖應該只動一塊：%s → %s，%s' % (a, z, ev('document.querySelector("#hint").textContent'))
+        for _ in range(2): drag(sorted(pos('board'))[-2], (300,360))
+        assert n('board') == [k-2] and ev("__kt.hand().map(b=>b.meshes.length)") == [2], '一塊一塊收，應該併成同一份'
+        a = pos('board'); kt_hold(pg, a[0], (a[0][0]+30, a[0][1]+20)); z = pos('board')
+        assert n('board') == [k-2] and all(far(p,q) > 8 for p,q in zip(a,z)), '長按應該整份一起移動'
+        # 手機卡住 1.2 秒：手指其實馬上就動了，不能被當成長按
+        wait(600); a = pos('board'); m = sorted(a)[0]; i = a.index(m); pg.mouse.move(*m); pg.mouse.down()
+        ev("()=>{setTimeout(()=>{const t=performance.now();while(performance.now()-t<1200);},40)}")
+        pg.mouse.move(m[0]+15, m[1]+25); wait(1500); pg.mouse.move(m[0]+25, m[1]+40); pg.mouse.up(); wait(500); z = pos('board')
+        assert far(a[i], z[i]) > 15 and all(far(p,q) < 3 for t,(p,q) in enumerate(zip(a,z)) if t != i), '畫面卡住時，直接拖被當成長按'
+        kt_store(pg, 'board')
+        ev("__kt.view('stove',true)"); wait(700); pg.locator('.chip').first.tap(); wait(1500)
+        knob = ev("()=>{const k=__kt,p=k.HITS.find(o=>o.userData.tag==='knob0').getWorldPosition(k.camera.position.clone());return k.proj(p.x,p.y,p.z)}")
+        fire = []
+        for _ in range(4): pg.mouse.click(*knob); wait(150); fire.append(ev('__kt.HE.pan.on'))
+        assert 0 < fire[0] < fire[1] < fire[2] and fire[3] == 0, '點旋鈕應該是小、中、大、關：%s' % fire
+        drag((knob[0]-25, knob[1]+15), (knob[0]+75, knob[1]+15)); assert ev('__kt.HE.pan.on') > .9, '按在旋鈕旁邊往右滑沒有變大火'
+        a, had = pos('pan'), n('pan'); drag(a[0], (a[0][0]+60, a[0][1]+30)); wait(900)
+        assert n('pan') == had and ev('__kt.ST.pan.batches[0].stirred') and sum(far(p,q) > 4 for p,q in zip(a, pos('pan'))) >= 1, '在鍋裡拖應該是翻炒'
+        kt_store(pg, 'pan')
+        assert not errors, errors
+    finally:
+        ctx.close()
+
 
 def sc_kitchen_boot(b, base):
     """桌機版工房啟動失敗不能只剩分頁。無 WebGL 時確認有畫出模型、能進入砧板，下載中斷能重試。"""
@@ -5363,6 +5442,7 @@ def sc_kitchen(b, base):
         if ev('__kt.ST.board.batches.length') != 1: raise AssertionError('工房：點手上的食材放不到砧板')
         if ev('__kt.pcs(__kt.ST.board.batches[0])') != 1: raise AssertionError('工房：還沒切就已經是碎的（不能自動切）')
         c = ev('(()=>{const b=__kt.ST.board.batches[0];return [b.g.position.x,b.g.position.y,b.g.position.z,b.rad]})()')
+        pg.tap('#knifetag'); pg.wait_for_timeout(300)
         for k in range(3):
             x = c[0] - c[3] * 0.5 + k * c[3] * 0.5
             a = ev('__kt.proj(%f,%f,%f)' % (x, c[1], c[2] - 0.35)); e = ev('__kt.proj(%f,%f,%f)' % (x, c[1], c[2] + 0.35))
@@ -5377,7 +5457,7 @@ def sc_kitchen(b, base):
         if d0 > 0.02: raise AssertionError('工房：沒開火就在煎')
         a = ev("(()=>{const k=__kt,p=k.HITS.find(o=>o.userData.tag==='knob0').getWorldPosition(k.camera.position.clone());return k.proj(p.x,p.y,p.z)})()")
         pg.touchscreen.tap(*a)
-        if ev('__kt.HE.pan.on'): raise AssertionError('工房：沒有旋轉就開火')
+        if not 0 < ev('__kt.HE.pan.on') < .5: raise AssertionError('工房：點一下旋鈕應該是小火')
         drag(a, (a[0]+110, a[1]), 5)
         if ev('__kt.HE.pan.on') < .9: raise AssertionError('工房：旋鈕開火失敗')
         pg.wait_for_function('__kt.ST.pan.batches[0].d>=0.9', timeout=80000)
@@ -6167,7 +6247,7 @@ def sc_guests(b, base):
 SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

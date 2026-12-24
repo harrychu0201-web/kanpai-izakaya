@@ -18,6 +18,11 @@ C39 · Claude 已上線，等 Harry 試玩 · 我的島的小故事（12 個互�
 - 上線前又合進舒適風格（C40）和 3D 居民（R38F）：故事角色用 `residents.js` 的造型，坐墊上會真的坐下；合併後重新從頭點過一遍。
 - 測過：從頭到宴會真的點一遍、`--only islandquest`（新）、home3d、islandnight、islandbig、sit、walkers、homekeep、homelife、盲測兩輪。沒測：真機。沒做：音效、其他語言。
 
+### C41 · 招牌菜工房：拿菜、拿刀、翻炒、旋鈕的操作 · Claude（已上線，等 Harry 真機試）
+- Harry 同意（2026/12/24）：拖＝一塊、長按 0.4 秒＝整份、點刀子才切、鍋裡拖＝翻炒、旋鈕點一下換火力或左右滑；拿掉「移動單塊」「收進備料盤」「翻炒」按鈕。動 `dev/kitchen/src.js`、`physics.js`、`kitchen.html`、`tools/check_game.py`（新情境 `kitchen_hands`）。
+- 畫面卡住時不能把「直接拖」當成長按：`undoWhole` 比對手指實際動的時間，不要拿掉。
+- 測過：proof（手機、桌機）、七個廚房情境。沒測：真手機手感。下一步：示範擺盤，先給 Harry 看圖。
+
 ### C40 · 我的島：舒適風格、整齊石板路、兩顆按鈕 · Claude（已上線，等 Harry 真機試）
 - Harry 看過對照圖同意（2026/12/24「可以 先試試看」），仍只給作者和管理員。動 `dev/home3d/island.js`、`env.js`、`tools/check_game.py`。功能都收進右上「選單」，測試用 `i3m()`／`i3back()` 點。
 - **Codex 請注意**：C05 也動島的造型，要照 [風格標準](docs/ISLAND_STYLE.md) 重看再整合。

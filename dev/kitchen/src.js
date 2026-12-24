@@ -258,12 +258,25 @@ function storeFood(s){
 function single(b,m){
   if(b.meshes.length===1)return b;
   const next=makeBatch(b.I);
+  next.part=b.part=true;
   next.g.remove(next.meshes.pop());b.meshes.splice(b.meshes.indexOf(m),1);b.g.remove(m);
   addPiece(next,m.geometry);adjust(next,next.meshes[0],0,0);
   next.meshes[0].userData.edge=m.userData.edge;
   next.stirred=b.stirred;next.texture=b.texture;next.bat=b.bat;next.cracked=b.cracked;
   next.d=b.d;next.cd=b.cd;next.hist=b.hist.slice();next.m=b.m;tint(next);
   b.rad=bRadius(b);return next;
+}
+// 一塊一塊收：同一種、同樣熟度的併成一份，備料盤才不會塞滿小卡
+function stash(b,m){
+  const n=single(b,m);toHand(n);
+  if(!n.part||n.loose||n.meshes.length!==1)return;
+  const o=inHand().find(q=>q!==n&&q.part&&!q.loose&&q.I===n.I&&Math.abs(q.d-n.d)<.12&&Math.abs((q.cd||0)-(n.cd||0))<.12&&!Object.keys(q.sauce||{}).length&&!Object.keys(n.sauce||{}).length);
+  if(!o)return;
+  const g=n.meshes[0].geometry,edge=n.meshes[0].userData.edge,i=o.meshes.length,c=center(g);
+  n.g.remove(n.meshes[0]);n.meshes=[];removeBatch(n);
+  const p=addPiece(o,g);(p||o.meshes.at(-1)).userData.edge=edge;
+  g.translate((i%5-2)*.05-c.x,0,(Math.floor(i/5)%4-1.5)*.05-c.z);g.computeBoundingBox();g.computeBoundingSphere();
+  o.d=Math.max(o.d,n.d);tint(o);o.rad=bRadius(o);ui.tray();
 }
 // 蛋液分成大小不等的凝塊，飯粒為兩端收尖的橢球，分簇受鏟。
 function loosen(b,egg){
@@ -294,31 +307,120 @@ function loosen(b,egg){
 const slick=add(ST.pan.inner,MESH(new THREE.CircleGeometry(.32,48),std({color:0xffb730,transparent:true,opacity:.36,roughness:.08}),false),0,.034,0);
 slick.rotation.x=-Math.PI/2;slick.visible=false;
 let oilLevel=0;
-function beginPrep(hb){
+// 拿東西的規矩（2026-12-24 Harry）：直接拖＝拿一塊，按住約 0.4 秒再拖＝整份一起拿；砧板要先拿起刀才會切；
+// 平底鍋裡直接拖＝鍋鏟翻炒，一整片的往上滑＝翻面，都不會不小心把菜拿出來。
+const HOLD=400,SLOP=7;
+function begin(a){
+  const e=a.e;action=a;a.t0=e.timeStamp;a.sx=e.clientX;a.sy=e.clientY;
+  // 手機卡的時候，手指已經在動、事件卻還沒送到：時間到了再等兩格畫面，確定真的沒動才算長按
+  if(a.list)a.timer=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{if(action===a&&!a.moved)startWhole(a)},30))),HOLD);
+  return true;
+}
+function endTimer(){if(action)clearTimeout(action.timer)}
+function startWhole(a){
+  const list=a.list();if(!list.length)return;
+  finishPhysics();action=null;pdown=null;turner.visible=false;wake();
+  const hy=a.s.y+.15,p=hitPlane(hy);if(!p)return;
+  startDragBatch(list[0],p);
+  drag.whole=true;drag.act=a;drag.hy=hy;drag.list=list;drag.home=list.map(b=>b.g.position.clone());drag.at=hitPlane(a.s.y+.025)||a.p;
+  for(const b of list){b.lifted=true;b.g.position.y=hy}
+  fall(a.s,[],{skip:new Set(list.flatMap(b=>b.meshes))});
+  try{navigator.vibrate?.(14)}catch(e){}
+  ui.hint('整份拿起來了，拖到要放的地方');
+}
+// 畫面卡住時「手指已經動了」的消息會晚到，被當成長按：看手指實際動的時間，不到長按就放回去、照直接拖處理
+function undoWhole(e){
+  const d=drag,a=d.act,q=e.getCoalescedEvents?.()[0]||e;
+  if(Math.hypot(q.clientX-a.sx,q.clientY-a.sy)<SLOP&&Math.hypot(e.clientX-a.sx,e.clientY-a.sy)<SLOP)return false;
+  d.act=null;
+  if(q.timeStamp-a.t0>=HOLD)return false;
+  finishPhysics();drag=null;
+  d.list.forEach((b,i)=>{b.lifted=false;b.g.rotation.x=0;b.g.position.copy(d.home[i]);b.g.updateMatrixWorld(true)});
+  if(a.hold)Object.assign(a,{hold:grab(a.b,a.m),from:a.p,up:0});
+  action=a;ui.hint(VIEWS[viewName]?.h||'');prepMove(e);return true;
+}
+// 整份在同一個台面上換位置：保持原本擺好的樣子，只是平移
+function shiftWhole(d,to){
+  const s=d.from,meshes=d.list.flatMap(b=>b.meshes),box=new THREE.Box3(),v=new THREE.Box3();
+  d.list.forEach((b,i)=>{b.lifted=false;b.g.rotation.x=b.g.rotation.z=0;b.g.position.copy(d.home[i]);b.g.updateMatrixWorld(true);
+    for(const m of b.meshes){center(m.geometry);box.union(v.copy(m.geometry.boundingBox).applyMatrix4(b.g.matrixWorld))}});
+  const c=box.getCenter(new THREE.Vector3());let x=c.x-s.x,z=c.z-s.z;
+  if(to){x+=to.x-d.at.x;z+=to.z-d.at.z}
+  if(s===ST.board){const w=(box.max.x-box.min.x)/2,h=(box.max.z-box.min.z)/2;x=clamp(x,-Math.max(0,.55-w),Math.max(0,.55-w));z=clamp(z,-Math.max(0,.34-h),Math.max(0,.34-h))}
+  else{const k=Math.min(1,s.r*.7/Math.max(.001,Math.hypot(x,z)));x*=k;z*=k}
+  const up=s===ST.board?0:topAt(s,x,z,Math.min(box.max.x-box.min.x,box.max.z-box.min.z)*.4,meshes),t=new THREE.Vector3();
+  for(const b of d.list){
+    t.set(x+s.x-c.x,up,z+s.z-c.z).applyQuaternion(b.g.quaternion.clone().invert()).divideScalar(b.size);
+    for(const m of b.meshes){if(m.geometry===GC[b.I.id])m.geometry=m.geometry.clone();m.geometry.translate(t.x,t.y,t.z);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere()}
+    moveDots(b,t);b.rad=bRadius(b);
+  }
+  fall(s,meshes,{lift:.05,spin:0});SND.plop();
+}
+function moveDots(b,t){const m=new THREE.Matrix4();for(const k of ['_drop','_dust','_flake','_gold']){const im=b[k];if(!im?.count)continue;for(let i=0;i<im.count;i++){im.getMatrixAt(i,m);m.elements[12]+=t.x;m.elements[13]+=t.y;m.elements[14]+=t.z;im.setMatrixAt(i,m)}im.instanceMatrix.needsUpdate=true}}
+// ---------- 菜刀：點一下拿在手上，再點一下放回去 ----------
+const knifeTag=el('button','',$('#labels'),'');knifeTag.id='knifetag';knifeTag.onclick=()=>takeKnife();
+function takeKnife(on=mode!=='knife'){
+  mode=on?'knife':'';knifeAnim=null;SND.tap();wake();
+  ui.hint(on?'拿著刀：手指劃過食材就切，再點刀子放回去':VIEWS.cut.h);
+}
+function onKnife(e){ // 看得到的刀身附近 26px 都算點到
+  const k=ST.board.knife,a=k.localToWorld(new THREE.Vector3(-.24,0,0)),b=k.localToWorld(new THREE.Vector3(.24,0,0));
+  const [ax,ay]=proj(a.x,a.y,a.z),[bx,by]=proj(b.x,b.y,b.z),dx=bx-ax,dy=by-ay,t=clamp(((e.clientX-ax)*dx+(e.clientY-ay)*dy)/(dx*dx+dy*dy),0,1);
+  return Math.hypot(e.clientX-ax-dx*t,e.clientY-ay-dy*t)<26;
+}
+function knifeRest(dt){
+  const k=ST.board.knife,on=mode==='knife',f=1-Math.exp(-dt*14);
+  if(!swipe&&!knifeAnim){
+    _p.copy(ST.board.knifeHome);if(on){_p.y+=.17;_p.x-=.03}
+    k.position.lerp(_p,f);k.rotation.set(lerp(k.rotation.x,on?-.35:0,f),lerp(k.rotation.y,ST.board.knifeRot,f),lerp(k.rotation.z,on?.12:0,f));
+  }
+  const show=viewName==='cut'&&!camT;knifeTag.style.display=show?'':'none';
+  if(show){const h=ST.board.knifeHome,q=ST.board.g.localToWorld(new THREE.Vector3(h.x,h.y,h.z+.36)),[x,y]=proj(q.x,q.y,q.z);
+    knifeTag.textContent=on?'放下刀':'拿刀';knifeTag.classList.toggle('on',on);knifeTag.style.transform=`translate(${x+14|0}px,${Math.min(y,H-120)|0}px) translate(-50%,0)`}
+}
+function beginPrep(hb,e){
   const s=viewName==='cut'?ST.board:viewName==='table'?ST.plate:ST.pan;
   const p=hitPlane(s.y+.025);if(!p)return false;
-  if(mode==='move'||viewName==='table'){
-    const m=ray.intersectObjects(s.batches.flatMap(b=>b.meshes),false)[0]?.object;
-    if(!m)return true;
+  if(viewName==='cut'&&onKnife(e)){takeKnife();return true}
+  if(viewName==='cut'&&hb?.b.cracked&&!hb.b.loose)return begin({e,s,b:hb.b,p,kind:'beat',list:()=>[hb.b]});
+  if(viewName==='table'||viewName==='cut'&&mode!=='knife'){
+    const m=ray.intersectObjects(s.batches.flatMap(b=>b.meshes),false)[0]?.object||(viewName==='cut'&&hb?nearest(hb.b,p):null);
+    if(!m){
+      if(viewName==='cut'&&s.batches.length)begin({e,s,p,kind:'miss'});
+      return true;
+    }
     const b=m.userData.batch;
-    action={s,b,m,p,kind:'move'};
+    begin({e,s,b,m,p,kind:'move',list:()=>[b]});
     if(s===ST.plate&&physicsReady())Object.assign(action,{hold:grab(b,m),from:p,up:0});
     return true;
   }
-  if(viewName==='cut'&&hb?.b.cracked&&!hb.b.loose){
-    action={s,b:hb.b,p,kind:'beat'};return true;
-  }
-  if(viewName==='stove'&&['oil','stir'].includes(mode)&&Math.hypot(p.x-s.x,p.z-s.z)<.46){
-    action={s,p,kind:mode};return true;
+  if(viewName==='stove'&&Math.hypot(p.x-s.x,p.z-s.z)<.46){
+    if(mode==='oil')return begin({e,s,p,kind:'oil'});
+    if(!s.batches.length)return false;
+    const slab=hb&&hb.b.st===s&&hb.b.meshes.length===1&&!hb.b.loose&&!['rice','egg'].includes(hb.b.I.id)?hb.b:null;
+    return begin({e,s,p,slab,kind:'stir',list:()=>[...s.batches]});
   }
   return false;
 }
-function prepMove(){
+function nearest(b,p){let best=null,bd=9;const v=new THREE.Vector3();for(const m of b.meshes){v.copy(center(m.geometry));b.g.localToWorld(v);const d=Math.hypot(v.x-p.x,v.z-p.z);if(d<bd){bd=d;best=m}}return best}
+function prepMove(e){
   const {s,b,m,p,kind}=action,q=hitPlane(s.y+.025);if(!q)return;
+  if(!action.moved){ // 手指抖一下不算拖，這段時間還在等長按
+    if(Math.hypot(e.clientX-action.sx,e.clientY-action.sy)<SLOP)return;
+    clearTimeout(action.timer);
+    const dx=e.clientX-action.sx,dy=e.clientY-action.sy;
+    if(kind==='stir'&&action.slab&&-dy>Math.abs(dx)*1.1){ // 一整片往上滑：交給翻面
+      const a=action;action=null;startDragBatch(a.slab,hitPlane(.35)||p);
+      Object.assign(drag,{flip:true,home:[a.slab.g.position.clone()]});pdown={x:a.sx,y:a.sy};return onMove(e);
+    }
+    if(kind!=='move'||!action.hold)action.moved=true;
+    if(kind==='move'&&!action.hold)SND.tap();
+  }
+  ui.tray(null,(kind==='move')&&e.clientY>H-78);
+  if(kind==='miss')return;
   const dist=p.distanceTo(q);
   if(kind==='move'&&action.hold){
     // 拿在手上：浮在底下的東西上面，放手才落下；原本壓在它上面的先掉下來
-    if(!action.moved&&action.from.distanceTo(q)<.02)return;
     if(!action.moved){action.moved=true;fall(s,[],{skip:m});SND.tap()}
     const ext=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(b.size),c=b.g.localToWorld(center(m.geometry)),r0=Math.hypot(ext.x,ext.z)*.5;
     let x=c.x+q.x-action.from.x-s.x,z=c.z+q.z-action.from.z-s.z;
@@ -338,16 +440,16 @@ function prepMove(){
       const k=Math.min(1,limit/Math.max(.001,Math.hypot(pos.x,pos.z)));
       pos.set(pos.x*k-b.cx,0,pos.z*k-b.cz).applyQuaternion(b.g.quaternion.clone().invert()).divideScalar(scale);
       adjust(b,m,pos.x,pos.z);
-    }else adjust(b,m,clamp(c.x,(-.54-b.cx)/b.size,(.54-b.cx)/b.size),clamp(c.z,(-(board?.31:.48)-b.cz)/b.size,((board?.31:.48)-b.cz)/b.size));
-    action.moved=action.moved||dist>.004;
+    }else adjust(b,m,clamp(c.x,(-.86-b.cx)/b.size,(.86-b.cx)/b.size),clamp(c.z,(-.4-b.cz)/b.size,(.62-b.cz)/b.size));
+    m.position.y=.05/b.size; // 拿在手上
   }else if(kind==='beat'){
     b.beat=(b.beat||0)+dist;b.g.rotation.y+=dist*3;
     if(!b.loose&&b.beat>.85){loosen(b,true);stageScale(b,s);SND.plop()}
-    ui.hint(b.loose?'蛋打散了，點「收進備料盤」':'繞圈打蛋 '+Math.min(100,Math.round(b.beat/.0085))+'%');
+    ui.hint(b.loose?'蛋打散了，拖到最下面收起來':'繞圈打蛋 '+Math.min(100,Math.round(b.beat/.0085))+'%');
   }else if(Math.hypot(q.x-s.x,q.z-s.z)<.37){
     if(kind==='oil'){
       oilLevel=Math.min(1,oilLevel+dist*1.8);slick.visible=true;slick.scale.setScalar(oilLevel);
-      ui.hint('油面 '+Math.round(oilLevel*100)+'% ・ 點「翻炒」換鍋鏟');
+      ui.hint('油面 '+Math.round(oilLevel*100)+'%');
     }else{
       turner.visible=true;turner.position.copy(q);turner.rotation.set(.24,-.72,.12);
       for(const batch of s.batches){
@@ -368,18 +470,23 @@ function prepMove(){
   action.p=q;
 }
 function endPrep(e){
+  endTimer();ui.tray(null,false);
   const {kind,b,m,moved,s,hold}=action;action=null;pdown=null;turner.visible=false;
   if(kind==='move'&&hold){
     if(moved){finishPhysics();bake(m)}
-    if(e.clientY>H-76){toHand(single(b,m));ui.hint('這一塊已放進下方備料盤');fall(s,[])}
+    if(e.clientY>H-76){stash(b,m);ui.hint('收到備料盤了');fall(s,[])}
     else if(!moved){const c=center(m.geometry);adjust(b,m,c.x,c.z,Math.PI/4);center(m.geometry);fall(s,[m],{lift:.03,spin:0})}
     else{b.rad=bRadius(b);fall(s,[m],{lift:0,spin:0});SND.plop()}
   }else if(kind==='move'){
-    if(e.clientY>H-76){toHand(single(b,m));ui.hint('這一塊已放進下方備料盤')}
+    m.position.y=0;
+    if(!moved&&cutKind(b.I)==='egg'&&!b.cracked)tapBatch(b);
+    else if(e.clientY>H-76){stash(b,m);SND.plop();ui.hint('收到備料盤了')}
     else if(!moved){const c=center(m.geometry);adjust(b,m,c.x,c.z,Math.PI/4)}
-  }else if(kind==='beat'&&!b.beat)tapBatch(b);
-  else if(kind==='stir'){fall(s,s.batches.flatMap(q=>q.meshes),{lift:.015});SND.hiss()}
-  else if(kind==='oil')SND.pour();
+    else if(s===ST.board){const c=center(m.geometry);const v=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(b.size/2),w=Math.max(0,.53-v.x),h=Math.max(0,.32-v.z);adjust(b,m,clamp(c.x,(-w-b.cx)/b.size,(w-b.cx)/b.size),clamp(c.z,(-h-b.cz)/b.size,(h-b.cz)/b.size));SND.plop()}
+  }else if(kind==='beat'&&!b.beat&&!moved)ui.hint('在蛋上繞圈打散');
+  else if(kind==='miss'){if(moved)ui.hint('要先拿刀才能切：點右邊的刀子')}
+  else if(kind==='stir'){if(!moved)return;fall(s,s.batches.flatMap(q=>q.meshes),{lift:.015});SND.hiss()}
+  else if(kind==='oil'){SND.pour();if(oilLevel>.05){mode='';ui.ctx();ui.hint('油倒好了')}}
 }
 
 function cutBatch(b, w0, w1) {
@@ -668,12 +775,12 @@ function puff(x, y, z, sz, dark) {
 // ---------- 場景（一次只看一件事）：鏡頭位置與每個場景裡可以放東西的站台 ----------
 Object.assign(VIEWS, {
   over: { p: [-.74, 3.44, 6.18], l: [-.74, .085, .06], b: '總覽', t: '招牌菜工房', h: '' },
-  cut: { p: [-1.3, 1.61, 1.72], l: [-1.3, 0.05, 0.7], b: '切菜', t: '切菜', h: '劃過食材下刀，輕點敲蛋或收回食材' },
-  stove: { p: [-1.31, 1.74, 1.09], l: [-1.31, 0.15, -0.6], b: '爐台', t: '爐台（煎・煮）', h: '轉旋鈕開火，平底鍋上滑翻面，拖回下方收起' },
-  fry: { p: [.05, 1.45, .99], l: [0.05, 0.22, -0.6], b: '炸鍋', t: '炸鍋', h: '轉旋鈕加熱，拖把手下拉浸油、上提停炸' },
+  cut: { p: [-1.3, 1.61, 1.72], l: [-1.3, 0.05, 0.7], b: '切菜', t: '切菜', h: '拖＝拿一塊，長按＝整份，要切先點刀子' },
+  stove: { p: [-1.31, 1.74, 1.09], l: [-1.31, 0.15, -0.6], b: '爐台', t: '爐台（煎・煮）', h: '點旋鈕開火，鍋裡拖＝翻炒，整片往上滑＝翻面' },
+  fry: { p: [.05, 1.45, .99], l: [0.05, 0.22, -0.6], b: '炸鍋', t: '炸鍋', h: '點旋鈕加熱，拖把手下拉浸油、上提停炸' },
   rice: { p: [1.05, 1.59, .84], l: [1.05, 0.30, -0.6], b: '電鍋', t: '電鍋', h: '掀蓋放米，右壺加到紅線，左杯加外鍋水' },
-  oven: { p: [2.3, .91, 1.86], l: [2.3, 0.38, -0.55], b: '烤箱', t: '烤箱', h: '開門放食材，關門後轉右上旋鈕加熱' },
-  table: { p: [.7, 2.54, 2.62], l: [0.7, 0, 0.72], b: '擺盤', t: '餐桌（擺盤上菜）', h: '拖到盤中擺放，從冰箱拿調味料劃過盤子' },
+  oven: { p: [2.3, .91, 1.86], l: [2.3, 0.38, -0.55], b: '烤箱', t: '烤箱', h: '開門放食材，關門後點右上旋鈕加熱' },
+  table: { p: [.7, 2.54, 2.62], l: [0.7, 0, 0.72], b: '擺盤', t: '餐桌（擺盤上菜）', h: '拖＝拿一塊，長按＝整份，調味料從冰箱拿' },
   fridge: { p: [-3.23, .69, 5.04], l: [-2.72, .055, -.02], b: '冰箱', t: '冰箱', h: '點右邊的食材，拿到備料盤（畫面下面那一排）' },
 });
 const STV = { cut: ['board'], stove: ['pan', 'pot'], fry: ['fry'], rice: ['steam'], oven: ['oven'], table: ['plate'] };
@@ -690,7 +797,7 @@ const NOCOOK = I => isTool(I) || I.flags.includes('d') && ['dollop', 'scoop', 'b
 
 function easeIO(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 function setView(v, instant) { finishPhysics();
-  mode='';action=null;turner.visible=false;
+  endTimer();mode='';action=null;turner.visible=false;
   wake();
   if (v !== 'table' && tool) dropTool();
   if (v === 'market') { ui.openShop('market'); ui.view('market'); return; }
@@ -735,34 +842,32 @@ function hitBatch() { const ms = viewBatches().flatMap(b => b.meshes); const h =
 function nearStation(p) { let best = null, bd = 9; for (const s of viewStations()) { const d = Math.hypot(p.x - s.x - s.ox, p.z - s.z - s.oz) - s.r; if (d < bd) { bd = d; best = s; } } return bd < 0.3 ? best : null; }
 const surfaces = () => [ST.plate.plateMesh, ...batches.filter(b => b.st && b.g.visible).flatMap(b => b.meshes)];
 const TAGV = { fridge: ['over'], lid: ['rice'], switch: ['rice'], knob: ['fry'], knob0: ['stove'], knob1: ['stove'], basket: ['fry'], odoor: ['oven'], oknob: ['oven'], jug: ['rice'], cup: ['rice'] };
-function hitTag() { const h = ray.intersectObjects(HITS, false).find(x => (TAGV[x.object.userData.tag] || []).includes(viewName)); return h ? h.object.userData.tag : null; }
+function hitTag() {
+  for(const o of HITS){const t=o.userData.tag; // 旋鈕：畫面上離中心 40px 內都算按到，手指不用對準
+    if(!/^o?knob/.test(t)||!TAGV[t].includes(viewName))continue;
+    const w=o.getWorldPosition(new THREE.Vector3()),[x,y]=proj(w.x,w.y,w.z),dx=(ptr.x*.5+.5)*W-x,dy=(-ptr.y*.5+.5)*H-y;
+    if(Math.hypot(dx,dy)<40&&dy>-24)return t}
+  const h = ray.intersectObjects(HITS, false).find(x => (TAGV[x.object.userData.tag] || []).includes(viewName)); return h ? h.object.userData.tag : null; }
 const HOBI = { knob0: 'pan', knob1: 'pot' };
 const HE = { pan: { on: 0, v: 0 }, pot: { on: 0, v: 0 }, fry: { on: 0, v: 0 } };
 
-// 以旋鈕圓心計算手指角位移，從中心起手則沿左右方向微調。
-function dialDown(key,tag,e){
-  const h=HITS.find(o=>o.userData.tag===tag),w=h.getWorldPosition(new THREE.Vector3());
-  const [cx,cy]=proj(w.x,w.y,w.z),x=e.clientX,y=e.clientY;
-  kdrag={key,cx,cy,x,y,center:Math.hypot(x-cx,y-cy)<13,
-    angle:Math.atan2(y-cy,x-cx),turn:0,start:key==='oven'?OV.temp/250:HE[key].on};
-}
+// 旋鈕：點一下換下一段火力；左右滑（往上也算）連續調，按在旋鈕哪裡都一樣，不用畫圈
+const FIRE=[[0,'關火'],[.35,'小火'],[.65,'中火'],[1,'大火']],TEMPS=[0,150,180,200,230];
+const fireName=v=>v<.02?'關火':v<.45?'小火':v<.8?'中火':'大火';
+function dialSay(key){ui.hint(key==='oven'?(OV.temp?'烤箱 '+OV.temp+'°C':'烤箱關掉了'):({pan:'平底鍋',pot:'湯鍋',fry:'炸鍋'})[key]+'：'+fireName(HE[key].on))}
+function dialDown(key,tag,e){kdrag={key,x:e.clientX,y:e.clientY,start:key==='oven'?OV.temp/250:HE[key].on}}
 function dialMove(e){
-  const d=kdrag,angle=Math.atan2(e.clientY-d.cy,e.clientX-d.cx);
-  const delta=angle-d.angle;d.angle=angle;
-  d.turn+=Math.atan2(Math.sin(delta),Math.cos(delta));
-  const dx=e.clientX-d.x,dy=e.clientY-d.y;
-  if(Math.hypot(dx,dy)<4&&!d.moved)return;
-  d.moved=true;
-  const value=clamp(d.start+(d.center?(dx-dy)/102:d.turn/4.2),0,1);
-  if(d.key==='oven'){
-    const next=Math.round(value*25)*10;
-    if(OV.temp!==next)SND.tap();
-    OV.temp=next;
-  }else{
-    const next=Math.round(value*20)/20;
-    if(HE[d.key].on!==next)SND.tap();
-    HE[d.key].on=next;
-  }
+  const d=kdrag,dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(!d.moved&&Math.hypot(dx,dy)<SLOP)return;
+  d.moved=true;const value=clamp(d.start+(dx-dy)/95,0,1);
+  if(d.key==='oven'){const next=Math.round(value*25)*10;if(OV.temp!==next)SND.tap();OV.temp=next}
+  else{const next=Math.round(value*20)/20;if(HE[d.key].on!==next)SND.tap();HE[d.key].on=next}
+  dialSay(d.key);
+}
+function dialTap(key){
+  if(key==='oven')OV.temp=TEMPS.find(t=>t>OV.temp+5)||0;
+  else HE[key].on=(FIRE.find(f=>f[0]>HE[key].on+.03)||FIRE[0])[0];
+  SND.tap();dialSay(key);
 }
 function toggleLid() { RC.lidOpen = !RC.lidOpen; if (RC.lidOpen && RC.on) { RC.on = false; ui.toast('電鍋煮到一半被你掀開了'); } SND.tap(); ui.hint(RC.lidOpen ? '蓋子掀開了：食材放進內鍋、拿水壺加水到紅線、量杯倒外鍋水' : '蓋好了。按前面的開關'); ui.ctx(); }
 function pressSwitch() {
@@ -772,7 +877,7 @@ function pressSwitch() {
   if(RC.inner<.02||RC.outer<.02){ui.toast('先掀蓋，內鍋加水、外鍋倒一杯水');return;}
   RC.on = true; RC.t = 0; RC.out0 = RC.outer; RC.dur = RC.outer > 0.02 ? 3 + RC.outer * 12 : 1.6; SND.tap(); ui.hint(RC.outer > 0.02 ? '煮飯中⋯⋯外鍋的水燒乾，開關就會「喀」一聲跳起來' : '外鍋沒有水⋯⋯');
 }
-function toggleDoor() { OV.open = !OV.open; SND.tap(); ui.ctx(); ui.hint(OV.open ? '門打開了：把食材拖進去，再點一下門關上' : '門關上了。轉上面的旋鈕設定溫度'); }
+function toggleDoor() { OV.open = !OV.open; SND.tap(); ui.ctx(); ui.hint(OV.open ? '門打開了：把食材拖進去，再點一下門關上' : '門關上了。點上面的旋鈕設定溫度'); }
 
 function onDown(e) { finishPhysics();
   if (ui.blocked() || e.target!==canvas || !e.isPrimary) return;
@@ -793,7 +898,7 @@ function onDown(e) { finishPhysics();
   if(tg==='odoor'&&!OV.open)return toggleDoor();
   if(tg==='lid'&&!RC.lidOpen)return toggleLid();
   const hb=hitBatch();
-  if(beginPrep(hb))return;
+  if(beginPrep(hb,e))return;
   if (viewName==='cut'){
     knifeAnim=null;
     const p=hitPlane(ST.board.y+.02);
@@ -815,8 +920,9 @@ function startDragBatch(b, p) { drag = { kind: 'batch', b, off: new THREE.Vector
 function chipDown(b, e) { if (!e.isPrimary || ui.blocked()) return; if (viewName === 'over' || !STV[viewName]) { return false; } e.preventDefault(); setPtr(e); const p = hitPlane(0.35); if (!p) return false; b.g.visible = true; b.g.position.set(p.x, 0.35, p.z); drag = { kind: 'batch', b, off: new THREE.Vector3(0, 0, 0), from: null, chip: true, sx: e.clientX, sy: e.clientY, t: performance.now() }; b.lifted = true; SND.tap(); return true; }
 function onMove(e) {
   if(!e.isPrimary)return;
-  if(action){setPtr(e);prepMove();return}
+  if(action){setPtr(e);prepMove(e);return}
   if (!pdown && !drag && !swipe && !pobj && !bdrag && !kdrag) return; setPtr(e);
+  if(drag?.whole&&drag.act&&undoWhole(e))return;
   if (drag && drag.kind === 'tool') { pourAt(); return; }
   if(drag?.chip){
     const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy,row=$('#tray');
@@ -826,7 +932,7 @@ function onMove(e) {
     }
     if(drag.mode==='scroll'){row.scrollLeft=drag.left-dx;drag.b.g.visible=false;return;}
   }
-  if(drag?.from===ST.pan&&pdown){
+  if(drag?.flip){
     const lift=clamp((pdown.y-e.clientY)/76,0,1),b=drag.b;
     turner.visible=lift>.04;
     if(turner.visible){
@@ -836,9 +942,10 @@ function onMove(e) {
       turner.rotation.set(lift*.6,-.82,.04);
       b.g.position.set(x,y+.05+lift*.08,z);
       b.g.rotation.x=lift*Math.PI;return;
-    }else b.g.rotation.x=0;
+    }else{b.g.rotation.x=0;b.g.position.copy(drag.home[0])}
+    return;
   }
-  if (drag && drag.kind === 'batch') { const p = hitPlane(0.35); if (p) { const b = drag.b; b.g.position.set(p.x + drag.off.x, 0.35, p.z + drag.off.z); const s = nearStation(b.g.position); ui.target(s ? s.key : null, e); } ui.tray(null, e.clientY > H - 78); return; }
+  if (drag && drag.kind === 'batch') { const hy = drag.hy || 0.35, p = hitPlane(hy); if (p) { const b = drag.b; b.g.position.set(p.x + drag.off.x, hy, p.z + drag.off.z); if(drag.whole)drag.list.forEach((o,i)=>{if(i)o.g.position.copy(b.g.position).add(drag.home[i]).sub(drag.home[0])}); const s = nearStation(b.g.position); ui.target(s ? s.key : null, e); } ui.tray(null, e.clientY > H - 78); return; }
   if (swipe) { const p = hitPlane(ST.board.y + 0.02); if (!p) return; swipe.pts.push(p); const p0 = swipe.pts[0]; const k = ST.board.knife; k.position.copy(ST.board.g.worldToLocal(p.clone())).add(new THREE.Vector3(0.0, 0.05, 0)); k.rotation.set(0, Math.atan2(-(p.z - p0.z), p.x - p0.x), -0.1); k.translateX(-.22); drawLine(p0, p); return; }
   if (kdrag) return dialMove(e);
   if (bdrag) { const dy = e.clientY - bdrag.y; bdrag.moved = Math.max(bdrag.moved, Math.abs(dy)); FRY.by = FRY.byT = clamp(bdrag.by - dy * 0.0042, 0.09, 0.36); return; }
@@ -863,8 +970,10 @@ function onUp(e) {
       b.lifted=false;b.flipped=true;
       if(physicsReady()){const s=d.from;b.g.position.set(s.x+s.ox+b.cx,s.y,s.z+s.oz+b.cz);fall(s,b.meshes,{lift:.09,spin:2})}
       else put(b,d.from,d.fromX,d.fromZ);
-      SND.hiss();ui.hint('翻面了，煎好就拖回下方');return;
+      SND.hiss();ui.hint('翻面了');return;
     }
+    if(d.flip){b.lifted=false;b.g.position.copy(d.home[0]);return}
+    if(d.whole)return dropWhole(d,e);
      b.lifted = false; ui.target(null); ui.tray(null, false);
     if(d.mode==='scroll'){b.g.visible=false;return;}
     if (d.chip && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12) { if (STV[viewName]) dropOn(b, ST[DEFST[viewName]], null, null, null); else toHand(b); return; }
@@ -875,19 +984,25 @@ function onUp(e) {
     if (!s) { if (d.from) put(b, d.from, d.fromX, d.fromZ); else toHand(b); return; }
     dropOn(b, s, surface.x - s.x - s.ox, surface.z - s.z - s.oz, d.from, d.fromX, d.fromZ); return; }
   if (swipe) { const sw = swipe; swipe = null; pdown = null; hideLine(); const k = ST.board.knife; const L = sw.pts[0].distanceTo(sw.pts[sw.pts.length - 1]);
-    if (L < 0.07) { k.position.copy(ST.board.knifeHome); k.rotation.set(0, ST.board.knifeRot, 0); if (sw.hit) tapBatch(sw.hit); return; }
+    if (L < 0.07) { if (sw.hit&&cutKind(sw.hit.I)==='egg'&&!sw.hit.cracked) tapBatch(sw.hit); else ui.hint('手指要劃過去才切得開'); return; }
     doCut(sw); return; }
   if (bdrag) { const d = bdrag; bdrag = null; if (d.moved < 6){FRY.byT=d.by;ui.hint('抓著右邊的把手，上下拖動炸籃');pdown=null;return;} else FRY.byT = FRY.by < 0.22 ? 0.09 : 0.36; SND.plop(); ui.hint(FRY.byT < 0.2 ? (HE.fry.v < 0.7 ? '油還不夠熱，先等一下再炸比較酥' : '浸進油裡了，看著顏色，炸好往上提') : '提起來了'); pdown = null; return; }
   if (kdrag) {
-    const d=kdrag;kdrag=null;pdown=null;
-    ui.hint(!d.moved?'沿旋鈕轉動，或從旋鈕中心左右滑動':VIEWS[viewName].h);
+    const d=kdrag;kdrag=null;pdown=null;if(!d.moved)dialTap(d.key);
     return;
   }
   if (pobj) { pobj = null; pdown = null; return; }
   pdown = null;
 }
+function dropWhole(d,e){
+  ui.target(null);ui.tray(null,false);
+  if(e.clientY>H-78){for(const b of d.list){b.lifted=false;toHand(b)}SND.plop();ui.hint('整份收到備料盤了');ui.tray();ui.refresh();return}
+  setPtr(e);const q=hitPlane(d.from.y+.025),surface=hitPlane(viewName==='table'?ST.plate.y:.23),s=surface&&nearStation(surface);
+  if(!s||s===d.from||e.type==='pointercancel')return shiftWhole(d,s&&e.type!=='pointercancel'?q:null);
+  d.list.forEach((b,i)=>{b.lifted=false;dropOn(b,s,surface.x-s.x-s.ox,surface.z-s.z-s.oz,d.from,d.home[i].x-d.from.x,d.home[i].z-d.from.z)});
+}
 function tapBatch(b) { // 砧板上點一下：蛋＝打開，其他＝拿起來放到備料盤
-  if (cutKind(b.I) === 'egg' && !b.cracked) { crack(b); b.rad = bRadius(b); SND.chop(); ui.hint('繞圈打蛋，再收進備料盤'); return; }
+  if (cutKind(b.I) === 'egg' && !b.cracked) { crack(b); b.rad = bRadius(b); SND.chop(); ui.hint('在蛋上繞圈打散'); return; }
   toHand(b); SND.plop(); ui.hint('拿到備料盤了（畫面下面那一排）'); ui.tray(); ui.refresh(); }
 function dropOn(b, s, lx, lz, from, fx, fz) {
   if (s.key === 'oven' && !OV.open) { ui.toast('烤箱門還關著，先點門打開'); if (from) put(b, from, fx, fz); else toHand(b); return; }
@@ -896,16 +1011,15 @@ function dropOn(b, s, lx, lz, from, fx, fz) {
   finishPhysics();
   const free=s.key==='plate'||s.key==='pan'&&physicsReady(); put(b, s, free ? lx : null, free ? lz : null); fall(s,b.meshes); SND.plop();
   if (s.verb !== '切' && s.key !== 'plate' && NOCOOK(b.I)) ui.toast(b.I.name + '：這個通常不用煮喔');
-  ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '直接拖動一塊，點一下旋轉，拖到底部收回' : s.verb === '切' ? '手指劃過食材＝切' : '放進去了。自己看著進度與顏色，好了拖出來');
+  ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '拖＝拿一塊，長按＝整份，點一下旋轉' : s.verb === '切' ? (mode==='knife'?'手指劃過食材就切':VIEWS.cut.h) : '放進去了。自己看著進度與顏色，好了拖出來');
 }
 // 切：手指劃的線就是刀口。劃完刀往下剁一下（動畫），食材才分開
 let knifeAnim = null;
 function doCut(sw) {
   const p0 = sw.pts[0], p1 = sw.pts[sw.pts.length - 1], k = ST.board.knife; const bs = ST.board.batches.filter(b => b.g.visible); let total = 0, none = [];
   for (const b of bs) { if (!canCut(b.I)) { none.push(b); continue; } total += cutBatch(b, p0, p1); }
-  k.position.copy(ST.board.knifeHome); k.rotation.set(0, ST.board.knifeRot, 0);
   if (total) { SND.chop(); knifeAnim = { t: 0, p:p0.clone().lerp(p1,.5), yaw:-Math.atan2(p1.z-p0.z,p1.x-p0.x) };
-    ui.hint('共 ' + bs.reduce((n,b)=>n+pcsOf(b),0) + ' 塊 ・ 可繼續切，或選右側「移動單塊」'); for (const b of bs) { b.rad = bRadius(b); b.g.updateMatrixWorld(true); } ui.refresh(); }
+    ui.hint('共 ' + bs.reduce((n,b)=>n+pcsOf(b),0) + ' 塊 ・ 可繼續切，放下刀就能拿菜'); for (const b of bs) { b.rad = bRadius(b); b.g.updateMatrixWorld(true); } ui.refresh(); }
   else { const hit = bs.find(b => !canCut(b.I)); if (hit && cutKind(hit.I) === 'egg') ui.toast('蛋要用點的打開'); else if (hit) ui.toast(hit.I.name + '不用切'); else ui.toast('刀要劃過食材才切得到（太薄的邊不切）'); }
 }
 const lineM = new THREE.Mesh(new THREE.BoxGeometry(1, 0.004, 0.007), new THREE.MeshBasicMaterial({ color: 0xfff0b0, toneMapped: false, transparent: true, opacity: 0.9 })); lineM.visible = false; lineM.renderOrder = 5; scene.add(lineM);
@@ -977,7 +1091,8 @@ function frame(now) {
   BUB.instanceMatrix.needsUpdate = true; SND.sizzle(sizzle);
   for (const p of puffs) if (p.life > 0) { p.life -= dt * 0.7; p.s.position.y += dt * 0.35; const k = 1 - p.life; p.s.scale.setScalar(p.sz * (0.5 + k)); p.s.material.opacity = Math.sin(p.life * Math.PI) * 0.35; }
   // 刀剁下去的一下
-  if (knifeAnim) { const a = knifeAnim; a.t += dt * 5; const k = ST.board.knife; if (a.t >= 1) { knifeAnim = null; k.position.copy(ST.board.knifeHome); k.rotation.set(0, ST.board.knifeRot, 0); } else { k.position.copy(ST.board.g.worldToLocal(a.p.clone())); k.position.y += 0.02 + Math.abs(Math.sin(a.t * Math.PI)) * 0.08; k.rotation.set(0, a.yaw, -.12); k.translateX(-.22); } }
+  if (knifeAnim) { const a = knifeAnim; a.t += dt * 5; const k = ST.board.knife; if (a.t >= 1) knifeAnim = null; else { k.position.copy(ST.board.g.worldToLocal(a.p.clone())); k.position.y += 0.02 + Math.abs(Math.sin(a.t * Math.PI)) * 0.08; k.rotation.set(0, a.yaw, -.12); k.translateX(-.22); } }
+  knifeRest(dt);
   for (const b of batches) b.g.rotation.z = b.lifted ? Math.sin(T * 9) * 0.04 : 0;
   ui.gauges(); updLabels();
   contactLight();renderer.render(scene, camera);
@@ -1015,9 +1130,9 @@ var ui = (() => {
   function tool_(I) { const e = $('#toolchip'); if (!I) { e.classList.remove('on'); return; } e.innerHTML = `<span>備料盤：${I.name}</span><button data-a="drop">放回</button>`; e.classList.add('on'); }
   function tray(a, drop) {
     trayEl.dataset.empty=viewName==='over'||viewName==='fridge'?'去市場買菜，或從冰箱取出食材。':
-      viewName==='cut'?'點右側「收進備料盤」，再到爐台。':'把做好的食材拖到這裡，再到餐桌擺盤。';
+      viewName==='cut'?'把食材拖到這裡收起來，再到爐台。':'把做好的食材拖到這裡，再到餐桌擺盤。';
     if (a === null) { trayEl.classList.toggle('drop', !!drop); return; }
-    trayEl.innerHTML = ''; for (const b of inHand()) { const c = el('div', 'chip', trayEl, `<img alt="" src="${thumb(b.I)}"><span>${b.I.id==='rice'&&b.texture?'白飯':nameOf(b.I)}<small>${(b.loose?(b.stirred?'已翻炒':'已打散'):b.texture)||(b.cracked?'已敲開':pcsOf(b)>1?'切好了':'整個')}${b.d > 0.05 && b.texture!=='冷飯' ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
+    trayEl.innerHTML = ''; for (const b of inHand()) { const c = el('div', 'chip', trayEl, `<img alt="" src="${thumb(b.I)}"><span>${b.I.id==='rice'&&b.texture?'白飯':nameOf(b.I)}<small>${(b.loose?(b.stirred?'已翻炒':'已打散'):b.texture)||(b.cracked?'已敲開':pcsOf(b)>1||b.part?'切好了':'整個')}${b.d > 0.05 && b.texture!=='冷飯' ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
   }
   function refresh() { const e = $('#done'); const n = ST.plate.batches.length; e.disabled = n === 0; e.textContent = n ? '完成上菜！' : '盤子還是空的'; }
   // ----- 市場 / 冰箱 的商品格 -----
@@ -1073,7 +1188,7 @@ var ui = (() => {
       if(batches.length||viewName!=='over')return;
       steak=true;
       for(const id of ['beef_sirloin','asparagus','asparagus','asparagus','carrot','cherry_tomato','cherry_tomato'])toHand(makeBatch(BY[id]));
-      setView('cut');hint('先切配菜，收進備料盤。到爐台煎牛排，往上滑能翻面');
+      setView('cut');hint('先拿刀切配菜，再到爐台煎牛排，往上滑能翻面');
     });
     if(v==='table'&&steak){
       btn('照燒醬',()=>holdTool(BY.teriyaki));
@@ -1087,10 +1202,8 @@ var ui = (() => {
       }
       setView('cut');hint('點下方雞蛋，敲開後繞圈打散，再切蔥');
     });
-    if(v==='cut')tool('移動單塊','move','拖動單塊，輕點旋轉，拖到底部單獨收起');
-    if(v==='cut')btn('收進備料盤',()=>storeFood(ST.board));
     if(v==='stove'){
-      tool('倒油','oil','在左鍋劃圈鋪油');tool('翻炒','stir','在左鍋推動飯粒、蛋和蔥花');
+      tool('倒油','oil','在左鍋劃圈鋪油');
       btn('盛起左鍋',()=>storeFood(ST.pan));
     }
     if (v==='stove'||v==='fry'||v==='oven'){

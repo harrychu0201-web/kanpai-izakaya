@@ -92,7 +92,7 @@ export function release(s, fresh, opt = {}) {
   finishPhysics(); if (!R) return 0;
   const world = new R.World({ x: 0, y: -9.81, z: 0 }), parts = [], origin = new V(s.x, s.y, s.z); world.timestep = 1 / 60;
   container(world, s);
-  const todo = s.batches.flatMap(b => b.meshes.map(m => ({ b, m, isNew: fresh.has(m) }))).filter(o => o.m !== opt.skip).sort((a, b) => b.isNew - a.isNew);
+  const todo = s.batches.flatMap(b => b.meshes.map(m => ({ b, m, isNew: fresh.has(m) }))).filter(o => !(opt.skip instanceof Set ? opt.skip.has(o.m) : o.m === opt.skip)).sort((a, b) => b.isNew - a.isNew);
   for (const o of todo) {
     const { b, m, isNew } = o, g = m.geometry; b.g.updateMatrixWorld(true);
     if (!g.boundingBox) g.computeBoundingBox();
