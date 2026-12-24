@@ -3763,6 +3763,10 @@ def sc_residents(b, base):
           out.push([p.wd.id,sum])}return out}""")
         if not g or any(v <= 0 for _, v in g):
             raise AssertionError('走路膝蓋彎的時機反了（或腳沒在動）：%s' % g)
+        # 效能（2026/12/24 島上卡卡）：一位居民只能畫兩次（身體、臉），不可以又拆成很多塊
+        pt = p.evaluate("HOME3.resParts()")
+        if not pt or max(pt) > 2:
+            raise AssertionError('居民一個人要畫 %s 次，應該最多 2 次（residents.js 要併成一個網格）' % (max(pt) if pt else '?'))
         if c.errors:
             raise AssertionError('居民或造型載入出錯：%s' % c.errors[:3])
     finally:

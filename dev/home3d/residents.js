@@ -1,7 +1,7 @@
 /* 戶外人物：由小美、小夜原檔減面。保留臉部 UV，依肩、髖、頸拆成可動零件。
    帽沿外翻、帽帶壓住帽冠，鏡圈由細金屬線彎成，鼻樑與鏡腳分開。
    書包為圓角皮面，外袋較淺、扣環磨亮。髮束由髮根向下收細。 */
-import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry} from 'three';
+import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Bone,Skeleton,SkinnedMesh,Sphere,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry,Matrix4,Box3} from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {makeGait} from './gait.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -58,7 +58,7 @@ export async function resident(spec,p){
  const color=h=>new Color('#'+h);
  const model=base.scene; model.updateMatrixWorld(true);
  for(const name of ['hips','Head','leftUpperArm','rightUpperArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']){
-   const g=new Group();g.name=name;g.position.copy(model.getObjectByName(name).getWorldPosition(new Vector3()));
+   const g=new Bone();g.name=name;g.position.copy(model.getObjectByName(name).getWorldPosition(new Vector3()));
    joints[name]=g;body.add(g);batches.set(g,{P:[],N:[],C:[],I:[]});
  }
  const {Head:H,hips:B}=joints;
@@ -206,16 +206,30 @@ export async function resident(spec,p){
    for(let i=0;i<6;i++)tuft(g,'ea7b91',x+.04*Math.cos(i*1.047),y+.04*Math.sin(i*1.047),z,.032,.032,.027);
    tuft(g,'ffd36c',x,y,z+.023,.031,.031,.025);
  }
+ // 八塊零件併成一個網格（每個頂點記著跟哪個關節動），一個人只畫兩次：身體、臉。
+ // 每塊只跟一個關節，跟原本各自掛在關節上一樣，動作程式照舊轉 joints 就好。
+ const all={P:[],N:[],C:[],I:[],S:[]}, bones=[];
  for(const [g,{P,N,C,I}] of batches){
-   const geo=new BufferGeometry();
-   for(const [key,a] of [['position',P],['normal',N],['color',C]])geo.setAttribute(key,new Float32BufferAttribute(a,3));
-   geo.setIndex(I);g.add(new Mesh(geo,mat));
+   const at=all.P.length/3, b=bones.push(g)-1;
+   for(let i=0;i<P.length;i+=3){all.P.push(P[i]+g.position.x,P[i+1]+g.position.y,P[i+2]+g.position.z);all.S.push(b,0,0,0);}
+   for(const v of N)all.N.push(v);
+   for(const v of C)all.C.push(v);
+   for(const i of I)all.I.push(i+at);
  }
+ const geo=new BufferGeometry(), weight=new Uint8Array(all.S.length);
+ for(let i=0;i<weight.length;i+=4)weight[i]=255;
+ for(const [key,a] of [['position',all.P],['normal',all.N],['color',all.C]])geo.setAttribute(key,new Float32BufferAttribute(a,3));
+ geo.setAttribute('skinIndex',new Uint8BufferAttribute(all.S,4));geo.setAttribute('skinWeight',new Uint8BufferAttribute(weight,4,true));
+ geo.setIndex(all.I);
+ const skin=new SkinnedMesh(geo,mat), inv=bones.map(g=>new Matrix4().makeTranslation(-g.position.x,-g.position.y,-g.position.z));
+ body.add(skin);skin.bind(new Skeleton(bones,inv),new Matrix4());
+ // 範圍寫死，免得每人進場時逐點計算；留寬一點，揮手、坐下、拿柺杖都在裡面。
+ skin.boundingSphere=new Sphere(new Vector3(0,.85,0),1.35);
  for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
  const seed=p.ph;
  let wave=0,cool=0;
- const shin=joints.leftLowerLeg.children.find(o=>o.isMesh).geometry; shin.computeBoundingBox();
- const bb=shin.boundingBox, carry=['cane','case','bag','bouquet'].some(has);
+ const bb=new Box3().setFromArray(batches.get(joints.leftLowerLeg).P);   // 小腿到鞋底（以膝蓋為原點）的大小，走路要用
+ const carry=['cane','case','bag','bouquet'].some(has);
  const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
    kind:age===1?'old':spec===styles.w09||spec===styles.w10?'kid':''});
  return {root,mat,ok:true,resident:true,update(move,phase,t,pose){
@@ -235,5 +249,5 @@ export async function resident(spec,p){
    B.rotation.y=g.twist;
    body.rotation.set(g.lean,0,g.sway);
    body.position.set(g.side,-.007+.003*breath-g.drop,0);
- },dispose(){root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
+ },dispose(){skin.skeleton.dispose();root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }

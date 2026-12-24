@@ -478,8 +478,8 @@ export function makeEnv(o) {
   const QS = { mode: 'auto', rung: START, tier: LADDER[START][0], scale: 1, bad: 0, t0: 0, fps: 60, skip: 0, base: null, slow: false, hold: false };
   const setRung = i => { QS.rung = i; QS.tier = LADDER[i][0]; QS.scale = LADDER[i][1]; };
   try { const m = JSON.parse(localStorage.getItem('h3q') || 'null'); if (m && LADDER[m.i] && m.i > QS.rung && Date.now() - m.t < 7 * 864e5) setRung(m.i); } catch (_) { }
-  /* 上次在這台手機畫面記憶體爆掉（WebGL 被系統收回）：一週內直接從低畫質開始，不要再爆一次 */
-  try { if (mobile && QS.rung < 3 && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) setRung(3); } catch (_) { }
+  /* 上次在這台裝置畫面記憶體爆掉（WebGL 被系統收回）：一週內直接從低畫質開始，不要再爆一次 */
+  try { if (QS.rung < 3 && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) setRung(3); } catch (_) { }
   /* 玩家自己用 ⚙️ 選的畫質記在這台裝置（自動的那一份是 h3q） */
   try { const m = localStorage.getItem('h3qm'); if (m === '0' || m === '1' || m === '2') { QS.mode = 'fixed'; QS.tier = +m; QS.scale = 1; } } catch (_) { }
   if (Q.has('isq')) { QS.mode = 'fixed'; QS.tier = +Q.get('isq'); }

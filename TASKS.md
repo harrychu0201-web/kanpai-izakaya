@@ -20,6 +20,7 @@
 | C40 | 我的島舒適風格與介面 | Claude | 已上線，等真機試 | 標準在 `docs/ISLAND_STYLE.md`；屋裡按鈕、人物未做 |
 | C42 | 我的島走路動作 | Claude | 已上線 | 等 Harry 試玩；走路只改 `gait.js` |
 | C39 | 我的島小故事 | Claude | 已上線 | 等 Harry 試玩回報 |
+| C43 | 我的島卡頓第二輪 | Claude | 已上線，等真機試 | 電腦預設畫質改「中」等 Harry 看圖 |
 | C36 | 我的島路人 | Claude | 已完成 | 等 Harry 試玩 |
 | C05 | 擴島與主城 | Codex | 待看圖 | [實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05) |
 
