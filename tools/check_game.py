@@ -2845,13 +2845,13 @@ def sc_walkers(b, base):
             raise AssertionError('剛進島附近沒有路人')
         r = c.page.evaluate("""()=>{const W=HOME3.walkers,me=HOME3.walkState();let pv=new Set(W.live.map(p=>p.wd.id)),pop=[],dup=0,mx=0,v=0,n=0,big=0,acts={},at={};
           for(let i=0;i<12000;i++){W.update(.04);mx=Math.max(mx,W.live.length);n++;if(W.live.some(p=>W.seen(p.x,p.z,0)))v++;const nw=new Set(W.live.map(p=>p.wd.id));
-            for(const p of W.live){if(!pv.has(p.wd.id)&&W.seen(p.x,p.z,0)&&Math.hypot(p.x-me.x,p.z-me.z)<55)pop.push(p.wd.id);acts[p.chase?'chase':p.act]=1;const q=at[p.wd.id];if(q&&pv.has(p.wd.id)&&Math.hypot(p.x-q[0],p.z-q[1])>.6)big++;at[p.wd.id]=[p.x,p.z]}
-            const f=W.live.filter(p=>p.wd.face!==4).map(p=>p.wd.face);if(new Set(f).size<f.length)dup++;pv=nw}
+            for(const p of W.live){if(!pv.has(p.wd.id)&&W.seen(p.x,p.z,0)&&Math.hypot(p.x-me.x,p.z-me.z)<55)pop.push(p.wd.id);acts[p.act]=1;const q=at[p.wd.id];if(q&&pv.has(p.wd.id)&&Math.hypot(p.x-q[0],p.z-q[1])>.6)big++;at[p.wd.id]=[p.x,p.z]}
+            const f=W.live.map(p=>p.wd.face);if(new Set(f).size<f.length)dup++;pv=nw}
           return {pop,dup,mx,see:v/n,big,acts:Object.keys(acts),max:matchMedia('(pointer:coarse)').matches}}""")
         if r['pop']: raise AssertionError('路人在玩家眼前憑空出現：%s' % r['pop'][:5])
         if r['big']: raise AssertionError('路人瞬間移動 %s 次' % r['big'])
         if r['see'] < .6: raise AssertionError('站在廣場旁，看得到路人的時間只有 %d%%' % (r['see'] * 100))
-        for a in ('chat', 'look', 'chase'):
+        for a in ('chat', 'look'):
             if a not in r['acts']: raise AssertionError('8 分鐘內沒有人做 %s：%s' % (a, r['acts']))
         c.page.evaluate("()=>{const W=HOME3.walkers;for(let i=0;i<20000&&!HOME3.walkerAt();i++)W.update(.04)}")   # 等到有人停在按鈕沒蓋住的地方
         q = None
@@ -3084,7 +3084,7 @@ def sc_islandnight(b, base):
             raise AssertionError('站在路燈旁邊，光暈還是整片亮著（opacity %s），鏡頭一動就會閃' % g)
         c.page.screenshot(path='/tmp/check-island-night-fp.png')
         h = c.page.evaluate("HOME3.probe().npcH")
-        if not h or h['npc'] < h['me'] * 1.0:
+        if not h or h['npc'] < h['me'] * .94:   # 2026/12/24 起大家同一張身高表，老人矮一點
             raise AssertionError('NPC 比玩家矮一截：%s' % h)
         i3m(c, 'fp', wait=900)
         c.page.screenshot(path='/tmp/check-island-night.png')
@@ -3763,6 +3763,14 @@ def sc_residents(b, base):
           out.push([p.wd.id,sum])}return out}""")
         if not g or any(v <= 0 for _, v in g):
             raise AssertionError('走路膝蓋彎的時機反了（或腳沒在動）：%s' % g)
+        # 身高（2026/12/24 作者：忽大忽小；不要做小孩）：最高和最矮不能差超過一成二，玩家要在中間
+        hs = p.evaluate("HOME3.heights()")
+        if max(hs['all']) / min(hs['all']) > 1.12 or not min(hs['all']) <= hs['me'] <= max(hs['all']):
+            raise AssertionError('島上的人身高不一致：%s' % hs)
+        # 走路不卡（2026/12/24 搖桿會卡住）：正面推向路燈、花圃、長椅、噴水池，3 秒內都要繞得過去
+        bad = p.evaluate("HOME3.slideTest()")
+        if bad:
+            raise AssertionError('正面走過去會卡住的東西：%s' % bad[:6])
         # 效能（2026/12/24 島上卡卡）：一位居民只能畫兩次（身體、臉），不可以又拆成很多塊
         pt = p.evaluate("HOME3.resParts()")
         if not pt or max(pt) > 2:
@@ -3795,6 +3803,9 @@ def sc_avatar(b, base):
             if bb and bb['height'] > 0 and (bb['height'] < 44 or bb['width'] < 44) and bb['y'] < 390 and bb['y'] + bb['height'] > 0:
                 raise AssertionError('捏角色的按鈕太小（實際 px）：%s %s' % (bt.inner_text(), bb))
         av0 = c.page.evaluate("HOME3.probe().avEd.av")
+        if av0.get('look') != 'night':   # 2026/12/24 作者：主角預設先用小夜
+            raise AssertionError('沒選過造型的人應該預設是小夜：%s' % av0.get('look'))
+        c.page.click('.avd [data-av=look][data-v=custom]'); c.page.wait_for_timeout(1500); c.page.click('.avd [data-av=tab][data-k=hair]'); c.page.wait_for_timeout(200)
         c.page.click('.avd [data-av=c][data-k=hair][data-v="#f6a6c6"]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=hl][data-v=m]'); c.page.wait_for_timeout(300)   # 頭髮長度（2026/12/01）
         # 捏臉、身材（2026/12/01）：五官分頁點眼睛大小 +2、眼角 -1，身材分頁點胖瘦 +2、身高 -2；按鈕實際大小至少 44px
@@ -3819,7 +3830,7 @@ def sc_avatar(b, base):
         if c.has('.avd'):
             raise AssertionError('按儲存後捏角色畫面沒有關掉')
         saved = c.page.evaluate("(JSON.parse(localStorage.getItem(HOME_KEY)||'{}').av)||null")
-        if not saved or saved['c']['hair'] != '#f6a6c6' or saved.get('hl') != 'm' or (saved.get('f') or {}).get('es') != 2 or saved['f'].get('ea') != -1 or saved['f'].get('bw') != 2 or saved['f'].get('ht') != -2:
+        if not saved or saved['c']['hair'] != '#f6a6c6' or saved.get('hl') != 'm' or (saved.get('f') or {}).get('es') != 2 or saved['f'].get('ea') != -1 or saved['f'].get('bw') != 2 or saved['f'].get('ht') != -2 or saved.get('look') != 'custom':
             raise AssertionError('捏好的角色沒有存進本機存檔：%s' % saved)
         t0 = time.time()
         while time.time() - t0 < 30:

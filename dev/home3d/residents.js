@@ -38,7 +38,6 @@ export const styles = {
  w06:'f 704334 f9df9d 758ca8 hat glasses',
  w07:'m 494449 357199 77614b streak',
  w08:'m 332a2c fff4e4 574437 stripes',
- w09:'m 453029 f09c99 66567c yellow pack',
  w10:'m 623e2d 589691 414e60 pack',
  w11:'m 353137 ec9a37 543e31 redcap',
  w12:'m 564434 668859 514437 khaki',
@@ -47,6 +46,10 @@ export const styles = {
  w15:'m eae4dd 587693 474351 senior glasses',
  w16:'m ccc5bf 89624d 565443 senior glasses scarf'
 };
+// 身高（2026/12/24 作者：每個人忽大忽小）：島上所有人只看這一張表，不要在別的檔案另外乘倍率。沒有小孩。
+export const TALL={me:2.05, guest:2.05, m:2.15, f:2.05, old:1.95};
+const ELDER=()=>[styles.chiyo,styles.kazuo,styles.taizo,styles.soichiro,styles.mob7,styles.w15,styles.w16];
+export const tall=spec=>ELDER().includes(spec)?TALL.old:TALL[spec[0]];
 const files={f:'img/av/res-mei-96d1b4d4.glb',m:'img/av/res-night-fc33d9e5.glb'};
 const cache={};
 export async function resident(spec,p){
@@ -65,7 +68,7 @@ export async function resident(spec,p){
  const blink={value:0};
  const ren=spec===styles.ren;
  const age=spec===styles.reiko?.65:
-   [styles.chiyo,styles.kazuo,styles.taizo,styles.soichiro,styles.mob7,styles.w15,styles.w16].includes(spec)?1:0;
+   ELDER().includes(spec)?1:0;
  function append(g,geo,c){
    const {P,N,C,I}=batches.get(g),offset=P.length/3;
    const {position:v,normal:n}=geo.attributes;
@@ -231,7 +234,7 @@ export async function resident(spec,p){
  const bb=new Box3().setFromArray(batches.get(joints.leftLowerLeg).P);   // 小腿到鞋底（以膝蓋為原點）的大小，走路要用
  const carry=['cane','case','bag','bouquet'].some(has);
  const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
-   kind:age===1?'old':spec===styles.w09||spec===styles.w10?'kid':''});
+   kind:age===1?'old':''});
  return {root,mat,ok:true,resident:true,update(move,phase,t,pose){
    const g=gait(move,pose?.d,t,p.sit), breath=Math.sin(t*2.1+seed);
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));

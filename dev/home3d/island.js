@@ -15,7 +15,7 @@ import { NPCS, KIND } from '../town3d/npcs.js';
 import { ctex, rrect, GLOW, FONT } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { lifeUI, neighborState } from './life.js';
-import { resident, styles } from './residents.js';
+import { resident, styles, tall, TALL } from './residents.js';
 import { guestStyle, lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './guests.js';
 import { makeWalkers } from './walkers.js';
 import { campPlace, makeCamp } from './camp.js';
@@ -516,6 +516,7 @@ export function island(o) {
     if (opt.bubble) h *= NPCK;   /* 2026/12/01 作者：其他人物看起來太小 */
     var p = { grp, m: null, mat: null, h0: h, h: h * PS, ar: .8, w: h * PS * .8, x: 0, z: 0, y: 0, face: 1, ph: Math.random() * 7, moving: false, hd: Math.random() * 6.28, src, look: opt.look || null };
     const spec = opt.look ? guestStyle(opt.look) : styles[opt.resident];
+    p.h = opt.look ? TALL.guest : spec ? tall(spec) : 'av' in opt ? TALL.me : p.h; p.w = p.h * .8;   /* 身高表在 residents.js，大家同一個標準 */
     if (spec) {
       p.m = new Group(); p.mat = {opacity:1}; grp.add(p.m);
       resident(spec,p).then(ch => {
@@ -545,6 +546,24 @@ export function island(o) {
   /* 圓形障礙物分桶（森林、岩石多了，每一步不用全部檢查一次） */
   const BK = 8, bucket = new Map(), bkey = (i, j) => i * 10007 + j;
   for (const c of solidC) { const r = c[2] + 1; for (let i = Math.floor((c[0] - r) / BK); i <= Math.floor((c[0] + r) / BK); i++) for (let j = Math.floor((c[1] - r) / BK); j <= Math.floor((c[1] + r) / BK); j++) { const k = bkey(i, j); if (!bucket.has(k)) bucket.set(k, []); bucket.get(k).push(c); } }
+  /* 走路撞到東西就沿著邊滑過去（2026/12/24 作者：搖桿走的時候會卡住）。
+     圓的（花圃、樹、噴水池）順著外圍繞；小東西（路燈、告示板、長椅）看哪一側近就從哪一側繞；整面牆才停下來，斜著推會沿牆滑。
+     選了哪一側會記 0.4 秒，才不會左右抖。 */
+  function slide(mx, mz) {
+    const L = Math.hypot(mx, mz); if (L < 1e-6) return false; const ux = mx / L, uz = mz / L, R = .3, free = (x, z) => !blocked(x, z, R), go = (x, z) => { me.x = x; me.z = z; return true; };
+    if (free(me.x + mx, me.z + mz)) return go(me.x + mx, me.z + mz);
+    if (S.t > (me.sideT || 0)) me.side = 0;
+    const turn = (sides, lo) => { for (let a = .2; a <= 2.41; a += .2) for (const q of sides) { const c = Math.cos(a * q), n = Math.sin(a * q), k = Math.max(lo, c), x = me.x + (mx * c - mz * n) * k, z = me.z + (mx * n + mz * c) * k; if (free(x, z)) { me.side = q; me.sideT = S.t + .4; return go(x, z); } } return false; };
+    const both = me.side ? [me.side, -me.side] : [1, -1], px = me.x + mx, pz = me.z + mz;
+    const hit = solids.filter(b => px > b[0] - R && px < b[2] + R && pz > b[1] - R && pz < b[3] + R);
+    if (!hit.length) return turn(both, inIsland(px, pz) ? .55 : .25);
+    /* 往兩側各找 2 格，前面有路就繞 */
+    for (let d = .2; d <= 2; d += .2) for (const q of both) { const x = me.x - uz * q * d, z = me.z + ux * q * d; if (free(x, z) && free(x + ux * .5, z + uz * .5) && free(x + ux, z + uz) && turn([q], .6)) return true; }
+    if (hit.every(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5) && turn(both, .55)) return true;
+    if (Math.abs(mx) > .15 * L && free(me.x + mx, me.z)) return go(me.x + mx, me.z);
+    if (Math.abs(mz) > .15 * L && free(me.x, me.z + mz)) return go(me.x, me.z + mz);
+    return false;
+  }
   function blocked(x, z, rad) { if (!inIsland(x, z)) return true; if (Q && Q.block(x, z, rad)) return true; for (const b of solids) if (x > b[0] - rad && x < b[2] + rad && z > b[1] - rad && z < b[3] + rad) return true; const L = bucket.get(bkey(Math.floor(x / BK), Math.floor(z / BK))); if (L) for (const c of L) if (Math.hypot(x - c[0], z - c[1]) < c[2] + rad) return true; return false; }
   const CELL = 1, GX0 = BOUNDS.x0, GZ0 = BOUNDS.z0, GW = BOUNDS.x1 - BOUNDS.x0, GH = BOUNDS.z1 - BOUNDS.z0;
   let grid = null;
@@ -572,7 +591,7 @@ export function island(o) {
     /* 把被廣場切掉的 (0,0) 拿掉 */ const c = nodeKey['0,0']; if (c !== undefined) NODES[c].n.forEach(i => { NODES[i].n = NODES[i].n.filter(v => v !== c); }); if (c !== undefined) NODES[c].n = []; }
   const npcs = [];
   const RESIDENTS = HOUSES.filter(h => !h.own).map(h => h.npc);
-  const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, mobile ? 4 : 7);
+  const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && d.spr !== 'mob4' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, mobile ? 4 : 7);
   pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 1, resident:d.spr }); p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
   /* 住戶：不在家的人真的站在他說的地方 */
   const today = () => String(cb.today ? cb.today() : Math.floor(Date.now() / 864e5));
@@ -834,7 +853,13 @@ export function island(o) {
       p.grp.remove(p.m); bill(p, o.walk[spr]); return true; },
     stagePose(i, x, z, ph, walk, face) { const p = npcs.filter(q => !q.gone)[i]; if (!p) return false; Object.assign(p, { x, z, lx:x, lz:z, hd:0, hd2:0, ph, poseWalk: walk, state: 'pose', face: face || 1 }); return p.d.id; },
     legInfo(i) { const p = npcs.filter(q => !q.gone)[i]; return p && p.legC ? { cut: +p.legC.cut.toFixed(3), am: +p.legC.am.toFixed(2) } : null; },
-    teleport(x, z) { me.x = x; me.z = z; S.cam.set(x, 1 + H(x, z), z); S.camD = null; env.taaReset(); }, env, H, setQ(t, sc) { env.setTier(t, sc); }, fps() { return env.QS.fps; }, resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, qLabel() { return env.qLabel(); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
+    teleport(x, z) { me.x = x; me.z = z; S.cam.set(x, 1 + H(x, z), z); S.camD = null; env.taaReset(); }, env, H, setQ(t, sc) { env.setTier(t, sc); }, fps() { return env.QS.fps; }, heights() { return { me: me.h, all: people.filter(q => q.ch).map(q => q.h) }; },
+    /* 檢查用：站在每個小東西前面 1.6 格，正對著它走 3 秒，回報走不過去的 */
+    slideTest() { const k = [me.x, me.z, S.t], bad = [], T = solidC.filter(c => Math.hypot(c[0], c[1]) < 22 && c[2] < 4).map(c => [c[0], c[1], c[2]]).concat(solids.filter(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5 && Math.hypot(b[0], b[1]) < 22).map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) / 2]));
+      for (const [x, z, r] of T) for (let a = 0; a < 8; a++) { const ux = Math.cos(a * Math.PI / 4), uz = Math.sin(a * Math.PI / 4), d = r + 1.6; me.x = x - ux * d; me.z = z - uz * d; me.side = 0; if (blocked(me.x, me.z, .3)) continue; let still = 0; for (let i = 0; i < 90 && still < 12; i++) { S.t += 1 / 30; const px = me.x, pz = me.z; slide(ux / 6, uz / 6); still = Math.hypot(me.x - px, me.z - pz) < .02 ? still + 1 : 0; if ((me.x - x) * ux + (me.z - z) * uz > r) break; }
+        if (still >= 12 && !solids.some(b => Math.max(b[2] - b[0], b[3] - b[1]) >= 3.5 && me.x + ux * .4 > b[0] - .3 && me.x + ux * .4 < b[2] + .3 && me.z + uz * .4 > b[1] - .3 && me.z + uz * .4 < b[3] + .3)) bad.push([+x.toFixed(1), +z.toFixed(1), a]); }
+      [me.x, me.z, S.t] = k; me.side = 0; return bad; },
+    resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, qLabel() { return env.qLabel(); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
   function dispose() { if (S.dead) return; S.dead = true; root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
     if (W) W.dispose(); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose();
@@ -875,9 +900,7 @@ export function island(o) {
       else if (S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) { vx = rgt.x * S.joy.x - fwd.x * S.joy.y; vz = rgt.z * S.joy.x - fwd.z * S.joy.y; lim = 5 * dt * Math.min(1, Math.hypot(S.joy.x, S.joy.y)); }
       else if (ix || iy) { vx = rgt.x * ix + fwd.x * iy; vz = rgt.z * ix + fwd.z * iy; }
       else if (S.tgt) { const nx = S.tgt.path[0]; if (!nx) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } else { const dx = nx[0] - me.x, dz = nx[1] - me.z, d = Math.hypot(dx, dz); if (d < .1) S.tgt.path.shift(); else { vx = dx; vz = dz; lim = d; } } }
-      const l = Math.hypot(vx, vz); if (l > .01) { const stp = Math.min(5 * dt, lim), mx = vx / l * stp, mz = vz / l * stp; let moved = false;
-        if (!blocked(me.x + mx, me.z + mz, .3)) { me.x += mx; me.z += mz; moved = true; } else if (!blocked(me.x + mx, me.z, .3)) { me.x += mx; moved = true; } else if (!blocked(me.x, me.z + mz, .3)) { me.z += mz; moved = true; }
-        else { for (const da of [.6, -.6, 1.2, -1.2]) { const c = Math.cos(da), s = Math.sin(da), rx = (mx * c - mz * s) * .8, rz = (mx * s + mz * c) * .8; if (!blocked(me.x + rx, me.z + rz, .3)) { me.x += rx; me.z += rz; moved = true; break; } } }
+      const l = Math.hypot(vx, vz); if (l > .01) { const stp = Math.min(5 * dt, lim), mx = vx / l * stp, mz = vz / l * stp; moved = slide(mx, mz);
         if (moved) { S.mvz = mz / Math.max(1e-6, Math.hypot(mx, mz)); me.moving = true; me.ph += dt * 10; const sd = (vx / l) * rgt.x + (vz / l) * rgt.z; if (Math.abs(sd) > .2) me.face = sd > 0 ? 1 : -1; } else if (S.tgt) { S.tgt.stuck = (S.tgt.stuck || 0) + dt; if (S.tgt.stuck > .5) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } }
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
@@ -942,7 +965,7 @@ export function island(o) {
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     if (fpK > .01) { const k = S.bobA * fpK; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
     /* 人 */
-    for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && (p.chase || p.wd.id === 'w04') ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
+    for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && p.wd.id === 'w04' ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
       if (p.ch) { chibiStep(p, dt, t, p.state === 'talk' ? me : (p === me && S.talk ? S.talk : null)); p.grp.position.set(p.x, p.y || 0, p.z); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(hh * .5, hh * .34, 1); }
       else { p.grp.position.set(p.x, (p.y || 0) + bob, p.z); p.m.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), tilt * p.face); p.m.scale.set(w * p.face * (2 - sq), hh * sq, 1); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(w * .7, w * .4, 1); }
       if (p.tag) p.tag.position.set(p.x, (p.y || 0) + hh + .35, p.z); if (p.bub) { p.bub.visible = p !== S.talk; p.bub.position.set(p.x, (p.q ? p.y || 0 : 0) + hh + .5 + Math.sin(t * 2.3 + p.ph) * .06, p.z); } }

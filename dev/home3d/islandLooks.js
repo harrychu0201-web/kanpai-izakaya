@@ -1,9 +1,10 @@
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
-import { Box3, Vector3 } from 'three';
+import { Box3, Vector3, Matrix4, Sphere, Skeleton, SkinnedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import { makeGait } from './gait.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const urls = { mei: 'img/av/mei-6d779be7.glb', night: 'img/av/night-1d2c8720.glb' };
+// 輕量版（tools/bake_looks.mjs 由 mei-6d779be7、night-1d2c8720 減面），不要改回原檔：手機一個人就比十個居民還重
+const urls = { mei: 'img/av/look-mei-c2de4379.glb', night: 'img/av/look-night-7eb9ff08.glb' };
 const cache = new Map();
 export const isLook = id => id === 'mei' || id === 'night';
 
@@ -15,13 +16,38 @@ async function getScene(id) {
   return (await cache.get(id)).clone(true);
 }
 
+/* 八九十塊零件併成一個網格：每個頂點記著跟哪個關節動，關節照舊直接轉，一個人只畫兩次（身體、臉）。形狀只算一次，之後共用 */
+const JOINTS = ['hips', 'spine', 'Head', ...['left', 'right'].flatMap(s => ['UpperArm', 'LowerArm', 'UpperLeg', 'LowerLeg', 'Foot'].map(k => s + k))], fused = new Map();
+function fuse(model, id) {
+  model.updateMatrixWorld(true);
+  const bones = JOINTS.map(k => model.getObjectByName(k)), parts = [];
+  model.traverse(o => { if (o.isMesh && !o.material.map) parts.push(o); });
+  if (!fused.has(id)) {
+    const P = [], N = [], C = [], S = [], W = [], I = [], v = new Vector3();
+    for (const o of parts) {
+      let b = 0; for (let a = o; a; a = a.parent) { const i = bones.indexOf(a); if (i >= 0) { b = i; break; } }
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), { position: p, normal: n, color: k } = g.attributes, c = o.material.color, at = P.length / 3, flip = o.matrixWorld.determinant() < 0;
+      for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); v.fromBufferAttribute(n, i).normalize(); N.push(v.x, v.y, v.z); C.push(c.r * (k ? k.getX(i) : 1), c.g * (k ? k.getY(i) : 1), c.b * (k ? k.getZ(i) : 1)); S.push(b, 0, 0, 0); W.push(255, 0, 0, 0); }
+      const x = g.index.array; for (let i = 0; i < x.length; i += 3) I.push(at + x[i], at + x[flip ? i + 2 : i + 1], at + x[flip ? i + 1 : i + 2]);
+    }
+    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('normal', new Float32BufferAttribute(N, 3)); g.setAttribute('color', new Float32BufferAttribute(C, 3));
+    g.setAttribute('skinIndex', new Uint8BufferAttribute(S, 4)); g.setAttribute('skinWeight', new Uint8BufferAttribute(W, 4, true)); g.setIndex(I); g.computeBoundingSphere(); fused.set(id, g);
+  }
+  const geo = fused.get(id), skin = new SkinnedMesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: 2 })), inv = new Matrix4().copy(model.matrixWorld).invert();
+  for (const o of parts) o.parent.remove(o);
+  model.add(skin); skin.applyMatrix4(inv); skin.updateMatrixWorld(true); skin.bind(new Skeleton(bones), new Matrix4());
+  skin.boundingSphere = new Sphere(geo.boundingSphere.center.clone(), geo.boundingSphere.radius * 1.5);
+}
+
 /* 腳掌前後多長：量小腿以下的零件 */
-function legSize(thigh, sole, shin) { const b = new Box3().setFromObject(shin, true), z = shin.getWorldPosition(new Vector3()).z; return { thigh, sole, toe: (b.max.z - z) * .8, heel: (b.min.z - z) * .8 }; }
+function legSize(thigh, sole, id, shin) { const g = fused.get(id), p = g.attributes.position, k = g.attributes.skinIndex, ok = ['leftLowerLeg', 'leftFoot'].map(n => JOINTS.indexOf(n)), z = shin.getWorldPosition(new Vector3()).z; let a = 1e9, b = -1e9;
+  for (let i = 0; i < p.count; i++) if (ok.includes(k.getX(i))) { a = Math.min(a, p.getZ(i)); b = Math.max(b, p.getZ(i)); } return { thigh, sole, toe: (b - z) * .8, heel: (a - z) * .8 }; }
 
 export async function dress(A, body, mats) {
   const model = await getScene(A.av.look);
   if (A.disposed) return A;
   const materials = new Map();
+  fuse(model, A.av.look);
   model.traverse(obj => {
     if (!obj.isMesh) return;
     const src = obj.material;
@@ -42,7 +68,7 @@ export async function dress(A, body, mats) {
   }));
   const bounds = new Box3().setFromObject(model, true);
   const Y = key => node(key).getWorldPosition(new Vector3()).y;   // 趁還沒放大就量，用模型自己的單位
-  const legs = legSize(Y('leftUpperLeg') - Y('leftLowerLeg'), Y('leftLowerLeg') - bounds.min.y, node('leftLowerLeg'));
+  const legs = legSize(Y('leftUpperLeg') - Y('leftLowerLeg'), Y('leftLowerLeg') - bounds.min.y, A.av.look, node('leftLowerLeg'));
   const scale = 1 / (.9 * (bounds.max.y - bounds.min.y));
   A.hipH = (hips.getWorldPosition(new Vector3()).y - bounds.min.y) * scale;
   body.scale.setScalar(scale);
