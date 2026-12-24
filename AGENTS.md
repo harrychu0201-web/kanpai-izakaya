@@ -188,6 +188,7 @@
 - **舞台縮成四分之一**反覆出現（iPhone Safari／主畫面模式）：根因是 shrink-only 的寬高釘選，以及 Safari 頁面縮放時 `screen.width/height` 小於 layout viewport。規則：任何 viewport 釘選只能用在 Android，而且**必須能重新長回來**；測版面一定要包含「layout viewport = 2 倍螢幕」。`fitGuard`（sw.js v765）是最後防線，不要拿掉。
 - **不要用會切掉介面或犧牲其他功能的修法**（例如讓系統列蓋住、裁掉畫面邊緣）。
 - **Android 全螢幕滑出狀態列，整個畫面往下掉（2026/12/23，10 月起修了很多次沒修好）**：根因是 `env(safe-area-inset-*)` 在系統列滑出時變大，不是視窗尺寸。全螢幕的安全區與尺寸由 `index.html` 的 `LK` 鎖定；新樣式一律寫 `var(--sa-top,env(safe-area-inset-top,0px))`，不要直接用 `env()`。改到版面要跑 `--only fslock`。 **第二個根因（同日）**：`manifest.webmanifest` 的 `display` 寫 `fullscreen` 時，從主畫面圖示開，系統列滑出會把整個視窗擠小、往下推，網頁修不了；一定要用 `standalone`，全螢幕只由 `goFS()` 進。headless 測不到這個，要用真的 Android：分支 `test/android-fs` 的 `.github/workflows/android-fs.yml`（push 就跑，結果存回該分支 `androidout/`）；手機正式版 Chrome 的行為要加 `--disable-features=WebAppShortEdgesCutoutMode` 才重現得出來。
+- **按鈕要點很多次（2026/12/24）**：手指按下後滑超過約 15px，瀏覽器不送 click。所有頁面共用 `dev/tapfix.js`，新店的 html 最後面要載入它；檢查 `--only tapfix`。
 - **觸控目標大小**：舞台被縮放（橫向 iPhone 約 0.6），CSS px ≠ 實際 px。用 `getBoundingClientRect` 在 844x390 量，實際至少 44px。
 - **橫向手機 + 有好友** 的畫面要測（一鍵送禮列曾把「加好友」輸入框擠出畫面）。
 - **玩家停在舊版**是很多重複回報的真正原因：遇到「同步失敗」「功能沒反應」類回報，先檢查玩家是不是舊版（更新路徑），再查程式。

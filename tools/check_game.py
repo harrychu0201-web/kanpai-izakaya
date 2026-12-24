@@ -5311,11 +5311,42 @@ def yu_to_shoes(pg, f, fr, T=120000):
     vw, vh = pg.evaluate('[innerWidth,innerHeight]'); pull(vw * .6, vh * .7, 130); m.up()
     until("__yu.G.step==='drink'", what='撕紙蓋'); pull(vw * .6, vh * .8, 180)
     until("__yu.G.step!=='drink'", what='喝牛奶'); m.up()
+    assert f.evaluate('__yu.guest.props.children.length') == 1, '湯屋：喝完牛奶臉上多了東西'
     until("__yu.G.step==='shoes'&&!!__yu.G.lk", what='還鞋：客人問鞋子在哪')
     i = f.evaluate('__yu.DAY.lk.findIndex(e=>e&&e.g===__yu.G.g.id)'); m.click(*f.evaluate('i=>__yu.lkAt(i)', i))
     until("document.querySelector('#go').classList.contains('on')", what='還鞋：打開鞋櫃'); fr.locator('#go.on').click()
     until("!!document.querySelector('#ov.on .res')", what='還鞋：穿鞋走出門')
     assert f.evaluate('__yu.G.shoe[0].good'), '湯屋：還對了鞋卻算還錯'
+
+
+def tslide(s, pg, x, y, d, ms=30):
+    """真的觸控：在 (x,y) 按下，往左滑 d px 再放開。"""
+    s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for k in (.35, .7, 1):
+        if d: s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x - d * k, 'y': y}]}); pg.wait_for_timeout(ms)
+    s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.wait_for_timeout(330)
+
+
+def sc_tapfix(b, base):
+    """按鈕手指滑一點也要有反應（2026/12/24 作者：按鈕要點很多次）：居酒屋、月見湯、和果子屋、大阪燒、招牌菜工房都載入共用的 dev/tapfix.js；
+    滑 0／12／20px＝剛好一次，滑 90px（換頁、拖東西）＝不補。居酒屋再用滑 20px 的手指真的開店、按暫停、按繼續。"""
+    ctx = b.new_context(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, user_agent=UA_ANDROID)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) or r.request.url.startswith('data:') or r.request.url.startswith('blob:') else r.abort())
+    PICK = """()=>{const v=[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();if(r.width<40||r.width>500||r.left<100&&r.width<90||!b.checkVisibility()||b.disabled||b.closest('.chip'))return 0;const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e&&b.contains(e)});if(!v.length)return null;
+      const r=v[0].getBoundingClientRect();window.__c=0;if(!window.__cl){__cl=1;document.addEventListener('click',e=>{__c++;e.stopImmediatePropagation();e.preventDefault()},true)}return [r.x+r.width/2,r.y+r.height/2,v[0].innerText]}"""
+    try:
+        for name, u in (('居酒屋', '/index.html'), ('月見湯', '/dev/yuya/yuya.html'), ('和果子屋', '/dev/wagashi3d/wagashi.html'), ('大阪燒工坊', '/dev/okonomi3d/okonomi.html'), ('招牌菜工房', '/dev/kitchen/kitchen.html?compat=1')):
+            pg = ctx.new_page(); pg.goto(base + u); t0 = time.time(); q = None
+            while not q and time.time() - t0 < 45: pg.wait_for_timeout(1500); q = pg.evaluate(PICK)
+            if not q: pg.screenshot(path='/tmp/check-fail.png'); print(pg.evaluate("[...document.querySelectorAll('button')].filter(b=>b.checkVisibility()).map(b=>{const r=b.getBoundingClientRect();return [b.innerText,r.x|0,r.y|0,r.width|0]})"))
+            assert q, name + '：找不到按鈕可以測'
+            assert pg.evaluate('window.TAPFIX===1'), name + '：沒有載入 tapfix.js'
+            s = ctx.new_cdp_session(pg); got = {}
+            for d in (0, 12, 20, 90): pg.evaluate('__c=0'); tslide(s, pg, q[0], q[1], d); got[d] = pg.evaluate('__c')
+            print('     ', name, q[2][:10].replace(chr(10), ' '), got)
+            assert got == {0: 1, 12: 1, 20: 1, 90: 0}, '%s：滑動後的按下次數不對 %s' % (name, got)
+            pg.close()
+    finally: ctx.close()
 
 
 def sc_yuya(b, base):
@@ -6297,7 +6328,7 @@ def sc_guests(b, base):
             c.close()
 
 
-SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
