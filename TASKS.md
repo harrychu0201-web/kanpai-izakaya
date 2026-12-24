@@ -4,6 +4,7 @@
 
 | 編號 | 工作 | 負責人 | 狀態 | 下一步 |
 |---|---|---|---|---|
+| R41 | 島嶼光影 | Codex | 待看圖 | docs/island-together |
 | R40 | 首次造型與島嶼美術 | Codex | 待看圖 | docs/island-first-look |
 | R38F | 島民 3D | Codex | 已整合 | v1125 真機體驗 |
 | C01 | 建立共用文件與會議流程 | Codex | 已完成 | 見 [變更紀錄](CHANGELOG.md) |

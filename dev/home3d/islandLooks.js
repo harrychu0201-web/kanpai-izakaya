@@ -1,7 +1,7 @@
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
-import { Box3, Vector3, Mesh, MeshBasicMaterial, MeshLambertMaterial, Float32BufferAttribute } from 'three';
+import { Box3, Vector3, Mesh, MeshLambertMaterial, Float32BufferAttribute } from 'three';
 import { makeGait } from './gait.js';
-import { sharedBody } from './residents.js';
+import { sharedBody, portrait } from './residents.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // 與居民共用已解碼的輕量模型，依關節合併衣服與髮束，保留肘膝和原始臉部貼圖。
@@ -10,7 +10,7 @@ function groupParts(scene) {
   scene.traverse(o=>{
     if(!o.isMesh)return;
     if(o.material.map){
-      o.material=new MeshBasicMaterial({map:o.material.map,color:0xffe2cb,side:o.material.side});
+      o.material=portrait(o.material.map,o.material.side,0xffdfc4);
       return;
     }
     if(!buckets.has(o.parent))buckets.set(o.parent,[]);

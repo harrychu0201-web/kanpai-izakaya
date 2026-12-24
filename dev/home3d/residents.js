@@ -1,7 +1,7 @@
 /* 戶外人物：由小美、小夜原檔減面。保留臉部 UV，依肩、髖、頸拆成可動零件。
    帽沿外翻、帽帶壓住帽冠，鏡圈由細金屬線彎成，鼻樑與鏡腳分開。
    書包為圓角皮面，外袋較淺、扣環磨亮。髮束由髮根向下收細。 */
-import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Bone,Skeleton,SkinnedMesh,Sphere,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry,Matrix4,Box3} from 'three';
+import {Group,Mesh,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Bone,Skeleton,SkinnedMesh,Sphere,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry,Matrix4,Box3} from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {makeGait} from './gait.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -69,6 +69,17 @@ function complexion(spec){
  return new Color('#'+tones[h%tones.length]);
 }
 
+// 臉跟著日光、月光和近處的燈變色。保留一點貼圖亮度，背光也看得見表情。
+function softLight(shader){
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
+   outgoingLight = mix(diffuseColor.rgb, outgoingLight, .69);
+   #include <opaque_fragment>`);
+}
+export function portrait(map,side,color=0xffffff){
+ const face=new MeshLambertMaterial({map,side,color});
+ face.onBeforeCompile=softLight;
+ return face;
+}
 export function sharedBody(sex){
  return cache[sex] ||= new GLTFLoader().loadAsync(files[sex]).catch(e=>{delete cache[sex];throw e});
 }
@@ -111,9 +122,10 @@ export async function resident(spec,p,turn){
 
    if(o.material.map){
      const faceGeo=geo.clone().translate(-H.position.x,-H.position.y,-H.position.z);
-     const face=new MeshBasicMaterial({map:o.material.map,side:2});
+     const face=portrait(o.material.map,2);
      // 眼皮沿臉部局部座標閉合，轉頭時仍貼著臉頰。
      face.onBeforeCompile=shader=>{
+       softLight(shader);
        shader.uniforms.blink=blink;
        shader.uniforms.skinTone={value:complexionColor};
        shader.uniforms.ageLines={value:age};
