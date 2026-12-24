@@ -478,7 +478,7 @@ export function island(o) {
   /* ───────── 人 ───────── */
   /* 3D 角色：面向走路的方向（停下來保持原本方向；聊天時面向對方），身高跟原本立牌一樣 */
   function chibiStep(p, dt, t, look) {
-    if (p.lx !== undefined) { const dx = p.x - p.lx, dz = p.z - p.lz; if (dx * dx + dz * dz > 1e-6) p.hd2 = Math.atan2(dx, dz); }
+    if (p.lx !== undefined) { const dx = p.x - p.lx, dz = p.z - p.lz; if (dx * dx + dz * dz > 1e-6) p.hd2 = Math.atan2(dx, dz); p.gd = Math.hypot(dx, dz) / (p.h * .9); }
     p.lx = p.x; p.lz = p.z;
     if (look && look !== p) p.hd2 = Math.atan2(look.x - p.x, look.z - p.z);
     if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * 12); }
@@ -490,7 +490,7 @@ export function island(o) {
       if (p.sit) p.hd = p.hd2 = Math.atan2(...p.sitF);
     }
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold, joy: p.joy > 0 });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold, joy: p.joy > 0 });
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
   const people = []; const PS = 1.15, NPCK = 1.22;   /* 角色大小：手機、電腦同一比例 */

@@ -1,5 +1,6 @@
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
 import { Box3, Vector3 } from 'three';
+import { makeGait } from './gait.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const urls = { mei: 'img/av/mei-6d779be7.glb', night: 'img/av/night-1d2c8720.glb' };
@@ -13,6 +14,9 @@ async function getScene(id) {
   }
   return (await cache.get(id)).clone(true);
 }
+
+/* 腳掌前後多長：量小腿以下的零件 */
+function legSize(thigh, sole, shin) { const b = new Box3().setFromObject(shin, true), z = shin.getWorldPosition(new Vector3()).z; return { thigh, sole, toe: (b.max.z - z) * .8, heel: (b.min.z - z) * .8 }; }
 
 export async function dress(A, body, mats) {
   const model = await getScene(A.av.look);
@@ -37,6 +41,8 @@ export async function dress(A, body, mats) {
     leg: node(side+'UpperLeg'), knee: node(side+'LowerLeg'), foot: node(side+'Foot')
   }));
   const bounds = new Box3().setFromObject(model, true);
+  const Y = key => node(key).getWorldPosition(new Vector3()).y;   // 趁還沒放大就量，用模型自己的單位
+  const legs = legSize(Y('leftUpperLeg') - Y('leftLowerLeg'), Y('leftLowerLeg') - bounds.min.y, node('leftLowerLeg'));
   const scale = 1 / (.9 * (bounds.max.y - bounds.min.y));
   A.hipH = (hips.getWorldPosition(new Vector3()).y - bounds.min.y) * scale;
   body.scale.setScalar(scale);
@@ -44,24 +50,23 @@ export async function dress(A, body, mats) {
   body.add(model);
   A.mat.transparent = A.mat.transparent;
   A.mat.opacity = A.mat.opacity;
-  const base = hips.position.y;
+  const base = body.position.y, gait = makeGait({ ...legs, unit: scale });
   // 這兩個模型的手臂垂在身側，肘膝各自有轉軸。
   A.update = (moving, phase, t, pose = {}) => {
-    const rest = pose.sit || pose.lie;
-    const stride = moving && !rest ? Math.sin(phase * 2) : 0;
+    const rest = pose.sit || pose.lie, g = gait(moving, pose.d, t, rest);
     const breath = Math.sin(t * 2.1);
-    for (const { sign, arm, elbow, leg, knee, foot } of limbs) {
-      const swing = sign * stride;
-      const bend = moving && !rest ? Math.max(0, -sign * Math.cos(phase * 2)) : 0;
-      arm.rotation.set(pose.sit ? -.56 : .42 * swing, 0, sign * (pose.sit ? .35 : .26 + .018 * breath), 'ZXY');
-      elbow.rotation.x = pose.sit ? -.46 : -.13 * Math.abs(swing);
-      leg.rotation.x = pose.sit ? -1.48 : -.43 * swing;
-      knee.rotation.x = pose.sit ? 1.48 : .38 * bend;
-      foot.rotation.x = pose.sit ? 0 : .18 * swing;
-    }
-    spine.rotation.set(moving && !rest ? .045 : .008 * breath, .045 * stride, 0);
-    head.rotation.x = pose.sleep ? .16 : .012 * breath;
-    hips.position.y = base + .032 * Math.abs(stride);
+    limbs.forEach(({ sign, arm, elbow, leg, knee, foot }, i) => {
+      const a = g.arms[i];
+      arm.rotation.set(pose.sit ? -.56 : -a.f, 0, sign * (pose.sit ? .35 : rest ? .26 : .14 + a.out + .018 * breath), 'ZXY');
+      elbow.rotation.x = pose.sit ? -.46 : -.16 * g.k;
+      leg.rotation.x = pose.sit ? -1.48 : -g.legs[i].f;
+      knee.rotation.x = pose.sit ? 1.48 : g.legs[i].knee;
+      foot.rotation.x = 0;
+    });
+    spine.rotation.set(g.k * .03 + .008 * breath, g.twist, 0);
+    head.rotation.set(pose.sleep ? .16 : .012 * breath, -g.twist * .5, g.roll);
+    body.rotation.set(rest ? 0 : g.lean, 0, g.sway);
+    body.position.set(g.side, base - g.drop, 0);
   };
   A.ok = true;
   return A;

@@ -17,6 +17,7 @@ import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 
 import { dress, isLook } from './islandLooks.js';
+import { makeGait } from './gait.js';
 export const AV_ON = !/[?&]noav/.test(typeof location !== 'undefined' ? location.search : '');
 
 /* 零件庫：作者每傳一個 VRoid 角色，就在這裡加一行。檔案先跑 tools/vrm_simplify.mjs 再跑 tools/vrm_slim.py，放在 img/av/，檔名要帶內容 hash（sw.js 對 img/ 是永久快取，同檔名換內容玩家會拿到舊的） */
@@ -438,7 +439,7 @@ export function makeAvatar(avIn, opt) {
     /* 手腳：沿著骨頭方向縮短、粗細幾乎不變（變短變胖才像 Q 版） */
     const limb = (k, kc, [len, th]) => { const r = rig[k], rc = rig[kc]; if (!r) return; if (!rc) { r.b.scale.setScalar(len); return; } const d = rc.b.position, a = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)], i = a.indexOf(Math.max(...a)); const v = [th, th, th]; v[i] = len; r.b.scale.set(v[0], v[1], v[2]); };
     limb('leftUpperLeg', 'leftLowerLeg', CHIBI.leg); limb('rightUpperLeg', 'rightLowerLeg', CHIBI.leg); limb('leftUpperArm', 'leftLowerArm', CHIBI.arm); limb('rightUpperArm', 'rightLowerArm', CHIBI.arm);
-    pose(A, 0, 0, 0);
+    pose(A, false, 0);
     /* 量身高，腳踩地、整體高度 = 1/0.9（chibiStep 會再乘 p.h*0.9） */
     root.updateMatrixWorld(true); const inv = new Matrix4().copy(body.matrixWorld).invert(); const bb = new Box3(); sk.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); const b2 = o.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); bb.union(b2); } });
     A.bb = [bb.min.toArray().map(v => +v.toFixed(2)), bb.max.toArray().map(v => +v.toFixed(2))];
@@ -446,10 +447,14 @@ export function makeAvatar(avIn, opt) {
     A.hips0 = rig.hips ? rig.hips.b.position.y : 0;
     /* 坐下用（2026/12/02）：髖關節離腳底多高（以 root 為單位；實際高度再乘 p.h*0.9） */
     if (rig.hips) { root.updateMatrixWorld(true); const hp = new Vector3(); rig.hips.b.getWorldPosition(hp); root.worldToLocal(hp); A.hipH = hp.y; } else A.hipH = .5;
+    /* 走路用：腿長、腳掌前後（root 單位） */
+    { const y = k => { const v = rig[k].b.getWorldPosition(new Vector3()); return root.worldToLocal(v); };
+      if (rig.leftUpperLeg && rig.leftLowerLeg && rig.leftFoot) { const a = y('leftUpperLeg'), b = y('leftLowerLeg'), f = y('leftFoot'), foot = Math.max(.02, f.y); A.gait = makeGait({ thigh: a.y - b.y, sole: b.y, toe: f.z - b.z + foot * 1.5, heel: f.z - b.z - foot * .6 }); }
+      A.body = body; A.bodyY = body.position.y; }
     A.ok = true; mat.opacity = opacity;
     return A;
   })().catch(e => { console.warn('avatar', e); A.fail = true; throw e; });
-  A.update = (moving, ph, t, o2) => { if (!A.ok) return; pose(A, moving ? 1 : 0, ph * 2, t, o2); };
+  A.update = (moving, ph, t, o2) => { if (!A.ok) return; pose(A, !!moving, t, o2); };
   A.dispose = () => { A.disposed = true; for (const m of mats) m.dispose(); };
   return A;
 }
@@ -474,28 +479,28 @@ function solveCons(A) {
 }
 /* 擺姿勢：w=走路程度、ph=步伐相位 */
 function setRot(r, x, y, z) { if (!r) return; E.set(x, y, z, 'XYZ'); Q.setFromEuler(E); /* local = rest * inv(restWorld) * Q * restWorld */ Q2.copy(r.iwq).multiply(Q).multiply(r.wq); r.b.quaternion.copy(r.lq).multiply(Q2); }
-function pose(A, w, ph, t, o2) {
+function pose(A, moving, t, o2) {
   const R = A.rig; if (!R) return; o2 = o2 || {};
-  const s = Math.sin(ph), c = Math.cos(ph), br = Math.sin(t * 2.2) * .02;
-  const sw = .55 * w, arm = 1.18;
+  const br = Math.sin(t * 2.2) * .02, arm = 1.18;
   /* 坐下（2026/12/02）：大腿往前抬平、小腿垂下，手放在腿上；躺下：腿伸直、手貼身（整個人躺平由外面轉 root） */
-  const sit = !!o2.sit, lie = !!o2.lie;
+  const sit = !!o2.sit, lie = !!o2.lie, g = A.gait ? A.gait(moving, o2.d, t, sit || lie) : null, w = g ? g.k : 0;
   if (sit) { setRot(R.leftUpperLeg, -1.5, 0, .06); setRot(R.rightUpperLeg, -1.5, 0, -.06); setRot(R.leftLowerLeg, 1.45, 0, 0); setRot(R.rightLowerLeg, 1.45, 0, 0); }
   else if (lie) { setRot(R.leftUpperLeg, 0, 0, .04); setRot(R.rightUpperLeg, 0, 0, -.04); setRot(R.leftLowerLeg, 0, 0, 0); setRot(R.rightLowerLeg, 0, 0, 0); }
-  else {
-  setRot(R.leftUpperLeg, -s * sw, 0, 0); setRot(R.rightUpperLeg, s * sw, 0, 0);
-  setRot(R.leftLowerLeg, Math.max(0, -c) * sw * 1.1, 0, 0); setRot(R.rightLowerLeg, Math.max(0, c) * sw * 1.1, 0, 0);
+  else if (g) {   /* 走路動作一律看 gait.js */
+  setRot(R.leftUpperLeg, -g.legs[0].f, 0, 0); setRot(R.rightUpperLeg, -g.legs[1].f, 0, 0);
+  setRot(R.leftLowerLeg, g.legs[0].knee, 0, 0); setRot(R.rightLowerLeg, g.legs[1].knee, 0, 0);
   }
   /* VRM1：角色面向 +Z，左手在 +X。手臂從 T-pose 放下來，走路時前後擺 */
   if (sit) { setRot(R.leftUpperArm, -.55, 0, -arm + .12); setRot(R.rightUpperArm, -.55, 0, arm - .12); setRot(R.leftLowerArm, 0, -1.1, 0); setRot(R.rightLowerArm, 0, 1.1, 0); }
   else {
-  setRot(R.leftUpperArm, s * sw * .9, 0, -arm + br); setRot(R.rightUpperArm, -s * sw * .9, 0, arm - br);
+  const a = g ? g.arms : [{ f: 0, out: 0 }, { f: 0, out: 0 }];
+  setRot(R.leftUpperArm, -a[0].f, 0, -arm + br + a[0].out * .8); setRot(R.rightUpperArm, -a[1].f, 0, arm - br - a[1].out * .8);
   setRot(R.leftLowerArm, 0, -.15 - w * .2, 0); setRot(R.rightLowerArm, 0, .15 + w * .2, 0);
   }
   if (o2.hold) { setRot(R.rightUpperArm, -1.05, .35, arm - .35); setRot(R.rightLowerArm, 0, .75, 0); }   /* 拿著竹籤往前伸 */
-  setRot(R.spine, .04 * w + br * .5, s * .06 * w, 0);
-  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w), 0);
-  if (R.hips) R.hips.b.position.y = R.hips.lp.y + Math.abs(c) * .015 * w;
+  setRot(R.spine, .03 * w + br * .5, g ? g.twist : 0, 0);
+  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist * .5 : 0), g ? g.roll : 0);
+  if (g) { A.body.rotation.set(g.lean, 0, g.sway); A.body.position.set(g.side, A.bodyY - g.drop, 0); }
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */
   if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; const shut = o2.sleep || o2.joy || v > .45; if (A.eyes) for (const e of A.eyes) e.visible = !shut; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; if (f.fun >= 0) f.m.morphTargetInfluences[f.fun] = o2.joy ? 0 : FACE.smile; } }

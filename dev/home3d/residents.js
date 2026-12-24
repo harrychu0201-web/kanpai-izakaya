@@ -3,6 +3,7 @@
    書包為圓角皮面，外袋較淺、扣環磨亮。髮束由髮根向下收細。 */
 import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry} from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {makeGait} from './gait.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // 底模、頭髮、上衣、下身、配件
@@ -213,21 +214,26 @@ export async function resident(spec,p){
  for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
  const seed=p.ph;
  let wave=0,cool=0;
- return {root,mat,ok:true,resident:true,update(move,phase,t){
-   const stride=move&&!p.sit?Math.sin(phase*2):0;
-   const breath=Math.sin(t*2.1+seed);
+ const shin=joints.leftLowerLeg.children.find(o=>o.isMesh).geometry; shin.computeBoundingBox();
+ const bb=shin.boundingBox, carry=['cane','case','bag','bouquet'].some(has);
+ const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
+   kind:age===1?'old':spec===styles.w09||spec===styles.w10?'kid':''});
+ return {root,mat,ok:true,resident:true,update(move,phase,t,pose){
+   const g=gait(move,pose?.d,t,p.sit), breath=Math.sin(t*2.1+seed);
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));
    if(p.greeting&&t>cool){wave=t+1.15;cool=t+18}
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
-   for(const [side,s] of [['left',1],['right',-1]]){
-     const arm=joints[side+'UpperArm'],leg=joints[side+'UpperLeg'];
-     arm.rotation.set(p.sit?-.82:p.fishing?-.97:s*.43*stride,0,s*(.07+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
-     leg.rotation.x=p.sit?-1.5:-s*.41*stride;
-     joints[side+'LowerLeg'].rotation.x=p.sit?1.5:move?.33*Math.max(0,-s*Math.cos(phase*2)):0;
+   for(const [i,side,s] of [[0,'left',1],[1,'right',-1]]){
+     const arm=joints[side+'UpperArm'], a=g.arms[i], held=carry&&i===0, out=p.sit||p.fishing?0:held?.05:a.out*(s<0?1-lift:1);
+     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*(.07+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
+     joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
+     joints[side+'LowerLeg'].rotation.x=p.sit?1.5:g.legs[i].knee;
    }
-   H.rotation.y=move||p.greeting?0:.14*Math.sin(t*.94+seed);
+   H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze;
    H.rotation.x=.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
-   B.rotation.y=.075*stride;
-   body.position.y=-.007+.024*Math.abs(stride)+.003*breath;
+   H.rotation.z=g.roll;
+   B.rotation.y=g.twist;
+   body.rotation.set(g.lean,0,g.sway);
+   body.position.set(g.side,-.007+.003*breath-g.drop,0);
  },dispose(){root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }

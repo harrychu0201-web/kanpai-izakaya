@@ -3757,6 +3757,12 @@ def sc_residents(b, base):
             p.wait_for_function("key=>{const e=HOME3.probe().avEd;return e?.ok && e.av.look===key}", arg=key)
         p.click('[data-av=save]')
         p.wait_for_function("()=>{const q=HOME3.probe();return q.activeLook==='mei' && q.npcs.length>0 && q.npcs.every(n=>n.model3D)}")
+        # 走路（2026/12/24 恐怖谷）：往前跨的那隻腳才彎膝，踩在地上的不彎；以前寫反，看起來像倒著走
+        g = p.evaluate("""()=>{const out=[];for(const p of HOME3.walkers.live){const ch=p.ch;if(!ch?.resident)continue;const n=k=>ch.root.getObjectByName(k),L=['left','right'];let sum=0,pf=null,t=1000;
+          for(let i=0;i<150;i++){t+=1/60;ch.update(true,0,t,{d:p.sp/60/(p.h*.9)});const f=L.map(s=>-n(s+'UpperLeg').rotation.x);if(pf&&i>50)for(const k of [0,1])sum+=(f[k]-pf[k])*n(L[k]+'LowerLeg').rotation.x;pf=f}
+          out.push([p.wd.id,sum])}return out}""")
+        if not g or any(v <= 0 for _, v in g):
+            raise AssertionError('走路膝蓋彎的時機反了（或腳沒在動）：%s' % g)
         if c.errors:
             raise AssertionError('居民或造型載入出錯：%s' % c.errors[:3])
     finally:
@@ -3818,10 +3824,7 @@ def sc_avatar(b, base):
             c.page.wait_for_timeout(400)
         else:
             raise AssertionError('自己沒有變成 3D 角色：%s' % {k: p.get(k) for k in ('meAv', 'avOk')})
-        # 2026/12/01 作者：NPC（有男生、老人）維持 2D 立牌，只有自己是 3D（NPC 全變 3D 會長得跟主角一樣、而且很卡）
-        c.page.wait_for_timeout(1500); p = c.page.evaluate("HOME3.probe()")
-        if p['avOk'] != 1:
-            raise AssertionError('NPC 也變成 3D 角色了（應該只有自己）：avOk=%s' % p['avOk'])
+        # 2026/12/24 R38F：居民也換成 3D（自己的造型 residents.js），不再要求只有自己是 3D；居民有沒有載入由 residents 情境檢查
         c.page.wait_for_timeout(800)
         c.page.screenshot(path='/tmp/check-avatar-island.png')
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
