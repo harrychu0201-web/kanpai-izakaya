@@ -1,15 +1,51 @@
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
-import { Box3, Vector3 } from 'three';
+import { Box3, Vector3, Mesh, MeshBasicMaterial, MeshLambertMaterial, Float32BufferAttribute } from 'three';
 import { makeGait } from './gait.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { sharedBody } from './residents.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const urls = { mei: 'img/av/mei-6d779be7.glb', night: 'img/av/night-1d2c8720.glb' };
+// 與居民共用已解碼的輕量模型，依關節合併衣服與髮束，保留肘膝和原始臉部貼圖。
+function groupParts(scene) {
+  const buckets = new Map();
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    if(o.material.map){
+      o.material=new MeshBasicMaterial({map:o.material.map,color:0xffe2cb,side:o.material.side});
+      return;
+    }
+    if(!buckets.has(o.parent))buckets.set(o.parent,[]);
+    buckets.get(o.parent).push(o);
+  });
+  const mat=new MeshLambertMaterial({vertexColors:true,side:2});
+  for(const [parent,items] of buckets){
+    const parts=items.map(o=>{
+      o.updateMatrix();
+      const geo=o.geometry.clone().applyMatrix4(o.matrix);
+      const attr=geo.attributes.color, n=geo.attributes.position.count;
+      const c=o.material.color, rgb=new Float32Array(n*3);
+      for(let i=0;i<n;i++){
+        rgb[3*i]=c.r*(attr?attr.getX(i):1);
+        rgb[3*i+1]=c.g*(attr?attr.getY(i):1);
+        rgb[3*i+2]=c.b*(attr?attr.getZ(i):1);
+      }
+      geo.setAttribute('color',new Float32BufferAttribute(rgb,3));
+      return geo;
+    });
+    const combined=mergeGeometries(parts);
+    if(combined){
+      parent.remove(...items);
+      parent.add(new Mesh(combined,mat));
+    }
+    parts.forEach(g=>g.dispose());
+  }
+  return scene;
+}
 const cache = new Map();
 export const isLook = id => id === 'mei' || id === 'night';
 
 async function getScene(id) {
   if (!cache.has(id)) {
-    cache.set(id, new GLTFLoader().loadAsync(urls[id]).then(g => g.scene)
+    cache.set(id, sharedBody(id==='mei'?'f':'m').then(g => groupParts(g.scene.clone(true)))
       .catch(err => { cache.delete(id); throw err; }));
   }
   return (await cache.get(id)).clone(true);

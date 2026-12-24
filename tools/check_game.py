@@ -3751,6 +3751,8 @@ def sc_residents(b, base):
         p = c.page
         p.set_default_timeout(120000)
         p.wait_for_function("()=>(typeof HOME3!=='undefined' && HOME3?.probe?.().avEd?.ok)")
+        if p.evaluate("HOME3.probe().avEd.av.look") != 'mei':
+            raise AssertionError('首次造型沒有預設小美')
         p.click('[data-av=tab][data-k=look]')
         for key in ('night', 'mei'):
             p.click('[data-av=look][data-v='+key+']')
@@ -3794,6 +3796,8 @@ def sc_avatar(b, base):
             bb = bt.bounding_box()
             if bb and bb['height'] > 0 and (bb['height'] < 44 or bb['width'] < 44) and bb['y'] < 390 and bb['y'] + bb['height'] > 0:
                 raise AssertionError('捏角色的按鈕太小（實際 px）：%s %s' % (bt.inner_text(), bb))
+        c.page.click('.avd [data-av=look][data-v=custom]')
+        c.page.wait_for_function("()=>HOME3.probe().avEd?.ok && !HOME3.probe().avEd.av.look", timeout=90000)
         av0 = c.page.evaluate("HOME3.probe().avEd.av")
         c.page.click('.avd [data-av=c][data-k=hair][data-v="#f6a6c6"]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=hl][data-v=m]'); c.page.wait_for_timeout(300)   # 頭髮長度（2026/12/01）

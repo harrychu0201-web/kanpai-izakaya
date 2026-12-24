@@ -65,7 +65,10 @@ export function randomAv(seed) {
 }
 /* 讀進來的存檔整理成合法格式（零件被移除時退回第一個；顏色格式不對就用隨機） */
 export function fixAv(av, seed) {
-  const d = randomAv(seed); if (!av || typeof av !== 'object') return d;
+  const d = randomAv(seed); if (!av || typeof av !== 'object') {
+    if (typeof seed === 'string' && seed.startsWith('me:')) d.look = 'mei';
+    return d;
+  }
   const ok = id => AVLIB.some(x => x.id === id), hex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
   const p = Object.assign({}, d.p), c = Object.assign({}, d.c);
   for (const k of ['body', ...SLOTS]) if (av.p && ok(av.p[k])) p[k] = av.p[k];
@@ -543,7 +546,7 @@ export function avatarEditor(o) {
   const scene = new Scene(); const cam = new PerspectiveCamera(30, 1, .05, 50);
   scene.add(new HemisphereLight(0xffffff, 0xffe0d0, 1.6)); const dl = new DirectionalLight(0xffffff, 1.6); dl.position.set(1.5, 3, 4); scene.add(dl);
   const gnd = new Mesh(new CircleGeometry(.62, 40), new MeshBasicMaterial({ color: 0xf4d2b8, transparent: true, opacity: .55 })); gnd.rotation.x = -Math.PI / 2; gnd.renderOrder = -1; gnd.material.depthWrite = false; scene.add(gnd);
-  let cur = null, yaw = .35, dead = false, gen = 0, tab = av.look ? 'look' : 'hair', zoom = 0, pending = false;
+  let cur = null, yaw = .35, dead = false, gen = 0, tab = 'look', zoom = 0, pending = false;
   function rebuild() {
     const my = ++gen;
     pending = true;
@@ -563,7 +566,7 @@ export function avatarEditor(o) {
   const rows = (grp, ks) => FD.filter(x => x[4] === grp && (!ks || ks.includes(x[0]))).map(row).join('');
   function ui() {
     let b = '';
-    if (tab === 'look') b = `<div class="avsec">選擇角色造型</div><div class="avopts">${[['custom','自訂'],['mei','小美'],['night','小夜']].map(([id,label]) => {
+    if (tab === 'look') b = `<div class="avsec">選擇角色造型</div><div class="avopts">${[['mei','小美'],['night','小夜'],['custom','自訂']].map(([id,label]) => {
       const on = (av.look || 'custom') === id;
       return `<button type="button" data-av="look" data-v="${id}" class="avo ${on?'on':''}" aria-pressed="${on}">${label}</button>`;
     }).join('')}</div><div class="avsec">小美和小夜是整套造型。選「自訂」可回到原本的捏臉和穿搭。</div>`;
@@ -573,13 +576,13 @@ export function avatarEditor(o) {
     else if (tab === 'body') b = `<div class="avsec">身材（範圍有限制，大家都是 Q 版）</div>${rows('body')}`;
     else if (tab === 'skin') b = `<div class="avsec">膚色</div><div class="avopts">${PAL.skin.map(v => sw('skin', v)).join('')}</div>`;
     else b = `<div class="avsec">${SLOT_NAMES[tab]}樣式</div><div class="avopts">${part(tab)}</div><div class="avsec">${PAL_NAMES[tab]}</div><div class="avopts">${PAL[tab].map(v => sw(tab, v)).join('')}</div>`;
-    pan.innerHTML = `<div class="avh"><b>👤 ${o.first ? '捏一個自己的角色吧！' : '捏角色'}</b></div><div class="avtabs">${(av.look ? TABS.slice(0,1) : TABS).map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avrnd" ${av.look ? 'style="display:none"' : ''} type="button" data-av="rnd" aria-label="隨機">🎲</button><button class="avcancel" type="button" data-av="cancel">${o.first ? '先用這樣' : '取消'}</button><button class="avsave" ${pending ? 'disabled' : ''} type="button" data-av="save">✓ 儲存</button></div>`;
+    pan.innerHTML = `<div class="avh"><b>👤 ${o.first ? '選一個島上造型' : '捏角色'}</b></div><div class="avtabs">${(av.look ? TABS.slice(0,1) : TABS).map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avrnd" ${av.look ? 'style="display:none"' : ''} type="button" data-av="rnd" aria-label="隨機">🎲</button><button class="avcancel" type="button" data-av="cancel">${o.first ? '用小美開始' : '取消'}</button><button class="avsave" ${pending ? 'disabled' : ''} type="button" data-av="save">✓ 儲存</button></div>`;
   }
   pan.addEventListener('click', e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'look') {
       if (isLook(b.dataset.v)) av.look = b.dataset.v;
-      else delete av.look;
+      else { delete av.look; tab='hair'; }
       ui(); rebuild(); return;
     }
     if (a === 'tab') { tab = b.dataset.k; ui(); return; }

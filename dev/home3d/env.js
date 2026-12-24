@@ -184,7 +184,7 @@ export function makeEnv(o) {
           float bn = (mac2.r - .5) * .9;
           float sandW = clamp(vSp.x + bn * .35, 0., 1.), dirtW = clamp(vSp.y + bn * .5 - .1, 0., 1.), rockW = clamp(vSp.z + bn * .3, 0., 1.);
           vec3 gA = texture2D(tG, wuv / 5.).rgb, gB = texture2D(tG, wuv / 11. + .5).rgb;
-          vec3 grass = mix(gA, gB, .35) * mix(vec3(1.62,1.06,1.0), vec3(1.42,1.02,1.0), mac.r);
+          vec3 grass = mix(gA, gB, .35) * mix(vec3(1.12,1.13,1.47), vec3(1.02,1.08,1.38), mac.r);
           vec3 sand = mix(texture2D(tS, wuv / 4.5).rgb, texture2D(tS, wuv / 13.).rgb, .4) * (.92 + mac.g * .16) * vec3(1.14,1.0,.82);
           float wet = 1. - smoothstep(uWL - .25, uWL + .55, vWp.y); sand *= mix(1., .68, wet); sand = mix(sand, sand * vec3(.9,.95,1.05), wet);
           vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.72,.44,.22), .78) * 1.1 * (.92 + mac.r * .16);
@@ -269,7 +269,7 @@ export function makeEnv(o) {
   let clearAt = null; function clearGrass(x, z, rx, rz) { clearAt = [x, z, rx, rz]; if (grassField) grassField.material.uniforms.uClear.value.set(...clearAt); }
   function makeGrass() {
     /* 2026/12/23 作者看圖選「疏」：地面乾淨、偶爾幾叢短草（密的像雜草）。一片草 1 個三角形，14 片一叢 */
-    const N = mobile ? 16000 : 40000, R = mobile ? 22 : 28, TUFT = 14;
+    const N = mobile ? 11000 : 25000, R = mobile ? 22 : 28, TUFT = 14;
     const base = new THREE.BufferGeometry();
     base.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, 0, 1, 0], 3)); base.setIndex([0, 1, 2]);
     const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.instanceCount = N;
@@ -451,7 +451,7 @@ export function makeEnv(o) {
   const mkComposer = () => { const c = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }); c.addPass(new RenderPass(scene, camera)); return c; };
   const bloomFx = () => new BloomEffect({ intensity: .8, luminanceThreshold: 4.0, luminanceSmoothing: .4, mipmapBlur: true, radius: .55 });
   class Warm extends Effect { constructor() { super('Warm', `void mainImage(const in vec4 c, const in vec2 uv, out vec4 o){ vec3 v = c.rgb; float l = dot(v, vec3(.3,.59,.11));
-    v = mix(vec3(l), v, 1.12); v *= vec3(1.13, 1.03, .84); v += vec3(.016,.009,.0) * (1. - l); 
+    v = mix(vec3(l), v, 1.035); v *= vec3(1.045, 1.025, 1.01); v += vec3(.021,.018,.024) * (1. - l);
     o = vec4(max(v, 0.), c.a); }`); } }
   const toneFx = () => new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   const blooms = [];
@@ -468,13 +468,13 @@ export function makeEnv(o) {
   const composerLow = mkComposer(); composerLow.addPass(new EffectPass(camera, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx())); composerLow.addPass(new EffectPass(camera, new FXAAEffect()));
   const COMPOSERS = [composerLow, composerMid, composerHi];
   const TIERS = [
-    { name: '低', cap: 1.25, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 },
-    { name: '中', cap: 1.75, grass: .8, near: 52, far: 85, lod: 38, fog: .0016 },
-    { name: '高', cap: 2.25, grass: 1, near: 80, far: 125, lod: 60, fog: .0011 },
+    { name: '低', cap: 1.25, grass: .45, near: 36, far: 65, lod: 26, fog: .0062 },
+    { name: '中', cap: 1.75, grass: .8, near: 52, far: 85, lod: 38, fog: .0058 },
+    { name: '高', cap: 2.25, grass: 1, near: 80, far: 125, lod: 60, fog: .0052 },
   ];
   /* 自動畫質的階梯（由好到省）：[畫質, 解析度]。2026/12/23 作者說很卡：以前每秒 25 格以上就不再降，會停在「有點卡」；
      現在低於 45 格就往下一階，太慢（低於 25）一次降兩階；最後一階會變糊，低於 26 格才用。這台裝置用到哪一階會記 7 天，下次直接從那裡開始 */
-  const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = mobile ? 1 : 0;
+  const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = mobile ? 3 : 1;
   const QS = { mode: 'auto', rung: START, tier: LADDER[START][0], scale: 1, bad: 0, t0: 0, fps: 60, skip: 0, base: null, slow: false, hold: false };
   const setRung = i => { QS.rung = i; QS.tier = LADDER[i][0]; QS.scale = LADDER[i][1]; };
   try { const m = JSON.parse(localStorage.getItem('h3q') || 'null'); if (m && LADDER[m.i] && m.i > QS.rung && Date.now() - m.t < 7 * 864e5) setRung(m.i); } catch (_) { }
@@ -571,9 +571,9 @@ export function makeEnv(o) {
     /* 主光：白天是太陽、晚上是月光（量化成 15 分鐘一格，陰影不會一直重算） */
     const useMoon = night > .55, dir = useMoon ? md : sd; const key = (useMoon ? 'm' : 's') + Math.round(h * 4);
     if (key !== lastShadowKey) { lastShadowKey = key; lightDir.copy(useMoon ? moonDirOf(Math.round(h * 4) / 4) : sunDirOf(Math.round(h * 4) / 4)); if (!useMoon && lightDir.y < .12) lightDir.y = .12; lightDir.normalize(); sun.position.copy(sun.target.position).addScaledVector(lightDir, 420); shadowPending = true; envDirty = true; }
-    sun.color.copy(SKYU.uSunC.value); sun.intensity = lerp(a[6], b[6], t) * (useMoon ? 1 : 1);
+    sun.color.copy(SKYU.uSunC.value); sun.intensity = lerp(a[6], b[6], t) * (useMoon ? 1 : .87);
     if (useMoon) sun.color.setRGB(.62, .72, 1);
-    hemi.color.set(a[7][0]).lerp(cB.set(b[7][0]), t); hemi.groundColor.set(a[7][1]).lerp(cB.set(b[7][1]), t); hemi.intensity = lerp(a[7][2], b[7][2], t);
+    hemi.color.set(a[7][0]).lerp(cB.set(b[7][0]), t); hemi.groundColor.set(a[7][1]).lerp(cB.set(b[7][1]), t); hemi.intensity = lerp(a[7][2], b[7][2], t) * (1.26 - .26*night);
     scene.fog.color.copy(SKYU.uHor.value).lerp(SKYU.uMid.value, .25).multiplyScalar(1.1); fogNight = night; scene.fog.density = TIERS[QS.tier].fog * (1 + night * .6);
     scene.environmentIntensity = lerp(.55, .2, night); waterMats.forEach(w => w.envMapIntensity = lerp(.55, .35, night)); WATERU.uDay.value = 1 - night * .7;
     const gl = lerp(1, .32, night); if (grassField) grassField.material.uniforms.uLight.value.setRGB(gl * lerp(1, .8, night), gl * lerp(1, .88, night), gl); impMats.forEach(m => m.uniforms.uLight.value.setRGB(gl * .95, gl, gl * (1 + night * .25)));

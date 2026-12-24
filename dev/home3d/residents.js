@@ -48,10 +48,35 @@ export const styles = {
  w16:'m ccc5bf 89624d 565443 senior glasses scarf'
 };
 const files={f:'img/av/res-mei-96d1b4d4.glb',m:'img/av/res-night-fc33d9e5.glb'};
-const cache={};
-export async function resident(spec,p){
+const cache={}, baked=new WeakMap();
+// 同一底模只做一次世界座標轉換，臉部另複製以便個別釋放。
+function transformed(o){
+ let geo=baked.get(o);
+ if(!geo){
+   geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+   if(o.matrixWorld.determinant()<0){
+     const a=geo.index.array;
+     for(let j=0;j<a.length;j+=3)[a[j],a[j+1]]=[a[j+1],a[j]];
+   }
+   baked.set(o,geo);
+ }
+ return geo;
+}
+const tones=['ffc69f','f3b694','ffbc91','dc9879','eeb18d','ffcfaa'];
+function complexion(spec){
+ let h=0;
+ for(const c of spec)h=(Math.imul(31,h)+c.charCodeAt(0))>>>0;
+ return new Color('#'+tones[h%tones.length]);
+}
+
+export function sharedBody(sex){
+ return cache[sex] ||= new GLTFLoader().loadAsync(files[sex]).catch(e=>{delete cache[sex];throw e});
+}
+export async function resident(spec,p,turn){
  const [sex,hair,shirt,pants,...tags]=spec.split(' '), f=sex==='f', has=k=>tags.includes(k);
- const base=await (cache[sex] ||= new GLTFLoader().loadAsync(files[sex]).catch(e=>{delete cache[sex];throw e}));
+ const base=await sharedBody(sex);
+ if(turn && !await turn())return null;
+ const complexionColor=complexion(spec);
  const root=new Group(), body=new Group(), joints={}, batches=new Map();
  root.add(body);body.scale.setScalar(1/(.9*1.58));body.position.y=-.007;
  const mat=new MeshLambertMaterial({vertexColors:true,side:2});
@@ -81,18 +106,19 @@ export async function resident(spec,p){
    if(!o.isMesh)return;
    let g=B;
    for(let a=o.parent;a;a=a.parent)if(joints[a.name]){g=joints[a.name];break}
-   const k=o.name,i=Number(k.match(/^part(\d+)/)?.[1]),geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+   const k=o.name,i=Number(k.match(/^part(\d+)/)?.[1]),geo=transformed(o);
    let c=o.material.color;
-   if(o.matrixWorld.determinant()<0){const a=geo.index.array;for(let j=0;j<a.length;j+=3)[a[j],a[j+1]]=[a[j+1],a[j]];}
+
    if(o.material.map){
-     geo.translate(-H.position.x,-H.position.y,-H.position.z);
+     const faceGeo=geo.clone().translate(-H.position.x,-H.position.y,-H.position.z);
      const face=new MeshBasicMaterial({map:o.material.map,side:2});
      // 眼皮沿臉部局部座標閉合，轉頭時仍貼著臉頰。
      face.onBeforeCompile=shader=>{
        shader.uniforms.blink=blink;
+       shader.uniforms.skinTone={value:complexionColor};
        shader.uniforms.ageLines={value:age};
        shader.vertexShader='varying vec3 cheek;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncheek=position;');
-       shader.fragmentShader='varying vec3 cheek; uniform float blink,ageLines;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+       shader.fragmentShader='varying vec3 cheek; uniform float blink,ageLines; uniform vec3 skinTone;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
          if(blink>0. && cheek.z>.12){
            vec2 q=vec2(abs(cheek.x)-.095,cheek.y+.102);
            float lid=(1.-smoothstep(.076,.094,length(q*vec2(1.,1.13))))*blink;
@@ -100,6 +126,12 @@ export async function resident(spec,p){
            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(1.,.76,.63),vec3(.068,.032,.025),line),lid);
          }
          // 在臉的局部座標畫短弧，依像素寬度柔化，遠景淡出。
+         // 暖膚色保留眼白、高光、深色睫毛和原有腮紅。
+         vec3 rgb=diffuseColor.rgb;
+         float skinMask=smoothstep(.035,.135,rgb.r-rgb.b)*smoothstep(.2,.65,rgb.r);
+         vec2 eye=(vec2(abs(cheek.x),cheek.y)-vec2(.095,-.102))/vec2(.056,.049);
+         if(cheek.z>.12)skinMask*=mix(smoothstep(.69,1.17,length(eye)),1.,blink);
+         diffuseColor.rgb=mix(rgb, rgb*skinTone/vec3(1.,.76,.63),skinMask);
          if(ageLines>0.){
            vec2 q=vec2(abs(cheek.x),cheek.y);
            float aa=max(.0009,fwidth(cheek.y)*.58);
@@ -120,11 +152,12 @@ export async function resident(spec,p){
            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.146,.09),opacity);
          }`);
      };
-     H.add(new Mesh(geo,face));return;
+     H.add(new Mesh(faceGeo,face));return;
    }
    if(!f&&i===37&&[42,48].includes(+k.split("_")[1])||!f&&i===39&&/_(41|47)$/.test(k)||!f&&i===38&&k.endsWith("_53"))return;
    if(g===H){
      const ear=f?(i>=12&&i<=14||i>=23&&i<=25):(i>=10&&i<=12||i>=18&&i<=20);
+     if(ear)c=c.clone().lerp(complexionColor,.68);
      if(!ear){
        if(f&&(i===11||i>=39&&i<=48))return;
        if(has('senior')&&i>=13)return;
@@ -135,6 +168,7 @@ export async function resident(spec,p){
    else if(/Knot|Obi|Sash/.test(k))c=color(has('gold')?'db992d':shirt).multiplyScalar(.73);
    else if(/Seal|Petal/.test(k))return;
    else if(/Wrap|Sleeve/.test(k)||i===4||i===38||i===5&&g!==B||!f&&/^Forearm/.test(k))c=color(shirt).multiplyScalar(i===38?.68:1);
+   if(o.material.name==='Skin' || o.material.name==='Ear')c=complexionColor;
    append(g,geo,c);
  });
  function piece(g,geo,h,x,y,z,rz=0,rx=0){
