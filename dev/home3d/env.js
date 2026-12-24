@@ -99,6 +99,8 @@ export function makeEnv(o) {
   scene.fog = new THREE.FogExp2('#a6d2f0', .0011);
   const hemi = new THREE.HemisphereLight('#fff3dc', '#b39a6a', .8); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe6bd', 2.9); sun.castShadow = true; const SS = mobile ? 2048 : 4096; sun.shadow.mapSize.set(SS, SS);
+  /* 陰影只用得到「深度」，three 另外配的彩色那張（2048 時 16.8MB）沒人看：先給一張最小格式的，手機省 12.6MB，畫面一樣（2026/12/24 島常常當機） */
+  { const sm = sun.shadow.map = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat }), dt = sm.depthTexture = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.format = THREE.DepthFormat; dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; }
   const SHC = { x: -2, z: -80 };
   Object.assign(sun.shadow.camera, { left: -175, right: 175, top: 175, bottom: -175, near: 1, far: 900 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .08;
   sun.target.position.set(SHC.x, 0, SHC.z); scene.add(sun, sun.target); sun.layers.enable(31); const shRT = new THREE.WebGLRenderTarget(4, 4); sun.shadow.camera.updateProjectionMatrix();
@@ -195,7 +197,9 @@ export function makeEnv(o) {
         }`,
       side: THREE.DoubleSide, depthTest: false, depthWrite: false });
     g.setAttribute('splat', new THREE.BufferAttribute(spl, 3));
-    { const bs = new THREE.Scene(); bs.add(new THREE.Mesh(g, bakeMat)); const prevRT = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(bs, camera); renderer.setRenderTarget(prevRT); bakeMat.dispose(); }
+    { const bs = new THREE.Scene(); bs.add(new THREE.Mesh(g, bakeMat)); const prevRT = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(bs, camera); renderer.setRenderTarget(prevRT); bakeMat.dispose();
+      /* 草、沙、泥、岩的原圖已經混進上面那張大圖，之後用不到：馬上還給手機 */
+      for (const t of [TEX_GRASS, TEX_SAND, TEX_DIRT, TEX_ROCK, TEX_MACRO]) { t.dispose(); t.image.width = t.image.height = 1; } }
     const TEX_DET = canvasTex((g2, S) => { const r = mulberry(41); g2.fillStyle = '#808080'; g2.fillRect(0, 0, S, S); g2.lineCap = 'round';
       for (let i = 0; i < 7000; i++) { const x = r() * S, y = r() * S, l = 3 + r() * 8, a = -Math.PI / 2 + (r() - .5) * 1.2, v = 90 + r() * 90 | 0; g2.strokeStyle = `rgb(${v},${v},${v})`; g2.lineWidth = 1 + r() * 1.3; wrapDraw(g2, S, x, y, (X, Y) => { g2.beginPath(); g2.moveTo(X, Y); g2.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); g2.stroke(); }); } }, 256);
     TEX_DET.colorSpace = THREE.NoColorSpace;
