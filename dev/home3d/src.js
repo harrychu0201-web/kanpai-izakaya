@@ -2,6 +2,7 @@
    像動森那樣：自己的店可以擺家具、換地板牆壁；好友（或示範店）可以來逛、留言、送小禮物。
    角色沿用遊戲的動漫立牌（billboard）；家具、房子、街道、食物全部用 three.js 幾何體畫（models.js）。
    由 index.html 在作者／管理員打開「我的店」時才載入。建置：dev/home3d/build.sh → img/home3d-<hash>.js（全域 Home3D） */
+import { placeSeatBtn } from './seatbtn.js';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, HemisphereLight, DirectionalLight, PointLight, Group, Mesh,
   BoxGeometry, PlaneGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, CircleGeometry, IcosahedronGeometry, RingGeometry,
@@ -162,6 +163,7 @@ const CSS = `
 .home .modal.h3m::after{display:none}
 .h3door{position:absolute;transform:translate(-50%,-100%);z-index:4;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;display:none;white-space:nowrap}
 .h3door.on{display:block}
+.h3door.dock:after{display:none!important}
 .h3door:after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#3a2a1a}
 .h3load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff3d6;font-size:18px;background:#140f2e;z-index:9}
 `;
@@ -1055,7 +1057,7 @@ export function start(o) {
     if (ISL) { const nd = S.mode === 'walk' && !S.exited && me.z > RD - 2 && Math.abs(me.x - DX) < 2; exitBtn.classList.toggle('on', nd); if (nd) { const pp = proj(new Vector3(DX, S.low && S.low.front ? .5 : 2.7, RD - .15)), r = rect(); exitBtn.style.left = (pp.x - r.left) + 'px'; exitBtn.style.top = (pp.y - r.top) + 'px'; } }
     nearSeat = null;
     if (S.mode === 'walk' && !S.seat) { let bd = 1.4; for (const e of placed) { if (!SEATDEF[e.k]) continue; if (Math.abs(e.g.position.x - me.x) > 3 || Math.abs(e.g.position.z - me.z) > 3) continue; for (const q of seatsOf(e) || []) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; nearSeat = q; } } } }
-    if ((nearSeat || S.seat) && !exitBtn.classList.contains('on')) { const st = S.seat || nearSeat, pp = proj(new Vector3(st.x, st.y + (S.seat ? (S.fpK > .5 ? .8 : 1.6) : 1.1), st.z)), r = rect(); seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; seatBtn.style.left = clamp(pp.x - r.left, 70, r.width - 70) + 'px'; seatBtn.style.top = clamp(pp.y - r.top, 70, r.height - 20) + 'px'; seatBtn.classList.add('on'); }
+    if (S.seat || (nearSeat && !exitBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
     else seatBtn.classList.remove('on');
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .06 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .05 : st.y - me.h * .42; } else { me.pose = null; me.y = 0; }
     const wasIn = S.inside; S.inside = me.z < RD - .05;

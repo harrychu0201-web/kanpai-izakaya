@@ -2,6 +2,7 @@
    中央噴水池廣場、道路、一排排彩色小屋（自己的房子外觀可以設計）、店鋪造景、海邊沙灘碼頭。
    時間跟著現實走：白天、傍晚、夜晚（路燈和窗戶會亮）。
    操作：拖曳轉鏡頭（左右＋上下）、滾輪／兩指縮放、點地面走過去、WASD 走路；點自己家的門進屋（室內是 src.js 的 start）。 */
+import { placeSeatBtn } from './seatbtn.js';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, HemisphereLight, DirectionalLight, AmbientLight, Group, Mesh,
   BoxGeometry, PlaneGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, CircleGeometry, IcosahedronGeometry, TorusGeometry, RingGeometry, ShapeGeometry, Shape,
@@ -90,6 +91,7 @@ const CSS = FUNCSS + `
 .i3joy.rest{display:block;opacity:.55}.i3joy.on{display:block;opacity:1}
 .i3door{position:absolute;transform:translate(-50%,-100%);z-index:4;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;display:none;white-space:nowrap;animation:i3bob 1.2s ease-in-out infinite}
 .i3door.on{display:block}.i3door.off{background:#e8e2d4;color:#7a6a5a}
+.i3door.dock:after{display:none!important}
 .i3door:after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#3a2a1a}
 @keyframes i3bob{0%,100%{margin-top:0}50%{margin-top:-6px}}
 @media (max-height:520px){.i3door{font-size:15px;min-height:46px;padding:0 14px}.i3hud{top:64px;gap:8px}.i3info{top:64px;font-size:12px;padding:4px 10px}.i3info b{font-size:15px}.i3opt{min-width:64px;min-height:50px;font-size:11.5px;border-width:2px}.i3opt i{width:24px;height:16px}}
@@ -916,7 +918,7 @@ export function island(o) {
     /* 椅子、躺椅：靠近浮出「坐下／躺下」，坐著時頭上是「起來」 */
     nearSeat = null;
     if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
-    if ((nearSeat || S.seat) && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on'))) { const st = S.seat || nearSeat, p = proj(new Vector3(st.x, st.y + (S.seat ? (S.fpK > .5 ? .9 : 1.75) : 1.2), st.z)), r = rect(); seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; seatBtn.style.left = clamp(p.x - r.left, 70, r.width - 70) + 'px'; seatBtn.style.top = clamp(p.y - r.top, 70, r.height - 20) + 'px'; seatBtn.classList.add('on'); }
+    if ((nearSeat || S.seat) && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.2, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
     else seatBtn.classList.remove('on');
     if (S.ent) { const E = S.ent, d = E.d; E.t += dt;
       if (d.pivot) d.pivot.rotation.y = Math.min(1, E.t / .45) * 1.6;

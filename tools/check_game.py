@@ -2995,6 +2995,11 @@ def sc_homelife(b, base):
         c.close()
 
 
+SEAT_POS = """()=>{const b=[...document.querySelectorAll('.home3 [data-h3=seat],.home3 [data-i3=seat]')].find(e=>e.offsetWidth);if(!b)return null;
+  const q=b.getBoundingClientRect(),r=document.querySelector('.home3').getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  return {t:b.textContent,cx:(x-r.left)/r.width,cy:(y-r.top)/r.height,h:q.height,hit:b.contains(document.elementFromPoint(x,y))}}"""
+
+
 def sc_sit(b, base):
     """坐下／躺下（2026/12/02 使用者：椅子都不能坐、床不能躺）：島上長椅走過去浮出「🪑 坐下」→ 真實點擊坐下、角色降到座面；
     按 W 起來；海邊躺椅「🛏 躺下」；進家裡真實點擊椅子 → 走過去坐下；點床 → 躺下。截圖要自己看姿勢。"""
@@ -3021,7 +3026,10 @@ def sc_sit(b, base):
         if p['seat']['y'] > .3:
             raise AssertionError('坐在長椅上角色沒有降下來（me.y=%s），會像站在椅子上' % p['seat']['y'])
         if '起來' not in p['seatBtn']:
-            raise AssertionError('坐下後頭上沒有「起來」：%s' % p['seatBtn'])
+            raise AssertionError('坐下後沒有「起來」：%s' % p['seatBtn'])
+        q = c.page.evaluate(SEAT_POS)
+        if not q or not q['hit'] or abs(q['cx'] - .5) > .02 or q['cy'] < .7:
+            raise AssertionError('島上坐著「起來」沒有在下方中間：%s' % q)
         c.page.keyboard.down('w'); c.page.wait_for_timeout(400); c.page.keyboard.up('w'); c.page.wait_for_timeout(300)
         if c.page.evaluate("HOME3.probe().seat"):
             raise AssertionError('坐著按 W 沒有站起來')
@@ -3051,6 +3059,19 @@ def sc_sit(b, base):
                 c.page.screenshot(path='/tmp/check-fail.png')
                 raise AssertionError('家裡點 %s 沒有%s：%s' % (k, '坐下' if kind == 'sit' else '躺下', p['seat']))
             c.page.wait_for_timeout(600); c.page.screenshot(path='/tmp/check-home-%s.png' % k)
+            # 2026/12/24 作者：第一人稱坐著躺著時「起來」跑到最上面找不到。兩種視角、轉來轉去都要在畫面下方中間
+            for fp in (0, 1):
+                if fp:
+                    c.page.click('[data-h3=fp]'); c.page.wait_for_timeout(1800)
+                for dx, dy in (((0, 0), (0, -170), (0, 170), (160, 0), (-160, 0)) if fp else ((0, 0),)):
+                    if dx or dy:
+                        c.page.mouse.move(420, 200); c.page.mouse.down(); c.page.mouse.move(420 + dx / 2, 200 + dy / 2, steps=3); c.page.mouse.move(420 + dx, 200 + dy, steps=3); c.page.mouse.up(); c.page.wait_for_timeout(500)
+                    q = c.page.evaluate(SEAT_POS)
+                    if not q or not q['hit'] or abs(q['cx'] - .5) > .02 or q['cy'] < .75 or q['h'] < 44:
+                        c.page.screenshot(path='/tmp/check-fail.png')
+                        raise AssertionError('家裡%s（第一人稱=%s，視角 %s）「起來」沒有固定在下方中間：%s' % (k, fp, (dx, dy), q))
+                c.page.screenshot(path='/tmp/check-home-%s-fp%d.png' % (k, fp))
+            c.page.click('[data-h3=fp]'); c.page.wait_for_timeout(1500)
             c.page.locator('.home3 [data-h3=seat]').click(force=True); c.page.wait_for_timeout(500)
             if c.page.evaluate("HOME3.probe().seat"):
                 raise AssertionError('家裡按「起來」沒有站起來')
