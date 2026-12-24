@@ -5274,6 +5274,19 @@ def sc_nogl(b, base):
             ctx.close()
 
 
+def yu_slide(pg, f, js):
+    """真的觸控事件：手指按住紅色大按鈕、滑 20px 再放開，也要算有按到（2026/12/24 作者：按鈕要點很多次）。只用座標，不呼叫函式。"""
+    r = f.frame_element().bounding_box(); b = f.evaluate("(()=>{const r=document.querySelector('#go').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,innerWidth]})()")
+    k = r['width'] / b[2]; x, y = r['x'] + b[0] * k, r['y'] + b[1] * k; s = pg.context.new_cdp_session(pg)
+    s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for d in (8, 14, 20): s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x - d, 'y': y}]}); pg.wait_for_timeout(30)
+    s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); s.detach()
+    for _ in range(25):
+        if f.evaluate(js): return True
+        f.evaluate('__yu.tick(6)'); pg.wait_for_timeout(60)
+    return False
+
+
 def yu_to_shoes(pg, f, fr, T=120000):
     """湯屋：從結局出現一路用真實點擊玩到結算（起來 → 搥肩 → 挑牛奶 → 撕紙蓋 → 喝 → 開鞋櫃還鞋 → 結算卡）。
     2026/12/23 v1121 翻譯函式撞名，還鞋必卡，因為檢查只走到下水。"""
@@ -5345,7 +5358,8 @@ def sc_yuya(b, base):
         fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.045&&__dn<-.045})()", timeout=T, polling=30)
         assert f.evaluate('__yu.guest.id') == g0, '湯屋：門口站的和進來的不是同一位'
         fr.locator('#go.on').wait_for(timeout=T); assert f.evaluate("__yu.guest.legs.legs.every(l=>!l.shoe&&l.bare.visible)"), '湯屋：進門後鞋子沒脫掉'
-        fr.locator('#go.on').click(timeout=T); fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
+        assert yu_slide(pg, f, "__yu.cur==='boiler'"), '湯屋：手指在按鈕上滑 20px 就沒反應'
+        fr.locator('.chip[data-id=log]').wait_for(timeout=T); pg.wait_for_timeout(1500)
         t1 = f.evaluate('__yu.G.T'); drag('log', vw * .5, vh * .5); f.wait_for_function('t=>__yu.fire.list.length&&__yu.G.T>t+1', arg=t1, timeout=T)
         for _ in range(3): fr.locator('.chip[data-id=log]').click()
         f.wait_for_function('__yu.G.fuel.log>=4', timeout=T)
@@ -5387,12 +5401,12 @@ def sc_yuya(b, base):
         o = fr.locator('.chip.odd').get_attribute('data-id'); dg(chip('.chip.odd'), at(0)); f.wait_for_function('o=>__yu.GR.pools[0].mix.some(m=>m.id===o)', arg=o, timeout=T)
         dg(chip('.chip.dr[data-id=milk]'), at(0)); f.wait_for_function("__yu.GR.pools[0].mix.some(m=>m.id==='milk')", timeout=T)
         # 刷池子：按住拖，髒污要真的變少；鞋櫃門點了要打開
-        f.evaluate("__yu.title();__yu.scrubOn({cols:['#c0504a'],log:[{g:{id:'reiko'}}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
+        f.evaluate("__yu.title();__yu.closeOn({cols:['#c0504a'],sum:4000,log:[{g:__yu.GBY.reiko,e:{n:'x'},tot:70,pay:4000}]});0"); f.wait_for_function("__yu.SCR&&document.querySelector('#go').classList.contains('on')", timeout=T); pg.wait_for_timeout(1200)
         m = pg.mouse; m.move(vw * .3, vh * .5); m.down()
         for k in range(1, 9): m.move(vw * (.3 + .05 * k), vh * .5); pg.wait_for_timeout(60)
         m.up()
         if f.evaluate('__yu.SCR.k') < .03: f.wait_for_function('__yu.SCR.k>.03', timeout=T)
-        fr.locator('#go.on').click(); fr.locator('#ov [data-a=t]').click(timeout=T)
+        fr.locator('#go.on').click(); fr.locator('#ov .pay').wait_for(timeout=T); fr.locator('#ov [data-a=t]').click(timeout=T)
         fr.locator('#pz').click(); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         assert new['coins'] > old['coins'], '湯屋：結算後錢沒有進錢包'
