@@ -11,7 +11,7 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-C41 · Claude 已上線，等 Harry 試玩 · 我的島走路動作（Harry 2026/12/24：「每個 NPC 走路有一點恐怖谷效應」，看三版影片後「好做吧試試看」）。
+C42 · Claude 已上線，等 Harry 試玩 · 我的島走路動作（Harry 2026/12/24：「每個 NPC 走路有一點恐怖谷效應」，看三版影片後「好做吧試試看」）。
 - 所有人的步伐都在 `dev/home3d/gait.js`，`residents.js`、`avatar.js`、`islandLooks.js` 只負責把數值套到自己的骨架；**不要在各自檔案裡另外寫走路**。`chibiStep` 傳 `d`（這一格走多遠），新的走法靠它才不會滑步。
 - 臉、衣服、速度、路線沒動。坐、釣魚、揮手維持原樣。拿枴杖、包包、花束的那隻手不張開。
 - 測過：proof（手機、電腦）、residents、sit、avatar、walkers、home3d、islandnight、islandquest。沒測：真機。沒做：居民手肘關節、腿長比例。
