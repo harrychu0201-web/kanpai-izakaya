@@ -13,6 +13,13 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C54 · Claude 已上線，等 Harry 用手機試 · 我的島常用按鈕移出選單（Harry 2026/12/26 選「A」＋「左一可以」）。動 `dev/home3d/island.js` 的 `hudBtns`／`drawMenu`／`CZCSS`、`tools/check_game.py`、`docs/ISLAND_STYLE.md`。
+- 測過：proof、home3d（含朋友的島）、islandatlas、avatar、sit、islandmove、homekeep、homelife、fishing，七種螢幕大小量過不互相蓋住。沒測：真機。
+- 順手修兩個過期的測試（遊戲沒動）：`home3d` 拿出生點比拖曳後位置、`homelife` 沒等釣魚按鈕出現。
+- 按鈕叫 `.czk`，`i3m()` 已改成直接點畫面上的。原本選單的「外觀」改叫「布置」。
+- 下一步（還沒做，要先給 Harry 看圖）：島日記可收合的拉板；「拾取／坐下」改成「跳」左上角的功能鍵。
+- 查到但沒動：視窗從很小（568x320）拉大時會跳回首頁，v1146 線上就有。
+
 C53 · Claude 已上線 · 第一次來的玩家按「開始營業」直接進店（Harry 2026/12/26「改這個就好」，公告和教學這次不動）。只動 `index.html` 的 `newgame`：`rec.tut` 還沒有＝第一次來，不停在選店畫面。玩過的人按「新的一局」照舊先到選店。
 - 測過：proof、`firstgo`（新）、day1、keepbak、boot、chrestart。沒測：真機。第一天沒過關按「再玩一次」仍會看到選店。
 

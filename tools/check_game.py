@@ -2731,12 +2731,33 @@ def i3_wait(c, why, limit=60000):
 
 
 def i3m(c, act, wait=400):
-    """島上的功能收在右上「選單」裡（2026/12/23）：先真實點開選單，再點那一項"""
+    """常用的（地圖、回家、我的店、背包、角色、布置）直接在畫面上；其他的先真實點開右上「選單」再點（2026/12/26）"""
+    if act in ('atlas', 'home', 'shopin', 'bag', 'avatar', 'edit'):
+        c.click('.home3 .czk[data-i3=%s]' % act, wait=wait)
+        return
     if not c.has('.home3 .czm.on'):
         c.click('.home3 [data-i3=menu]', wait=250)
     c.click('.home3 .czm [data-i3=%s]' % act, wait=wait)
     if act in ('fp', 'qual', 'time') and c.has('.home3 .czm.on'):
         c.click('.home3 [data-i3=menu]', wait=150)
+
+
+def i3_hud(c, own=True):
+    """島上平常的按鈕：哪幾顆、實際大小、按得到、不蓋住島名／走路搖桿／跳"""
+    r = c.page.evaluate("""()=>{const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},q=s=>document.querySelector('.home3 '+s);
+      const bs=[...document.querySelectorAll('.home3 .czk')].map(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {n:e.dataset.i3,r:R(e),hit:e.contains(t)}});
+      const j=q('.i3joy'),cv=q('canvas').getBoundingClientRect(),o={'島名':R(q('.i3info')),'搖桿':[50,cv.bottom-170,170,cv.bottom-50],'跳':R(q('.i3jump'))};return {bs,o,w:innerWidth,h:innerHeight}}""")
+    want = {'atlas', 'home', 'shopin', 'menu'} | ({'bag', 'avatar', 'edit'} if own else set())
+    if {x['n'] for x in r['bs']} != want:
+        raise AssertionError('島上的按鈕不對：%s' % [x['n'] for x in r['bs']])
+    cross = lambda a, b: min(a[2], b[2]) - max(a[0], b[0]) > 1 and min(a[3], b[3]) - max(a[1], b[1]) > 1
+    for i, x in enumerate(r['bs']):
+        a = x['r']
+        if not x['hit'] or a[2] - a[0] < 44 or a[3] - a[1] < 44 or a[0] < 0 or a[2] > r['w'] or a[3] > r['h']:
+            raise AssertionError('島上的「%s」按不到或太小：%s' % (x['n'], x))
+        for n, o in list(r['o'].items()) + [(y['n'], y['r']) for y in r['bs'][i + 1:]]:
+            if cross(a, o):
+                raise AssertionError('島上的「%s」蓋到「%s」：%s %s（%sx%s）' % (x['n'], n, a, o, r['w'], r['h']))
 
 
 def i3back(c, wait=600):
@@ -2962,6 +2983,7 @@ def fv_wait(pg, *st, lim=60):
 def fv_hook(pg, kind=None, far=.5):
     """第一人稱釣魚：真的按住甩竿、等咬餌、按下去，停在收線的狀態（滑鼠還按著）。"""
     m = pg.mouse
+    pg.locator('.fvb').wait_for(state='visible', timeout=20000)   # 鏡頭還在往前移時按鈕還沒出來
     bb = pg.locator('.fvb').bounding_box(); m.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
     if fv_probe(pg)['st'] == 'lost':
         m.down(); m.up()
@@ -3240,8 +3262,7 @@ def sc_islandatlas(b, base):
         assert len(routes['stops']) == 8 and all(routes['stops']), routes
 
         def atlas():
-            p.click('[data-i3=menu]')
-            p.click('[data-i3=atlas]')
+            p.click('.czk[data-i3=atlas]')
             p.wait_for_selector('.townBook:not([hidden])')
 
         atlas()
@@ -3524,21 +3545,16 @@ def sc_home3d(b, base):
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
         if calls > 400:
             raise AssertionError('我的島一幀畫了 %s 次（draw call），手機會卡；新加的零件要經過 mergeStatic 合併' % calls)
-        for bt in c.page.locator('.home3 .i3hud button').all():
-            bb = bt.bounding_box()
-            if not bb or bb['height'] < 44 or bb['width'] < 44:
-                raise AssertionError('島上的按鈕太小（實際 px）：%s' % bb)
-        # 風格標準（docs/ISLAND_STYLE.md）：平常畫面右上只有背包、選單兩顆；功能一個都不能少，選單每顆按得到、看得到
-        n = c.page.locator('.home3 .i3hud button').count()
-        if n != 2 or c.page.locator('.home3 .twtop').is_visible():
-            raise AssertionError('島上平常應該只有背包和選單兩顆按鈕，現在 %s 顆' % n)
+        # 風格標準（docs/ISLAND_STYLE.md）：常用的六樣不用開選單；每顆按得到、夠大、互不蓋住
+        i3_hud(c)
         c.click('.home3 [data-i3=menu]', wait=300)
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
-        if [k for k, ok in acts if not ok] or not {'edit', 'home', 'shopin', 'time', 'fp', 'qual', 'h3back'} <= {k for k, _ in acts}:
-            raise AssertionError('選單的功能少了或有按鈕按不到：%s' % acts)
+        if [k for k, ok in acts if not ok] or {'time', 'fp', 'qual', 'h3back'} != {k for k, _ in acts}:
+            raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
         # 拖曳畫面要轉鏡頭（不是走路）
+        ip = c.page.evaluate("(()=>{const p=HOME3.probe();delete p.npcs;return p})()")   # 拖曳前那一刻（前面有傳送過，不能拿出生點比）
         y0 = ip['yaw']; cvb = c.page.locator('.home3 canvas.twcv').bounding_box()
         c.page.mouse.move(cvb['x'] + cvb['width'] * .5, cvb['y'] + cvb['height'] * .6); c.page.mouse.down()
         for k in range(1, 9):
@@ -3899,6 +3915,7 @@ def sc_home3d(b, base):
         ip = i3_wait(c, '參觀好友的島')
         if '拜訪' not in ip.get('door', ''):
             raise AssertionError('參觀好友應該直接站在他家門前（門上有「🚪 拜訪」）：%r me=%s' % (ip.get('door'), ip.get('me')))
+        i3_hud(c, own=False)
         c.click('.home3 [data-i3=menu]', wait=300)
         if not c.has('.home3 .czm [data-i3=stats]'):
             raise AssertionError('好友的島上沒有「📋 店況」按鈕')

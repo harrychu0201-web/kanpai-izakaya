@@ -129,7 +129,8 @@ const CSS = FUNCSS + `
 @media (max-height:520px){.i3dock{gap:9px}.i3jump{width:74px;height:74px;font-size:20px}.i3dock .lfact{font-size:19px;min-height:50px;padding:0 20px}.i3door{font-size:15px;min-height:46px;padding:0 14px}.i3hud{top:64px;gap:8px}.i3info{top:64px;font-size:12px;padding:4px 10px}.i3info b{font-size:15px}.i3opt{min-width:64px;min-height:50px;font-size:11.5px;border-width:2px}.i3opt i{width:24px;height:16px}}
 `;
 
-/* 我的島介面（2026/12/23，風格標準見 docs/ISLAND_STYLE.md）：米色小圓鈕＋選單，不用粗黑框；.cz 也套到屋裡的卡片，.czi 只在島上 */
+/* 我的島介面（2026/12/23，風格標準見 docs/ISLAND_STYLE.md）：米色小圓鈕＋選單，不用粗黑框；
+   2026/12/26：常用的直接放畫面上（右上一排、左邊中間角色和布置），選單只留偶爾用的；.cz 也套到屋裡的卡片，.czi 只在島上 */
 const ICO = { atlas:'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>', bag: '<path d="M9 5.500V4.200A1.700 1.700 0 0 1 10.700 2.500h2.600A1.700 1.700 0 0 1 15 4.200v1.300" /><path d="M5.500 11.500A6 6 0 0 1 11.500 5.500h1a6 6 0 0 1 6 6V19a2.500 2.500 0 0 1-2.500 2.500H8A2.500 2.500 0 0 1 5.500 19z" fill="#d98a5c"/><path d="M5.500 13H4.300A1.300 1.300 0 0 0 3 14.300v3.400A1.300 1.300 0 0 0 4.300 19h1.200M18.500 13h1.200a1.300 1.300 0 0 1 1.300 1.300v3.400a1.300 1.300 0 0 1-1.300 1.300h-1.200" fill="#c47d5a"/><path d="M8.500 14.500h7V21.500h-7z" fill="#f0cf93"/><path d="M8.500 10.500h7"/>', menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>', edit: '<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.200h3v5.300h-8.500V14.500"/><path d="M10 14.500h3v6h-3z"/>', avatar: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.900 2 7.500 6"/>', home: '<path d="M4 11.500 12 4.500l8 7M6 10v10h12V10M10 20v-5.500h4V20"/>', shopin: '<path d="M4 9.500 5.500 4h13L20 9.500M4 9.500c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M5.500 12v8h13v-8"/>', stats: '<path d="M5 20V11M12 20V5M19 20v-6"/>', time: '<circle cx="12" cy="12" r="8.200"/><path d="M12 7.500V12l3 2"/>', fp: '<path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', qual: '<rect x="3.500" y="5" width="17" height="11.500" rx="2"/><path d="M9 20h6M12 16.500V20"/>', exit: '<path d="M13.500 4H5.500v16h8M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const CZCSS = `
@@ -141,13 +142,19 @@ const CZCSS = `
 .home3.czi .i3hud .czb{min-width:0;width:66px;height:66px;border:0;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402030;display:grid;place-items:center;padding:0;cursor:pointer;transition:transform .12s}
 .home3.czi .i3hud .czb:active{transform:scale(.93)}.home3.czi .i3hud .czb.on{background:#f3dcae}
 .home3.czi .i3hud .czb svg{width:32px;height:32px}
+.home3.czi .i3hud{align-items:flex-start}
+.home3.czi .i3side{position:absolute;left:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));top:84px;display:flex;flex-direction:column;gap:12px;z-index:3}
+.home3.czi .h3card.on~.i3side,.lf-fishing .i3side,.i3shot .i3side{display:none}
+.home3.czi .czk{border:0;background:none;padding:0;margin:0;font:inherit;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#fffaf0;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;text-shadow:0 1px 2px #3a2818,0 0 4px #3a2818,0 0 7px #3a281899}
+.home3.czi .czk i{width:66px;height:66px;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402030;display:grid;place-items:center;transition:transform .12s}
+.home3.czi .czk svg{width:32px;height:32px}.home3.czi .czk:active i{transform:scale(.93)}.home3.czi .czk.on i{background:#f3dcae}
+.home3.czi .i3info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home3.czi .i3info span{flex:none}.home3.czi .i3info i{flex:none}.home3.czi .i3info{box-sizing:border-box;max-width:calc(100% - 450px)}
 .home3.czi .i3hud .czb.done{width:auto;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 26px 0 20px;font-size:21px;font-weight:700;background:#7d9a6c;color:#fffaf0}
-.czm{position:absolute;right:max(16px,var(--sa-right,env(safe-area-inset-right,0px)));top:90px;z-index:7;display:none;width:min(480px,72%);background:#fbf4e4f7;color:#4a4034;border-radius:26px;box-shadow:0 8px 28px #5a402040;padding:16px}
-.czm.on{max-height:calc(100% - 84px);overflow:auto;display:block;animation:czin .16s ease-out}@keyframes czin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.czm{position:absolute;right:max(16px,var(--sa-right,env(safe-area-inset-right,0px)));top:112px;z-index:7;display:none;width:min(480px,72%);background:#fbf4e4f7;color:#4a4034;border-radius:26px;box-shadow:0 8px 28px #5a402040;padding:16px}
+.czm.on{max-height:calc(100% - 96px);box-sizing:border-box;overflow:auto;display:block;animation:czin .16s ease-out}@keyframes czin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .czm .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .czm button{border:0;background:transparent;color:inherit;border-radius:18px;min-height:88px;font-size:18px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px 2px;cursor:pointer;white-space:nowrap}
 .czm button:active,.czm button.on{background:#f3e2bd}.czm button svg{width:34px;height:34px;color:#7a6248}
-.czm .s{grid-template-columns:repeat(5,1fr);border-top:1px solid #e4d5b6;margin-top:8px;padding-top:8px}
 .czm small{font-size:15px;font-weight:500;color:#7d6747;line-height:1;margin-top:-3px}
 .home3.cz :is(.i3door,.h3door){border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}
 .home3.cz :is(.i3door,.h3door):after{border-top-color:#fbf4e4;bottom:-14px}.home3.cz .i3door.off{background:#ece2cc;color:#8a7a62}
@@ -165,8 +172,10 @@ const CZCSS = `
 .home3.cz .lfact{border:0;background:#efc981;color:#4a3a22;box-shadow:0 4px 16px #5a402050}
 .home3.cz .i3cb{border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}.home3.cz .i3cb.hot{background:#efc981}.home3.cz .i3cb.bad{background:#e9a88c}.home3.cz .i3cb i b{border-color:#8a6040}
 .home3.cz .i3joy{border:2px solid #fffaf0aa}
-@media (max-height:520px){.home3.cz .h3card{padding:10px 14px}.home3.czi .i3hud{gap:10px;top:10px}.home3.czi .i3hud .czb{width:52px;height:52px}.home3.czi .i3hud .czb svg{width:26px;height:26px}.home3.czi .i3hud .czb.done{font-size:17px;padding:0 20px 0 14px}
-.home3.czi .i3info{height:40px;top:12px;font-size:14px;padding:0 16px 0 13px;gap:8px}.home3.czi .i3info b{font-size:15.500px}.czm{top:70px;width:min(400px,60%);padding:10px 12px;border-radius:22px}.czm button{min-height:70px;font-size:15px;gap:4px}.czm button svg{width:27px;height:27px}.czm small{font-size:12.500px}}
+@media (max-height:520px){.home3.cz .h3card{padding:10px 14px}.home3.czi .i3hud{gap:10px;top:10px}.home3.czi .czk,.home3.czi .czk i{width:50px}.home3.czi .czk{font-size:12.5px;gap:2px}.home3.czi .czk i{height:50px}.home3.czi .czk svg{width:26px;height:26px}.home3.czi .i3side{top:66px;gap:7px}.home3.czi .i3info{max-width:calc(100% - 340px)}.home3.czi .i3hud .czb.done{height:52px;font-size:17px;padding:0 20px 0 14px}.home3.czi .i3hud .czb.done svg{width:26px;height:26px}
+.home3.czi .i3info{height:40px;top:12px;font-size:14px;padding:0 16px 0 13px;gap:8px}.home3.czi .i3info b{font-size:15.500px}.czm{top:86px;width:min(400px,60%);padding:10px 12px;border-radius:22px}.czm button{min-height:70px;font-size:15px;gap:4px}.czm button svg{width:27px;height:27px}.czm small{font-size:12.500px}}
+/* 很矮的螢幕：左邊兩顆改橫排，不要疊到走路搖桿 */
+@media (max-height:376px){.home3.czi .i3side{flex-direction:row;gap:10px}}
 `;
 /* 第一人稱偏好：在島上、屋內之間切換場景時保留（同一次開遊戲內有效） */
 export const FPPREF = { v: false };
@@ -706,6 +715,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const hint = U(el('div', 'h3hint'));
   const toastEl = U(el('div', 'h3toast'));
   const card = U(el('div', 'h3card'));
+  const side = U(el('div', 'i3side'));   /* 要排在 card 後面：卡片打開時用 CSS 收起來 */
   const pan = U(el('div', 'i3pan'));
   const joyEl = U(el('div', 'i3joy', '<i></i>'));
   const TOUCH = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || 'ontouchstart' in window;
@@ -719,13 +729,15 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   let phaseI = 0;
   function hourNow() { if (PHASES[phaseI][0] !== null) return PHASES[phaseI][0]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function hudBtns() {
-    menu.classList.remove('on'); S.menu = false;
+    menu.classList.remove('on'); S.menu = false; side.innerHTML = '';
     if (S.mode === 'edit') { hud.innerHTML = `<button class="czb done" type="button" data-i3="done">${ico('done')}完成</button>`; return; }
-    hud.innerHTML = (own ? `<button class="czb" type="button" data-i3="bag" aria-label="背包">${ico('bag')}</button>` : '') + `<button class="czb" type="button" data-i3="menu" aria-label="選單" aria-expanded="false">${ico('menu')}</button>`;
+    const k = (a, n, x) => `<button class="czk" type="button" data-i3="${a}"${x || ''}><i>${ico(a)}</i>${n}</button>`;
+    hud.innerHTML = k('atlas', '地圖') + k('home', own ? '回家' : '他家') + k('shopin', own ? '我的店' : '他的店') + (own ? k('bag', '背包') : '') + k('menu', '選單', ' aria-expanded="false"');
+    if (own) side.innerHTML = (AV_ON ? k('avatar', '角色') : '') + k('edit', '布置');
   }
-  /* 選單：原本右邊一排和頂部的功能全部在這裡 */
+  /* 選單：只放偶爾才用的 */
   function drawMenu() { const b = (a, n, sub, on) => `<button type="button" data-i3="${a}" class="${on ? 'on' : ''}">${ico(a)}${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    menu.innerHTML = `<div class="g">${own ? b('edit', '外觀') + (AV_ON ? b('avatar', '角色') : '') : ''}${b('home', own ? '回家' : '他家')}${b('shopin', own ? '我的店' : '他的店')}${cb.stats ? b('stats', '店況') : ''}</div><div class="g s">${b('atlas','地圖')}${b('time', '時間', PHASES[phaseI][1])}${b('fp', '視角', S.fp ? '第一人稱' : '第三人稱')}${b('qual', '畫質', env.qLabel())}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
+    menu.innerHTML = `<div class="g"${cb.stats ? ' style="grid-template-columns:repeat(5,1fr)"' : ''}>${cb.stats ? b('stats', '店況') : ''}${b('time', '時間', PHASES[phaseI][1])}${b('fp', '視角', S.fp ? '第一人稱' : '第三人稱')}${b('qual', '畫質', env.qLabel())}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
   function setMenu(v) { S.menu = v; if (v) { closeCard(); drawMenu(); } menu.classList.toggle('on', v); const b = hud.querySelector('[data-i3=menu]'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-expanded', v); } }
   function updInfo() { const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60), h12 = hh % 12 || 12, seg = h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; info.innerHTML = `<i class="${h < 5 || h >= 18.5 ? 'n' : ''}"></i><b>${esc(own ? (D.name ? D.name.replace(/的(小店|家)$/, '') + '的島' : '我的島') : ((o.owner && o.owner.name) || '好友') + '的島')}</b><span>${seg} ${h12}:${String(mm).padStart(2, '0')}</span>`; }
   const stops=[
