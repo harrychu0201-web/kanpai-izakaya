@@ -3028,8 +3028,8 @@ def sc_sit(b, base):
         if '起來' not in p['seatBtn']:
             raise AssertionError('坐下後沒有「起來」：%s' % p['seatBtn'])
         q = c.page.evaluate(SEAT_POS)
-        if not q or not q['hit'] or abs(q['cx'] - .5) > .02 or q['cy'] < .7:
-            raise AssertionError('島上坐著「起來」沒有在下方中間：%s' % q)
+        if not q or not q['hit'] or q['cx'] < .75 or q['cy'] < .7:   # 2026/12/25 島上改到右手拇指旁；家裡、店裡照舊在下方中間
+            raise AssertionError('島上坐著「起來」沒有在右下：%s' % q)
         c.page.keyboard.down('w'); c.page.wait_for_timeout(400); c.page.keyboard.up('w'); c.page.wait_for_timeout(300)
         if c.page.evaluate("HOME3.probe().seat"):
             raise AssertionError('坐著按 W 沒有站起來')
@@ -3109,6 +3109,61 @@ def sc_islandnight(b, base):
             raise AssertionError('NPC 比玩家矮一截：%s' % h)
         i3m(c, 'fp', wait=900)
         c.page.screenshot(path='/tmp/check-island-night.png')
+    finally:
+        c.close()
+
+
+def sc_islandmove(b, base):
+    """我的島的操作（2026/12/25 Harry：轉頭好像會延遲、走路像企鵝、按鈕都在底下、刪掉點一下就走路、想要快走或跳）。
+    全部用真的觸控：手指滑多少鏡頭馬上轉多少；點地面房子椅子都不會走；搖桿推到底才快走；跳得起來也會落地；
+    聊聊、釣魚、起來、營火的按鈕都在右手邊、彼此不重疊、夠大。"""
+    c = Ctx(b, base, profile={'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True}).open()
+    try:
+        pg, E, W = c.page, c.page.evaluate, c.page.wait_for_timeout
+        c.dismiss_modals()
+        E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島'); E("HOME3.setHour(14)"); W(500)
+        cd = c.ctx.new_cdp_session(pg)
+        T = lambda k, *pts: cd.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
+        st, ws = (lambda: E("HOME3.moveState()")), (lambda: E("HOME3.walkState()"))
+
+        def must(ok, why):
+            if not ok: raise AssertionError(why)
+
+        def box(sel, why):
+            q = pg.locator(sel).bounding_box() if pg.is_visible(sel) else None
+            must(q, why + '：看不到 ' + sel)
+            must(q['x'] + q['width'] / 2 > 844 * .6 and q['x'] + q['width'] <= 844 and q['y'] >= 0 and q['y'] + q['height'] <= 390 and min(q['width'], q['height']) >= 44, '%s 沒有放好：%s' % (why, q))
+            return q
+
+        def apart(a, b, why):
+            must(a['x'] + a['width'] <= b['x'] or b['x'] + b['width'] <= a['x'] or a['y'] + a['height'] <= b['y'] or b['y'] + b['height'] <= a['y'], why + ' 疊在一起')
+        E("HOME3.teleport(0,9.5)"); W(500)
+        y0 = st()['yaw']; T('touchStart', (600, 200)); T('touchMove', (597, 200)); a = st()['yaw'] - y0; T('touchMove', (540, 200)); d = st()['yaw'] - y0
+        must(a > .015 and d > .4, '手指滑了鏡頭沒有馬上跟上：滑 3px %.3f、滑 60px %.3f（要 .021、.42）' % (a, d))
+        W(200); T('touchEnd'); W(500); must(abs(st()['yaw'] - y0 - .42) < .03, '停住才放開，鏡頭不該再滑')
+        p = ws()
+        for x, y in ((500, 250), (640, 130), (430, 330), (420, 120), (700, 260)):
+            T('touchStart', (x, y)); T('touchEnd'); W(500)
+        q = ws(); must((p['x'], p['z']) == (q['x'], q['z']) and not q['tgt'], '點一下還是會自己走：%s → %s' % (p, q))
+        for dist, lo, hi in ((25, 1, 2), (60, 5.5, 6.5)):
+            E("HOME3.teleport(0,14)"); T('touchStart', (110, 280)); T('touchMove', (110, 280 + dist)); W(1300); s = st(); T('touchEnd'); W(500)
+            must(lo < s['spd'] < hi and (s['fast'] > .5) == (dist == 60), '搖桿推 %d 的速度不對：%s' % (dist, s)); must(st()['spd'] == 0, '放開搖桿沒有停')
+            if dist == 60: must(s['puffs'] > 0, '快走沒有灰塵')
+        E("HOME3.teleport(0,9.5)"); E("[HOME3.npcAt(0,1.6,9.6),HOME3.npcAt(1,-1.6,9.4)]"); W(500)
+        j = box('.i3jump', '跳'); T('touchStart', (j['x'] + 30, j['y'] + 30)); T('touchEnd'); hi = 0
+        for _ in range(25): hi = max(hi, st()['jy']); W(40)
+        W(600); s = st(); must(hi > .1 and s['jy'] == 0, '跳不起來或沒有落地：最高 %s、最後 %s' % (hi, s['jy'])); must('scared' in s['react'] and 'join' in s['react'], '旁邊的人沒有反應：%s' % s['react'])
+        E("HOME3.teleport(9.2,50.4)"); W(1200); apart(box('.lfact', '釣魚'), box('.i3jump', '跳'), '釣魚和跳')
+        E("HOME3.teleport(0,5.7)"); W(900); must('坐下' in pg.inner_text('.i3door:visible'), '椅子旁邊沒有「坐下」'); pg.click('.i3door:visible', force=True); W(700)
+        must(E("!!HOME3.probe().seat"), '沒坐下'); box('.i3dock .i3door', '起來'); must(not pg.is_visible('.i3jump'), '坐著時不該有「跳」'); pg.click('.i3dock .i3door'); W(500); must(not E("!!HOME3.probe().seat"), '按「起來」站不起來')
+        E("HOME3.setHour(21)"); W(500); E("([x,z])=>HOME3.teleport(x,z)", [-60, 37.5]); W(1500); bs = [q for q in pg.locator('.i3camp.on button').all() if q.is_visible()]; must(len(bs) >= 2, '營火旁沒有按鈕')
+        rs = [q.bounding_box() for q in bs] + [box('.i3jump', '跳')] + ([box('.lfact', '聊聊')] if pg.is_visible('.lfact') else [])
+        for i, r in enumerate(rs):
+            must(r['y'] >= 64 and r['x'] > 844 * .5, '營火按鈕蓋到上面或左邊：%s' % r)
+            for r2 in rs[:i]: apart(r, r2, '營火按鈕')
+        pg.screenshot(path='/tmp/check-islandmove.png')
+        if c.errors: raise AssertionError('程式錯誤：%s' % c.errors[:3])
     finally:
         c.close()
 
@@ -6397,7 +6452,7 @@ def sc_guests(b, base):
 SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

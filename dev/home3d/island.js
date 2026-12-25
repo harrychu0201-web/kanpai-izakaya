@@ -1,7 +1,7 @@
 /* 我的島（3D 開放地圖）— 像《朋友收集 夢想生活》／動森那樣的明亮小島小鎮。
    中央噴水池廣場、道路、一排排彩色小屋（自己的房子外觀可以設計）、店鋪造景、海邊沙灘碼頭。
    時間跟著現實走：白天、傍晚、夜晚（路燈和窗戶會亮）。
-   操作：拖曳轉鏡頭（左右＋上下）、滾輪／兩指縮放、點地面走過去、WASD 走路；點自己家的門進屋（室內是 src.js 的 start）。 */
+   操作：拖曳轉鏡頭（左右＋上下）、滾輪／兩指縮放；搖桿或 WASD 走路，推到底或按住 Shift 快走，右下「跳」或空白鍵跳；點一下不會自己走過去（室內是 src.js 的 start）。 */
 import { placeSeatBtn } from './seatbtn.js';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, HemisphereLight, DirectionalLight, AmbientLight, Group, Mesh,
@@ -19,6 +19,7 @@ import { lifeUI, neighborState } from './life.js';
 import { resident, styles, tall, TALL } from './residents.js';
 import { guestStyle, lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './guests.js';
 import { makeWalkers } from './walkers.js';
+import { makeHop, jump, jumpTick } from './hop.js';
 import { campPlace, makeCamp } from './camp.js';
 import { makeCampFun, FUNCSS } from './campfun.js';
 import { makeQuests, QCSS } from './quests.js';
@@ -90,12 +91,20 @@ const CSS = FUNCSS + `
 .i3joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#ffffff26;border:3px solid #ffffffaa;pointer-events:none;z-index:2;display:none}
 .i3joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#ffffffe0;box-shadow:0 2px 6px #0004}
 .i3joy.rest{display:block;opacity:.55}.i3joy.on{display:block;opacity:1}
+.home3 .i3joy.fast{border-color:#efc981;box-shadow:0 0 0 5px #efc98155}.i3joy.fast i{background:#efc981}
+/* 右手拇指區（2026/12/25）：聊聊、釣魚、任務、營火、起來都疊在「跳」上面，不要再各自用 absolute 放到底下中間 */
+.i3dock{position:absolute;right:max(20px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:max(18px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;align-items:flex-end;gap:12px;z-index:4;max-width:min(400px,48%);pointer-events:none}
+.i3dock>*{pointer-events:auto}.i3dock .i3camp{pointer-events:none}.i3dock .i3cb{pointer-events:auto}
+.home3 .i3dock .lfact,.home3 .i3dock .i3door{position:static;transform:none;margin:0;animation:none;max-width:100%}.i3dock .i3door:after{display:none}
+.i3jump{width:84px;height:84px;border:0;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402040;font:inherit;font-size:22px;font-weight:700;display:none;place-items:center;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.i3jump.on{display:grid}.i3jump:active,.i3jump.hit{transform:scale(.92);background:#f3dcae}
+.lf-fishing .i3dock,.i3shot .i3dock{display:none}
 .i3door{position:absolute;transform:translate(-50%,-100%);z-index:4;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;display:none;white-space:nowrap;animation:i3bob 1.2s ease-in-out infinite}
 .i3door.on{display:block}.i3door.off{background:#e8e2d4;color:#7a6a5a}
 .i3door.dock:after{display:none!important}
 .i3door:after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#3a2a1a}
 @keyframes i3bob{0%,100%{margin-top:0}50%{margin-top:-6px}}
-@media (max-height:520px){.i3door{font-size:15px;min-height:46px;padding:0 14px}.i3hud{top:64px;gap:8px}.i3info{top:64px;font-size:12px;padding:4px 10px}.i3info b{font-size:15px}.i3opt{min-width:64px;min-height:50px;font-size:11.5px;border-width:2px}.i3opt i{width:24px;height:16px}}
+@media (max-height:520px){.i3dock{gap:9px}.i3jump{width:74px;height:74px;font-size:20px}.i3dock .lfact{font-size:19px;min-height:50px;padding:0 20px}.i3door{font-size:15px;min-height:46px;padding:0 14px}.i3hud{top:64px;gap:8px}.i3info{top:64px;font-size:12px;padding:4px 10px}.i3info b{font-size:15px}.i3opt{min-width:64px;min-height:50px;font-size:11.5px;border-width:2px}.i3opt i{width:24px;height:16px}}
 `;
 
 /* 我的島介面（2026/12/23，風格標準見 docs/ISLAND_STYLE.md）：米色小圓鈕＋選單，不用粗黑框；.cz 也套到屋裡的卡片，.czi 只在島上 */
@@ -513,7 +522,8 @@ export function island(o) {
       if (p.sit) p.hd = p.hd2 = Math.atan2(...p.sitF);
     }
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold, joy: p.joy > 0 });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air });
+    if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
   const people = []; const PS = 1.15, NPCK = 1.22;   /* 角色大小：手機、電腦同一比例 */
@@ -664,7 +674,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const doorBtn = U(el('button', 'i3door')); doorBtn.type = 'button'; doorBtn.dataset.i3 = 'door';
   const seatBtn = U(el('button', 'i3door')); seatBtn.type = 'button'; seatBtn.dataset.i3 = 'seat';
   function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2400); }
-  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: .6, pitchT: .6, dist: 11, distT: 11, fp: FPPREF.v, fpK: 0, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
+  const dock = U(el('div', 'i3dock')), jumpBtn = el('button', 'i3jump', '跳'); jumpBtn.type = 'button'; jumpBtn.dataset.i3 = 'jump'; jumpBtn.setAttribute('aria-label', '跳');
+  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: .6, pitchT: .6, dist: 11, distT: 11, yv: 0, pv: 0, fast: false, fastK: 0, spd: 0, fp: FPPREF.v, fpK: 0, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
   const PHASES = [[null, '現在'], [8, '早上'], [13, '中午'], [17.6, '傍晚'], [21, '夜晚']];
   let phaseI = 0;
   function hourNow() { if (PHASES[phaseI][0] !== null) return PHASES[phaseI][0]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
@@ -794,7 +805,6 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   let nearSeat = null;
   function sitOn(st) { if (!st || S.ent || S.mode !== 'walk') return; if (SEATS.some(q => q !== st && q.who && q.who === me)) return; closeCard(); S.tgt = null; S.seat = st; me.x = st.x; me.z = st.z; me.moving = false; me.poseHd = st.hd; if (S.fp) { const tg = st.hd + Math.PI; S.yawT = S.yaw + Math.atan2(Math.sin(tg - S.yaw), Math.cos(tg - S.yaw)); S.fpP = st.k === 'lie' ? .9 : 0; } }
   function standUp() { const st = S.seat; if (!st) return; S.seat = null; me.x = st.ax; me.z = st.az; me.lx = me.x; me.lz = me.z; me.poseHd = undefined; if (S.fpP > .5) S.fpP = 0; }
-  function goSeat(st) { const pth = findPath(me.x, me.z, st.ax, st.az); if (!pth) { sitOn(st); return; } S.tgt = { path: pth, fn: () => sitOn(st) }; }
   function goTo(x, z, fn) { const pth = findPath(me.x, me.z, x, z); if (!pth) { toast('走不過去'); return; } S.tgt = { path: pth, fn }; }
 
   /* 輸入：拖曳轉鏡頭、點擊走路／互動 */
@@ -806,39 +816,41 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   cv.addEventListener('contextmenu', e => e.preventDefault());
   let jd = null;
   cv.addEventListener('pointerdown', e => { if (S.menu) setMenu(false); S.pt = e.pointerType; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { }
-    if (e.pointerType === 'touch' && !jd && S.mode === 'walk' && !S.ent) { const r = rect(); if (e.clientX - r.left < r.width * .45) { const rr = root.getBoundingClientRect(); jd = { id: e.pointerId, x: e.clientX, y: e.clientY }; S.tgt = null; joyEl.className = 'i3joy on'; joyEl.style.left = (e.clientX - rr.left) + 'px'; joyEl.style.top = (e.clientY - rr.top) + 'px'; joyEl.firstChild.style.transform = ''; return; } }
+    if (e.pointerType === 'touch' && !jd && S.mode === 'walk' && !S.ent) { const r = rect(); if (e.clientX - r.left < r.width * .45) { const rr = root.getBoundingClientRect(); jd = { id: e.pointerId, x: e.clientX, y: e.clientY }; S.tgt = null; S.fast = false; joyEl.className = 'i3joy on'; joyEl.style.left = (e.clientX - rr.left) + 'px'; joyEl.style.top = (e.clientY - rr.top) + 'px'; joyEl.firstChild.style.transform = ''; return; } }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: S.distT, ang: Math.atan2(b.y - a.y, b.x - a.x), yaw: S.yawT }; pd = null; return; }
-    pd = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, yaw0: S.yawT, pit0: S.pitchT, fp0: S.fpP }; });
-  cv.addEventListener('pointermove', e => { if (jd && e.pointerId === jd.id) { const dx = e.clientX - jd.x, dy = e.clientY - jd.y, d = Math.hypot(dx, dy), R0 = 50, m = Math.min(1, d / R0) / Math.max(d, 1e-6); S.joy = { x: dx * m, y: dy * m }; joyEl.firstChild.style.transform = `translate(${S.joy.x * R0}px,${S.joy.y * R0}px)`; return; }
+    pd = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, lx: e.clientX, ly: e.clientY, lt: e.timeStamp }; S.yv = S.pv = 0; });
+  cv.addEventListener('pointermove', e => { if (jd && e.pointerId === jd.id) { const dx = e.clientX - jd.x, dy = e.clientY - jd.y, d = Math.hypot(dx, dy), R0 = 50, m = Math.min(1, d / R0) / Math.max(d, 1e-6); S.joy = { x: dx * m, y: dy * m }; joyEl.firstChild.style.transform = `translate(${S.joy.x * R0}px,${S.joy.y * R0}px)`; S.fast = d >= (S.fast ? 40 : 48); joyEl.classList.toggle('fast', S.fast); return; }
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; S.distT = clamp(pinch.dist * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 7, 40); S.yawT = pinch.yaw - (Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang); return; }
-    if (!pd || pd.id !== e.pointerId) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y; if (!pd.moved && Math.hypot(dx, dy) > 8) pd.moved = 1; if (!pd.moved) return;
-    S.yawT = pd.yaw0 - dx * .007; if (S.fp) S.fpP = clamp(pd.fp0 - dy * .005, -1.2, 1.2); else S.pitchT = clamp(pd.pit0 + dy * .005, .04, 1.3); });  /* 2026/11/26 下限 .22→.04：第三人稱可以把鏡頭壓低、抬頭看天空和遠方 */
-  const up = e => { if (jd && e.pointerId === jd.id) { jd = null; S.joy = null; joyRest(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!pd || pd.id !== e.pointerId) return; if (!pd.moved) tap(e.clientX, e.clientY); pd = null; };
+    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; S.distT = clamp(pinch.dist * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 7, 40); { let q = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang; q = Math.atan2(Math.sin(q), Math.cos(q)); pinch.ang += q; turn(-q, 0); } return; }
+    if (!pd || pd.id !== e.pointerId) return; if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 8) pd.moved = 1;
+    /* 手指到哪畫面就到哪（2026/12/25 Harry：轉頭好像會延遲）：直接加在 yaw 上，不等 yawT 慢慢追，也不用先滑 8 格 */
+    const dx = e.clientX - pd.lx, dy = e.clientY - pd.ly, dt = Math.max(4, e.timeStamp - pd.lt) / 1000; pd.lx = e.clientX; pd.ly = e.clientY; pd.lt = e.timeStamp; turn(-dx * .007, dy * .005);
+    const q = Math.min(1, dt * 30); S.yv += (clamp(-dx * .007 / dt, -5, 5) - S.yv) * q; S.pv += (clamp(dy * .005 / dt, -3, 3) - S.pv) * q; });  /* 2026/11/26 下限 .22→.04：第三人稱可以把鏡頭壓低、抬頭看天空和遠方 */
+  function turn(a, b) { S.yaw += a; S.yawT += a; if (S.fp) S.fpP = clamp(S.fpP - b, -1.2, 1.2); else { const p = clamp(S.pitchT + b, .04, 1.3); S.pitch = clamp(S.pitch + p - S.pitchT, .04, 1.3); S.pitchT = p; } }
+  const up = e => { if (jd && e.pointerId === jd.id) { S.fast = false; jd = null; S.joy = null; joyRest(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!pd || pd.id !== e.pointerId) return; if (!pd.moved) { if (e.type === 'pointerup') tap(e.clientX, e.clientY); S.yv = S.pv = 0; } else if (e.timeStamp - pd.lt > 60) S.yv = S.pv = 0; pd = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S.fp) S.distT = clamp(S.distT + Math.sign(e.deltaY) * 1.6, 7, 40); }, { passive: false });
   /* 用實體按鍵認方向（按住時切換中英文，放開的字會不一樣）；視窗失去焦點就收不到「放開」，所以切走時全部放開並停下（2026/12/23 人物自己一直走） */
   const keyOf = e => { const m = /^(?:Key([A-Z])|(Arrow\w+))$/.exec(e.code || ''); return (m ? m[1] || m[2] : e.key || '').toLowerCase(); };
-  const kd = e => { if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (!/^[qe]$/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const kd = e => { if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (c === 'shift') { S.keys.shift = 1; return; } if (e.code === 'Space') { if (S.mode !== 'walk' || S.avEd) return; e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (!e.repeat) doJump(); return; } if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (!/^[qe]$/.test(c)) S.tgt = null; e.preventDefault(); } };
   const ku = e => { delete S.keys[keyOf(e)]; };
-  const letGo = () => { S.keys = {}; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
+  const letGo = () => { S.keys = {}; S.fast = false; S.yv = S.pv = 0; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', onHide);
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   function groundHit(r, out) { const o2 = r.origin, d = r.direction; let t = 0; for (let i = 0; i < 500 && t < 700; i++) { const st = Math.max(.25, t * .02); t += st; const x = o2.x + d.x * t, y = o2.y + d.y * t, z = o2.z + d.z * t; if (y - Math.max(H(x, z), WL) <= 0) { let a = t - st, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (o2.y + d.y * m - Math.max(H(o2.x + d.x * m, o2.z + d.z * m), WL) > 0) a = m; else b = m; } out.copy(o2).addScaledVector(d, b); return true; } } return false; }
   function personAt(cx, cy) { let best = null, bd = 1e9; for (const p of npcs) { if (p.gone) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .2, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .38, 26), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 10 && cy < f.y + 10) { const d = dx; if (d < bd) { bd = d; best = p; } } } return best; }
+  function doJump() { if (S.mode !== 'walk' || S.ent || S.seat || S.talk || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) hopper.react(S.t); }
+  jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jumpBtn.classList.add('hit'); doJump(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(k, () => jumpBtn.classList.remove('hit'));
+  jumpBtn.addEventListener('click', e => { if (!e.detail) doJump(); });   /* 用鍵盤或輔助功能按 */
   function tap(cx, cy) {
     if (S.mode === 'edit' || S.ent || (life && life.busy)) return;
-    const p = personAt(cx, cy); if (p && p.wk) { W.poke(p); return; } if (p && p.q) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 3.6 || p.sit) openCard(p); else { closeCard(); goTo(p.x + (me.x - p.x) / d * 1.5, p.z + (me.z - p.z) / d * 1.5, () => { if (!p.gone && Math.hypot(p.x - me.x, p.z - me.z) < 5) openCard(p); }); } return; } if (p) { const d = Math.hypot(p.x - me.x, p.z - me.z); openCard(p); if (d > 3) goTo(p.x + (me.x - p.x) / d * 1.4, p.z + (me.z - p.z) / d * 1.4); return; }
-    ray.setFromCamera(toNdc(cx, cy), camera); const hs = ray.intersectObjects([myHouse.g, ...PROXY], true).filter(h => h.object.isMesh && (h.object.userData.house || h.object.userData.shop || h.object.userData.stall));
-    if (hs.length) { const u = hs[0].object.userData;
-      if (u.stall) { closeCard(); const d = DOORS.find(x => x.stall); goTo(d.face.x, d.face.z + .5, () => doorAct(d)); return; }
-      if (u.house || u.shop) { const d = DOORS.find(x => x.h === u.house && u.house || x.s === u.shop && u.shop); closeCard(); if (d) goTo(d.face.x, d.face.z - d.inw * .8); return; }
-      if (u.house) { const h = u.house; if (h.own) { infoCard(own ? '我的家' : `${(o.owner && o.owner.name) || '好友'}的家`, D.name || '', own ? '要進屋嗎？裡面可以布置家具、收收銀台的錢。' : '店長在家裡打盹，進去逛逛吧！', `<button class="h3n" type="button" data-i3="enter">🚪 進屋</button>`); goTo(h.door.x, h.door.z); } else { goDoor(DOORS.find(q => q.h === h)); } return; }
-      if (u.shop) { const s = u.shop; if (s.k === 'izakaya') { infoCard(D.name || '居酒屋', own ? '你的店' : `${(o.owner && o.owner.name) || '好友'}的店`, own ? '你的居酒屋：進去可以布置、收收銀台的錢、看客人。' : '進去逛逛吧！', `<button class="h3n" type="button" data-i3="shopin">🏮 進店</button>`); goTo(s.door.x, s.door.z); return; } infoCard(s.n, '店鋪（造景）', '現在是造景，之後可以從這裡直接開店營業。'); goTo(s.door.x, s.door.z); return; } }
-    if (groundHit(ray.ray, hit)) { let bs = null, bd = 1.1; for (const st of SEATS) { if (st.guest) continue; const d = Math.hypot(hit.x - st.x, hit.z - st.z); if (d < bd) { bd = d; bs = st; } } if (bs) { closeCard(); if (S.seat === bs) return; if (S.seat) standUp(); goSeat(bs); return; } }
-    closeCard(); if (S.pt === 'touch') return; /* 手機用搖桿走，點地面不走 */
-    if (groundHit(ray.ray, hit)) { const pth = findPath(me.x, me.z, hit.x, hit.z); if (pth) S.tgt = { path: pth }; }
+    /* 點一下只跟東西互動，不會自己走過去（2026/12/25 Harry：刪掉點一下就走路，不然很難弄） */
+    const p = personAt(cx, cy); if (p && p.wk) { W.poke(p); return; }
+    if (p) { if (Math.hypot(p.x - me.x, p.z - me.z) < (p.q ? 3.6 : 6) || p.q && p.sit) openCard(p); else { closeCard(); toast('走近一點再聊～'); } return; }
+    closeCard();
+    ray.setFromCamera(toNdc(cx, cy), camera); const hs = ray.intersectObjects(PROXY, true); if (hs.length && hs[0].object.userData.stall && nearDoor && nearDoor.stall) { doorAct(nearDoor); return; }
+    if (nearSeat && !S.seat && !hs.length && groundHit(ray.ray, hit) && Math.hypot(hit.x - nearSeat.x, hit.z - nearSeat.z) < 1.1) sitOn(nearSeat);
   }
 
   /* ───────── 日夜（御覽版：天空、太陽月亮、霧、反光交給 env；這裡管路燈光暈、窗戶、燈籠） ───────── */
@@ -871,6 +883,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, model3D:!!p.ch?.resident, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
+    moveState() { return { jy: +(me.jy || 0).toFixed(3), air: +(me.air || 0).toFixed(2), spd: +S.spd.toFixed(2), fast: +S.fastK.toFixed(2), yaw: S.yaw, puffs: hopper.puffs, react: hopper.log(), jump: jumpBtn.classList.contains('on') }; },
+    npcAt(i, x, z) { const p = npcs.filter(q => !q.gone && !q.q && !q.wk && !q.rod)[i]; if (!p) return null; Object.assign(p, { x, z, state: 'pose', poseWalk: false, hopT: 0 }); return p.d ? p.d.id : 1; },
     hideMe(v) { S.hideMe = !!v; },
     reskin(i, spr) { const p = npcs.filter(q => !q.gone)[i]; if (!p || !o.walk || !o.walk[spr]) return false;
       if (p.ch?.resident && styles[spr]) return resident(styles[spr],p).then(ch=>{
@@ -910,6 +924,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     box.innerHTML = '<div>' + (mobile ? '手機' : '電腦') + '的畫面記憶體不夠，島暫停了</div><div style="font-weight:400;font-size:13px;opacity:.85">已改成省電畫質' + (again ? '' : '，馬上重新載入…') + '</div>' + (again ? '<button type="button" style="font:inherit;padding:8px 18px;border-radius:999px;border:0;background:#f2b544;color:#3a2a10">重新載入島</button>' : '');
     root.appendChild(box); const go = () => { box.remove(); if (o.cb && o.cb.lost) o.cb.lost(); };
     if (again) box.querySelector('button').onclick = go; else setTimeout(go, 900); }, false);
+  const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
+  { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); dock.appendChild(jumpBtn); }
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.lost) return;
     if (S.avEd && S.warmed) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
@@ -917,24 +933,27 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const h = hourNow(); if (Math.abs(h - lastH) > .02) { applyTime(h); lastH = h; updInfo(); }
     if (shFlag) { env.shadowDirty(); shFlag = false; }
     const K = S.keys; if (K.q) S.yawT += dt * 1.8; if (K.e) S.yawT -= dt * 1.8;
+    if (!pd && (S.yv || S.pv)) { turn(S.yv * dt, S.pv * dt); const f = Math.exp(-dt * 11); S.yv *= f; S.pv *= f; if (Math.abs(S.yv) + Math.abs(S.pv) < .04) S.yv = S.pv = 0; }   /* 放開只留一點點滑順 */
     S.yaw += (S.yawT - S.yaw) * Math.min(1, dt * 9); S.pitch += (S.pitchT - S.pitch) * Math.min(1, dt * 9); S.dist += (S.distT - S.dist) * Math.min(1, dt * 6);
     const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw); fwd.set(-sy, 0, -cy); rgt.set(cy, 0, -sy);
     /* 玩家移動 */
     me.moving = false;
     if (S.mode === 'walk' && !S.ent && !(life && life.busy)) {
-      let vx = 0, vz = 0, lim = 1e9; const ix = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0), iy = (K.arrowup || K.w ? 1 : 0) - (K.arrowdown || K.s ? 1 : 0);
+      let vx = 0, vz = 0, lim = 1e9, left = 1e9, fast = false; const ix = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0), iy = (K.arrowup || K.w ? 1 : 0) - (K.arrowdown || K.s ? 1 : 0);
       if (S.seat && ((S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) || ix || iy || S.tgt)) standUp();
       if (S.seat) { /* 坐著不動 */ }
-      else if (S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) { vx = rgt.x * S.joy.x - fwd.x * S.joy.y; vz = rgt.z * S.joy.x - fwd.z * S.joy.y; lim = 5 * dt * Math.min(1, Math.hypot(S.joy.x, S.joy.y)); }
-      else if (ix || iy) { vx = rgt.x * ix + fwd.x * iy; vz = rgt.z * ix + fwd.z * iy; }
-      else if (S.tgt) { const nx = S.tgt.path[0]; if (!nx) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } else { const dx = nx[0] - me.x, dz = nx[1] - me.z, d = Math.hypot(dx, dz); if (d < .1) S.tgt.path.shift(); else { vx = dx; vz = dz; lim = d; } } }
-      const l = Math.hypot(vx, vz); if (l > .01) { const stp = Math.min(5 * dt, lim), mx = vx / l * stp, mz = vz / l * stp; moved = slide(mx, mz);
+      else if (S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) { vx = rgt.x * S.joy.x - fwd.x * S.joy.y; vz = rgt.z * S.joy.x - fwd.z * S.joy.y; lim = WALK * Math.min(1, Math.hypot(S.joy.x, S.joy.y)); fast = S.fast; }
+      else if (ix || iy) { vx = rgt.x * ix + fwd.x * iy; vz = rgt.z * ix + fwd.z * iy; lim = WALK; fast = !!K.shift; }
+      else if (S.tgt) { const nx = S.tgt.path[0]; if (!nx) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } else { const dx = nx[0] - me.x, dz = nx[1] - me.z, d = Math.hypot(dx, dz); if (d < .1) S.tgt.path.shift(); else { vx = dx; vz = dz; lim = FAST; fast = true; left = d; } } }
+      const l = Math.hypot(vx, vz); if (l > .01) { S.spd += ((fast ? FAST : lim) - S.spd) * Math.min(1, dt * 12); const stp = Math.min(S.spd * dt, left), n = Math.ceil(stp / .3) || 1, mx = vx / l * stp / n, mz = vz / l * stp / n; moved = false; for (let i = 0; i < n; i++) moved = slide(mx, mz) || moved;   /* 走得快就分小步，才不會穿過薄牆 */
         if (moved) { S.mvz = mz / Math.max(1e-6, Math.hypot(mx, mz)); me.moving = true; me.ph += dt * 10; const sd = (vx / l) * rgt.x + (vz / l) * rgt.z; if (Math.abs(sd) > .2) me.face = sd > 0 ? 1 : -1; } else if (S.tgt) { S.tgt.stuck = (S.tgt.stuck || 0) + dt; if (S.tgt.stuck > .5) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } }
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
+    if (!me.moving) S.spd = 0; const fastNow = me.moving && S.spd > 4.6; S.fastK += ((fastNow ? 1 : 0) - S.fastK) * Math.min(1, dt * 9);
     if (life) { life.tick(dt); actNow = actFind(); life.act.classList.toggle('on', !!actNow); if (actNow) life.act.textContent = actNow.label;
       const fs = life.probe().fish; bobber.visible = !!fs; if (fs) bobber.position.y = (bobber.userData.up || 0) + (fs.st === 'bite' ? -.55 + Math.sin(t * 20) * .06 : fs.st === 'reel' ? -.4 + Math.sin(t * 14) * .12 : -.25 + Math.sin(t * 2) * .04); }
     S.nbT = (S.nbT || 0) - dt; if (S.nbT <= 0) { S.nbT = 20; syncNeighbors(); syncShells(); }
+    { const on = S.mode === 'walk' && !S.ent && !S.seat && !S.talk && !(life && life.busy) && !(Q && Q.talking); if (on !== S.jbOn) { S.jbOn = on; jumpBtn.classList.toggle('on', on); } }
     /* 門：靠近就浮出提示；往門裡走就自動開門進去 */
     nearDoor = null;
     if (S.mode === 'walk' && !S.ent && !S.seat) { let bd = 2.6; for (const d of DOORS) { const dd = Math.hypot(me.x - d.face.x, me.z - d.face.z); if (dd < bd) { bd = dd; nearDoor = d; } }
@@ -944,7 +963,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     /* 椅子、躺椅：靠近浮出「坐下／躺下」，坐著時頭上是「起來」 */
     nearSeat = null;
     if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
-    if ((nearSeat || S.seat) && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.2, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
+    if ((nearSeat || S.seat) && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; if (S.seat || S.fpK > .5) { if (seatBtn.parentNode !== dock) { seatBtn.style.cssText = ''; seatBtn._b = seatBtn._an = undefined; dock.insertBefore(seatBtn, jumpBtn); } seatBtn.classList.add('on'); } else { if (seatBtn.parentNode === dock) root.appendChild(seatBtn); placeSeatBtn(seatBtn, root, false, () => { const p = proj(new Vector3(st.x, st.y + 1.2, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); } }
     else seatBtn.classList.remove('on');
     if (S.ent) { const E = S.ent, d = E.d; E.t += dt;
       if (d.pivot) d.pivot.rotation.y = Math.min(1, E.t / .45) * 1.6;
@@ -984,7 +1003,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
     const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .025 * S.bobA, bobX = Math.sin(stp) * .01 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
-    eyeV.set(S.cam.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.9) + bobY, S.cam.z + rgt.z * bobX);  /* 2026/11/26 原本 1.55 太低（像小孩視角），調高 */
+    eyeV.set(S.cam.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.9) + bobY, S.cam.z + rgt.z * bobX);  /* 2026/11/26 原本 1.55 太低（像小孩視角），調高 */
     const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空） */
     lookV.set(S.cam.x, S.cam.y + .4 + upK * 2.2, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
@@ -993,10 +1012,11 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     if (fpK > .01) { const k = S.bobA * fpK; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
     /* 人 */
-    for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && p.wd.id === 'w04' ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
-      if (p.ch) { chibiStep(p, dt, t, p.state === 'talk' ? me : (p === me && S.talk ? S.talk : null)); p.grp.position.set(p.x, p.y || 0, p.z); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(hh * .5, hh * .34, 1); }
-      else { p.grp.position.set(p.x, (p.y || 0) + bob, p.z); p.m.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), tilt * p.face); p.m.scale.set(w * p.face * (2 - sq), hh * sq, 1); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(w * .7, w * .4, 1); }
-      if (p.tag) p.tag.position.set(p.x, (p.y || 0) + hh + .35, p.z); if (p.bub) { p.bub.visible = p !== S.talk; p.bub.position.set(p.x, (p.q ? p.y || 0 : 0) + hh + .5 + Math.sin(t * 2.3 + p.ph) * .06, p.z); } }
+    for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); jumpTick(p, dt, p === me ? hopper.ring : null); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && p.wd.id === 'w04' ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
+      if (p.ch) { chibiStep(p, dt, t, p.state === 'talk' ? me : (p === me && S.talk ? S.talk : null)); const jy = p.jy || 0, js = 1 - Math.min(.35, jy * .35); p.grp.position.set(p.x, (p.y || 0) + jy, p.z); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(hh * .5 * js, hh * .34 * js, 1); }
+      else { p.grp.position.set(p.x, (p.y || 0) + bob + (p.jy || 0), p.z); p.m.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), tilt * p.face); p.m.scale.set(w * p.face * (2 - sq), hh * sq, 1); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(w * .7, w * .4, 1); }
+      if (p.tag) p.tag.position.set(p.x, (p.y || 0) + (p.jy || 0) + hh + .35, p.z); if (p.bub) { p.bub.visible = p !== S.talk && !(p.bangT > S.t); p.bub.position.set(p.x, (p.q ? p.y || 0 : 0) + hh + .5 + Math.sin(t * 2.3 + p.ph) * .06, p.z); } }
+    hopper.tick(dt, fastNow && fpK < .5);
     /* 來訪的玩家：太遠不畫，名牌近一點才顯示 */
     for (const p of people) castStep(p);
     for (const p of guests) { const d = Math.hypot(p.x - camPos.x, p.z - camPos.z), v = d < 55; p.grp.visible = v; p.sh.visible = v && !p.sit; p.tag.visible = d < 30 && S.talk !== p; }

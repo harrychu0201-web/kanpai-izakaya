@@ -67,7 +67,7 @@ const CSS = `
 .lfdex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lfdex span{border:2px solid #3a2a1a;border-radius:10px;padding:4px 8px;background:#fff;font-size:14px}.lfdex span.no{opacity:.4}
 .lf-fishing .i3hud,.lf-fishing .i3joy,.lf-fishing .i3info{display:none!important}
 .lfact{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:4;display:none;border:3px solid #3a2a1a;border-radius:999px;background:#ffd27a;color:#3a2a1a;font-weight:900;font-size:22px;min-height:56px;padding:0 26px;box-shadow:0 4px 0 #0004;white-space:nowrap}
-.lfact.on{display:block}.i3campon .lfact{bottom:calc(max(14px,var(--sa-bottom,env(safe-area-inset-bottom,0px))) + 66px)}
+.lfact.on{display:block}
 .lffish{position:absolute;inset:0;z-index:9;display:none;color:#fff;text-shadow:0 2px 4px #000}
 .lffish.on{display:block}
 .lffish .top{position:absolute;left:50%;top:52px;transform:translateX(-50%);width:min(380px,56%);text-align:center;font-weight:900;font-size:19px}

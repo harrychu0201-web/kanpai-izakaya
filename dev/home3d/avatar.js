@@ -485,7 +485,7 @@ function pose(A, moving, t, o2) {
   const R = A.rig; if (!R) return; o2 = o2 || {};
   const br = Math.sin(t * 2.2) * .02, arm = 1.18;
   /* 坐下（2026/12/02）：大腿往前抬平、小腿垂下，手放在腿上；躺下：腿伸直、手貼身（整個人躺平由外面轉 root） */
-  const sit = !!o2.sit, lie = !!o2.lie, g = A.gait ? A.gait(moving, o2.d, t, sit || lie) : null, w = g ? g.k : 0;
+  const sit = !!o2.sit, lie = !!o2.lie, g = A.gait ? A.gait(moving, o2.d, t, sit || lie, o2) : null, w = g ? g.k : 0;
   if (sit) { setRot(R.leftUpperLeg, -1.5, 0, .06); setRot(R.rightUpperLeg, -1.5, 0, -.06); setRot(R.leftLowerLeg, 1.45, 0, 0); setRot(R.rightLowerLeg, 1.45, 0, 0); }
   else if (lie) { setRot(R.leftUpperLeg, 0, 0, .04); setRot(R.rightUpperLeg, 0, 0, -.04); setRot(R.leftLowerLeg, 0, 0, 0); setRot(R.rightLowerLeg, 0, 0, 0); }
   else if (g) {   /* 走路動作一律看 gait.js */

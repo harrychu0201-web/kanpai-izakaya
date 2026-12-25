@@ -236,7 +236,7 @@ export async function resident(spec,p){
  const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
    kind:age===1?'old':''});
  return {root,mat,ok:true,resident:true,update(move,phase,t,pose){
-   const g=gait(move,pose?.d,t,p.sit), breath=Math.sin(t*2.1+seed);
+   const g=gait(move,pose?.d,t,p.sit,pose), breath=Math.sin(t*2.1+seed);
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));
    if(p.greeting&&t>cool){wave=t+1.15;cool=t+18}
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);

@@ -11,7 +11,7 @@ const ON = {
   wood: true,
   photo: true,
 };
-export const FUNCSS = `.i3camp{position:absolute;left:50%;bottom:max(14px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);display:none;gap:10px;z-index:4;width:max-content;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
+export const FUNCSS = `.i3camp{display:none;gap:10px;flex-wrap:wrap-reverse;justify-content:flex-end}
 .i3camp.on{display:flex}.i3cb{display:flex;align-items:center;gap:7px;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font:inherit;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;white-space:nowrap;cursor:pointer}
 .i3cb:active{transform:translateY(3px);box-shadow:0 1px 0 #0004}.i3cb.hot{background:#ffd98a}.i3cb.bad{background:#ffb199}.i3cb i{display:flex}.i3cb i b{width:15px;height:15px;border-radius:50%;margin-left:-3px;border:2px solid #3a2a1a}
 .i3cnt{position:absolute;inset:0;display:flex;align-items:flex-start;padding-top:10px;box-sizing:border-box;justify-content:center;font-weight:900;font-size:84px;color:#fff;text-shadow:0 4px 0 #3a2a1a,0 0 24px #0009;z-index:40;pointer-events:none}

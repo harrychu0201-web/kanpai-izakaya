@@ -79,7 +79,7 @@ export async function dress(A, body, mats) {
   const base = body.position.y, gait = makeGait({ ...legs, unit: scale });
   // 這兩個模型的手臂垂在身側，肘膝各自有轉軸。
   A.update = (moving, phase, t, pose = {}) => {
-    const rest = pose.sit || pose.lie, g = gait(moving, pose.d, t, rest);
+    const rest = pose.sit || pose.lie, g = gait(moving, pose.d, t, rest, pose);
     const breath = Math.sin(t * 2.1);
     limbs.forEach(({ sign, arm, elbow, leg, knee, foot }, i) => {
       const a = g.arms[i];
