@@ -17,6 +17,7 @@ C55 · Claude 已上線，等 Harry 用手機聽 · 釣魚的聲音（Harry 2026
 - 全部當場合成、沒有音檔。接 `SND.sfx`，音效開關和音量都跟遊戲一樣；沒開音效就不建聲音，不會打斷玩家自己的音樂。之後島上其他聲音也走 `cb.sound`，不要另開 AudioContext。
 - 測過：proof、`fishsound`（新，每一步量音量、關音效零聲音）、`fishing`；離線量過 19 種聲音的大小和頻率。沒測：真機喇叭、實際好不好聽（要 Harry 聽）。
 - 沒做：海浪和海鷗叫聲。
+- 順手修：`.i3side`（角色、布置）在釣魚和營火拍照時沒收起來，原本的隱藏規則被 `.home3.czi .i3side` 蓋過。之後島上新增常駐按鈕，記得釣魚（`.lf-fishing`）和拍照（`.i3shot`）要收，`fishing` 測試會擋。
 
 C54 · Claude 已上線，等 Harry 用手機試 · 我的島常用按鈕移出選單（Harry 2026/12/26 選「A」＋「左一可以」）。動 `dev/home3d/island.js` 的 `hudBtns`／`drawMenu`／`CZCSS`、`tools/check_game.py`、`docs/ISLAND_STYLE.md`。
 - 測過：proof、home3d（含朋友的島）、islandatlas、avatar、sit、islandmove、homekeep、homelife、fishing，七種螢幕大小量過不互相蓋住。沒測：真機。

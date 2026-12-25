@@ -144,7 +144,7 @@ const CZCSS = `
 .home3.czi .i3hud .czb svg{width:32px;height:32px}
 .home3.czi .i3hud{align-items:flex-start}
 .home3.czi .i3side{position:absolute;left:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));top:84px;display:flex;flex-direction:column;gap:12px;z-index:3}
-.home3.czi .h3card.on~.i3side,.lf-fishing .i3side,.i3shot .i3side{display:none}
+.home3.czi .h3card.on~.i3side,.home3.lf-fishing .i3side,.home3.i3shot .i3side{display:none!important}
 .home3.czi .czk{border:0;background:none;padding:0;margin:0;font:inherit;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#fffaf0;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;text-shadow:0 1px 2px #3a2818,0 0 4px #3a2818,0 0 7px #3a281899}
 .home3.czi .czk i{width:66px;height:66px;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402030;display:grid;place-items:center;transition:transform .12s}
 .home3.czi .czk svg{width:32px;height:32px}.home3.czi .czk:active i{transform:scale(.93)}.home3.czi .czk.on i{background:#f3dcae}
