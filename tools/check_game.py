@@ -5377,7 +5377,7 @@ def sc_yuya(b, base):
         # 首頁是櫃台：四個玩法都在畫面裡、按鈕不出界不互蓋；門口站的就是今天第一位客人；點相簿和木箱也打得開；☰ 有選單
         f.wait_for_function("__yu.cur==='lobby'&&__yu.guest.g.visible", timeout=T); g0 = f.evaluate('__yu.guest.id')
         lb = f.evaluate("[...document.querySelectorAll('#ov.lob .lb')].map(b=>{const r=b.getBoundingClientRect();return [b.dataset.k,r.left,r.top,r.right,r.bottom]})")
-        assert sorted(a[0] for a in lb) == ['book', 'gd', 'go', 'shop'], '湯屋櫃台：按鈕不齊 %s' % lb
+        assert sorted(a[0] for a in lb) == ['book', 'gd', 'go', 'map', 'shop'], '湯屋櫃台：按鈕不齊 %s' % lb
         for i, a in enumerate(lb):
             assert a[1] >= 0 and a[2] >= 0 and a[3] <= vw and a[4] <= vh and a[4] - a[2] >= 44, '湯屋櫃台：按鈕出界或太小 %s' % a
             for b2 in lb[i + 1:]: assert a[3] <= b2[1] or b2[3] <= a[1] or a[4] <= b2[2] or b2[4] <= a[2], '湯屋櫃台：按鈕互蓋 %s %s' % (a, b2)
@@ -5409,6 +5409,17 @@ def sc_yuya(b, base):
         fr.locator('#ban.on').wait_for(timeout=T)
         if not f.evaluate('!!__yu.G.end.id'): raise AssertionError('湯屋：沒有結局')
         yu_to_shoes(pg, f, fr)
+        # 浴池地圖：錢不夠買不了；錢夠要按兩次才買；買了露天風呂點進去是岩石池，旁邊有一起泡的客人；室內壁畫不受影響
+        pg.evaluate("ST.coins=1000;save()"); f.evaluate('__yu.title()'); fr.locator('.lb[data-a=map]').click(); fr.locator('.mt[data-i=open]').click(); assert not f.evaluate("__yu.SV.own.includes('open')"), '湯屋：錢不夠也買得到露天風呂'
+        mt = f.evaluate("[...document.querySelectorAll('.mt,.mbk')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})")
+        for i, a in enumerate(mt):
+            assert a[0] >= 0 and a[1] >= 0 and a[2] <= vw and a[3] <= vh and a[3] - a[1] >= 44, '浴池地圖：按鈕出界或太小 %s' % a
+            for q in mt[i + 1:]: assert a[2] <= q[0] or q[2] <= a[0] or a[3] <= q[1] or q[3] <= a[1], '浴池地圖：按鈕互蓋'
+        fr.locator('.mbk').click(); pg.evaluate("ST.coins=1000000;save()"); fr.locator('.lb[data-a=map]').click(); fr.locator('.mt[data-i=open]').click(); assert not f.evaluate("__yu.SV.own.includes('open')"), '露天風呂按一下就買了，沒有再確認'
+        fr.locator('.mt[data-i=open]').click(); assert f.evaluate("__yu.SV.own.includes('open')") and pg.evaluate('ST.coins') == 100000, '露天風呂沒買到或扣錢不對'
+        f.evaluate("__yu.skip('bath')"); pg.wait_for_timeout(1300); fr.locator('.mt[data-i=open]').click(); fr.locator('.chip[data-id=duck]').wait_for(timeout=T); assert f.evaluate("__yu.SV.view==='open'&&__yu.SV.wall!=='open'&&__yu.G.pals.length>0"), '露天風呂：不是在岩石池，或沒有一起泡的客人'
+        fr.locator('.chip[data-id=duck]').click(); fr.locator('#go.on').click(); fr.locator('#ban.on').wait_for(timeout=T); assert f.evaluate("__yu.G.pals.every(a=>a.pay>=0)"), '露天風呂：一起泡的客人沒有反應'
+        f.evaluate("__yu.skip('');__yu.title()"); fr.locator('.lb[data-a=shop]').click(); assert not f.evaluate("!!document.querySelector('[data-s=open]')"), '商店還在賣露天風呂'; fr.locator('#ov [data-a=x]').click()
         # 大浴場：點柴再點池子要變熱；拖客人進池子要坐進去
         f.evaluate('__yu.title()'); fr.locator('[data-a=gd]').click(); f.wait_for_function("__yu.GR.on&&__yu.cur==='grand'&&__yu.GR.N.list.some(q=>q.st==='wait')", timeout=T)
         assert not f.evaluate('__yu.guest.g.visible'), '湯屋：首頁門口的客人跑進大浴場站在池子裡'
@@ -5426,6 +5437,7 @@ def sc_yuya(b, base):
         f.evaluate("()=>{const R=__yu.GR;R.pools[0].q.forEach(q=>q.pr=-9);R.pools[1].mix=[];R.addMix(R.pools[1],'duck')}")
         dg(f.evaluate("(()=>{const q=__yu.GR.pools[0].q[0];return __yu.proj(q.x,.58,q.z)})()"), at(1)); f.wait_for_function('__yu.GR.pools[1].q.length>0', timeout=T)
         # 有人排在池子正前方時，按池子裡的臉要抓到池子裡那位
+        assert f.evaluate("(()=>{const R=__yu.GR,p=R.pools[0],m=p.mix.slice();p.mix=[];['duck','yuzu','rose'].forEach(k=>R.addMix(p,k));const a=p.stew;R.addMix(p,'mint');const b=p.stew&&p.mix.length===4;p.mix=m;return !a&&b})()"), '大浴場：超過三種沒有變大雜燴湯'
         g = f.evaluate("""()=>{const R=__yu.GR,N=R.N,s=R.pools[1].q[0],w=N.list.find(q=>q.st==='wait'||q.st==='in')||null;s.pr=-9;if(!w)return 0;w.st='wait';const tx=__yu.proj(s.x,.62,s.z)[0],X=[0,1,2,3,4,5,6].map(i=>-3.12+i*.78).sort((a,b)=>Math.abs(__yu.proj(a,.6,1.3)[0]-tx)-Math.abs(__yu.proj(b,.6,1.3)[0]-tx))[0];w.x=w.tx=X;w.z=w.tz=1.3;w.gr.position.set(X,0,1.3);const p=__yu.proj(s.x,.62,s.z);R.down(p[0],p[1]);R.move(p[0]+30,p[1]-30);const ok=s.st==='lift';R.up(p[0],p[1]);return ok?1:2}""")
         assert g != 2, '湯屋：想拉池子裡的人卻抓到排隊的人'
         dg(chip('.chip[data-id=yuzu]'), at(1)); f.wait_for_function("__yu.GR.pools[1].cb&&__yu.GR.pools[1].cb.id==='gold'&&__yu.GR.gd.mx.gold>0", timeout=T)

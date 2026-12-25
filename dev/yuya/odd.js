@@ -27,6 +27,8 @@ export const MIX = [
   { id: 'chill', n: '冰可樂湯', m: ['cola', 'ice'], fx: 'bub', s: '少一根吸管', h: '這樣喝才對味' },
   { id: 'rainbow', n: '彩虹湯', m: ['duck', 'rose', 'yuzu'], fx: 'star', s: '哇————', h: '小鴨、花、果子，三樣一起', rb: 1 },
 ];
+// 大雜燴湯：love 超愛、x 跑掉、m 硬撐
+export const STEW = { love: ['mob6', 'kazuo', 'emily', 'ryuji', 'robot', 'nakamura'], y: ['什麼都有，賺到了！', '這才叫料多味美！', '老闆，再加！'], x: ['這是湯還是廚餘？', '我要回家！', '水在看我！'], m: ['我是不是被煮了……', '這是什麼顏色……', '先不要聞……'] };
 export const mixOf = l => { const k = l.slice().sort().join(); return MIX.find(m => m.m.join() === k); };
 export function createOdd({ MD, MESH, canvasTex, P }) {
   const { M, std, add, lathe, rbox, merge, xf } = MD, G = () => new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;

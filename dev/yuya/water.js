@@ -10,18 +10,26 @@ export function createWater({ X0, X1, Z0, Z1, wallZ, wallY0, wallY1, wallX }) {
   const N = DX * DZ; let d = [0, 1, 2, 3].map(() => new Float32Array(N)), d2 = [0, 1, 2, 3].map(() => new Float32Array(N));
   let vx = new Float32Array(N), vz = new Float32Array(N), vx2 = new Float32Array(N), vz2 = new Float32Array(N);
   const buf = new Uint8Array(N * 4), dye = new THREE.DataTexture(buf, DX, DZ); dye.magFilter = dye.minFilter = THREE.LinearFilter; dye.needsUpdate = true;
+  // 池底的卵石先畫成一張可以接起來的圖，水面就不用每個像素現算
+  function pebbles() { const S = 512, n = 16, b = new Uint8Array(S * S * 4), pt = []; let sd = 9; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n * n; i++) pt.push([.15 + .7 * r(), .15 + .7 * r(), r()]); const cl = (v, a, c) => v < a ? a : v > c ? c : v;
+    for (let y = 0, k = 0; y < S; y++) for (let x = 0; x < S; x++, k += 4) { const u = x / S * n, v = y / S * n, iu = u | 0, iv = v | 0; let a = 9, c = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const q = pt[(iv + j + n) % n * n + (iu + i + n) % n], d = Math.hypot(iu + i + q[0] - u, (iv + j + q[1] - v) * 1.25); if (d < a) { c = a; a = d; id = q[2]; } else if (d < c) c = d; } let e = cl((c - a) / .5, 0, 1); e = (.62 + .5 * e * e * (3 - 2 * e)) * (1.25 - .75 * a); const C = id > .88 ? [.155, .17, .155] : [.045 + .075 * id, .095 + .095 * id, .105 + .08 * id]; for (let z = 0; z < 3; z++) b[k + z] = cl(C[z] * e * 255, 0, 255); b[k + 3] = 255; }
+    const t = new THREE.DataTexture(b, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
   const U = {
     dye: { value: dye }, mural: { value: null }, time: { value: 0 }, wall: { value: new THREE.Vector4(wallZ, wallY0, wallY1, wallX) },
-    ext: { value: new THREE.Vector4(X0, Z0, LX, LZ) }, guest: { value: new THREE.Vector4(0, -.35, 0, 0) }, lamp: { value: new THREE.Color('#ffcf8a') }, ceil: { value: new THREE.Color('#5a3a26') }, foam: { value: 0 }, night: { value: 0 }, hot: { value: 0 }, flash: { value: new THREE.Color(0, 0, 0) },
+    ext: { value: new THREE.Vector4(X0, Z0, LX, LZ) }, guest: { value: new THREE.Vector4(0, -.35, 0, 0) }, lamp: { value: new THREE.Color('#ffcf8a') }, ceil: { value: new THREE.Color('#5a3a26') }, foam: { value: 0 }, night: { value: 0 }, hot: { value: 0 }, flash: { value: new THREE.Color(0, 0, 0) }, rock: { value: 0 }, pebT: { value: pebbles() }, lampP: { value: new THREE.Vector3() },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: `varying vec3 wp;varying vec3 nn;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;nn=normal;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `precision highp float;varying vec3 wp;varying vec3 nn;uniform sampler2D dye;uniform sampler2D mural;uniform float time,foam,night,hot;uniform vec4 wall,ext,guest;uniform vec3 lamp,ceil,flash;
+    fragmentShader: `precision highp float;varying vec3 wp;varying vec3 nn;uniform sampler2D dye;uniform sampler2D mural;uniform float time,foam,night,hot,rock;uniform sampler2D pebT;uniform vec3 lampP;uniform vec4 wall,ext,guest;uniform vec3 lamp,ceil,flash;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float caus(vec2 p){float t=time*.55;vec2 q=p*3.2;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.3+t+float(i)*1.7),cos(q.x*1.25-t*.9+float(i)*2.3))*.62;a+=1./(.35+abs(sin(q.x)+cos(q.y))*2.6);}return pow(a/3.,1.7);}
+// 露天岩石池：輪廓和 rock.js 的 edge() 同一條公式；池底是大小不一的卵石
+float edge(vec2 p){vec2 q=(p-vec2(0.,.35))/vec2(2.44,1.8);float t=atan(q.y,q.x);return length(q)/(1.+.05*sin(3.*t+1.)+.035*sin(5.*t+2.2));}
+vec3 peb(vec2 p){return texture2D(pebT,p*.35).rgb*vec3(.62,.96,1.04);}
 void main(){
+ float eg=0.;if(rock>.5){eg=edge(wp.xz);if(eg>1.12)discard;}
  vec3 V=normalize(cameraPosition-wp);
  vec2 fl=vec2(ns(wp.xz*5.+time*.5)-ns(wp.xz*5.+vec2(.35,0)+time*.5),ns(wp.zx*5.-time*.42)-ns(wp.zx*5.+vec2(.35,0)-time*.42))*.16;
  vec3 nrm=normalize(vec3(nn.x+fl.x,nn.y,nn.z+fl.y));
@@ -29,7 +37,7 @@ void main(){
  vec3 rf=refract(-V,nrm,.75);float tt=(-.72-wp.y)/min(rf.y,-.2);vec3 f=wp+rf*tt;
  vec2 g=f.xz/.21;vec2 gi=floor(g),gf=fract(g);float gr=smoothstep(.0,.07,gf.x)*smoothstep(.0,.07,gf.y)*smoothstep(1.,.93,gf.x)*smoothstep(1.,.93,gf.y);
  float hh=hs(gi);vec3 tile=mix(vec3(.10,.42,.50),vec3(.20,.60,.62),hh);if(hs(gi+7.)>.86)tile=vec3(.62,.82,.78);if(hs(gi+31.)>.965)tile=vec3(.86,.55,.25);
- tile=mix(vec3(.55,.68,.66),tile,gr);tile*=.66+.4*caus(f.xz+nrm.xz*.6);
+ tile=mix(vec3(.55,.68,.66),tile,gr);if(rock>.5)tile=peb(f.xz)*mix(1.,.55,smoothstep(.75,1.02,eg))+vec3(.0,.04,.05);if(rock>.5)tile=mix(tile,vec3(.012,.105,.125),.42);tile*=rock>.5?.7+.5*caus(f.xz+nrm.xz*.6):.66+.4*caus(f.xz+nrm.xz*.6);
  vec2 uv=vec2((wp.x-ext.x)/ext.z,(wp.z-ext.y)/ext.w);vec4 dc=texture2D(dye,uv+nrm.xz*.05);
  float den=dc.a*2.;vec3 dcol=dc.a>.004?dc.rgb/dc.a:vec3(.8);dcol=pow(clamp(dcol,0.,1.),vec3(2.2));
  float thick=clamp(1.-exp(-den*2.1),0.,.97);
@@ -44,8 +52,10 @@ void main(){
   if(vy>0.&&vy<1.)rc=texture2D(mural,vec2(clamp(ux,.0,1.),vy)).rgb;else if(vy<=0.)rc=vec3(.42,.52,.52);else rc=mix(ceil,texture2D(mural,vec2(clamp(ux,0.,1.),.99)).rgb,night);}
  float nv=max(dot(nrm,V),0.);float fr=.05+.62*pow(1.-nv,3.2);fr*=mix(1.,.72,thick);
  col=mix(col,rc,clamp(fr,0.,.8));
+ // 雪見燈籠的倒影：左右窄、上下拉長
+ if(rock>.5){vec3 L=normalize(lampP-wp);float dx=(R.x/max(-R.z,.05)-L.x/max(-L.z,.05)),dy=R.y-L.y;col+=vec3(1.,.55,.18)*exp(-dx*dx*46.)*exp(-dy*dy*7.)*.85*step(R.z,-.02);col=mix(col,col*.55,smoothstep(.9,1.04,eg));}
  // 燈的亮點
- vec3 L1=normalize(vec3(-1.9,2.3,-1.0)-wp),L2=normalize(vec3(1.9,2.3,-1.0)-wp);float s=pow(max(dot(R,L1),0.),240.)+pow(max(dot(R,L2),0.),240.);col+=lamp*s*.9;
+ vec3 L1=normalize(vec3(-1.9,2.3,-1.0)-wp),L2=normalize(vec3(1.9,2.3,-1.0)-wp);float s=(pow(max(dot(R,L1),0.),240.)+pow(max(dot(R,L2),0.),240.))*(1.-rock);col+=lamp*s*.9;
  col+=flash*(.18+.5*pow(max(R.y,0.),2.))*fr*2.;
  // 泡泡
  if(foam>.01){vec2 p=wp.xz*7.;float c=1e3;vec2 ip=floor(p);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j));vec2 cc=o+vec2(hs(ip+o),hs(ip+o+9.))-fract(p);float rr=length(cc)-.28*hs(ip+o+3.);c=min(c,rr);}float mask=smoothstep(1.-foam,1.-foam+.35,ns(wp.xz*1.6+3.)+.25*foam);vec3 fc=vec3(.95,.95,1.)*(.86+.16*smoothstep(.45,.0,c));col=mix(col,fc,mask*.94);}
