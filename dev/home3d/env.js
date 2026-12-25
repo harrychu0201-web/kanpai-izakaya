@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, FXAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect, Effect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { TAAPass } from './taa.js';
+import { softLib, SOFTM } from './soft.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /* ── 雜訊 ── */
@@ -102,7 +103,7 @@ export function makeEnv(o) {
   /* 陰影只用得到「深度」，three 另外配的彩色那張（2048 時 16.8MB）沒人看：先給一張最小格式的，手機省 12.6MB，畫面一樣（2026/12/24 島常常當機） */
   { const sm = sun.shadow.map = new THREE.WebGLRenderTarget(SS, SS, { format: THREE.RedFormat }), dt = sm.depthTexture = new THREE.DepthTexture(SS, SS, THREE.UnsignedIntType); dt.format = THREE.DepthFormat; dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; }
   const SHC = { x: -2, z: -80 };
-  Object.assign(sun.shadow.camera, { left: -175, right: 175, top: 175, bottom: -175, near: 1, far: 900 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .08;
+  Object.assign(sun.shadow.camera, { left: -175, right: 175, top: 175, bottom: -175, near: 1, far: 900 }); sun.shadow.bias = -.0004; sun.shadow.camera.layers.mask = 3; sun.shadow.intensity = .62; /* 影子鏡頭要自己的圖層：不設的話 three 會拿主鏡頭那一層（只有 31），整張陰影圖是空的，島上什麼影子都沒有 */ sun.shadow.normalBias = .08;
   sun.target.position.set(SHC.x, 0, SHC.z); scene.add(sun, sun.target); sun.layers.enable(31); const shRT = new THREE.WebGLRenderTarget(4, 4); sun.shadow.camera.updateProjectionMatrix();
   /* 路燈的真實光：只有 4 盞（跟著玩家挪到最近的路燈），白天關掉 */
   const LAMPL = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight('#ffbf70', 0, 13, 1.7); l.visible = false; scene.add(l); LAMPL.push(l); }
@@ -155,7 +156,7 @@ export function makeEnv(o) {
     const townD = (x, z) => { let d = Math.hypot(x, z) - 6.4; for (const q of (o.roads || [])) d = Math.min(d, segDist(x, z, q[0], q[1], q[2], q[3])); return d; };
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i), C = coast(x, z);
       let sand = 1 - smoothstep(sandW(x, z, C.wS) - 2, sandW(x, z, C.wS) + 2, C.c); sand = Math.max(sand, 1 - smoothstep(WL + .05, WL + .3, y)); sand *= 1 - C.wE * .85;
-      const pd = pathD(x, z); const dirt = C.c > 6 && rectDist(x, z) > .5 ? 1 - smoothstep(1.2, 2.6, pd + (fbm(x * .4, z * .4, 2) - .5) * 1.2) : 1 - smoothstep(1.2, 2.0, townD(x, z) + (fbm(x * .35, z * .35, 2) - .5) * .5);
+      const pd = pathD(x, z); const dirt = C.c > 6 && rectDist(x, z) > .5 ? 1 - smoothstep(1.2, 2.6, pd + (fbm(x * .4, z * .4, 2) - .5) * 1.2) : 1 - smoothstep(.8, 1.5, townD(x, z) + (fbm(x * .35, z * .35, 2) - .5) * .5);
       const rock = Math.max(smoothstep(.74, .56, nn.getY(i)), C.wE * (1 - smoothstep(4, 10, C.sE)) * smoothstep(WL, WL + 1.2, y) * smoothstep(3, 10, rectDist(x, z) + 6));
       spl[i * 3] = sand; spl[i * 3 + 1] = dirt; spl[i * 3 + 2] = rock; }
     /* 草地遮罩＋高度：給草葉著色器、水的深淺用（512×512，一格約 0.65 公尺） */
@@ -186,10 +187,12 @@ export function makeEnv(o) {
           float bn = (mac2.r - .5) * .9;
           float sandW = clamp(vSp.x + bn * .35, 0., 1.), dirtW = clamp(vSp.y + bn * .5 - .1, 0., 1.), rockW = clamp(vSp.z + bn * .3, 0., 1.);
           vec3 gA = texture2D(tG, wuv / 5.).rgb, gB = texture2D(tG, wuv / 11. + .5).rgb;
-          vec3 grass = mix(gA, gB, .35) * mix(vec3(1.62,1.06,1.0), vec3(1.42,1.02,1.0), mac.r);
+          vec3 gg = mix(gA, gB, .5); float gl = dot(gg, vec3(.3,.59,.11));
+          float pt = smoothstep(.42, .62, mac.r * .5 + mac2.r * .5);
+          vec3 grass = mix(vec3(0.1525,0.2975,0.045), vec3(0.215,0.375,0.0675), pt) * mix(1., gl / .26, .35);
           vec3 sand = mix(texture2D(tS, wuv / 4.5).rgb, texture2D(tS, wuv / 13.).rgb, .4) * (.92 + mac.g * .16) * vec3(1.14,1.0,.82);
           float wet = 1. - smoothstep(uWL - .25, uWL + .55, vWp.y); sand *= mix(1., .68, wet); sand = mix(sand, sand * vec3(.9,.95,1.05), wet);
-          vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.72,.44,.22), .78) * 1.1 * (.92 + mac.r * .16);
+          vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.62,.46,.28), .78) * 1.1 * (.92 + mac.r * .16);
           vec3 rock = texture2D(tR, wuv / 6.).rgb;
           vec3 col = mix(grass, sand, smoothstep(.35, .65, sandW)); col = mix(col, dirt, smoothstep(.3, .7, dirtW)); col = mix(col, rock, smoothstep(.35, .7, rockW));
           gl_FragColor = vec4(col, 1.);
@@ -201,7 +204,8 @@ export function makeEnv(o) {
       /* 草、沙、泥、岩的原圖已經混進上面那張大圖，之後用不到：馬上還給手機 */
       for (const t of [TEX_GRASS, TEX_SAND, TEX_DIRT, TEX_ROCK, TEX_MACRO]) { t.dispose(); t.image.width = t.image.height = 1; } }
     const TEX_DET = canvasTex((g2, S) => { const r = mulberry(41); g2.fillStyle = '#808080'; g2.fillRect(0, 0, S, S); g2.lineCap = 'round';
-      for (let i = 0; i < 7000; i++) { const x = r() * S, y = r() * S, l = 3 + r() * 8, a = -Math.PI / 2 + (r() - .5) * 1.2, v = 90 + r() * 90 | 0; g2.strokeStyle = `rgb(${v},${v},${v})`; g2.lineWidth = 1 + r() * 1.3; wrapDraw(g2, S, x, y, (X, Y) => { g2.beginPath(); g2.moveTo(X, Y); g2.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); g2.stroke(); }); } }, 256);
+      for (let i = 0; i < 40; i++) { const x = r() * S, y = r() * S, q = 30 + r() * 50, v = r() < .5 ? 142 : 116; wrapDraw(g2, S, x, y, (X, Y) => { const gr = g2.createRadialGradient(X, Y, 0, X, Y, q); gr.addColorStop(0, `rgba(${v},${v},${v},.5)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g2.fillStyle = gr; g2.fillRect(X - q, Y - q, q * 2, q * 2); }); }
+      for (let i = 0; i < 130; i++) { const x = r() * S, y = r() * S, l = 9 + r() * 6, v = r() < .55 ? 168 : 98; g2.strokeStyle = `rgba(${v},${v},${v},.75)`; g2.lineWidth = 4.5; wrapDraw(g2, S, x, y, (X, Y) => { for (const a of [-.62, 0, .62]) { g2.beginPath(); g2.moveTo(X + a * 5, Y); g2.quadraticCurveTo(X + a * 6, Y - l * .6, X + a * l * 1.1, Y - l * (1 - Math.abs(a) * .35)); g2.stroke(); } }); } }, 512);
     TEX_DET.colorSpace = THREE.NoColorSpace;
     const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
     m.onBeforeCompile = sh => {
@@ -210,7 +214,7 @@ export function makeEnv(o) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tB, tDet; uniform vec4 uBox; varying vec3 vWp;')
         .replace('#include <map_fragment>', `
           vec3 base = texture2D(tB, (vWp.xz - uBox.xy) / uBox.zw).rgb;
-          float det = texture2D(tDet, vWp.xz / 2.2).r;
+          float det = texture2D(tDet, vWp.xz / 4.4).r;
           float near = 1. - smoothstep(18., 55., length(vWp - cameraPosition));
           diffuseColor.rgb *= base * mix(1., .55 + det * .9, near);`);
     };
@@ -273,14 +277,14 @@ export function makeEnv(o) {
   let clearAt = null; function clearGrass(x, z, rx, rz) { clearAt = [x, z, rx, rz]; if (grassField) grassField.material.uniforms.uClear.value.set(...clearAt); }
   function makeGrass() {
     /* 2026/12/23 作者看圖選「疏」：地面乾淨、偶爾幾叢短草（密的像雜草）。一片草 1 個三角形，14 片一叢 */
-    const N = mobile ? 16000 : 40000, R = mobile ? 22 : 28, TUFT = 14;
+    const N = mobile ? 7000 : 18000, R = mobile ? 22 : 28, TUFT = 8;
     const base = new THREE.BufferGeometry();
-    base.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, 0, 1, 0], 3)); base.setIndex([0, 1, 2]);
+    base.setAttribute('position', new THREE.Float32BufferAttribute([-.34, 0, 0, .34, 0, 0, -.5, .5, 0, .5, .5, 0, -.36, .84, 0, .36, .84, 0, 0, 1, 0], 3)); base.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
     const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.instanceCount = N;
     const off = new Float32Array(N * 4), r = mulberry(31);
     /* 位置存成 -1～1，畫的時候再乘半徑：低畫質是縮小範圍，不是把草抽稀，間距永遠一樣 */
     let cx = 0, cz = 0, ch = 0; for (let i = 0; i < N; i++) { if (i % TUFT === 0) { cx = r() * 2 - 1; cz = r() * 2 - 1; ch = .35 + r() * .65; }
-      const a = r() * 6.283, d = Math.sqrt(r()) * .2 / R; off[i * 4] = cx + Math.cos(a) * d; off[i * 4 + 1] = cz + Math.sin(a) * d; off[i * 4 + 2] = ch * (.6 + r() * .4); off[i * 4 + 3] = r() * 6.283; }
+      const a = (i % TUFT) / TUFT * 6.283 + (r() - .5) * .5, d = (.03 + (i % 2) * .05) / R; off[i * 4] = cx + Math.cos(a) * d; off[i * 4 + 1] = cz + Math.sin(a) * d; off[i * 4 + 2] = ch * (.8 + r() * .2) * (i % 2 ? .8 : 1); off[i * 4 + 3] = a; }
     g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4));
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true,
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) }, uClear: { value: new THREE.Vector4(0, 0, 0, 0) } }]),
@@ -295,17 +299,16 @@ export function makeEnv(o) {
           float inside = step(0., huv.x) * step(huv.x, 1.) * step(0., huv.y) * step(huv.y, 1.);
           float dist = length(wxz - cameraPosition.xz);
           float fade = (1. - smoothstep(uR*.45, uR*.95, length(rel)));
-          float h = (.25 + off.z * .3) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
+          float h = (.17 + off.z * .15) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
           if (uClear.z > 0.) { vec2 q = (wxz - uClear.xy) / uClear.zw; h *= smoothstep(.85, 1.15, length(q)); }   /* 鋪了坐墊的地方不長草 */
-          float w = (.042 + off.z * .022) * (1. + smoothstep(4., uR, dist) * 1.8);
+          float w = (.066 + off.z * .03) * (1. + smoothstep(8., uR, dist) * .5);
           vec3 p = position; vH = p.y;
-          float ang = off.w; vec2 dir = vec2(cos(ang), sin(ang));
+          float ang = off.w; vec2 dir = vec2(sin(ang), cos(ang));
           float wind = sin(uT*1.8 + wxz.x*.35 + wxz.y*.22) * .5 + sin(uT*3.3 + wxz.x*.9) * .18 + .25;
-          float bend = p.y * p.y * (.18 + .32 * wind) * h;
-          vec3 wp = vec3(wxz.x + dir.x * p.x * w + dir.y * bend * .6 + bend * .5, ht.r + p.y * h - .03, wxz.y - dir.y * p.x * w + dir.x * bend * .6 + bend * .2);
-          vec3 tip = mix(vec3(.10,.33,.035), vec3(.26,.46,.05), ht.b);
-          vCol = mix(vec3(.055,.2,.026), tip, pow(p.y, .8));
-          vCol = mix(vCol, mix(vec3(.05,.17,.03), tip, .55), smoothstep(6., uR * .9, dist) * .7);
+          float bend = p.y * p.y * (.10 + .2 * wind) * h; float lean = p.y * p.y * (.35 + off.z * .5) * h;
+          vec3 wp = vec3(wxz.x + dir.x * p.x * w + dir.y * lean + bend * .5, ht.r + p.y * h * (1. - .18 * p.y) - .03, wxz.y - dir.y * p.x * w + dir.x * lean + bend * .2);
+          vec3 tip = mix(vec3(0.125,0.2675,0.0375), vec3(0.17,0.325,0.0525), ht.b);
+          vCol = mix(vec3(.095,.205,.030), tip, pow(p.y, .8));
           vShade = .78 + .22 * off.z;
           vec4 mvPosition = viewMatrix * vec4(wp, 1.); gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
@@ -655,6 +658,7 @@ export function makeEnv(o) {
         if (!m.userData.tint) { m.userData.tint = 1; const T = { Wood: '#6b4a30', LightWood: '#a37a50', DarkWood: '#4a3222', String: '#c8b48a', Green: '#6f8a3c', LightGreen: '#93ab55', WoodSide: '#a37a50' }[m.name]; if (T) m.color.set(T); }
         if (/^Fire/i.test(m.name || '')) ob.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .36, .05).multiplyScalar(1.6), name: 'FireGlow' });
       });
+      softLib(lib); windify(SOFTM.leaf, .004);
       if (envDirty) updateEnvMap();
       stats = buildInstances(lib); makeGrass();
       for (const f of fires) { const pl = new THREE.PointLight('#ffad5a', 6 * f.k, f.k === 1 ? 15 : 9, 1.6); pl.position.set(f.x, H(f.x, f.z) + 1.1, f.z); pl.userData.k = f.k; scene.add(pl); fireLights.push(pl); }
