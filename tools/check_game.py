@@ -3257,7 +3257,9 @@ def sc_islandmove(b, base):
         E("HOME3.teleport(0,9.5)"); E("[HOME3.npcAt(0,1.6,9.6),HOME3.npcAt(1,-1.6,9.4)]"); W(500)
         j = box('.i3jump', '跳'); T('touchStart', (j['x'] + 30, j['y'] + 30)); T('touchEnd'); hi = 0
         for _ in range(25): hi = max(hi, st()['jy']); W(40)
-        W(600); s = st(); must(hi > .1 and s['jy'] == 0, '跳不起來或沒有落地：最高 %s、最後 %s' % (hi, s['jy'])); must('scared' in s['react'] and 'join' in s['react'], '旁邊的人沒有反應：%s' % s['react'])
+        W(600); s = st(); must(hi > .1 and s['jy'] == 0, '跳不起來或沒有落地：最高 %s、最後 %s' % (hi, s['jy'])); must(len(s['react']) == 1, '跳一下應該只有一個人反應：%s' % s['react'])
+        for _ in range(3): T('touchStart', (j['x'] + 30, j['y'] + 30)); T('touchEnd'); W(1100)   # 2026/12/26 Harry：次數不要太多
+        must(len(st()['react']) == 1, '連續跳，旁邊的人反應太多次：%s' % st()['react'])
         E("HOME3.teleport(9.2,50.4)"); W(1200); apart(box('.lfact', '釣魚'), box('.i3jump', '跳'), '釣魚和跳')
         E("HOME3.teleport(0,5.7)"); W(900); must('坐下' in pg.inner_text('.i3door:visible'), '椅子旁邊沒有「坐下」'); pg.click('.i3door:visible', force=True); W(700)
         must(E("!!HOME3.probe().seat"), '沒坐下'); box('.i3dock .i3door', '起來'); must(not pg.is_visible('.i3jump'), '坐著時不該有「跳」'); pg.click('.i3dock .i3door'); W(500); must(not E("!!HOME3.probe().seat"), '按「起來」站不起來')

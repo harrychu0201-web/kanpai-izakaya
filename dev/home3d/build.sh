@@ -1,6 +1,6 @@
 #!/bin/sh
 # 建置我的店 3D：dev/home3d/src.js（＋three）→ img/home3d-<hash>.js（立即函式，全域 Home3D）。
-# 用法：先在別的資料夾 npm i three@0.187.0 esbuild @pixiv/three-vrm postprocessing@6.39.6 n8ao，再 NODE_PATH 指過去：  ./build.sh /path/to/node_modules
+# 用法：先在別的資料夾 npm i three@0.187.0 esbuild @pixiv/three-vrm@3.6.0 postprocessing@6.39.6 n8ao，再 NODE_PATH 指過去：  ./build.sh /path/to/node_modules
 set -e
 cd "$(dirname "$0")"
 NM="${1:-/tmp/build/node_modules}"

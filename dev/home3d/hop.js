@@ -30,15 +30,16 @@ export function makeHop(C) {
   /* 居民頭上的「！」 */
   const bangT = C.ctex(96, 112, x => { x.lineJoin = 'round'; x.strokeStyle = '#fffaf0'; x.lineWidth = 16; x.fillStyle = '#e2783c'; for (const f of ['stroke', 'fill']) { x.beginPath(); x.moveTo(34, 14); x.lineTo(62, 14); x.lineTo(55, 70); x.lineTo(41, 70); x.closePath(); x[f](); x.beginPath(); x.arc(48, 91, 9, 0, 7); x[f](); } });
   const bangs = []; const bang = p => { let s = bangs.find(q => !q.visible); if (!s) { if (bangs.length > 4) return; s = new Sprite(new SpriteMaterial({ map: bangT, transparent: true, depthWrite: false })); bangs.push(s); C.scene.add(s); } s.userData = { p, t: 0 }; s.visible = true; };
-  let step = 0, n = 0, log = [];
+  let step = 0, n = 0, quiet = 0, log = [];
   return {
     ring, log: () => log.slice(),
-    /* 玩家跳的時候，旁邊站著的人一個嚇一跳、一個跟著跳，輪流；每個人 5 秒內只反應一次 */
+    /* 玩家跳的時候，最近的一個人嚇一跳或跟著跳，輪流。2026/12/26 Harry：次數不要太多 → 一次只有一個人，全島隔 30 秒，同一個人隔 2 分鐘 */
     react(t) {
-      for (const p of C.npcs) { if (p.gone || p.sit || p.rod || p.camp || p.fishing || p.stay && p.guest || !p.ch || (p.hopT || 0) > t || Math.hypot(p.x - C.me.x, p.z - C.me.z) > 3.6) continue;
-        p.hopT = t + 5; const scared = n++ % 2 === 0; log.push(scared ? 'scared' : 'join'); if (log.length > 20) log.shift();
-        if (!p.moving) p.hd2 = Math.atan2(C.me.x - p.x, C.me.z - p.z);
-        if (scared) { bang(p); p.bangT = t + 1; jump(p, .62, .12); } else jump(p, .95, .34 + Math.random() * .1); }
+      if (t < quiet) return; let p = null, best = 3.6;
+      for (const q of C.npcs) { if (q.gone || q.sit || q.rod || q.camp || q.fishing || q.stay && q.guest || !q.ch || (q.hopT || 0) > t) continue; const d = Math.hypot(q.x - C.me.x, q.z - C.me.z); if (d < best) { best = d; p = q; } }
+      if (!p) return; quiet = t + 30; p.hopT = t + 120; const scared = n++ % 2 === 0; log.push(scared ? 'scared' : 'join'); if (log.length > 20) log.shift();
+      if (!p.moving) p.hd2 = Math.atan2(C.me.x - p.x, C.me.z - p.z);
+      if (scared) { bang(p); p.bangT = t + 1; jump(p, .62, .12); } else jump(p, .95, .34 + Math.random() * .1);
     },
     tick(dt, fast) {
       const me = C.me;
