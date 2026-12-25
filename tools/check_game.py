@@ -16,6 +16,7 @@
   tut       新手教學（小夜對話框）：居酒屋真實點擊進入並點完、上一步、海風壽司教學點完、製作教學跳過；立繪載入、對話框不超出、按鈕 44px
   sit     我的島／家裡：長椅、躺椅、椅子、沙發、床可以坐下／躺下、起來
   islandnight 我的島晚上：draw call 不爆量、站在路燈旁光暈要淡掉、NPC 不比玩家小一截
+  islandatlas 擴島地圖與八景
   islandbig 新版大島：模型載入、⚙️ 畫質按鈕、自動找路走到沙灘／碼頭／小丘頂腳踩地面、?oldisland 退回舊版
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
   homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、睡蓮池釣淡水魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
@@ -3075,6 +3076,52 @@ def sc_sit(b, base):
             c.page.locator('.home3 [data-h3=seat]').click(force=True); c.page.wait_for_timeout(500)
             if c.page.evaluate("HOME3.probe().seat"):
                 raise AssertionError('家裡按「起來」沒有站起來')
+    finally:
+        c.close()
+
+
+def sc_islandatlas(b, base):
+    """從地圖驗證八景、七戶、門口路線、紀念章與帶路。"""
+    c = Ctx(b, base, profile={'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True}).open(q='?isq=0')
+    try:
+        p = c.page
+        p.set_default_timeout(150000)
+        c.dismiss_modals()
+        p.evaluate("CL.user={email:ADMIN_EMAIL,uid:'island-admin',name:'Author Check',photo:''};CL.isStaff=false;if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        p.wait_for_timeout(400)
+        c.click('.modal [data-act=h3open]', timeout=60000)
+        p.wait_for_function("()=>typeof HOME3!=='undefined' && HOME3?.probe?.().avEd?.ok")
+        p.click('[data-av=cancel]')
+        p.wait_for_function("()=>HOME3.loaded && HOME3.probe().activeLook")
+        p.evaluate('HOME3.setQ(0,.6);HOME3.setHour(14)')
+        routes = p.evaluate("HOME3.atlasRoutes()")
+        assert len(routes['doors']) == 13 and all(routes['doors']), routes
+        assert len(routes['stops']) == 8 and all(routes['stops']), routes
+
+        def atlas():
+            p.click('[data-i3=menu]')
+            p.click('[data-i3=atlas]')
+            p.wait_for_selector('.townBook:not([hidden])')
+
+        atlas()
+        houses = []
+        for i in range(4):
+            p.click('button[data-dest="%d"]' % i)
+            houses += p.locator('.townBook [data-house]').all_text_contents()
+        assert len(set(houses)) == 7, houses
+        p.click('.townBook [data-x]')
+        for i, (x, z) in enumerate([(0,12), (-63,0), (-24,-35), (74,0), (10,43), (-60,35), (-17,-124), (46,-168)]):
+            atlas()
+            p.click('button[data-dest="%d"]' % i)
+            p.click('.townBook [data-jump]')
+            pos = p.evaluate('HOME3.probe().me')
+            assert (pos['x']-x)**2+(pos['z']-z)**2 <= 16.1, (i,pos)
+        assert p.evaluate("localStorage.getItem('island-postmarks-1')") == '255'
+        atlas()
+        p.click('button[data-dest="6"]')
+        p.click('.townBook [data-walk]')
+        p.wait_for_function('()=>Math.hypot(HOME3.probe().me.x-46,HOME3.probe().me.z+168)>.15')
+        assert not c.errors, c.errors[:3]
     finally:
         c.close()
 
@@ -6452,7 +6499,7 @@ def sc_guests(b, base):
 SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

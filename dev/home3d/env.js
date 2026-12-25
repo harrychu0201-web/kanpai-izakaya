@@ -1,6 +1,6 @@
 /* 新環境（御覽版）：整座大島的地形、海、天空、日夜、光影、植物、後製畫質。
    從「南沙灘樣品」搬過來，改成可以被 island2.js 呼叫的模組。
-   座標沿用舊島：小鎮在 x -46～70、z -34～20，海在南邊（+z），碼頭在 x≈10、z 38～54。 */
+   座標沿用舊島：小鎮在 x -82～91、z -50～20，海在南邊（+z），碼頭在 x≈10、z 38～54。 */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, FXAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect, Effect } from 'postprocessing';
@@ -23,21 +23,24 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 
 /* ── 地形配置 ── */
 export const WL = -.5;                                         // 海面高度（小鎮地面是 0）
-export const TOWN = { x0: -48, x1: 72, z0: -36, z1: 18 };      // 小鎮平地
+export const TOWN = { x0: -82, x1: 91, z0: -50, z1: 20 };      // 小鎮平地
 const SIZE = 330, CX = -2, CZ = -80;                           // 地形網格範圍：x -167～163、z -245～85
-export const BOUNDS = { x0: -100, x1: 96, z0: -218, z1: 56 };   // 可以走的範圍（找路格子用）
+export const BOUNDS = { x0: -124, x1: 120, z0: -233, z1: 56 };   // 可以走的範圍（找路格子用）
 const shoreS = x => 43 + 1.4 * Math.sin(x * .05 + 1) + (fbm(x * .03 + 4, 2.1, 3) - .5) * 3;        // 南岸（沙灘）
-const shoreE = z => 81 + 3 * Math.sin(z * .045) + (fbm(z * .035, 8.1, 3) - .5) * 9 + smoothstep(-40, -120, z) * 4;   // 東岸（岩岸）
-const shoreW = z => -84 + 5 * Math.sin(z * .035 + 2) + (fbm(z * .03, 3.3, 3) - .5) * 10;           // 西岸
-const shoreN = x => -202 + 6 * Math.sin(x * .03) + (fbm(x * .03, 5.5, 3) - .5) * 12;               // 北岸
+const shoreE = z => 106 + 3 * Math.sin(z * .045) + (fbm(z * .035, 8.1, 3) - .5) * 9 + smoothstep(-40, -120, z) * 4;   // 東岸（岩岸）
+const shoreW = z => -108 + 5 * Math.sin(z * .035 + 2) + (fbm(z * .03, 3.3, 3) - .5) * 10;           // 西岸
+const shoreN = x => -217 + 6 * Math.sin(x * .03) + (fbm(x * .03, 5.5, 3) - .5) * 12;               // 北岸
 const rectDist = (x, z) => Math.hypot(Math.max(TOWN.x0 - x, 0, x - TOWN.x1), Math.max(TOWN.z0 - z, 0, z - TOWN.z1));
 export const HILL = { x: -18, z: -128, rx: 52, rz: 44, h: 17 };
 /* 小路：鎮北路口 → 草原 → 小丘頂；草原 → 東邊森林；小丘 → 西邊繞回小鎮；東路口 → 東岸 → 森林 */
 export const PATHS = [
-  [[0, -30], [2, -50], [-4, -74], [-12, -100], [-17, -124]],
+  [[-74,-35],[-86,-65],[-94,-102],[-62,-126],[-17,-124]],
+  [[84,-18],[91,-54],[84,-90],[60,-68]],
+  [[46,-168],[12,-187],[-24,-198],[-60,-179],[-62,-126]],
+  [[0, -35], [2, -50], [-4, -74], [-12, -100], [-17, -124]],
   [[-4, -74], [22, -86], [42, -108], [52, -140], [46, -168]],
-  [[-12, -100], [-40, -92], [-58, -66], [-50, -44], [-38, -24]],
-  [[60, -20], [68, -42], [60, -68], [42, -108]],
+  [[-12, -100], [-40, -92], [-58, -66], [-50, -44], [-50, -35]],
+  [[60, -35], [68, -42], [60, -68], [42, -108]],
 ];
 export function pathD(x, z) { let d = 1e9; for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) d = Math.min(d, segDist(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1])); return d; }
 /* 離岸距離與「哪一邊的岸」：c>0 是陸地 */
@@ -425,11 +428,11 @@ export function makeEnv(o) {
       colliders.push([FX, FZ, 1.1], [FX - 7.5, FZ - 4.5, 2], [FX - 5, FZ - 1.2, .6], [FX - 4.2, FZ - 2.2, .5], [FX - 4.2, FZ - 6, .25], [FX + 4.5, FZ - 4.8, .25]);
       for (const [x, z, k] of [[FX, FZ, 1], [FX - 4.2, FZ - 6, .4], [FX + 4.5, FZ - 4.8, .4]]) fires.push({ x, z, k }); }
     /* 椰子樹：沿南岸、西岸沙灘 */
-    for (let i = 0, n = 0; i < 900 && n < 34; i++) { const x = -84 + r() * 160; let z = shoreS(x) - (2 + r() * 12); const c = C(x, z); if (c.wE > .4 || Math.hypot(x - CAMP.x, z - CAMP.z) < 8 || Math.abs(x - 10) < 6 || !outOfKeep(x, z, 2.5) || !land(x, z) || z < 23) continue; put('PalmTree_' + (1 + (r() * 4 | 0)), x, z, { s: 1.6 + r() * .9, tilt: .12 }, r); colliders.push([x, z, .45]); n++; }
+    for (let i = 0, n = 0; i < 900 && n < 34; i++) { const x = -104 + r() * 205; let z = shoreS(x) - (2 + r() * 12); const c = C(x, z); if (c.wE > .4 || Math.hypot(x - CAMP.x, z - CAMP.z) < 8 || Math.abs(x - 10) < 6 || !outOfKeep(x, z, 2.5) || !land(x, z) || z < 23) continue; put('PalmTree_' + (1 + (r() * 4 | 0)), x, z, { s: 1.6 + r() * .9, tilt: .12 }, r); colliders.push([x, z, .45]); n++; }
     for (let i = 0, n = 0; i < 600 && n < 16; i++) { const z = -180 + r() * 200, x = shoreW(z) + 3 + r() * 9; if (!land(x, z) || rectDist(x, z) < 10) continue; put('PalmTree_' + (1 + (r() * 4 | 0)), x, z, { s: 1.5 + r() * .8, tilt: .12 }, r); colliders.push([x, z, .45]); n++; }
     /* 沙灘小石頭、海草 */
-    for (let i = 0; i < 140; i++) { const x = -84 + r() * 160, z = shoreS(x) - r() * 13; const c = C(x, z); if (c.wE > .4 || Math.abs(x - 10) < 3 || !outOfKeep(x, z, 1) || z < 24) continue; const k = r(); put(k < .4 ? 'Pebble_Round_1' : k < .7 ? 'Pebble_Round_3' : 'Pebble_Square_2', x, z, { s: .6 + r() * .7 }, r); }
-    for (let i = 0; i < 90; i++) { const x = -84 + r() * 160, z = shoreS(x) - sandW(x, 0, 1) * (.55 + r() * .45); if (C(x, z).wE > .4 || !outOfKeep(x, z, 1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || !townFree(x, z, .8)) continue; put(r() < .6 ? 'Grass_Wispy_Short' : 'Grass_Common_Short', x, z, { s: .5 + r() * .3 }, r); }
+    for (let i = 0; i < 140; i++) { const x = -104 + r() * 205, z = shoreS(x) - r() * 13; const c = C(x, z); if (c.wE > .4 || Math.abs(x - 10) < 3 || !outOfKeep(x, z, 1) || z < 24) continue; const k = r(); put(k < .4 ? 'Pebble_Round_1' : k < .7 ? 'Pebble_Round_3' : 'Pebble_Square_2', x, z, { s: .6 + r() * .7 }, r); }
+    for (let i = 0; i < 90; i++) { const x = -104 + r() * 205, z = shoreS(x) - sandW(x, 0, 1) * (.55 + r() * .45); if (C(x, z).wE > .4 || !outOfKeep(x, z, 1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || !townFree(x, z, .8)) continue; put(r() < .6 ? 'Grass_Wispy_Short' : 'Grass_Common_Short', x, z, { s: .5 + r() * .3 }, r); }
     /* 東岸岩岸：沿著岸疊大石頭 */
     for (let i = 0; i < (mobile ? 130 : 170); i++) { const z = -192 + r() * 236, x = shoreE(z) + (r() - .65) * 9; const hz = H(x, z); if (hz < WL - 2.5) continue; const big = r() < .5; const s = (big ? .9 : .7) + r() * 1.1; put(big ? 'Rock_Big_' + (1 + (r() * 2 | 0)) : 'Rock_Medium_' + (1 + (r() * 3 | 0)), x, z, { s, sink: .6, tilt: .4 }, r); if (hz > WL) colliders.push([x, z, big ? 1.3 * s : .8 * s]); }
     for (let i = 0; i < 26; i++) { const x = 58 + r() * 26, z = shoreS(x) + 1 + r() * 9; if (z > 52) continue; put('Rock_Medium_' + (1 + (r() * 3 | 0)), x, z, { s: .5 + r() * .8, sink: .5, tilt: .5 }, r); }
