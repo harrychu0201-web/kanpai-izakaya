@@ -87,34 +87,48 @@ export function bake(m) {
   m.position.set(0, 0, 0); m.quaternion.identity(); m.updateMatrix(); m.updateMatrixWorld(true);
 }
 
+// 盤子上哪些會動：剛放手的，還有壓在「被拿走或轉動的那塊」上面的。其他放好的待著不動（2026-12-25 Harry：菜有點難弄）
+function shaken(s, fresh, skip) {
+  const all = s.batches.flatMap(b => b.meshes.map(m => { b.g.updateMatrixWorld(true); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return { m, box: m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld) }; }));
+  const seed = m => fresh.has(m) || (skip instanceof Set ? skip.has(m) : m === skip), on = new Set(all.filter(o => seed(o.m)).map(o => o.m));
+  for (let grew = true; grew;) { grew = false;
+    for (const a of all) if (!on.has(a.m)) for (const o of all) if (on.has(o.m) && a.box.min.y > o.box.min.y + .015 && a.box.clone().expandByScalar(.01).intersectsBox(o.box)) { on.add(a.m); grew = true; break; } }
+  return on;
+}
 /** s：容器；fresh：剛放手的切塊（Set）；opt.lift 從多高落下、opt.spin 帶一點翻滾、opt.skip 手上正拿著的那塊；opt.done(掉出去的切塊) */
 export function release(s, fresh, opt = {}) {
   finishPhysics(); if (!R) return 0;
   const world = new R.World({ x: 0, y: -9.81, z: 0 }), parts = [], origin = new V(s.x, s.y, s.z); world.timestep = 1 / 60;
   container(world, s);
   const todo = s.batches.flatMap(b => b.meshes.map(m => ({ b, m, isNew: fresh.has(m) }))).filter(o => !(opt.skip instanceof Set ? opt.skip.has(o.m) : o.m === opt.skip)).sort((a, b) => b.isNew - a.isNew);
+  let total = 0;
+  const loose = s.plateMesh ? shaken(s, fresh, opt.skip) : null;
   for (const o of todo) {
     const { b, m, isNew } = o, g = m.geometry; b.g.updateMatrixWorld(true);
     if (!g.boundingBox) g.computeBoundingBox();
     const c = g.boundingBox.getCenter(new V()), home = b.g.localToWorld(c.clone()).sub(origin), k = b.size, q = b.g.quaternion;
-    const free = !b.loose && parts.length < MAX_MOVING;
+    const free = !b.loose && parts.length < MAX_MOVING && (!loose || loose.has(m));
     const list = shapes(world, g, c, k, opt.flat && opt.flat(b), b.meshes.length > 8);
     if (!list.length) continue;
+    total++;
     if (isNew) home.y += opt.lift || 0;
     const d = (free ? R.RigidBodyDesc.dynamic() : R.RigidBodyDesc.fixed()).setTranslation(home.x, home.y, home.z).setRotation(q);
-    if (free) d.setLinearDamping(.9).setAngularDamping(2.6);
+    // 盤子上：煮好的菜是濕的、黏的，先放好的會待著，不會被後來的推著滑（2026-12-25 Harry：菜有點難弄）
+    const calm = !!s.plateMesh, sz = g.boundingBox.getSize(new V()), round = Math.min(sz.x, sz.y, sz.z) > Math.max(sz.x, sz.y, sz.z) * .7; // 小番茄這種圓的，落下就停住，不會滾走
+    if (free) d.setLinearDamping(calm ? isNew && opt.spin ? 1.2 : 7 : .9).setAngularDamping(calm ? round ? 40 : isNew && opt.spin ? 5 : 14 : 2.6);
     const body = world.createRigidBody(d);
-    for (const h of list) world.createCollider(h.setFriction(.85).setRestitution(.03).setDensity(.8), body);
+    for (const h of list) world.createCollider(h.setFriction(calm ? 1.6 : .85).setRestitution(calm ? 0 : .03).setDensity(.8), body);
     if (!free) continue;
     if (isNew && opt.spin) body.setAngvel({ x: (Math.random() - .5) * opt.spin, y: (Math.random() - .5) * opt.spin, z: (Math.random() - .5) * opt.spin }, true);
     parts.push({ body, m, b, c, dots: [] });
   }
   for (const b of s.batches) tieDots(b, parts.filter(o => o.b === b));
   sim = { world, parts, origin, s, time: 0, steps: 0, still: 0, done: opt.done };
-  return parts.length;
+  return total;
 }
 function step() {
   sim.world.step(); sim.steps++;
+  if (sim.s.plateMesh && sim.steps === 26) for (const o of sim.parts) { o.body.setLinearDamping(6); o.body.setAngularDamping(Math.max(9, o.body.angularDamping())); } // 落定以後就黏住
   let fast = 0; for (const o of sim.parts) { const v = o.body.linvel(), w = o.body.angvel(); fast = Math.max(fast, Math.hypot(v.x, v.y, v.z), Math.hypot(w.x, w.y, w.z) * .06);
     if (sim.steps > 120) { const f = .94; o.body.setLinvel({ x: v.x * f, y: v.y, z: v.z * f }, false); o.body.setAngvel({ x: w.x * f, y: w.y * f, z: w.z * f }, false); } }
   sim.still = fast < .02 ? sim.still + 1 : 0;

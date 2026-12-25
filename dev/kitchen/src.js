@@ -28,6 +28,7 @@ import { STALLS, START_CASH } from './market.js';
 import { CATS, ING, BY, POUR, SHAKE } from './data.js';
 import IMGS from '../okonomi3d/guests.gen.js';
 import { createJudge } from './judge.js';
+import { createGuide } from './guide.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
@@ -384,7 +385,7 @@ function beginPrep(hb,e){
   if(viewName==='cut'&&onKnife(e)){takeKnife();return true}
   if(viewName==='cut'&&hb?.b.cracked&&!hb.b.loose)return begin({e,s,b:hb.b,p,kind:'beat',list:()=>[hb.b]});
   if(viewName==='table'||viewName==='cut'&&mode!=='knife'){
-    const m=ray.intersectObjects(s.batches.flatMap(b=>b.meshes),false)[0]?.object||(viewName==='cut'&&hb?nearest(hb.b,p):null);
+    const m=touchMesh(s.batches.flatMap(b=>b.meshes))||(viewName==='cut'&&hb?nearest(hb.b,p):null);
     if(!m){
       if(viewName==='cut'&&s.batches.length)begin({e,s,p,kind:'miss'});
       return true;
@@ -401,6 +402,24 @@ function beginPrep(hb,e){
     return begin({e,s,p,slab,kind:'stir',list:()=>[...s.batches]});
   }
   return false;
+}
+// 手指沒對準也算：先看正下方，沒有就往外找 8、15、22px（盤子上的蘆筍在手機上只有約 10px 粗）
+const _off=new THREE.Vector2();
+function touchMesh(meshes){
+  const at=(dx,dy)=>{_off.set(ptr.x+dx/W*2,ptr.y-dy/H*2);ray.setFromCamera(_off,camera);return ray.intersectObjects(meshes,false)[0]?.object};
+  let m=at(0,0);
+  // 小東西疊在大東西上（蘆筍在牛排上）：附近 12px 內有細很多的，算點到小的
+  const wide=o=>axisOf(o.geometry).w*o.userData.batch.size,ring=(d,f)=>{for(let i=0;i<8;i++){const o=at(d*Math.cos(i*Math.PI/4),d*Math.sin(i*Math.PI/4));if(o&&f(o))return o}};
+  if(m)m=ring(6,o=>wide(o)<wide(m)*.4)||ring(12,o=>wide(o)<wide(m)*.4)||m;
+  else m=ring(8,()=>1)||ring(15,()=>1)||ring(22,()=>1);
+  ray.setFromCamera(ptr,camera);return m||null;
+}
+// 轉過一根蘆筍，下一根從備料盤拿出來就是同一個方向，不用每根都點
+const turned={};
+function turnLike(b){
+  const m=b.meshes[0];if(viewName!=='table'||b.meshes.length!==1||b.loose||b.part)return;
+  const d=(turned[b.I.id]||0)-(m.userData.yaw||0);if(Math.abs(d)<.01)return;
+  const c=center(m.geometry);adjust(b,m,c.x,c.z,d);m.userData.yaw=turned[b.I.id];
 }
 function nearest(b,p){let best=null,bd=9;const v=new THREE.Vector3();for(const m of b.meshes){v.copy(center(m.geometry));b.g.localToWorld(v);const d=Math.hypot(v.x-p.x,v.z-p.z);if(d<bd){bd=d;best=m}}return best}
 function prepMove(e){
@@ -475,7 +494,7 @@ function endPrep(e){
   if(kind==='move'&&hold){
     if(moved){finishPhysics();bake(m)}
     if(e.clientY>H-76){stash(b,m);ui.hint('收到備料盤了');fall(s,[])}
-    else if(!moved){const c=center(m.geometry);adjust(b,m,c.x,c.z,Math.PI/4);center(m.geometry);fall(s,[m],{lift:.03,spin:0})}
+    else if(!moved){const c=center(m.geometry);adjust(b,m,c.x,c.z,Math.PI/4);center(m.geometry);if(s===ST.plate)turned[b.I.id]=m.userData.yaw=((m.userData.yaw||0)+Math.PI/4)%(Math.PI*2);fall(s,[m],{lift:.03,spin:0})}
     else{b.rad=bRadius(b);fall(s,[m],{lift:0,spin:0});SND.plop()}
   }else if(kind==='move'){
     m.position.y=0;
@@ -523,7 +542,9 @@ function topAt(s,x,z,r,skip=[]){
   for(const o of s.batches)for(const m of o.meshes){
     if(skip.includes(m))continue;
     o.g.updateMatrixWorld(true);center(m.geometry);v.copy(m.geometry.boundingBox).applyMatrix4(o.g.matrixWorld);
-    const dx=Math.max(v.min.x-s.x-x,0,s.x+x-v.max.x),dz=Math.max(v.min.z-s.z-z,0,s.z+z-v.max.z);
+    // 照它真的長條方向量，斜放的蘆筍才不會被當成一大塊方形
+    const q=axisOf(m.geometry),a=q.a+o.g.rotation.y,cx=s.x+x-(v.min.x+v.max.x)/2,cz=s.z+z-(v.min.z+v.max.z)/2;
+    const dx=Math.max(0,Math.abs(cx*Math.cos(a)-cz*Math.sin(a))-q.l*o.size/2),dz=Math.max(0,Math.abs(cx*Math.sin(a)+cz*Math.cos(a))-q.w*o.size/2);
     if(Math.hypot(dx,dz)<r)top=Math.max(top,v.max.y-s.y);
   }
   return top;
@@ -682,6 +703,16 @@ function dots(owner, kind) { const key = '_' + kind; if (owner[key]) return owne
 // Soft contact under food, also visible in software rendering and the saved photo.
 const contacts=[],disc=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 const shadeMat=new THREE.MeshBasicMaterial({map:shade,transparent:true,opacity:.6,depthWrite:false});
+// 從上面看的長邊方向與長寬（轉過的蘆筍，外框是大正方形，影子要照真的長條來畫）
+function axisOf(g){
+  const p=g.attributes.position,key=[p.getX(0),p.getZ(0),p.getX(p.count>>1),p.getZ(p.count>>1)].join();
+  if(g.userData.axis?.key===key)return g.userData.axis;
+  const c=center(g),n=Math.max(1,p.count/300|0);let xx=0,zz=0,xz=0;
+  for(let i=0;i<p.count;i+=n){const x=p.getX(i)-c.x,z=p.getZ(i)-c.z;xx+=x*x;zz+=z*z;xz+=x*z}
+  const a=-.5*Math.atan2(2*xz,xx-zz),ca=Math.cos(a),sa=Math.sin(a);let l=0,w=0;
+  for(let i=0;i<p.count;i+=n){const x=p.getX(i)-c.x,z=p.getZ(i)-c.z;l=Math.max(l,Math.abs(x*ca-z*sa));w=Math.max(w,Math.abs(x*sa+z*ca))}
+  return g.userData.axis={key,a,l:l*2,w:w*2};
+}
 function contactLight(){
   let i=0;
   if(viewName==='table')for(const b of ST.plate.batches){
@@ -696,9 +727,9 @@ function contactLight(){
         group=new THREE.Mesh(disc,shadeMat);group.raycast=()=>{};
         contacts.push(group);scene.add(group);
       }
-      const c=m.localToWorld(center(m.geometry)),v=m.geometry.boundingBox.getSize(new THREE.Vector3());
+      const c=m.localToWorld(center(m.geometry)),v=axisOf(m.geometry);
       group.visible=true;group.position.set(c.x+.012,ST.plate.y-.007,c.z+.018);
-      group.rotation.y=b.g.rotation.y;group.scale.set(v.x*b.size*1.25,1,v.z*b.size*1.25);
+      group.rotation.y=b.g.rotation.y+v.a;group.scale.set(v.l*b.size*1.25,1,v.w*b.size*1.25);
     }
   }
   for(;i<contacts.length;i++)contacts[i].visible=false;
@@ -713,6 +744,7 @@ function addDot(owner, kind, wp, n, col, size, I) {
   else if (kind === 'dust') { _s.set(size, size * 0.7, size); _q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 3, R() * 3, R() * 3))); }
   else { _s.set(size, size, size); _q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (R() - 0.5), R() * 3, (R() - 0.5)))); }
   _m.compose(lp, _q, _s); im.setMatrixAt(im.count, _m); _c.set(col).multiplyScalar(0.92 + R() * 0.16); im.setColorAt(im.count, _c); im.count++; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  if(kind==='drop')guide.dot(I,wp);
   owner.sauce[I.id] = (owner.sauce[I.id] || 0) + 1; return true;
 }
 
@@ -813,7 +845,7 @@ function setView(v, instant) { finishPhysics();
   for(const b of batches)b.g.visible=!!b.st?.g.visible;
   FR.open = v === 'fridge';
   if (v === 'fridge') ui.openFridge();
-  ui.view(v); SND.tap();
+  ui.view(v); SND.tap(); guide.view();
 }
 
 // ---------- 特寫左側進度條，與中央操作提示錯開 ----------
@@ -917,7 +949,7 @@ function onDown(e) { finishPhysics();
   else if (tg === 'jug' || tg === 'cup') { pobj = { o: tg === 'jug' ? jug : cup, kind: tg }; }
 }
 function startDragBatch(b, p) { drag = { kind: 'batch', b, off: new THREE.Vector3(b.g.position.x - p.x, 0, b.g.position.z - p.z), from: b.st, fromX: b.cx, fromZ: b.cz }; b.lifted = true; SND.tap(); }
-function chipDown(b, e) { if (!e.isPrimary || ui.blocked()) return; if (viewName === 'over' || !STV[viewName]) { return false; } e.preventDefault(); setPtr(e); const p = hitPlane(0.35); if (!p) return false; b.g.visible = true; b.g.position.set(p.x, 0.35, p.z); drag = { kind: 'batch', b, off: new THREE.Vector3(0, 0, 0), from: null, chip: true, sx: e.clientX, sy: e.clientY, t: performance.now() }; b.lifted = true; SND.tap(); return true; }
+function chipDown(b, e) { if (!e.isPrimary || ui.blocked()) return; if (viewName === 'over' || !STV[viewName]) { return false; } e.preventDefault(); setPtr(e); const p = hitPlane(0.35); if (!p) return false; turnLike(b); b.g.visible = true; b.g.position.set(p.x, 0.35, p.z); drag = { kind: 'batch', b, off: new THREE.Vector3(0, 0, 0), from: null, chip: true, sx: e.clientX, sy: e.clientY, t: performance.now() }; b.lifted = true; SND.tap(); return true; }
 function onMove(e) {
   if(!e.isPrimary)return;
   if(action){setPtr(e);prepMove(e);return}
@@ -930,6 +962,8 @@ function onMove(e) {
       drag.mode=Math.abs(dx)>Math.abs(dy)*1.5&&row.scrollWidth>row.clientWidth?'scroll':'move';
       drag.left=row.scrollLeft;
     }
+    // 手指離開備料盤往上＝要拿出來，不是在左右滑（最左邊的食材往盤子拖，橫的比直的多，以前會拖不出來）
+    if(drag.mode==='scroll'&&e.clientY<row.getBoundingClientRect().top-4){drag.mode='move';row.scrollLeft=drag.left}
     if(drag.mode==='scroll'){row.scrollLeft=drag.left-dx;drag.b.g.visible=false;return;}
   }
   if(drag?.flip){
@@ -1011,7 +1045,7 @@ function dropOn(b, s, lx, lz, from, fx, fz) {
   finishPhysics();
   const free=s.key==='plate'||s.key==='pan'&&physicsReady(); put(b, s, free ? lx : null, free ? lz : null); fall(s,b.meshes); SND.plop();
   if (s.verb !== '切' && s.key !== 'plate' && NOCOOK(b.I)) ui.toast(b.I.name + '：這個通常不用煮喔');
-  ui.tray(); ui.refresh(); ui.hint(s.key === 'plate' ? '拖＝拿一塊，長按＝整份，點一下旋轉' : s.verb === '切' ? (mode==='knife'?'手指劃過食材就切':VIEWS.cut.h) : '放進去了。自己看著進度與顏色，好了拖出來');
+  ui.tray(); ui.refresh(); if(s!==ST.plate||!guide.on)ui.hint(s.key === 'plate' ? '拖＝拿一塊，長按＝整份，點一下旋轉' : s.verb === '切' ? (mode==='knife'?'手指劃過食材就切':VIEWS.cut.h) : '放進去了。自己看著進度與顏色，好了拖出來');
 }
 // 切：手指劃的線就是刀口。劃完刀往下剁一下（動畫），食材才分開
 let knifeAnim = null;
@@ -1094,7 +1128,7 @@ function frame(now) {
   if (knifeAnim) { const a = knifeAnim; a.t += dt * 5; const k = ST.board.knife; if (a.t >= 1) knifeAnim = null; else { k.position.copy(ST.board.g.worldToLocal(a.p.clone())); k.position.y += 0.02 + Math.abs(Math.sin(a.t * Math.PI)) * 0.08; k.rotation.set(0, a.yaw, -.12); k.translateX(-.22); } }
   knifeRest(dt);
   for (const b of batches) b.g.rotation.z = b.lifted ? Math.sin(T * 9) * 0.04 : 0;
-  ui.gauges(); updLabels();
+  ui.gauges(); updLabels(); guide.tick(now,!!(drag||action||pdown));
   contactLight();renderer.render(scene, camera);
 }
 // 靜止畫面不重畫，保留鏡頭動畫、餘溫與蒸氣，避免手機在等待操作時一直跑 GPU。
@@ -1132,7 +1166,7 @@ var ui = (() => {
     trayEl.dataset.empty=viewName==='over'||viewName==='fridge'?'去市場買菜，或從冰箱取出食材。':
       viewName==='cut'?'把食材拖到這裡收起來，再到爐台。':'把做好的食材拖到這裡，再到餐桌擺盤。';
     if (a === null) { trayEl.classList.toggle('drop', !!drop); return; }
-    trayEl.innerHTML = ''; for (const b of inHand()) { const c = el('div', 'chip', trayEl, `<img alt="" src="${thumb(b.I)}"><span>${b.I.id==='rice'&&b.texture?'白飯':nameOf(b.I)}<small>${(b.loose?(b.stirred?'已翻炒':'已打散'):b.texture)||(b.cracked?'已敲開':pcsOf(b)>1||b.part?'切好了':'整個')}${b.d > 0.05 && b.texture!=='冷飯' ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
+    trayEl.innerHTML = ''; if(viewName==='table'&&steak)$('#ctx button')?.classList.toggle('want',guide.wantsSauce()); for (const b of inHand()) { const c = el('div', 'chip'+(guide.wants(b.I.id)?' want':''), trayEl, `<img alt="" src="${thumb(b.I)}"><span>${b.I.id==='rice'&&b.texture?'白飯':nameOf(b.I)}<small>${(b.loose?(b.stirred?'已翻炒':'已打散'):b.texture)||(b.cracked?'已敲開':pcsOf(b)>1||b.part?'切好了':'整個')}${b.d > 0.05 && b.texture!=='冷飯' ? '・' + (b.d >= 1 ? '熟' : '半熟') : ''}</small></span>`); c.addEventListener('pointerdown', e => { if (viewName === 'over' || !STV[viewName]) { toast('先選要去哪台機器（點上面的名稱）'); return; } chipDown(b, e); }); }
   }
   function refresh() { const e = $('#done'); const n = ST.plate.batches.length; e.disabled = n === 0; e.textContent = n ? '完成上菜！' : '盤子還是空的'; }
   // ----- 市場 / 冰箱 的商品格 -----
@@ -1187,11 +1221,12 @@ var ui = (() => {
       catch(e){console.warn(e);hint('物理引擎未載入，請重試');return}
       if(batches.length||viewName!=='over')return;
       steak=true;
-      for(const id of ['beef_sirloin','asparagus','asparagus','asparagus','carrot','cherry_tomato','cherry_tomato'])toHand(makeBatch(BY[id]));
+      for(const id of ['beef_sirloin','asparagus','asparagus','asparagus','carrot','cherry_tomato','cherry_tomato','cherry_tomato'])toHand(makeBatch(BY[id]));
+      guide.start('steak');
       setView('cut');hint('先拿刀切配菜，再到爐台煎牛排，往上滑能翻面');
     });
     if(v==='table'&&steak){
-      btn('照燒醬',()=>holdTool(BY.teriyaki));
+      btn('照燒醬',()=>holdTool(BY.teriyaki)).classList.toggle('want',guide.wantsSauce());
       btn('黑胡椒',()=>holdTool(BY.pepper_black));
       btn('成品特寫',()=>portrait());
     }
@@ -1231,14 +1266,14 @@ var ui = (() => {
   }
   document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); const sv = e.target.closest('#scenes [data-v]'); if (sv && !a) { setView(sv.dataset.v); return; } if (!a) return; const k = a.dataset.a;
     if (k === 'view') setView(a.dataset.v); else if (k === 'back') setView('over'); else if (k === 'shopx') { closeShops(); setView('over'); }
-    else if (k === 'drop') { dropTool(); hint('放回去了'); }
+    else if (k === 'drop') { dropTool(); hint('放回去了'); guide.view(); }
     else if (k === 'done') serve(); else if (k === 'book') { judge.book(); blocked = true; }
     else if (k === 'help') { $('#help').classList.add('on'); blocked = true; } else if (k === 'helpx') { $('#help').classList.remove('on'); blocked = false; }
     else if (k === 'again') { judge.close(); blocked = false; clearAll(); } else if (k === 'back_') { judge.close(); blocked = false; }
     else if (k === 'home') { try { if (parent !== window) parent.postMessage('ktx', location.origin); else if(location.protocol==='file:')setView('over');else location.href = '../../'; } catch (er) {} } });
   return { tray, hint, toast, tool: tool_, refresh, target() {}, openShop, closeShops, openFridge, ctx, gauges, view, blocked: () => blocked || shopOpen || judge.open(), setBlocked: v => { blocked = v; }, drawFridge };
 })();
-function clearAll() { finishPhysics();steak=false; oilLevel=0;slick.visible=false; dropTool(); for (const b of [...batches]) removeBatch(b); for (const k of ['_drop', '_dust', '_flake', '_gold']) if (plateOwner[k]) { plateOwner.g.remove(plateOwner[k]); plateOwner[k] = null; } plateOwner.sauce = {};
+function clearAll() { finishPhysics();for(const k in turned)delete turned[k];steak=false;guide.stop(); oilLevel=0;slick.visible=false; dropTool(); for (const b of [...batches]) removeBatch(b); for (const k of ['_drop', '_dust', '_flake', '_gold']) if (plateOwner[k]) { plateOwner.g.remove(plateOwner[k]); plateOwner[k] = null; } plateOwner.sauce = {};
   HE.pan.on=HE.pot.on=HE.fry.on=HE.pan.v=HE.pot.v=HE.fry.v=0; OV.v=OV.temp=0; OV.open = false; RC.lidOpen = false; RC.on = false; RC.inner = RC.outer = 0; FRY.byT = 0.36; CASH = Math.max(CASH, START_CASH); LS.set('izakaya-kitchen-cash', CASH);
   ui.tray(); ui.refresh(); setView('over'); ui.hint(VIEWS.over.h); }
 
@@ -1256,7 +1291,7 @@ function portrait(){
 function snapPlate() {
   contactLight();
   const s = ST.plate, cam = new THREE.PerspectiveCamera(34, 1, 0.05, 20); cam.position.set(s.x, steak?1.93:2.17, s.z + (steak?1.39:1.02)); cam.lookAt(s.x, 0.02, s.z + 0.02); const rt = new THREE.WebGLRenderTarget(512, 512, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
-  const effects=[BUB,...puffs.map(p=>p.s)].filter(o=>o.visible);
+  const effects=[BUB,guide.root,...puffs.map(p=>p.s)].filter(o=>o.visible);
   effects.forEach(o=>o.visible=false);
   renderer.setRenderTarget(rt); renderer.render(scene, cam); const buf = new Uint8Array(512 * 512 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 512, 512, buf); renderer.setRenderTarget(null); rt.dispose();
   effects.forEach(o=>o.visible=true);
@@ -1272,6 +1307,10 @@ function serve() { finishPhysics();
   }));
   const img = snapPlate(); ui.setBlocked(true); SND.fan(); judge.show({ items, sauce, spots, img, steak:steak&&items.some(i=>i.id==="beef_sirloin"&&i.m.includes("pan"))&&items.some(i=>["asparagus","carrot","cherry_tomato"].includes(i.id)), fried:ST.plate.batches.some(b=>b.stirred&&b.I.id==='rice')&&items.some(i=>i.id==='egg') });
 }
+
+// ---------- 示範擺盤 ----------
+const guide=createGuide({scene,plate:ST.plate,batches,makeBatch,removeBatch,BY,center,axisOf,ui,SND,el,wake,isTable:()=>viewName==='table',busy:physicsBusy,
+  sizeOn:b=>{stageScale(b,ST.plate);return b.size}});
 
 // ---------- 開始 ----------
 resize(); addEventListener('resize', resize);
@@ -1292,4 +1331,4 @@ curCam.p.set(...VIEWS.over.p); curCam.l.set(...VIEWS.over.l); camTo = { p: curCa
 ui.view('over'); ui.tray(); frame(performance.now()); requestAnimationFrame(loop);
 if (location.protocol==='file:') $('[data-a=home]').textContent='‹ 廚房';
 if (!LS.get('izakaya-kitchen-help2',false)) { $('#help').classList.add('on'); ui.setBlocked(true); try { localStorage.setItem('izakaya-kitchen-help2', '1'); } catch (e) {} }
-window.__kt = { ST, batches, BY, PAN, RC, OV, HE, FRY, FR, HITS, view: setView, proj, makeBatch, put, toHand, hand: inHand, cashSet: v => { CASH = v; }, pantryAdd: (id, n) => { PAN[id] = (PAN[id] || 0) + (n || 1); }, pcs: pcsOf, camera, lvOf, setBlocked: v => ui.setBlocked(v), judge, finish: finishPhysics };
+window.__kt = { guide, physicsBusy, ST, batches, BY, PAN, RC, OV, HE, FRY, FR, HITS, view: setView, proj, makeBatch, put, toHand, hand: inHand, cashSet: v => { CASH = v; }, pantryAdd: (id, n) => { PAN[id] = (PAN[id] || 0) + (n || 1); }, pcs: pcsOf, camera, lvOf, setBlocked: v => ui.setBlocked(v), judge, finish: finishPhysics };

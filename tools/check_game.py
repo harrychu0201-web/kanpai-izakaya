@@ -5212,6 +5212,60 @@ def sc_kitchen_hands(b, base):
         ctx.close()
 
 
+def sc_kitchen_guide(b, base):
+    """示範擺盤（2026/12/25 Harry 選 C）：一次教一樣、放好換下一樣、不照著擺也能上菜；拖得出來、抓得到、放好的不滑走。"""
+    ctx = b.new_context(viewport=dict(width=844, height=390), has_touch=True, is_mobile=True, user_agent=UA_IOS)
+    pg = ctx.new_page(); errors = []; pg.on('pageerror', lambda exc: errors.append(str(exc)))
+    ev, wait = pg.evaluate, pg.wait_for_timeout
+    cdp = ctx.new_cdp_session(pg)
+    def drag(a, c):
+        t = time.time(); f = lambda k, x, y, at, **o: cdp.send('Input.dispatchMouseEvent', dict(type=k, x=x, y=y, button='left', timestamp=at, **o))
+        f('mousePressed', *a, t, buttons=1, clickCount=1)
+        for i in range(1, 9): f('mouseMoved', a[0]+(c[0]-a[0])*i/8, a[1]+(c[1]-a[1])*i/8, t+i*.03, buttons=1)
+        wait(150); f('mouseReleased', *c, time.time(), clickCount=1); settle()
+    def settle():
+        wait(300); pg.wait_for_function("!__kt.physicsBusy()", timeout=40000); wait(700)
+    at = lambda p: ev("([x,z])=>{const s=__kt.ST.plate;return __kt.proj(s.x+x,s.y,s.z+z)}", list(p[:2]))
+    chip = lambda n: ev("n=>{const c=[...document.querySelectorAll('.chip')].find(c=>c.textContent.includes(n));c.scrollIntoView();const q=c.getBoundingClientRect();return [q.x+q.width/2,q.y+20]}", n)
+    step = lambda: ev('__kt.guide.step')
+    where = lambda: ev("()=>__kt.ST.plate.batches.map(b=>{const v=b.meshes[0].geometry.boundingBox.getCenter(__kt.camera.position.clone());b.g.localToWorld(v);return [b.I.id,v.x,v.z]})")
+    try:
+        pg.goto(base+'/dev/kitchen/kitchen.html'); pg.wait_for_function('window.__kt'); pg.tap('[data-a=helpx]')
+        pg.wait_for_function("document.body.dataset.rapier==='0.17.3'"); wait(500)
+        pg.locator('#ctx button', has_text='牛排時蔬').tap(); pg.wait_for_function("document.querySelectorAll('.chip').length===8")
+        assert not pg.locator('#guide').is_visible(), '示範只在餐桌出現'
+        pg.locator('#scenes button', has_text='餐桌').tap(); wait(1200)
+        g, tray = pg.locator('#guide button').bounding_box(), pg.locator('#tray').bounding_box()
+        assert g['y']+g['height'] <= tray['y'] and ev("document.querySelector('#guide img').naturalWidth") > 0, '示範卡片被蓋住或沒有照片'
+        steps = ev('__kt.guide.plan.steps')
+        assert step() == 0 and pg.locator('.chip.want').count() == 1, '一開始應該教牛排'
+        drag(chip('牛排'), at(steps[0]['at'][0])); assert step() == 1, '牛排拖不出來，或放好沒換下一樣（最左邊的食材曾被當成滑備料盤）'
+        assert pg.locator('.chip.want').count() == 3, '該放的蘆筍沒框起來'
+        drag(chip('蘆筍'), at(steps[1]['at'][0])); assert '轉斜' in pg.inner_text('#hint'), '方向不對沒有提示：' + pg.inner_text('#hint')
+        q = ev("()=>{const v=__kt.ST.plate.batches[1].meshes[0].geometry.boundingBox.getCenter(__kt.camera.position.clone());__kt.ST.plate.batches[1].g.localToWorld(v);return __kt.proj(v.x,v.y,v.z)}")
+        pg.mouse.click(q[0]+3, q[1]+8); settle(); assert '1 個' in pg.inner_text('#hint'), '偏 8px 點蘆筍，沒有轉到蘆筍：' + pg.inner_text('#hint')
+        steak = where()[0]
+        for p in steps[1]['at'][1:]: drag(chip('蘆筍'), at(p))
+        assert step() == 2, '下一根蘆筍應該已經是同方向：' + pg.inner_text('#hint')
+        assert max(abs(a-c) for a, c in zip(steak[1:], where()[0][1:])) < .04, '後放的蘆筍把牛排推走了'
+        for p in steps[2]['at']: drag(chip('番茄'), at(p))
+        assert step() == 3 and pg.locator('#ctx button.want').inner_text() == '照燒醬', '番茄放好應該教醬汁：%s %s %s' % (step(), pg.inner_text('#hint'), [[i, round(x-.7,2), round(z-.75,2)] for i,x,z in where()])
+        pg.locator('#ctx button', has_text='照燒醬').tap(); wait(400)
+        r, a0, a1 = steps[3]['arc']; import math
+        arc = [at((r*math.cos(math.radians(a0+(a1-a0)*i/9)), r*math.sin(math.radians(a0+(a1-a0)*i/9)))) for i in range(10)]
+        pg.mouse.move(*arc[0]); pg.mouse.down()
+        for p in arc: pg.mouse.move(*p, steps=4); wait(90)
+        pg.mouse.up(); wait(900); assert step() == 4 and '擺好了' in pg.inner_text('#hint'), '醬汁畫完沒有結束'
+        # 收起來會記住；清空重來後亂擺也能上菜
+        pg.locator('#guide button').tap(); wait(300); assert not ev('__kt.guide.on') and pg.inner_text('#guide') == '看示範'
+        assert pg.locator('#guide button').bounding_box()['height'] >= 44
+        pg.locator('#guide button').tap(); wait(300); assert ev('__kt.guide.on')
+        pg.locator('#done').tap(); pg.wait_for_function("__kt.judge.open()", timeout=20000)
+        assert not errors, errors
+    finally:
+        ctx.close()
+
+
 def sc_kitchen_boot(b, base):
     """桌機版工房啟動失敗不能只剩分頁。無 WebGL 時確認有畫出模型、能進入砧板，下載中斷能重試。"""
     ctx = b.new_context(viewport=dict(width=1536, height=743), device_scale_factor=1.25)
@@ -6343,7 +6397,7 @@ def sc_guests(b, base):
 SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
