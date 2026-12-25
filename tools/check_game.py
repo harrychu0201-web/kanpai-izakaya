@@ -3097,6 +3097,12 @@ def sc_islandatlas(b, base):
         routes = p.evaluate("HOME3.atlasRoutes()")
         assert len(routes['doors']) == 13 and all(routes['doors']), routes
         assert len(routes['stops']) == 8 and all(routes['stops']), routes
+        # 房子搬家後，故事裡的人要跟著站到新家門口，而且不能站在花圃、長椅裡（2026/12/26 千代站在花圃裡）
+        bad = p.evaluate("""(()=>{const w=HOME3.quests.P.where,o=[];
+          for(const [id,x,z] of [['chiyo',-63,-7.6],['taizo',-65,-42.6]]){const a=w(id);if(!a||Math.hypot(a[0]-x,a[1]-z)>8)o.push(id+' 不在家門口 '+a)}
+          for(const id of ['chiyo','taizo','prof','naka','ren','shota','kid','gard','angl','trav']){const a=w(id);if(a&&HOME3.blockedAt(a[0],a[1],.1))o.push(id+' 站在東西裡 '+a)}
+          return o})()""")
+        assert not bad, bad
 
         def atlas():
             p.click('[data-i3=menu]')
@@ -3116,6 +3122,9 @@ def sc_islandatlas(b, base):
             p.click('.townBook [data-jump]')
             pos = p.evaluate('HOME3.probe().me')
             assert (pos['x']-x)**2+(pos['z']-z)**2 <= 16.1, (i,pos)
+            if i in (1, 2, 3):   # 快速前往新街區，一到就要有人，不能空蕩蕩
+                near = p.evaluate("HOME3.walkers.info().filter(w=>Math.hypot(w.x-HOME3.probe().me.x,w.z-HOME3.probe().me.z)<36).length")
+                assert near >= 2, '第 %d 景一到只有 %d 個路人' % (i + 1, near)
         assert p.evaluate("localStorage.getItem('island-postmarks-1')") == '255'
         atlas()
         p.click('button[data-dest="6"]')
@@ -3255,7 +3264,8 @@ def sc_islandquest(b, base):
         if q['s'] or q['f']:
             raise AssertionError('什麼都沒做，任務卻自己往前了：%s' % q)
         c.page.evaluate("window.name='q'"); c.page.reload(); c.page.wait_for_timeout(1500); c.dismiss_modals(); island('修棧橋')
-        go(28, -1.4, '大造'); c.click('.lfact.on', wait=300); talk()
+        tz = c.page.evaluate("HOME3.quests.P.where('taizo')"); go(tz[0] - .4, tz[1] + 1.6, '大造');   # 跟著他家走，不寫死
+        c.click('.lfact.on', wait=300); talk()
         for i in range(6):
             go(9.2, 49.4, '棧橋' if i == 0 else '再敲'); c.click('.lfact.on', wait=900)
         for _ in range(40):
@@ -3396,6 +3406,7 @@ def sc_home3d(b, base):
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
         # 拖曳畫面要轉鏡頭（不是走路）
+        ip = c.page.evaluate("(()=>{const p=HOME3.probe();delete p.npcs;return p})()")   # 拖之前重量一次：出生點擴島時換過，不能拿剛進島的位置比
         y0 = ip['yaw']; cvb = c.page.locator('.home3 canvas.twcv').bounding_box()
         c.page.mouse.move(cvb['x'] + cvb['width'] * .5, cvb['y'] + cvb['height'] * .6); c.page.mouse.down()
         for k in range(1, 9):
