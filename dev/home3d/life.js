@@ -12,6 +12,9 @@ export const POND = [
   ['kingyo', '金魚', '🐠', 250, 32, 1], ['funa', '鯽魚', '🐟', 350, 28, 1], ['koi', '鯉魚', '🐟', 800, 18, 2], ['unagi', '鰻魚', '🐍', 1600, 10, 3],
   ['nishiki', '錦鯉', '🎏', 3000, 5, 3], ['kinkoi', '黃金錦鯉', '🌟', 10000, 0.8, 4],
 ];
+/* 身長（公分，最小、最大）：只用來記錄最大的一條，不影響收購價（2026/12/26） */
+export const CM = { aji: [12, 40], iwashi: [10, 25], saba: [20, 50], fugu: [15, 70], tako: [30, 90], tai: [20, 90], maguro: [80, 280], kintai: [25, 95], kingyo: [4, 20], funa: [10, 35], koi: [25, 90], unagi: [30, 100], nishiki: [25, 90], kinkoi: [30, 95] };
+const JUNK = [['boot', '釣到舊靴子…左腳的'], ['bottle', '釣到空酒瓶…喝光了']], JUNK_P = .07;
 export const SHELLS = [
   ['sakura', '櫻貝', '🌸', 150, 30], ['hotate', '扇貝', '🐚', 250, 28], ['makigai', '海螺', '🐚', 400, 18],
   ['hoshisuna', '星砂', '⭐', 650, 12], ['hitode', '海星', '⭐', 550, 10], ['shinju', '珍珠貝', '🦪', 3000, 3],
@@ -120,7 +123,7 @@ export function lifeUI(ctx) {
       const rows = have.map(k => `<div class="lfr"><span class="ic">${ALL[k].i}</span><span class="nm">${ALL[k].n} ×${l.bag[k]}<small>收購價 ${yen(ALL[k].v)}</small></span><button type="button" data-lf="deco" data-k="${k}">🏠 帶回家布置</button></div>`).join('') || '<p>背包是空的～去碼頭釣魚，或到沙灘撿貝殼吧！</p>';
       const n = Object.keys(ALL).filter(k => l.dex[k]).length;
       const dt = ctx.diary ? `<div class="lfh tabs"><button type="button" class="${tab !== 'diary' ? 'on' : ''}" data-lf="tab" data-k="sell">🐚 收集</button><button type="button" class="${tab === 'diary' ? 'on' : ''}" data-lf="tab" data-k="diary">📖 島日記</button></div>` : '';
-      h = head('🎒 背包', `<span>💰 ${yen(coins())}</span>`) + dt + (tab === 'diary' ? `<div class="lfb">${ctx.diary()}</div>` : `<div class="lfb">${note}${rows}<p><b>圖鑑 ${n}／${Object.keys(ALL).length}</b></p><div class="lfdex">${Object.keys(ALL).map(k => l.dex[k] ? `<span>${ALL[k].i} ${ALL[k].n}</span>` : '<span class="no">？？？</span>').join('')}</div></div>`);
+      h = head('🎒 背包', `<span>💰 ${yen(coins())}</span>`) + dt + (tab === 'diary' ? `<div class="lfb">${ctx.diary()}</div>` : `<div class="lfb">${note}${rows}<p><b>圖鑑 ${n}／${Object.keys(ALL).length}</b></p><div class="lfdex">${Object.keys(ALL).map(k => l.dex[k] ? `<span>${ALL[k].i} ${ALL[k].n}${l.big && l.big[k] ? `<small> 最大 ${l.big[k]} 公分</small>` : ''}</span>` : '<span class="no">？？？</span>').join('')}</div></div>`);
     } else if (view === 'stall') {
       const tabs = [['sell', '💰 收購'], ['lim', '⭐ 今日限定'], ['bag', '🎁 福袋']].map(([k, n]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-lf="tab" data-k="${k}">${n}</button>`).join('');
       let body = '';
@@ -193,6 +196,12 @@ export function lifeUI(ctx) {
   fishEl.querySelector('.quit').addEventListener('click', stopFish);
   const kd = e => { if (F && e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(); } }, ku = e => { if (F && e.code === 'Space') release(); };
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+  /* 第一人稱釣魚（fishing.js）用：抽哪一條、記錄、收進背包。甩得越遠越容易遇到大條的 */
+  let force = null;
+  function roll(pond, far) { const j = force ? JUNK.find(q => q[0] === force) : Math.random() < JUNK_P && JUNK[Math.random() < .5 ? 0 : 1]; if (j) { force = null; return { k: j[0], junk: j[1], s: 1, rel: .5 }; }
+    const f = force && ALL[force] ? FISH.concat(POND).find(q => q[0] === force) : pickW(pond ? POND : FISH, Math.random()); force = null; const rel = Math.min(1, Math.pow(Math.random(), 1.7) * .8 + (far || 0) * .2 * Math.random()), c = CM[f[0]]; return { k: f[0], n: f[1], s: f[5], rel, cm: Math.round(c[0] + (c[1] - c[0]) * rel) }; }
+  function caught(r) { if (r.junk) return {}; const l = L(); l.big = l.big || {}; const best = (l.dex[r.k] || 0) > 0 && r.cm > (l.big[r.k] || 0); l.dex[r.k] = (l.dex[r.k] || 0) + 1; l.big[r.k] = Math.max(l.big[r.k] || 0, r.cm); commit(); return { best }; }
+  function keep(r) { const l = L(); l.bag[r.k] = (l.bag[r.k] || 0) + 1; commit(); }
   function tick(dt) {
     if (!F) return; F.t += dt;
     if (F.st === 'wait' && F.t > F.wait) setF('bite', '❗ 浮標沉下去了！', '拉！');
@@ -212,8 +221,8 @@ export function lifeUI(ctx) {
     }
   }
   return {
-    act, tick, open, close, pick, shellList, startFish, stopFish,
-    get fishing() { return !!F; }, get busy() { return !!F || !!view; },
+    act, tick, open, close, pick, shellList, startFish, stopFish, roll, caught, keep, ext: null, force(k) { force = k; },
+    get fishing() { return !!F; }, get busy() { return !!F || !!view || !!(this.ext && this.ext.on); },
     probe() { return { view, tab, fish: F ? { st: F.st, p: F.p, ten: F.ten, surge: F.surge > 0, msg: msg.textContent } : null }; },
     dispose() { root.classList.remove('lf-fishing'); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); pan.remove(); act.remove(); fishEl.remove(); },
   };

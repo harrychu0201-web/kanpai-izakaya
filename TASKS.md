@@ -18,6 +18,7 @@
 | C28 | 牛排時蔬試玩 | Codex | 已完成 | kitchen_steak |
 | C33 | 我的島卡頓、閃白、自己走 | Claude | 已完成 | 等 Harry 回報每秒幾格 |
 | C35 | 我的島進島停頓、記憶體 | Claude | 已完成 | 等 Harry 真機回報 |
+| C52 | 我的島第一人稱釣魚 | Claude | 已上線，等真機試 | `fishing`；睡蓮池荷葉近看太粗、音效未做 |
 | C50 | 我的島操作與走路 | Claude | 已上線，等真機試 | `islandmove`；家裡、店裡的轉頭要不要跟著改等 Harry |
 | C48 | 工房示範擺盤 | Claude | 已上線，等真機試 | `kitchen_guide`；蔬菜切、炒難弄另外查 |
 | C41 | 招牌菜工房操作 | Claude | 已上線，等真機試 | `kitchen_hands`；下一步示範擺盤示意圖 |

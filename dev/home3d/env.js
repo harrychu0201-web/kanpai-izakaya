@@ -229,23 +229,23 @@ export function makeEnv(o) {
     const W = []; for (let i = 0; i < 26; i++) { const kx = ((r() * 12) | 0) - 6, ky = ((r() * 12) | 0) - 6; if (!kx && !ky) continue; W.push([kx, ky, .6 / Math.hypot(kx, ky) ** 1.1, r() * 6.283]); }
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let dx = 0, dy = 0; const u = x / S, v = y / S; for (const [kx, ky, a, ph] of W) { const c2 = Math.cos((kx * u + ky * v) * 6.283 + ph) * a * 6.283; dx += c2 * kx; dy += c2 * ky; } const n = new THREE.Vector3(-dx * .05, -dy * .05, 1).normalize(); const o = (y * S + x) * 4; im.data[o] = (n.x * .5 + .5) * 255; im.data[o + 1] = (n.y * .5 + .5) * 255; im.data[o + 2] = (n.z * .5 + .5) * 255; im.data[o + 3] = 255; }
     g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const WATERU = { uDay: { value: 1 } };
+  const WATERU = { uDay: { value: 1 }, uDusk: { value: 0 } };   // uDusk：傍晚海面染成橘色（2026/12/26 Harry 同意）
   let water, waterMats;
   {
     const g = new THREE.PlaneGeometry(3000, 3000, mobile ? 64 : 140, mobile ? 64 : 140); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ);
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .16, metalness: 0, transparent: true, normalMap: WATER_N, normalScale: new THREE.Vector2(.7, .7), envMapIntensity: .55 });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uT: UT, uDep: { value: depthT }, uBox: { value: BOX }, uN: { value: WATER_N }, uDay: WATERU.uDay });
+      Object.assign(sh.uniforms, { uT: UT, uDep: { value: depthT }, uBox: { value: BOX }, uN: { value: WATER_N }, uDay: WATERU.uDay, uDusk: WATERU.uDusk });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vW;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec3 wp0 = (modelMatrix * vec4(transformed,1.)).xyz;
           transformed.y += sin(wp0.x*.09+uT*1.1)*.12 + sin(wp0.z*.12-uT*.9)*.1 + sin((wp0.x-wp0.z)*.23+uT*1.7)*.04; vW = (modelMatrix*vec4(transformed,1.)).xyz;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT, uDay; uniform sampler2D uDep, uN; uniform vec4 uBox; varying vec3 vW;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT, uDay, uDusk; uniform sampler2D uDep, uN; uniform vec4 uBox; varying vec3 vW;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec2 duv = (vW.xz - uBox.xy) / uBox.zw;
           float dep = (duv.x < 0. || duv.y < 0. || duv.x > 1. || duv.y > 1.) ? -7. : texture2D(uDep, duv).r * 10. - 8.;
           vec3 deep = vec3(.012,.14,.36), mid = vec3(.015,.30,.52), shal = vec3(.06,.52,.56);
-          vec3 wc = mix(deep, mid, smoothstep(-6.8, -3.5, dep)); wc = mix(wc, shal, smoothstep(-2.4, -.25, dep));
+          vec3 wc = mix(deep, mid, smoothstep(-6.8, -3.5, dep)); wc = mix(wc, shal, smoothstep(-2.4, -.25, dep)); wc = mix(wc, vec3(.10,.10,.22), uDusk * .5);
           float fN = texture2D(uN, vW.xz * .07 + vec2(uT*.01, -uT*.013)).r;
           float band = smoothstep(-1.7, -.6, dep) * (1. - smoothstep(-.6, -.25, dep));
           #ifdef LOWQ
@@ -268,7 +268,7 @@ export function makeEnv(o) {
           vec3 mapN = normalize(vec3((n1.xy + n2.xy) * .5 * (1. - foam * .8), 1.));
           mapN.xy *= normalScale * (1. - .65 * smoothstep(12., 80., length(vW - cameraPosition)));
           normal = normalize( tbn * mapN );`)
-        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.4));');
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  { float gz = 1. - max(dot(normalize(vViewPosition), normal), 0.); gl_FragColor.rgb += uDusk * mix(vec3(1., .30, .06), vec3(1., .46, .16), gz) * .62 * smoothstep(.62, .97, gz + mapN.x * .5 + mapN.y * .35); }\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.4));');
     };
     m.customProgramCacheKey = () => 'waterH';
     const mL = m.clone(); mL.onBeforeCompile = m.onBeforeCompile; mL.customProgramCacheKey = () => 'waterL'; mL.defines = Object.assign({}, m.defines, { LOWQ: '' }); waterMats = [m, mL];
@@ -585,7 +585,7 @@ export function makeEnv(o) {
     if (useMoon) sun.color.setRGB(.62, .72, 1);
     hemi.color.set(a[7][0]).lerp(cB.set(b[7][0]), t); hemi.groundColor.set(a[7][1]).lerp(cB.set(b[7][1]), t); hemi.intensity = lerp(a[7][2], b[7][2], t);
     scene.fog.color.copy(SKYU.uHor.value).lerp(SKYU.uMid.value, .25).multiplyScalar(1.1); fogNight = night; scene.fog.density = TIERS[QS.tier].fog * (1 + night * .6);
-    scene.environmentIntensity = lerp(.55, .2, night); waterMats.forEach(w => w.envMapIntensity = lerp(.55, .35, night)); WATERU.uDay.value = 1 - night * .7;
+    scene.environmentIntensity = lerp(.55, .2, night); waterMats.forEach(w => w.envMapIntensity = lerp(.55, .35, night)); WATERU.uDay.value = 1 - night * .7; WATERU.uDusk.value = smoothstep(16.4, 17.5, h) * (1 - smoothstep(18.2, 19.1, h));
     const gl = lerp(1, .32, night); if (grassField) grassField.material.uniforms.uLight.value.setRGB(gl * lerp(1, .8, night), gl * lerp(1, .88, night), gl); impMats.forEach(m => m.uniforms.uLight.value.setRGB(gl * .95, gl, gl * (1 + night * .25)));
     cloudMat.color.setRGB(lerp(2.3, .22, night), lerp(2.3, .25, night), lerp(2.35, .38, night));
     LAMPL.forEach(l => { l.visible = night > .05; }); lampK = Math.max(0, (night - .05) / .95) * 9;

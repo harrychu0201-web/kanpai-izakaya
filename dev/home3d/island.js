@@ -23,6 +23,7 @@ import { makeGarden } from './garden.js';
 import { makeHop, jump, jumpTick } from './hop.js';
 import { campPlace, makeCamp } from './camp.js';
 import { makeCampFun, FUNCSS } from './campfun.js';
+import { makeFishing } from './fishing.js';
 import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 
@@ -813,7 +814,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     for (const [i, m] of shellG) if (!keep.has(i)) { scene.remove(m); shellG.delete(i); }
     for (const q of list) if (!shellG.has(q.i)) { let m; if (q.k === 'bottle') { m = new Mesh(new CylinderGeometry(.14, .14, .55, 10), lam(SHC.bottle)); m.rotation.z = 1.35; m.position.set(q.x, H(q.x, q.z) + .2, q.z); } else { m = new Mesh(shellGeo, bas(SHC[q.k])); m.scale.set(1, .55, .8); m.rotation.y = q.x; m.position.set(q.x, H(q.x, q.z) + .06, q.z); for (let r = -2; r <= 2; r++) { const rib = new Mesh(new BoxGeometry(.035, .035, .6), bas('#fff6ea')); rib.position.set(r * .13, .4 - Math.abs(r) * .05, 0); m.add(rib); } } m.userData.beach = q.i; const sp = new Sprite(new SpriteMaterial({ map: GLOW, color: '#fff6c0', blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: .8 })); sp.scale.set(1.5, 1.5, 1); sp.position.y = .45; m.add(sp); scene.add(m); shellG.set(q.i, m); } }
   syncShells();
-  const bobber = new Group(); bobber.visible = false; scene.add(bobber); sph(.16, bas('#e8342a'), 0, 0, 0, bobber); sph(.1, bas('#ffffff'), 0, .14, 0, bobber);
+  const fishing = life ? makeFishing({ scene, camera, root, env, life }) : null; if (life) life.ext = fishing;   /* 第一人稱釣魚（2026/12/26） */
   const FISH_Z = IZ + 15;   // 走到碼頭這麼外面就能甩竿
   let actNow = null;
   const POND = { x: 49, z: 8, r: 4.6 };   // 睡蓮池（東邊新區）：站在池邊就能甩竿
@@ -823,9 +824,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     for (const q of life.shellList()) if (Math.hypot(me.x - q.x, me.z - q.z) < 1.7) return { a: 'shell', i: q.i, label: q.k === 'bottle' ? '🍾 撿漂流瓶' : '🐚 撿起來' };
     return null; }
   function doAct() { const a = actNow; if (!a || !life) return; S.tgt = null; closeCard(); if (a.q) { a.q(); return; }
-    if (a.a === 'fish') { bobber.position.set(me.x + 2.6, -.2, me.z + 3); bobber.userData.up = WL + .45; S.yawT = Math.PI + .45; S.pitchT = .45; life.startFish(); }
-    else if (a.a === 'pond') { const dx = me.x - POND.x, dz = me.z - POND.z, n = Math.hypot(dx, dz) || 1; bobber.position.set(POND.x + dx / n * 2.6, .43, POND.z + dz / n * 2.6); bobber.userData.up = .68;   // 池面比海面高
-      let y = Math.atan2(dx, dz) + .45; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = .95; life.startFish(true); }
+    /* 眼睛固定在碼頭前緣看海，或站在池邊看池心 */
+    if (a.a === 'fish') fishing.start({ eye: new Vector3(clamp(me.x, PIER[0] + 1, PIER[2] - 1), 2.35, PIER[3] - .2), dir: new Vector3(.06, 0, 1).normalize(), wy: WL + .1, pitch: .06, night: S.night > .55 });
+    else if (a.a === 'pond') { const dx = me.x - POND.x, dz = me.z - POND.z, n = Math.hypot(dx, dz) || 1, R = POND.r + .5; fishing.start({ eye: new Vector3(POND.x + dx / n * R, H(me.x, me.z) + 1.95, POND.z + dz / n * R), dir: new Vector3(-dx / n, 0, -dz / n), wy: .44, pitch: .24, pond: true, far: POND.r * 1.55 }); }
     else if (life.pick(a.i)) syncShells(); }
   if (life) life.act.addEventListener('click', doAct);
 
@@ -1004,6 +1005,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, model3D:!!p.ch?.resident, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
+    fv: fishing, camInfo() { return [camera.position.toArray(), camera.fov, renderer.info.render.calls, camera.quaternion.toArray()]; },
     moveState() { return { jy: +(me.jy || 0).toFixed(3), air: +(me.air || 0).toFixed(2), spd: +S.spd.toFixed(2), fast: +S.fastK.toFixed(2), yaw: S.yaw, puffs: hopper.puffs, react: hopper.log(), jump: jumpBtn.classList.contains('on') }; },
     npcAt(i, x, z) { const p = npcs.filter(q => !q.gone && !q.q && !q.wk && !q.rod)[i]; if (!p) return null; Object.assign(p, { x, z, state: 'pose', poseWalk: false, hopT: 0 }); return p.d ? p.d.id : 1; },
     hideMe(v) { S.hideMe = !!v; },
@@ -1025,7 +1027,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, qLabel() { return env.qLabel(); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
   function dispose() { if (S.dead) return; S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
-    if (W) W.dispose(); if (G) G.dispose(); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose();
+    if (W) W.dispose(); if (G) G.dispose(); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose(); if (fishing) fishing.dispose();
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     try { env.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (_) { } }
 
@@ -1072,8 +1074,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
     if (!me.moving) S.spd = 0; const fastNow = me.moving && S.spd > 4.6; S.fastK += ((fastNow ? 1 : 0) - S.fastK) * Math.min(1, dt * 9);
-    if (life) { life.tick(dt); actNow = actFind(); life.act.classList.toggle('on', !!actNow); if (actNow) life.act.textContent = actNow.label;
-      const fs = life.probe().fish; bobber.visible = !!fs; if (fs) bobber.position.y = (bobber.userData.up || 0) + (fs.st === 'bite' ? -.55 + Math.sin(t * 20) * .06 : fs.st === 'reel' ? -.4 + Math.sin(t * 14) * .12 : -.25 + Math.sin(t * 2) * .04); }
+    if (life) { life.tick(dt); actNow = actFind(); life.act.classList.toggle('on', !!actNow); if (actNow) life.act.textContent = actNow.label; }
     S.nbT = (S.nbT || 0) - dt; if (S.nbT <= 0) { S.nbT = 20; syncNeighbors(); syncShells(); }
     { const on = S.mode === 'walk' && !S.ent && !S.seat && !S.talk && !(life && life.busy) && !(Q && Q.talking); if (on !== S.jbOn) { S.jbOn = on; jumpBtn.classList.toggle('on', on); } }
     /* 門：靠近就浮出提示；往門裡走就自動開門進去 */
@@ -1133,6 +1134,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const meV = fpK < .5 && !S.hideMe; me.grp.visible = meV; me.sh.visible = meV; if (me.tag) me.tag.visible = meV && !(S.seat && S.seat.camp);
     camera.position.copy(camPos); camera.lookAt(lookV);
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
+    const fvOn = fishing && fishing.cam(dt, t); if (fvOn) { camPos.copy(camera.position); if (fishing.hideMe) { me.grp.visible = me.sh.visible = false; if (me.tag) me.tag.visible = false; } }
     if (fpK > .01) { const k = S.bobA * fpK; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
     /* 人 */
     for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); jumpTick(p, dt, p === me ? hopper.ring : null); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && p.wd.id === 'w04' ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;

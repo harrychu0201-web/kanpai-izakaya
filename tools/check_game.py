@@ -2945,6 +2945,105 @@ def sc_townkeys(b, base):
         c.close()
 
 
+def fv_probe(pg):
+    return pg.evaluate("HOME3.fv.probe()")
+
+
+def fv_wait(pg, *st, lim=60):
+    t0 = time.time()
+    while time.time() - t0 < lim:
+        q = fv_probe(pg)
+        if q and q['st'] in st:
+            return q
+        pg.wait_for_timeout(25)
+    raise AssertionError('釣魚等不到 %s：%s' % (st, fv_probe(pg)))
+
+
+def fv_hook(pg, kind=None, far=.5):
+    """第一人稱釣魚：真的按住甩竿、等咬餌、按下去，停在收線的狀態（滑鼠還按著）。"""
+    m = pg.mouse
+    bb = pg.locator('.fvb').bounding_box(); m.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
+    if fv_probe(pg)['st'] == 'lost':
+        m.down(); m.up()
+    fv_wait(pg, 'ready')
+    if kind:
+        pg.evaluate("k=>HOME3.life.force(k)", kind)
+    m.down(); t0 = time.time()
+    while fv_probe(pg).get('p', 1) < far and time.time() - t0 < 20:
+        pg.wait_for_timeout(20)
+    m.up(); fv_wait(pg, 'bite'); m.down(); return fv_wait(pg, 'reel')
+
+
+def fv_catch(pg, kind='', keep=True):
+    """釣到一條收進魚簍；kind='' 是照遊戲機率，但釣到靴子酒瓶不算。"""
+    for _ in range(6):
+        fv_hook(pg, kind); held = True; t0 = time.time()
+        while time.time() - t0 < 150:
+            f = fv_probe(pg)
+            if f['st'] != 'reel':
+                break
+            want = f['m'] < f['c']
+            if want != held:
+                (pg.mouse.down if want else pg.mouse.up)(); held = want
+            pg.wait_for_timeout(15)
+        pg.mouse.up(); f = fv_wait(pg, 'catch', 'lost')
+        if f['st'] == 'catch':
+            pg.wait_for_timeout(400)
+            if not f['msg'].startswith('釣到'):
+                raise AssertionError('釣到了卻沒有說釣到什麼：%s' % f)
+            if keep:
+                pg.click('.fvk'); fv_wait(pg, 'ready')
+            if not f['junk'] or kind:
+                return f
+    return None
+
+
+def fv_quit(pg):
+    pg.click('.fvq'); pg.wait_for_timeout(1200)
+    if fv_probe(pg) or not pg.is_visible('.home3 .i3hud'):
+        raise AssertionError('收竿之後沒有回到島上：%s' % fv_probe(pg))
+
+
+def sc_fishing(b, base):
+    """第一人稱釣魚（2026/12/26 Harry 貼影片「釣魚的話我希望可以像這樣」）：手指滑視角不轉、太早拉會跑、線鬆會跑、放棄與放回都不進背包、
+    收進魚簍才進背包、記最大的一條（雲端合併取大）、靴子不進圖鑑、收竿回到原本視角、背包看得到最大公分。"""
+    c = Ctx(b, base, profile={'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True}).open()
+    try:
+        pg, E, W = c.page, c.page.evaluate, c.page.wait_for_timeout; c.dismiss_modals()
+        E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島'); E("HOME3.setHour(14)"); E("HOME3.teleport(10,51.5)"); W(1500)
+        life = lambda: E("JSON.parse(localStorage.getItem('izakaya-home-v1')||'{}').life||{}")
+
+        def must(ok, why):
+            if not ok: raise AssertionError(why)
+        y0 = E("HOME3.moveState().yaw"); pg.locator('.lfact').tap(); fv_wait(pg, 'ready'); W(1200); a = E("HOME3.camInfo()")
+        must(not pg.is_visible('.home3 .i3hud'), '釣魚時背包和選單應該收起來')
+        cd = c.ctx.new_cdp_session(pg); T = lambda k, *p: cd.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': x, 'y': y} for x, y in p]})
+        for x0, x1 in ((420, 620), (120, 300)):
+            T('touchStart', (x0, 150)); T('touchMove', ((x0 + x1) / 2, 170)); T('touchMove', (x1, 200)); T('touchEnd'); W(300)
+        z = E("HOME3.camInfo()"); must(max(abs(p - q) for p, q in zip(a[3], z[3])) < .004 and E("HOME3.moveState().yaw") == y0, '手指滑了視角會轉：%s → %s' % (a, z))
+        for sel in ('.fvb', '.fvq'):
+            q = pg.locator(sel).bounding_box(); must(min(q['width'], q['height']) >= 44 and q['x'] >= 0 and q['x'] + q['width'] <= 844 and q['y'] + q['height'] <= 390, '%s 太小或超出畫面：%s' % (sel, q))
+        # 太早拉
+        bb = pg.locator('.fvb').bounding_box(); pg.mouse.move(bb['x'] + 60, bb['y'] + 60); pg.mouse.down(); W(300); pg.mouse.up(); fv_wait(pg, 'wait'); pg.mouse.down(); pg.mouse.up(); must('太早' in fv_wait(pg, 'lost')['msg'], '太早拉沒有說原因')
+        # 放開不管，線太鬆會跑
+        fv_hook(pg, 'tai'); pg.mouse.up(); must('鬆' in fv_wait(pg, 'lost', lim=90)['msg'], '一直不收線，魚應該跑掉')
+        # 放棄
+        fv_hook(pg, 'tai'); pg.mouse.up(); pg.click('.fvq'); fv_wait(pg, 'lost'); must(not life().get('bag'), '沒釣到卻有東西：%s' % life())
+        # 放回海裡：圖鑑有、背包沒有
+        f = fv_catch(pg, 'saba', keep=False); must(f, '鯖魚釣不到'); pg.screenshot(path='/tmp/check-fishing.png'); pg.click('.fvq'); fv_wait(pg, 'ready', lim=20)
+        l = life(); must(l['dex'].get('saba') == 1 and not l['bag'].get('saba') and l['big']['saba'] == f['cm'], '放回去的魚記錯了：%s' % l)
+        f2 = fv_catch(pg, 'saba'); l = life(); must(l['bag'].get('saba') == 1 and l['big']['saba'] == max(f['cm'], f2['cm']), '收進魚簍記錯了：%s' % l)
+        must(('新紀錄' in f2['msg']) == (f2['cm'] > f['cm']), '新紀錄的提示不對：%s 之後 %s' % (f, f2))
+        fv_catch(pg, 'boot'); must(life()['bag'] == l['bag'] and 'boot' not in life()['dex'], '靴子不該進背包或圖鑑')
+        fv_quit(pg); must(abs(E("HOME3.moveState().yaw") - y0) < .02, '收竿後視角沒有回到原本的方向')
+        c.click('.home3 [data-i3=bag]'); must('最大 %d 公分' % l['big']['saba'] in pg.inner_text('.lf'), '圖鑑沒有最大公分'); c.click('.lf [data-lf=close]')
+        must(E("(()=>{const a={at:2,life:{big:{aji:20}}},b={at:1,life:{big:{aji:33,tai:50}}};homeLifeMerge(a,b);return a.life.big.aji===33&&a.life.big.tai===50})()"), '最大紀錄雲端合併掉資料')
+        c.expect_clean('第一人稱釣魚')
+    finally:
+        c.close()
+
+
 def sc_homelife(b, base):
     """我的島生活玩法（真實點擊）：小販部限定／福袋扣錢、撿貝殼、走到碼頭甩竿按住收線、背包帶回家、收購進錢包、按鄰居門鈴與進屋坐坐、示範島不做生意、圖鑑雲端合併不掉資料。"""
     c = Ctx(b, base).open()
@@ -2975,33 +3074,12 @@ def sc_homelife(b, base):
         if not pg.is_visible('.lfact'):
             raise AssertionError('走到碼頭沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
         c.click('.lfact')
-        fish = lambda: ev("HOME3.probe().lf.fish")
-        def reel_one():
-            got = False
-            for _ in range(5):
-                t0 = time.time()
-                while fish()['st'] != 'bite' and time.time() - t0 < 20:
-                    W(100)
-                bb = pg.locator('.lffish .reel').bounding_box(); pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); held = True
-                t0 = time.time()
-                while time.time() - t0 < 60:
-                    f = fish()
-                    if f['st'] != 'reel':
-                        break
-                    want = f['ten'] < 30 or (not f['surge'] and f['ten'] < 60)
-                    if want != held:
-                        (pg.mouse.down if want else pg.mouse.up)(); held = want
-                    W(40)
-                if held:
-                    pg.mouse.up()
-                if fish()['msg'].startswith('釣到'):
-                    got = True; break
-                c.click('.lffish .reel')
-            return got
+        fish = lambda: fv_probe(pg)
+        reel_one = lambda: fv_catch(pg)
         got = reel_one()
         if not got:
             raise AssertionError('照著放放收收釣了 5 次都沒釣到：%s' % fish())
-        c.click('.lffish .quit')
+        fv_quit(pg)
         # 睡蓮池：走到池邊甩竿，釣到的一定是淡水魚
         tp(49, 1); pg.keyboard.down('s'); W(1500); pg.keyboard.up('s'); W(900)
         if not pg.is_visible('.lfact') or '池邊' not in pg.inner_text('.lfact'):
@@ -3014,7 +3092,7 @@ def sc_homelife(b, base):
         new = set(life().get('dex', {})) - before
         if not new or not new <= {'kingyo', 'funa', 'koi', 'unagi', 'nishiki', 'kinkoi'}:
             raise AssertionError('睡蓮池應該只釣到淡水魚：%s' % new)
-        c.click('.lffish .quit')
+        fv_quit(pg)
         c.click('.home3 [data-i3=bag]'); c.click('.lf [data-lf=deco] >> nth=0'); c.click('.lf [data-lf=close]')
         inv = ev("JSON.parse(localStorage.getItem('izakaya-home-v1')).home.inv")
         if not any(k.startswith(('f_', 's_')) for k in inv):
@@ -3027,7 +3105,7 @@ def sc_homelife(b, base):
         if not ok:
             raise AssertionError('島上收藏的雲端合併掉資料')
         # 鄰居：在家會開門、可以聊；不在家要說去哪裡
-        pos = {'chiyo': (-26, -3.3), 'hinata': (48, -3.3), 'taizo': (26, -3.3), 'misaki': (-15, 3.3), 'kazuo': (-26, 3.3), 'riko': (15, 3.3), 'ren': (26, 3.3)}
+        pos = {'chiyo': (-63, -3.3), 'hinata': (74, -3.3), 'taizo': (-65, -38.3), 'misaki': (-24, -38.3), 'kazuo': (-48, 3.3), 'riko': (23, 3.3), 'ren': (48, -38.3)}   # 擴島 C05 之後的門口
         st = {i: ev("HOME3.nbState('%s')" % i) for i in pos}
         away = [i for i in pos if not st[i]['home']]
         if away:
@@ -6558,7 +6636,7 @@ def sc_guests(b, base):
 SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
