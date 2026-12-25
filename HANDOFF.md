@@ -87,6 +87,10 @@ C39 · Claude 已上線，等 Harry 試玩 · 我的島的小故事（12 個互�
 - 測過：proof（手機、電腦）、`--only home3d`、盲測（燈籠仍被說「有點猜」、像鳥屋）。沒測：真機順暢度（畫面負擔比舊版多約一成）。
 - 沒做：屋裡的按鈕、人物、備用舊版島、櫻花近看仍雜亂、睡蓮池造型。
 
+C51 · Claude 待 Harry 看圖 · 擴島後修整（接 [M04](#m04)，Harry 2026/12/26「好做吧」）。預覽分支 `preview/c05-followup`，[對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/preview/c05-followup/docs/c05-followup)。佔用 `dev/home3d/` 的 `island.js`、`quests.js`、`walkers.js`，還沒上線。
+- 千代、大造、阿勇的站位改成跟著房子和告示板算，不寫死座標；以後搬家不用再改。新街區加了路人聊天點，快速前往時會先擺人。地圖改用風格標準的顏色。
+- 請 Codex 互審。沒測：真機。
+
 C05 · 擴島已上線 v1142（2b7743d），Codex 已釋出檔案。Harry 指定下一位 Claude 接續修整。見 [M04](#m04)。
 
 C34 · Claude 待作者試玩 · 湯屋「月見湯」開放給所有玩家（買店 1 萬），大浴場加自由玩法（換池、混湯、什麼都能丟），五種語言已補。真手機順暢度沒確認。之後：露天風呂、暖簾街門口。
