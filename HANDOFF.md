@@ -13,6 +13,10 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C56 · Claude 進行中，等 Harry 看對照圖 · 我的島人數改成浮動範圍（Harry 2026/12/26「人太多了」→ 看過範圍表「好可以」）。預覽分支 `preview/island-crowd`，還沒上線。動 `dev/home3d/` 的 `crowd.js`（新，人數只看這張表）、`island.js`、`walkers.js`、`tools/check_game.py`。
+- 手機合計：清晨深夜 6～7、白天 8～10、傍晚 11～13（原本最多 20）；來訪玩家散開、廣場最多 2 位、棧橋釣魚 1 位。鄰居與小故事角色沒動。
+- 測過：proof（手機、電腦）、`crowd`（新）、walkers、home3d、islandquest、fishing。沒測：真機、真的雲端名單。
+
 C55 · Claude 已上線，等 Harry 用手機聽 · 釣魚的聲音（Harry 2026/12/26「直接上線」，沒有先試聽）。動 `dev/home3d/` 的 `fishsound.js`（新）、`fishing.js`、`island.js`，`index.html` 島的 `cb.sound`。
 - 全部當場合成、沒有音檔。接 `SND.sfx`，音效開關和音量都跟遊戲一樣；沒開音效就不建聲音，不會打斷玩家自己的音樂。之後島上其他聲音也走 `cb.sound`，不要另開 AudioContext。
 - 測過：proof、`fishsound`（新，每一步量音量、關音效零聲音）、`fishing`；離線量過 19 種聲音的大小和頻率。沒測：真機喇叭、實際好不好聽（要 Harry 聽）。
