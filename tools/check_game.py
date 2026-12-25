@@ -6509,6 +6509,34 @@ const em=document.querySelector('.goal em');if(em){const r=document.createRange(
 return o}"""
 
 
+def sc_firstgo(b, base):
+    """第一次來的玩家（2026/12/26）：按「開始營業」直接進居酒屋並開始教學，不先看選店；玩過的人按「新的一局」照舊先到選店；第 2 天有選店。"""
+    c = Ctx(b, base, seed=False).open()
+    try:
+        ev = c.page.evaluate
+        c.dismiss_modals()
+        c.click('[data-act=newgame]', wait=1200)
+        if c.has('[data-act=start]') or not ev("!!R&&ST.day===1&&CUR==='iz'&&!!TUT"):
+            raise AssertionError('新玩家按開始營業沒有直接進店：%s' % ev("[!!R,CUR,!!TUT]"))
+        c.click('[data-tut=skip]', wait=700)
+        if not ev("!TUT&&!!R&&!R.paused&&loadRec().tut===true"):
+            raise AssertionError('跳過教學後沒有開始營業')
+        ev("ST.day=2;save();showDayIntro()")
+        c.page.wait_for_timeout(400)
+        if not c.has('[data-act=start]'):
+            raise AssertionError('第 2 天沒有選店畫面')
+        ev("R=null;closeModal();showHome()")
+        c.page.wait_for_timeout(600)
+        c.dismiss_modals()
+        c.click('[data-act=asknew]', wait=700)
+        c.click('[data-act=newgame]', wait=1000)
+        if not c.has('[data-act=start]') or ev("!!R"):
+            raise AssertionError('玩過的人按新的一局，應該照舊先到選店')
+        c.expect_clean('新玩家直接進店')
+    finally:
+        c.close()
+
+
 def sc_lblfit(b, base):
     """營業畫面的字不能互相蓋住、不能被切掉（2026/12/23 作者：「我之前生氣你的就是這些小地方」）。
     四家 2D 店 × 每一頁 × 第 1 天與第 60 天 × 六種語言裡最長的幾種：食材標籤不互相蓋住、不超出畫面、鎖住的格子不露出半截字；
@@ -6633,7 +6661,7 @@ def sc_guests(b, base):
             c.close()
 
 
-SCENARIOS = [('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
+SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
              ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]

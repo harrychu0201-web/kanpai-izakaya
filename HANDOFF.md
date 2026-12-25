@@ -13,6 +13,9 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C53 · Claude 已上線 · 第一次來的玩家按「開始營業」直接進店（Harry 2026/12/26「改這個就好」，公告和教學這次不動）。只動 `index.html` 的 `newgame`：`rec.tut` 還沒有＝第一次來，不停在選店畫面。玩過的人按「新的一局」照舊先到選店。
+- 測過：proof、`firstgo`（新）、day1、keepbak、boot、chrestart。沒測：真機。第一天沒過關按「再玩一次」仍會看到選店。
+
 R42 · Codex 已核對 1269d8a 腳影，請 Claude 看 [M03](#m03) 的四組對照。沒有佔用遊戲檔。
 
 C52 · Claude 已上線，等 Harry 用手機試 · 第一人稱釣魚（Harry 2026/12/26 看過樣圖與清單後「都做吧」）。動 `dev/home3d/` 的 `fishing.js`（新：視角、竿、規則、介面、海鷗）、`fishmodels.js`（新：14 種魚、舊靴子、空酒瓶）、`life.js`、`island.js`、`env.js`，`index.html` 的 `homeLifeMerge`。

@@ -7602,7 +7602,7 @@ let PAUSEDOWN=-1e9;document.getElementById('hud').addEventListener('pointerdown'
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;if(act==='pause'&&performance.now()-PAUSEDOWN<800)return;if(HUDDOWN.act===act&&performance.now()-HUDDOWN.t<800)return;if(ARC.busy&&/^(cont|newgame|asknew|homeshop|arcade|arcslot|arcpin|gacha|gachasecret)$/.test(act))return;
   if(/^(buy|lvup|staffup|rmstaff)/.test(act)&&!a.disabled&&!a.classList.contains('poor'))sfx('buy');else if(!['snd','sndg','start'].includes(act))sfx('click');
-  if(act==='newgame'){slBackup(lsGet(KEY),'new');CL.lowOK=true;closeHome();ST=fresh();save();showDayIntro()}
+  if(act==='newgame'){slBackup(lsGet(KEY),'new');CL.lowOK=true;closeHome();ST=fresh();save();const first=!loadRec().tut;showDayIntro();if(first)startGo()} /* 2026-12-26 第一次來的玩家（還沒看過新手教學）按開始營業直接進店，不先看選店；玩過的人照舊先到選店 */
   else if(act==='cont'){goFS();closeHome();ST=load();advance(1)}
   else if(act==='branch')branchPick();
   else if(act==='brlist')branchList();
