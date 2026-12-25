@@ -13,6 +13,7 @@ import {
 import { legMat, legLoad, legTick } from './legs.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NPCS, KIND } from '../town3d/npcs.js';
+import { makeCrowd, shuffle, spreadNode } from './crowd.js';
 import { ctex, rrect, GLOW, FONT } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { lifeUI, neighborState } from './life.js';
@@ -676,7 +677,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     /* 把被廣場切掉的 (0,0) 拿掉 */ const c = nodeKey['0,0']; if (c !== undefined) NODES[c].n.forEach(i => { NODES[i].n = NODES[i].n.filter(v => v !== c); }); if (c !== undefined) NODES[c].n = []; }
   const npcs = [];
   const RESIDENTS = HOUSES.filter(h => !h.own).map(h => h.npc);
-  const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && d.spr !== 'mob4' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, mobile ? 4 : 7);
+  const crowd = makeCrowd(mobile), hourIn = new Date().getHours() + new Date().getMinutes() / 60;   /* 島上多少人：crowd.js */
+  const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && d.spr !== 'mob4' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, crowd.regulars(hourIn));
   pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 1, resident:d.spr }); p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
   /* 住戶：不在家的人真的站在他說的地方 */
   const today = () => String(cb.today ? cb.today() : Math.floor(Date.now() / 864e5));
@@ -697,12 +699,12 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const tip = pts[8], fy = WL + .1 - .3, line = new Mesh(new CylinderGeometry(.008, .008, 1, 4), bas('#f4f1e6')); line.position.set(tip[0], (tip[1] + fy) / 2, 0); line.scale.y = tip[1] - fy; g.add(line);
     const fl = new Group(); fl.position.set(tip[0], fy, 0); g.add(fl); sph(.13, bas('#e8342a'), 0, 0, 0, fl); sph(.085, bas('#ffffff'), 0, .11, 0, fl); g.position.set(p.x, .3, p.z); scene.add(g); const r = { g, fl, fy, p }; rods.push(r); return r; }
   function unRod(r) { const i = rods.indexOf(r); if (i >= 0) rods.splice(i, 1); scene.remove(r.g); r.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
-  (o.guests || []).slice(0, mobile ? 10 : 16).forEach((q, i) => {
+  shuffle(o.guests || []).slice(0, crowd.guests(hourIn)).forEach((q, i) => {
     const look = lookOf(q.id, usedLook), p = mkPerson('', 1.56, { name: q.name, nk: 'guest', look }); p.d = { spr: 'guest', name: q.name }; p.guest = q; p.sp = rnd(1, 1.5); p.state = 'idle'; p.t = rnd(0, 3);
     const seat = i % 4 === 1 ? SEATS.filter(z => z.k === 'sit' && !z.camp && !z.guest && !SEATS.some(y => y.guest && Math.hypot(y.x - z.x, y.z - z.z) < 1.6)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] : null;   /* 廣場附近先坐，一張椅子只坐一位，另一邊留給玩家 */
-    if (i === 0 || i === 2) { const dx = i ? 1 : -1; p.x = i ? PIER[2] - .45 : PIER[0] + .45; p.z = IZ + 12.4 + i * 1.2; p.state = 'stay'; p.stay = 1; p.gy = .3; p.face = dx; addRod(p, dx); }
+    if (i === 0 && hourIn >= 6.5 && hourIn < 22.5) { const dx = -1; p.x = PIER[0] + .45; p.z = IZ + 12.4; p.state = 'stay'; p.stay = 1; p.gy = .3; p.face = dx; addRod(p, dx); }
     else if (seat) { seat.guest = p; p.townSeat = seat; p.x = seat.x; p.z = seat.z; p.state = 'stay'; p.stay = 1; p.gy = seat.y - p.h * .3; sitOn2D(p, seat.y, seat.hd); }
-    else { const near = NODES.map((n, k) => k).filter(k => NODES[k].n.length && Math.abs(NODES[k].x) < 40).sort((a, b) => Math.hypot(NODES[a].x, NODES[a].z) - Math.hypot(NODES[b].x, NODES[b].z)); const ni = near[(i * 3) % Math.min(near.length, 11)]; p.node = ni; p.x = NODES[ni].x + rnd(-1.4, 1.4); p.z = NODES[ni].z + rnd(-1.4, 1.4); }
+    else { const ni = spreadNode(NODES, guests, 2); p.node = ni; p.x = NODES[ni].x + rnd(-1.4, 1.4); p.z = NODES[ni].z + rnd(-1.4, 1.4); }
     guests.push(p); npcs.push(p); });
   function npcNext(p) { const nd = NODES[p.node]; if (!nd.n.length) return; const nx = nd.n[Math.floor(Math.random() * nd.n.length)]; p.node = nx; const t = NODES[nx]; p.tx = t.x + rnd(-1.2, 1.2); p.tz = t.z + rnd(-1.2, 1.2); p.state = 'walk'; }
 
@@ -994,10 +996,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   }
 
   /* ───────── 控制介面 ───────── */
-  /* 路人（walkers.js）：手機最多 6 個、電腦 10 個 */
+  /* 路人（walkers.js）：人數看 crowd.js */
   const camp = makeCamp({ scene, camera, me, guests, H, findPath, blocked, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), env, bubT, ctex, toast, max: mobile ? 5 : 7, hour: hourNow, fishing: p => rods.some(r => r.p === p), mySeat: () => S.seat, talking: () => S.talk, closeCard, loaded: () => ctl.loaded }, campAt);
   const fun = makeCampFun({ root, scene, me, H, camp, seat: () => S.seat, sitOn, standUp, toast, busy: () => S.mode !== 'walk' || !!S.ent || !!S.talk || !!(Q && Q.talking) || !!(life && life.busy), snap: f => { S.snap = f; }, look: (y, p, d) => { if (S.fp) return; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = p; S.distT = d; }, photo: (c, n) => { try { cb.photo ? cb.photo(c, n) : toast('拍好了！'); } catch (e) { console.warn('photo', e); } } });
-  const W = o.walk ? makeWalkers({ scene, camera, me, npcs, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), mkPerson: (src, h, resident) => mkPerson(src, h * NPCK, {resident}), NODES, findPath, blocked, flower: { x: POT[0], z: POT[1], open: () => !!G && G.open(), line: () => G.line() }, pier: PIER, rod: addRod, unrod: unRod, hour: hourNow, ctex, rrect, FONT, bubT, max: mobile ? 6 : 10,
+  const W = o.walk ? makeWalkers({ scene, camera, me, npcs, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), mkPerson: (src, h, resident) => mkPerson(src, h * NPCK, {resident}), NODES, findPath, blocked, flower: { x: POT[0], z: POT[1], open: () => !!G && G.open(), line: () => G.line() }, pier: PIER, rod: addRod, unrod: unRod, hour: hourNow, ctex, rrect, FONT, bubT, big: !mobile, crowd: crowd.walkers,
     off: id => !!(Q && Q.off(id)),
     taken: () => npcs.filter(p => !p.gone && !p.wk && p.d && /^mob\d$/.test(p.d.spr)).map(p => +p.d.spr[3]) }) : null;
   /* 島上的小故事（quests.js） */
@@ -1012,6 +1014,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     get dead() { return S.dead; }, set dead(v) { if (v) dispose(); }, dispose, kind: 'island',
     life, garden: G, nbState: id => nbState(id),
     goHomeDoor() { const d = DOORS.find(q => q.kind === 'home'); if (d) { me.x = d.face.x; me.z = d.face.z - d.inw * .8; S.cam.set(me.x, 1, me.z); } },
+    crowdInfo() { const at = p => +Math.hypot(p.x, p.z).toFixed(1); return { guests: guests.length, regulars: pool.length, want: W ? W.want() : 0, live: W ? W.live.length : 0, fish: guests.filter(p => rods.some(r => r.p === p)).length, plaza: guests.filter(p => !p.camp && at(p) < 18).length }; },
     guestInfo() { return guests.map(p => { const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); return { n: p.guest.name, x: +p.x.toFixed(1), z: +p.z.toFixed(1), st: p.state, look: p.look.key, sx: Math.round(f.x), sy: Math.round(f.y), tex: !!p.mat.map }; }); },
     camp: () => camp.info(), fun: () => fun.info(), funTest: fun.test,
     seatIdx(k) { return SEATS.findIndex(q => q.k === k); },

@@ -27,13 +27,10 @@ export const WALKERS = [
   { id: 'w16', name: '圍圍巾的老先生', face: 7, h: 1.5, sp: 1.0, at: [[5, 10.5], [16, 20]], say: ['這長椅坐起來不錯', '以前這裡都是草地呢', '你也是來散步的？'], src: 'img/w16-walk-a01da80c.webp' },
 ];
 const EXTRA = [[5, 9, ['早安～', '早上的空氣真好']], [11, 13.5, ['吃飽了嗎？', '該吃午餐了～']], [16.5, 19, ['夕陽好漂亮', '準備吃晚餐囉～']], [20, 24, ['晚安～', '星星出來了']], [0, 5, ['睡不著，出來走走', '好安靜喔…']]];
-/* 幾點最多幾個人（以手機 6 個為準，電腦按比例） */
-const CROWD = [[0, 1], [5, 1], [6, 3], [7.5, 5], [10, 5], [15, 6], [19, 6], [21, 5], [22.5, 3], [24, 1]];
-const crowdAt = h => { for (let i = 1; i < CROWD.length; i++) if (h <= CROWD[i][0]) { const [a, x] = CROWD[i - 1], [b, y] = CROWD[i]; return x + (y - x) * (h - a) / (b - a); } return 1; };
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const TAU = Math.PI * 2;
 
-/* C：island.js 給的東西 { scene, camera, me, npcs, mkPerson, NODES, findPath, blocked, pier, rod, unrod, hour, ctex, rrect, FONT, bubT, max, taken } */
+/* C：island.js 給的東西 { scene, camera, me, npcs, mkPerson, NODES, findPath, blocked, pier, rod, unrod, hour, ctex, rrect, FONT, bubT, big, crowd, taken } */
 export function makeWalkers(C) {
   const { me, NODES } = C, all = new Map(), live = [], v3 = new Vector3();
   let spawnT = 2, dead = false;
@@ -77,8 +74,8 @@ export function makeWalkers(C) {
 
   /* ── 進場 ── */
   const inHours = (d, h) => d.at.some(a => h >= a[0] && h <= a[1]);
-  const want = () => Math.max(1, Math.round(crowdAt(C.hour()) * C.max / 6));
-  function choose() { const h = C.hour(), faces = new Set(live.map(p => p.wd.face).concat(C.taken())); const ok = WALKERS.filter(d => inHours(d, h) && !(C.off && C.off(d.id)) && !live.some(p => p.wd === d)); const fresh = ok.filter(d => !faces.has(d.face)); if (fresh.length) return pick(fresh); const mine = new Set(live.map(p => p.wd.face)), soft = ok.filter(d => !mine.has(d.face)); return soft.length ? pick(soft) : ok.length && C.max > 6 ? pick(ok) : null;   /* 臉不夠時才跟某位常客同臉（髮色衣服不同），路人之間不重複；電腦人多，最後才放寬 */ }
+  const want = () => C.crowd(C.hour());
+  function choose() { const h = C.hour(), faces = new Set(live.map(p => p.wd.face).concat(C.taken())); const ok = WALKERS.filter(d => inHours(d, h) && !(C.off && C.off(d.id)) && !live.some(p => p.wd === d)); const fresh = ok.filter(d => !faces.has(d.face)); if (fresh.length) return pick(fresh); const mine = new Set(live.map(p => p.wd.face)), soft = ok.filter(d => !mine.has(d.face)); return soft.length ? pick(soft) : ok.length && C.big ? pick(ok) : null;   /* 臉不夠時才跟某位常客同臉（髮色衣服不同），路人之間不重複；電腦人多，最後才放寬 */ }
   function person(d) { let p = all.get(d.id); if (!p) { p = C.mkPerson(d.src, d.h, d.id); p.wd = d; p.d = { id: d.id, spr: d.id, name: d.name }; p.wk = 1; all.set(d.id, p); C.npcs.push(p); } return p; }
   function put(d, x, z, node) { const p = person(d); Object.assign(p, { x, z, node, gone: false, sp: d.sp * rnd(.92, 1.08), side: rnd(-1.1, 1.1), state: 'wk', act: 'go', path: null, spot: null, t: 0, left: d.id === 'w04' ? 4 : 2 + Math.floor(Math.random() * 3), hold: 0, nod: 0, nodCd: rnd(0, 6), wait: 0, gy: null, run: 0, met: 0, hop: 0, stuck: 0, puff: 0, lookAt: null }); live.push(p); return p; }
   function gateway() { let best = -1, bs = 1e9; NODES.forEach((q, i) => { if (!q.n.length) return; const d = dMe(q.x, q.z); if (d < 16 || (d < 60 && seen(q.x, q.z, .15))) return; const s = d + rnd(0, 18); if (s < bs) { bs = s; best = i; } }); return best; }
