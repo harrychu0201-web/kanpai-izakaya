@@ -4,6 +4,7 @@
    F.st：ready → charge → cast → wait → bite → reel → leap → catch（或 lost → ready） */
 import { Group, Mesh, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute, MeshLambertMaterial, MeshBasicMaterial, TorusGeometry, SphereGeometry, CylinderGeometry, PlaneGeometry, LatheGeometry, CanvasTexture, SRGBColorSpace, DoubleSide, Vector3, Vector2, Quaternion, Color, Matrix4 } from 'three';
 import { makeFish } from './fishmodels.js';
+import { fishSound } from './fishsound.js';
 const V = (x, y, z) => new Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a), ease = k => k * k * (3 - 2 * k);
 
 /* ── 竿：竹節微凸、紅線纏繞、金屬導環，越往尾端越細；受力時尾端先彎 ── */
@@ -56,7 +57,8 @@ const CSS = `
 .lf-fv .i3hud,.lf-fv .i3joy,.lf-fv .i3info,.lf-fv .i3dock,.lf-fv .h3top,.lf-fv .twtop,.lf-fv .i3door{display:none!important}`;
 
 /* o：scene, camera, root, env, life（roll／caught／keep）, hour() */
-export function makeFishing({ scene, camera, root, env, life }) {
+export function makeFishing({ scene, camera, root, env, life, sound }) {
+  const snd = fishSound(sound);
   if (!document.getElementById('fvcss')) { const s = document.createElement('style'); s.id = 'fvcss'; s.textContent = CSS; document.head.appendChild(s); }
   const el = document.createElement('div'); el.className = 'fv'; el.innerHTML = '<div class="fvp off"></div><div class="fvc fvw off"><div class="hd"><span>集力</span><b></b></div><div class="pr"><i></i></div></div><div class="fvc fvr off"><div class="hd"><span></span><b></b></div><div class="tr"><i></i><u></u></div><div class="pr"><i></i></div></div><button type="button" class="fvq off">收竿</button><button type="button" class="fvb off"></button><button type="button" class="fvk off">收進魚簍</button>'; root.appendChild(el);
   const $ = q => el.querySelector(q), pill = $('.fvp'), pw = $('.fvw'), pr = $('.fvr'), btn = $('.fvb'), quit = $('.fvq'), keep = $('.fvk'), show = (e, on) => e.classList.toggle('off', !on), txt = (e, s) => { if (e._s !== s) { e._s = s; e.textContent = s; } };
@@ -82,22 +84,22 @@ export function makeFishing({ scene, camera, root, env, life }) {
   function ui() { const s = F ? F.st : ''; show(pw, s === 'charge'); show(pr, s === 'reel'); const big = ['ready', 'charge', 'wait', 'bite', 'reel', 'lost'].includes(s); show(btn, big); btn.classList.toggle('h', s === 'charge' || s === 'reel' && F.hold); btn.classList.toggle('hey', s === 'bite'); txt(btn, { ready: '按住\n甩竿', charge: '放開\n甩出去', wait: '等魚\n咬餌', bite: '拉！', reel: '按住\n收線', lost: '再甩\n一竿' }[s] || ''); show(quit, ['ready', 'wait', 'reel', 'lost', 'catch'].includes(s) && !(s === 'catch' && F.junk)); txt(quit, s === 'catch' ? (A.pond ? '放回池裡' : '放回海裡') : s === 'reel' ? '放棄' : '收竿'); show(keep, s === 'catch'); txt(keep, F && F.junk ? '丟進垃圾桶' : '收進魚簍'); }
   function go(st, m = {}) { F = Object.assign(F || {}, { st, t: 0 }, m); ui(); }
   const ready = () => { go('ready', { hold: false, p: 0, f: null, junk: null }); say('按住越久，甩得越遠'); };
-  const lose = s => { splash(G.fl.position, 10, 1.6); go('lost', { hold: false }); say(s); };
+  const lose = (s, snap) => { snap ? snd.snap() : snd.lost(); splash(G.fl.position, 10, 1.6); go('lost', { hold: false }); say(s); };
 
   function press() {
     if (!F || closing || K < .6) return; const s = F.st;
-    if (s === 'ready') { go('charge', { hold: true, p: 0 }); say(''); }
+    if (s === 'ready') { go('charge', { hold: true, p: 0 }); say(''); snd.charge(); }
     else if (s === 'wait') lose('太早拉了，魚被嚇跑了');
     else if (s === 'bite') hook();
     else if (s === 'reel') { F.hold = true; ui(); }
     else if (s === 'lost') ready();
   }
-  function release() { if (!F) return; if (F.st === 'charge') { go('cast', { hold: false, from: null }); } else if (F.hold) { F.hold = false; ui(); } }
-  function hook() { const r = life.roll(A.pond, F.pw); F.f = r; F.junk = r.junk || null; const far = A.pond ? lerp(4, 9, F.pw) : lerp(8, 28, F.pw); go('reel', { hold: true, d: far, d0: far, m: 42, v: 0, c: 46, ct: 46, nx: 1.2, str: 0, grace: 1.1 }); say(''); splash(G.fl.position, 16, 2.4); ripple(G.fl.position, 1.6); }
-  function landed() { const r = F.f; F.res = life.caught(r); if (G.fish) drop(); G.fish = makeFish(r.k); G.fish.scale.setScalar(.01); G.rig.add(G.fish); splash(G.fl.position, 40, 3.2); ripple(G.fl.position, 2.4); ripple(G.fl.position, 1.5); F.lp = G.fl.position.clone(); go('leap', { hold: false }); say(''); }
+  function release() { if (!F) return; if (F.st === 'charge') { go('cast', { hold: false, from: null }); snd.cast(F.p); } else if (F.hold) { F.hold = false; ui(); } }
+  function hook() { const r = life.roll(A.pond, F.pw); F.f = r; F.junk = r.junk || null; const far = A.pond ? lerp(4, 9, F.pw) : lerp(8, 28, F.pw); go('reel', { hold: true, d: far, d0: far, m: 42, v: 0, c: 46, ct: 46, nx: 1.2, str: 0, grace: 1.1 }); say(''); snd.hook(); splash(G.fl.position, 16, 2.4); ripple(G.fl.position, 1.6); }
+  function landed() { const r = F.f; F.res = life.caught(r); if (G.fish) drop(); G.fish = makeFish(r.k); G.fish.scale.setScalar(.01); G.rig.add(G.fish); splash(G.fl.position, 40, 3.2); ripple(G.fl.position, 2.4); ripple(G.fl.position, 1.5); F.lp = G.fl.position.clone(); go('leap', { hold: false }); say(''); snd.splash(); }
   function drop() { G.rig.remove(G.fish); G.fish.userData.free(); G.fish = null; }
-  function shown() { go('catch'); const r = F.f; if (r.junk) say(r.junk, 0, 1); else say(`釣到${r.n}！`, 0, 1, `${r.cm} 公分${F.res.best ? '　新紀錄！' : ''}`); }
-  function take() { if (!F || F.st !== 'catch') return; if (!F.junk) life.keep(F.f); drop(); ready(); }
+  function shown() { go('catch'); const r = F.f; r.junk ? snd.junk() : snd.catch(F.res.best); if (r.junk) say(r.junk, 0, 1); else say(`釣到${r.n}！`, 0, 1, `${r.cm} 公分${F.res.best ? '　新紀錄！' : ''}`); }
+  function take() { if (!F || F.st !== 'catch') return; if (!F.junk) life.keep(F.f); snd.keep(); drop(); ready(); }
   function back() { if (!F || closing) return; if (F.st === 'catch') { if (F.junk) return; go('toss', { lp: G.fish.position.clone() }); say('掰掰～'); return; } if (F.st === 'reel') return lose(F.junk ? '線放掉了' : '把魚放走了'); stop(); }
 
   btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) { } press(); });
@@ -107,24 +109,24 @@ export function makeFishing({ scene, camera, root, env, life }) {
   document.addEventListener('keydown', kd, true); document.addEventListener('keyup', ku); window.addEventListener('blur', blur);
 
   /* a：{ eye 眼睛位置, dir 水平朝向（單位向量）, wy 水面高, pitch, pond } */
-  function start(a) { if (!G) build(); A = a; closing = false; K = 0; A.bird = rnd(2, 5); root.classList.add('lf-fv'); el.classList.add('on'); G.rip.forEach(m => { m.userData.k = 1; }); G.D.forEach(d => { d.a = 0; }); F = {}; ready(); env && env.taaReset && env.taaReset(); }
+  function start(a) { if (!G) build(); A = a; closing = false; K = 0; A.bird = rnd(2, 5); root.classList.add('lf-fv', 'lf-fishing'); el.classList.add('on'); G.rip.forEach(m => { m.userData.k = 1; }); G.D.forEach(d => { d.a = 0; }); F = {}; ready(); env && env.taaReset && env.taaReset(); }
   function stop() { closing = true; if (G.fish) drop(); F = null; ui(); say(''); }
-  function end() { A = null; closing = false; K = 0; root.classList.remove('lf-fv'); el.classList.remove('on'); [G.rig, G.line, G.fl, G.dr, ...G.rip, ...G.birds].forEach(m => { m.visible = false; }); camera.fov = 38; camera.updateProjectionMatrix(); env && env.taaReset && env.taaReset(); }
+  function end() { A = null; closing = false; K = 0; root.classList.remove('lf-fv', 'lf-fishing'); el.classList.remove('on'); [G.rig, G.line, G.fl, G.dr, ...G.rip, ...G.birds].forEach(m => { m.visible = false; }); camera.fov = 38; camera.updateProjectionMatrix(); env && env.taaReset && env.taaReset(); }
 
   /* ── 規則 ── */
   function step(dt) { F.t += dt; const s = F.st;
     if (s === 'charge') { F.p = Math.min(1, F.p + dt / 1.25); $('.fvw .pr i').style.width = F.p * 100 + '%'; txt($('.fvw b'), Math.round(A.pond ? lerp(4, 9, F.p) : lerp(8, 28, F.p)) + ' 公尺'); }
-    else if (s === 'cast') { if (F.t > 1.05) { F.pw = F.p; splash(G.fl.position, 14, 1.9); ripple(G.fl.position, 1.3); const w = rnd(2.2, 6.2); go('wait', { w, nib: w > 3 ? rnd(1.2, w - 1.1) : -1 }); say('等魚上鉤…'); } }
-    else if (s === 'wait') { if (F.t > F.w) { go('bite'); say('魚咬了！快按', 1); splash(G.fl.position, 12, 1.7); ripple(G.fl.position, 1.2); } }
+    else if (s === 'cast') { if (F.t > 1.05) { F.pw = F.p; splash(G.fl.position, 14, 1.9); ripple(G.fl.position, 1.3); snd.plop(); const w = rnd(2.2, 6.2); go('wait', { w, nib: w > 3 ? rnd(1.2, w - 1.1) : -1 }); say('等魚上鉤…'); } }
+    else if (s === 'wait') { if (F.t > F.w) { go('bite'); snd.bite(); say('魚咬了！快按', 1); splash(G.fl.position, 12, 1.7); ripple(G.fl.position, 1.2); } }
     else if (s === 'bite') { if (F.t > 1.6) lose('慢了一步，魚溜走了'); }
-    else if (s === 'reel') { const q = F.f.s, w = 42 - q * 3; F.nx -= dt; if (F.nx <= 0) { F.nx = rnd(1.1, 2.4) - q * .08; F.ct = clamp(F.c + rnd(-1, 1) * (26 + q * 7), w / 2 + 6, 94 - w / 2); if (Math.random() < .5) splash(G.fl.position, 8 + q * 2, 1.4 + q * .25); }
+    else if (s === 'reel') { const q = F.f.s, w = 42 - q * 3; F.nx -= dt; if (F.nx <= 0) { F.nx = rnd(1.1, 2.4) - q * .08; F.ct = clamp(F.c + rnd(-1, 1) * (26 + q * 7), w / 2 + 6, 94 - w / 2); if (Math.random() < .5) { splash(G.fl.position, 8 + q * 2, 1.4 + q * .25); snd.fight(q); } }
       F.c += clamp(F.ct - F.c, -1, 1) * Math.min(Math.abs(F.ct - F.c), (13 + q * 5) * dt); F.v = clamp(F.v + (F.hold ? 150 : -135) * dt, -62, 62); F.m += F.v * dt; if (F.m < 0 || F.m > 100) { F.m = clamp(F.m, 0, 100); F.v = 0; }
       const hi = F.m > F.c + w / 2, lo = F.m < F.c - w / 2; F.grace -= dt; const sp = A.pond ? 1.35 : 3.3 - q * .12; F.in = !hi && !lo;
       if (F.in) { F.str = Math.max(0, F.str - 40 * dt); F.d -= sp * dt; } else if (F.grace > 0) { } else if (hi) { F.str += (30 + q * 4) * dt; F.d -= sp * .35 * dt; } else { F.str = Math.max(0, F.str - 15 * dt); F.d += sp * (.5 + q * .07) * dt; }
-      pr.classList.toggle('bad', !F.in && F.grace <= 0); txt($('.fvr span'), F.in || F.grace > 0 ? '很好，保持住' : hi ? '太緊了，放開！' : '太鬆了，按住！'); txt($('.fvr b'), `還有 ${Math.max(1, Math.ceil(F.d))} 公尺`); const z = $('.tr i').style; z.left = F.c - w / 2 + '%'; z.width = w + '%'; $('.tr u').style.left = F.m + '%'; $('.fvr .pr i').style.width = clamp(1 - F.d / F.d0, 0, 1) * 100 + '%';
-      if (F.d <= .6) landed(); else if (F.str >= 100) lose('啪！拉太緊，線斷了'); else if (F.d > F.d0 + (A.pond ? 2.5 : 6)) lose('線太鬆，魚跑掉了'); }
+      snd.reel(dt, F.hold, F.m, hi && F.grace <= 0); pr.classList.toggle('bad', !F.in && F.grace <= 0); txt($('.fvr span'), F.in || F.grace > 0 ? '很好，保持住' : hi ? '太緊了，放開！' : '太鬆了，按住！'); txt($('.fvr b'), `還有 ${Math.max(1, Math.ceil(F.d))} 公尺`); const z = $('.tr i').style; z.left = F.c - w / 2 + '%'; z.width = w + '%'; $('.tr u').style.left = F.m + '%'; $('.fvr .pr i').style.width = clamp(1 - F.d / F.d0, 0, 1) * 100 + '%';
+      if (F.d <= .6) landed(); else if (F.str >= 100) lose('啪！拉太緊，線斷了', 1); else if (F.d > F.d0 + (A.pond ? 2.5 : 6)) lose('線太鬆，魚跑掉了'); }
     else if (s === 'leap') { if (F.t > .85) shown(); }
-    else if (s === 'toss') { if (F.t > .7) { const p = F.wp || G.fl.position; splash(p, 34, 2.6); ripple(p, 2); drop(); ready(); } } }
+    else if (s === 'toss') { if (F.t > .7) { const p = F.wp || G.fl.position; splash(p, 34, 2.6); ripple(p, 2); snd.toss(); drop(); ready(); } } }
 
   /* ── 每幀：在原本鏡頭算完之後呼叫；回傳 true 表示鏡頭歸釣魚管 ── */
   const p0 = V(), q0 = new Quaternion(), p1 = V(), q1 = new Quaternion(), look = V(), mm = new Matrix4(), end3 = V(), bpos = V(), right = V(); let lastT = 0, rb = .06, rt2 = 0, rs = 0;
@@ -142,7 +144,7 @@ export function makeFishing({ scene, camera, root, env, life }) {
     let lineOn = on, sag = .45; fl.visible = on && !['leap', 'catch', 'toss', 'lost'].includes(s);
     if (s === 'ready' || s === 'charge' || s === 'lost') { fl.position.copy(tip); fl.position.y -= .36; fl.position.addScaledVector(right, Math.sin(t * 2.1) * .04); fl.rotation.set(0, 0, Math.sin(t * 2.1) * .12); fl.scale.setScalar(.3); fl.visible = on; sag = 0; }
     else if (s === 'cast') { const q = clamp((F.t - .12) / .93, 0, 1); if (!F.from) F.from = fl.position.clone(); at(wf(F.p), lat(F.p)); if (q > 0) { fl.position.lerpVectors(F.from, bpos, q); fl.position.y += Math.sin(q * Math.PI) * (1.6 + F.p * 1.8); fl.scale.setScalar(lerp(.3, 1.35, q)); } sag = 0; }
-    else if (s === 'wait') { at(wf(F.pw), lat(F.pw)); fl.position.copy(bpos); const nb = F.nib > 0 && F.t > F.nib && F.t < F.nib + .3 ? -.1 : 0; if (nb && !F.nd) { F.nd = 1; ripple(bpos, .7); } fl.position.y += .05 + Math.sin(t * 2) * .03 + nb; fl.rotation.set(Math.sin(t * 1.4) * .08, 0, Math.sin(t * 1.8) * .1); fl.scale.setScalar(1.35); if (Math.random() < dt * .5) ripple(bpos, .6); }
+    else if (s === 'wait') { at(wf(F.pw), lat(F.pw)); fl.position.copy(bpos); const nb = F.nib > 0 && F.t > F.nib && F.t < F.nib + .3 ? -.1 : 0; if (nb && !F.nd) { F.nd = 1; snd.nibble(); ripple(bpos, .7); } fl.position.y += .05 + Math.sin(t * 2) * .03 + nb; fl.rotation.set(Math.sin(t * 1.4) * .08, 0, Math.sin(t * 1.8) * .1); fl.scale.setScalar(1.35); if (Math.random() < dt * .5) ripple(bpos, .6); }
     else if (s === 'bite') { fl.position.y = A.wy - .24 + Math.sin(t * 24) * .05; if (Math.random() < dt * 5) ripple(fl.position, .9); sag = .05; }
     else if (s === 'reel') { const q = clamp(F.d / F.d0, 0, 1.25), w = Math.sin(t * 1.15) * (A.pond ? .55 : 1.25) * Math.min(1, F.t); at(lerp(A.pond ? 2.9 : 6.6, wf(F.pw), q), lat(F.pw) * q + w); fl.position.lerp(bpos, 1 - Math.exp(-dt * 7)); fl.position.y = A.wy - .05 + Math.sin(t * 13) * .05; fl.rotation.set(.3, 0, .6 + Math.sin(t * 9) * .15); if (Math.random() < dt * (5 + F.f.s)) { splash(fl.position, 5, 1.5 + F.f.s * .2); } if (Math.random() < dt * 3) ripple(fl.position, 1.5 + F.f.s * .15); sag = F.in ? .03 : F.m < F.c ? .7 : 0; }
     if (F) F.wp = s === 'toss' ? F.wp : null; if (s === 'leap' || s === 'catch' || s === 'toss') lineOn = false; if (s === 'wait' && F.t < .05) F.nd = 0;
@@ -164,5 +166,5 @@ export function makeFishing({ scene, camera, root, env, life }) {
     probe() { return A ? Object.assign({ K: +K.toFixed(2), msg: pill.classList.contains('off') ? '' : pill.textContent, pond: !!A.pond }, F ? { st: F.st, m: F.m, c: F.c, d: F.d, str: F.str, p: F.p, k: F.f && F.f.k, cm: F.f && F.f.cm, junk: !!F.junk } : { st: 'closing' }) : null; },
     /* 檢查用：下一尾固定是哪一種 */
     bird() { if (A) A.bird = 0; },
-    dispose() { document.removeEventListener('keydown', kd, true); document.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); root.classList.remove('lf-fv'); el.remove(); } };
+    dispose() { document.removeEventListener('keydown', kd, true); document.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); root.classList.remove('lf-fv', 'lf-fishing'); el.remove(); } };
 }

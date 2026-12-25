@@ -13,6 +13,11 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C55 · Claude 已上線，等 Harry 用手機聽 · 釣魚的聲音（Harry 2026/12/26「直接上線」，沒有先試聽）。動 `dev/home3d/` 的 `fishsound.js`（新）、`fishing.js`、`island.js`，`index.html` 島的 `cb.sound`。
+- 全部當場合成、沒有音檔。接 `SND.sfx`，音效開關和音量都跟遊戲一樣；沒開音效就不建聲音，不會打斷玩家自己的音樂。之後島上其他聲音也走 `cb.sound`，不要另開 AudioContext。
+- 測過：proof、`fishsound`（新，每一步量音量、關音效零聲音）、`fishing`；離線量過 19 種聲音的大小和頻率。沒測：真機喇叭、實際好不好聽（要 Harry 聽）。
+- 沒做：海浪和海鷗叫聲。
+
 C54 · Claude 已上線，等 Harry 用手機試 · 我的島常用按鈕移出選單（Harry 2026/12/26 選「A」＋「左一可以」）。動 `dev/home3d/island.js` 的 `hudBtns`／`drawMenu`／`CZCSS`、`tools/check_game.py`、`docs/ISLAND_STYLE.md`。
 - 測過：proof、home3d（含朋友的島）、islandatlas、avatar、sit、islandmove、homekeep、homelife、fishing，七種螢幕大小量過不互相蓋住。沒測：真機。
 - 順手修兩個過期的測試（遊戲沒動）：`home3d` 拿出生點比拖曳後位置、`homelife` 沒等釣魚按鈕出現。

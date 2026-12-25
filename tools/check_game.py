@@ -3032,6 +3032,49 @@ def fv_quit(pg):
         raise AssertionError('收竿之後沒有回到島上：%s' % fv_probe(pg))
 
 
+def fv_ears(pg):
+    """接在遊戲音效總線上聽：回傳函式，給出上次問之後最大的音量。"""
+    pg.evaluate("""()=>{const a=SND.ctx.createAnalyser();a.fftSize=16384;SND.sfx.connect(a);const d=new Float32Array(16384);window.__pk=0;setInterval(()=>{a.getFloatTimeDomainData(d);for(const v of d)if(Math.abs(v)>window.__pk)window.__pk=Math.abs(v)},15)}""")
+    return lambda: pg.evaluate("()=>{const v=window.__pk;window.__pk=0;return v}")
+
+
+def sc_fishsound(b, base):
+    """釣魚的聲音（2026/12/26）：開著音效時甩竿、落水、咬餌、收線、釣到、收進魚簍都真的有聲音；關掉音效就一點聲音都沒有，也不會建新的聲音。"""
+    c = Ctx(b, base).open()
+    try:
+        pg, E, W = c.page, c.page.evaluate, c.page.wait_for_timeout; c.dismiss_modals()
+        E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();bgmSet(false);sfxSet(true);coopPanel()")
+        W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島'); E("HOME3.setHour(14)"); E("HOME3.teleport(10,51.5)"); W(1500); fv_start(c)
+        if E("SND.ctx.state") != 'running':
+            raise AssertionError('音效沒有啟動：%s' % E("SND.ctx.state"))
+        ears = fv_ears(pg); W(400); ears(); got = {}; m = pg.mouse
+        bb = pg.locator('.fvb').bounding_box(); m.move(bb['x'] + 60, bb['y'] + 60); E("HOME3.life.force('tai')")
+        m.down(); W(500); got['集力'] = ears(); W(700); m.up(); W(500); got['甩竿'] = ears(); fv_wait(pg, 'wait'); W(350); got['落水'] = ears()
+        fv_wait(pg, 'bite'); W(300); got['咬餌'] = ears(); m.down(); fv_wait(pg, 'reel'); W(700); got['收線'] = ears()
+        m.up(); held = False; t0 = time.time()
+        while time.time() - t0 < 150:
+            f = fv_probe(pg)
+            if f['st'] != 'reel': break
+            want = f['m'] < f['c']
+            if want != held: (m.down if want else m.up)(); held = want
+            W(15)
+        if held: m.up()
+        ears(); f = fv_wait(pg, 'catch', 'lost'); W(500); got['釣到' if f['st'] == 'catch' else '跑掉'] = ears(); W(1200); ears()
+        if f['st'] == 'catch':
+            W(800); ears(); pg.click('.fvk'); W(350); got['收進魚簍'] = ears()
+        print('      ' + '、'.join('%s %.3f' % q for q in got.items()))
+        bad = [k for k, v in got.items() if v < .004]
+        if bad:
+            raise AssertionError('這幾步沒有聲音：%s' % bad)
+        E("()=>{sfxSet(false);window.__n=0;for(const k of ['createOscillator','createBufferSource']){const p=BaseAudioContext.prototype[k];BaseAudioContext.prototype[k]=function(){window.__n++;return p.call(this)}}}")
+        W(600); fv_hook(pg); W(500); m.up(); fv_wait(pg, 'lost', lim=90)
+        if E("window.__n"):
+            raise AssertionError('關掉音效還在建聲音：%s 個' % E("window.__n"))
+        c.expect_clean('釣魚的聲音')
+    finally:
+        c.close()
+
+
 def sc_fishing(b, base):
     """第一人稱釣魚（2026/12/26 Harry 貼影片「釣魚的話我希望可以像這樣」）：手指滑視角不轉、太早拉會跑、線鬆會跑、放棄與放回都不進背包、
     收進魚簍才進背包、記最大的一條（雲端合併取大）、靴子不進圖鑑、收竿回到原本視角、背包看得到最大公分。"""
@@ -3046,6 +3089,7 @@ def sc_fishing(b, base):
             if not ok: raise AssertionError(why)
         y0 = E("HOME3.moveState().yaw"); pg.locator('.lfact').tap(); fv_wait(pg, 'ready'); W(1200); a = E("HOME3.camInfo()")
         must(not pg.is_visible('.home3 .i3hud'), '釣魚時背包和選單應該收起來')
+        must(not E("[...document.querySelectorAll('.home3 button')].filter(q=>q.offsetWidth&&getComputedStyle(q).visibility!=='hidden'&&!q.closest('.fv')).length"), '釣魚時還有別的按鈕沒收起來')
         cd = c.ctx.new_cdp_session(pg); T = lambda k, *p: cd.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': x, 'y': y} for x, y in p]})
         for x0, x1 in ((420, 620), (120, 300)):
             T('touchStart', (x0, 150)); T('touchMove', ((x0 + x1) / 2, 170)); T('touchMove', (x1, 200)); T('touchEnd'); W(300)
@@ -6687,7 +6731,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

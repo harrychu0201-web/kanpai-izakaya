@@ -828,7 +828,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     for (const [i, m] of shellG) if (!keep.has(i)) { scene.remove(m); shellG.delete(i); }
     for (const q of list) if (!shellG.has(q.i)) { let m; if (q.k === 'bottle') { m = new Mesh(new CylinderGeometry(.14, .14, .55, 10), lam(SHC.bottle)); m.rotation.z = 1.35; m.position.set(q.x, H(q.x, q.z) + .2, q.z); } else { m = new Mesh(shellGeo, bas(SHC[q.k])); m.scale.set(1, .55, .8); m.rotation.y = q.x; m.position.set(q.x, H(q.x, q.z) + .06, q.z); for (let r = -2; r <= 2; r++) { const rib = new Mesh(new BoxGeometry(.035, .035, .6), bas('#fff6ea')); rib.position.set(r * .13, .4 - Math.abs(r) * .05, 0); m.add(rib); } } m.userData.beach = q.i; const sp = new Sprite(new SpriteMaterial({ map: GLOW, color: '#fff6c0', blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: .8 })); sp.scale.set(1.5, 1.5, 1); sp.position.y = .45; m.add(sp); scene.add(m); shellG.set(q.i, m); } }
   syncShells();
-  const fishing = life ? makeFishing({ scene, camera, root, env, life }) : null; if (life) life.ext = fishing;   /* 第一人稱釣魚（2026/12/26） */
+  const fishing = life ? makeFishing({ scene, camera, root, env, life, sound: cb.sound }) : null; if (life) life.ext = fishing;   /* 第一人稱釣魚（2026/12/26） */
   const FISH_Z = IZ + 15;   // 走到碼頭這麼外面就能甩竿
   let actNow = null;
   const POND = { x: 49, z: 8, r: 4.6 };   // 睡蓮池（東邊新區）：站在池邊就能甩竿
