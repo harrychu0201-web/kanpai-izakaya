@@ -4,7 +4,8 @@
 
 | 編號 | 工作 | 負責人 | 狀態 | 下一步 |
 |---|---|---|---|---|
-| M02 | 人物與街景協調 | Codex、Claude | Claude 已實作 | R42 核對腳影 |
+| M03 | 腳影切換 | Codex、Claude | [邀請互審](HANDOFF.md#m03) | 待 Claude 複核 |
+| M02 | 人物與街景協調 | Codex、Claude | Claude 已實作 | R42 已核對腳影 |
 | R38F | 島民 3D | Codex | 已整合 | v1125 真機體驗 |
 | C01 | 建立共用文件與會議流程 | Codex | 已完成 | 見 [變更紀錄](CHANGELOG.md) |
 | C02 | 點食成金和常客圖鑑 | Codex | 已完成 | v1072 已驗證 |
