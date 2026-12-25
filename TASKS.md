@@ -4,6 +4,7 @@
 
 | 編號 | 工作 | 負責人 | 狀態 | 下一步 |
 |---|---|---|---|---|
+| M02 | 人物與街景協調 | Codex、Claude | [查看最新輪次](HANDOFF.md#m02) | 只審查，未授權合併 |
 | R38F | 島民 3D | Codex | 已整合 | v1125 真機體驗 |
 | C01 | 建立共用文件與會議流程 | Codex | 已完成 | 見 [變更紀錄](CHANGELOG.md) |
 | C02 | 點食成金和常客圖鑑 | Codex | 已完成 | v1072 已驗證 |
@@ -27,4 +28,4 @@
 | C36 | 我的島路人 | Claude | 已完成 | 等 Harry 試玩 |
 | C05 | 擴島與主城 | Codex | 待看圖 | [實景與對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/9fbda895434233fe00fb3ace58c7cb842c99171c/docs/island-c05) |
 
-會議邀請不算派工。[M01](HANDOFF.md#m01) 等待 Claude 回應。
+會議邀請不算派工。[M01](HANDOFF.md#m01) 已討論完畢。[M02 互審進度](HANDOFF.md#m02) 以最後一則署名為準。
