@@ -7,6 +7,8 @@
    - 島上沒有小孩（2026/12/24 作者決定），不要再加 */
 import { Sprite, SpriteMaterial, Vector3 } from 'three';
 
+export function sayBub(C, text) { return C.ctex(640, 168, (x, w, h) => { x.font = `900 46px ${C.FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = Math.min(w - 16, x.measureText(text).width + 76), l = (w - tw) / 2; x.fillStyle = '#fffaf0'; x.strokeStyle = '#2a1810'; x.lineWidth = 7; x.lineJoin = 'round'; C.rrect(x, l, 8, tw, 104, 40); x.fill(); x.stroke(); x.beginPath(); x.moveTo(w / 2 - 20, 111); x.lineTo(w / 2 - 6, 150); x.lineTo(w / 2 + 20, 111); x.closePath(); x.fill(); x.beginPath(); x.moveTo(w / 2 - 20, 112); x.lineTo(w / 2 - 6, 150); x.lineTo(w / 2 + 20, 112); x.stroke(); x.fillStyle = '#2a1810'; x.fillText(text, w / 2, 62, w - 60); }); }
+
 export const WALKERS = [
   { id: 'w01', name: '上班族小姐', face: 0, h: 1.68, sp: 1.6, at: [[7, 9.5], [12, 13.5], [17.5, 23]], say: ['下班了，先走一圈再回家～', '今天想吃熱的', '鞋子好磨腳…'], src: 'img/w01-walk-6802a0cf.webp' },
   { id: 'w02', name: '女大學生', face: 0, h: 1.62, sp: 1.6, at: [[10, 23]], say: ['這袋是伴手禮，不能先吃', '作業…晚點再說', '這邊拍照好好看～'], src: 'img/w02-walk-ed23d6ca.webp' },
@@ -45,6 +47,7 @@ export function makeWalkers(C) {
   for (const a of [.55, 1.75, 2.6, 3.7, 4.4]) spot('look', [[Math.cos(a) * 4.6, Math.sin(a) * 4.6]], [0, 0]);   /* 噴水池邊 */
   for (const [x, z] of [[-4.2, 8.4], [4.4, 8.2], [-8.8, 3], [8.9, -3.2], [-21, 1.3], [21, -1.3], [-13, 16.6], [14, 15.6], [31, 1.2], [-12, -17.2], [13, -17], [44, -1.2]]) spot('chat', [[x - .62, z], [x + .62, z + .12]], null);
   for (const [x, z] of [[-9, 29.5], [3, 30.5], [17, 29.5], [-24, 29]]) spot('look', [[x, z], [x + 1.1, z + .2]], [x, z + 30]);   /* 看海 */
+  if (C.flower) { const n = SPOTS.length; spot('look', [[C.flower.x + .7, C.flower.z + 1.5], [C.flower.x + 1.7, C.flower.z + 1.4]], [C.flower.x, C.flower.z]); if (SPOTS.length > n) SPOTS[n].fl = 1; }   /* 朝顏開著時停下來看（garden.js） */
   if (C.pier) spot('fish', [[C.pier[0] + .45, C.pier[3] - 4]], null);
   const wayTo = s => s.way || (s.way = C.findPath(NODES[s.n].x, NODES[s.n].z, s.slots[0][0], s.slots[0][1]) || [s.slots[0]]);
 
@@ -62,14 +65,14 @@ export function makeWalkers(C) {
     if (p.left-- <= 0) { goAway(p); return; }
     if (p.wd.id === 'w04') { let best = p.node, bs = -1; for (let k = 0; k < 6; k++) { const i = Math.floor(Math.random() * NODES.length); if (!NODES[i].n.length || i === p.node) continue; const s = Math.hypot(NODES[i].x - p.x, NODES[i].z - p.z) - dMe(NODES[i].x, NODES[i].z) * .6; if (s > bs) { bs = s; best = i; } } p.path = steps(road(p.node, best), p.side); p.node = best; p.act = 'go'; return; }   /* 慢跑：不停下來 */
     const free = [];
-    for (const s of SPOTS) { const i = s.who.indexOf(null); if (i < 0 || s === p.spot) continue; if (s.k === 'fish' && p.wd.id !== 'w07') continue;
-      const d = dMe(s.slots[0][0], s.slots[0][1]); if (d > 45) continue; let w = Math.exp(-d / 10); if (s.k === 'fish') w *= 30; if (s.k === 'chat') { const q = s.who.find(Boolean); w *= q ? (q.wd.face === p.wd.face ? 0 : 14) : .7; } if (w > 0) free.push([s, i, w]); }
+    for (const s of SPOTS) { const i = s.who.indexOf(null); if (i < 0 || s === p.spot || (s.fl && !C.flower.open())) continue; if (s.k === 'fish' && p.wd.id !== 'w07') continue;
+      const d = dMe(s.slots[0][0], s.slots[0][1]); if (d > 45) continue; let w = Math.exp(-d / 10); if (s.k === 'fish') w *= 30; if (s.fl) w *= 5; if (s.k === 'chat') { const q = s.who.find(Boolean); w *= q ? (q.wd.face === p.wd.face ? 0 : 14) : .7; } if (w > 0) free.push([s, i, w]); }
     if (!free.length) { goAway(p); return; }
     let r = Math.random() * free.reduce((a, f) => a + f[2], 0); for (const f of free) if ((r -= f[2]) <= 0) { goSpot(p, f[0], f[1]); return; } goSpot(p, free[0][0], free[0][1]);
   }
   function arrive(p) {
     p.path = null; const s = p.spot; if (p.act === 'leave') { p.act = 'out'; return; } if (!s) { plan(p); return; }
-    if (s.k === 'chat') { p.act = 'chat'; p.t = rnd(14, 22); p.turn = 0; } else if (s.k === 'fish') { p.act = 'fish'; p.t = rnd(60, 140); p.rod = C.rod(p, -1); p.lookAt = [p.x - 9, p.z]; } else { p.act = 'look'; p.t = rnd(6, 14); p.lookAt = s.look; }
+    if (s.k === 'chat') { p.act = 'chat'; p.t = rnd(14, 22); p.turn = 0; } else if (s.k === 'fish') { p.act = 'fish'; p.t = rnd(60, 140); p.rod = C.rod(p, -1); p.lookAt = [p.x - 9, p.z]; } else { p.act = 'look'; p.t = rnd(6, 14); p.lookAt = s.look; if (s.fl && dMe(p.x, p.z) < 9 && !(say && say.userData.p)) speak(p, p.last = C.flower.line()); }
   }
 
   /* ── 進場 ── */
@@ -111,11 +114,14 @@ export function makeWalkers(C) {
   /* ── 說話泡泡：點他才冒一句；聊天時只有「…」 ── */
   const puffM = new SpriteMaterial({ map: C.bubT, transparent: true, depthWrite: false });
   let say = null;
-  function sayTex(text) { return C.ctex(640, 168, (x, w, h) => { x.font = `900 46px ${C.FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = Math.min(w - 16, x.measureText(text).width + 76), l = (w - tw) / 2; x.fillStyle = '#fffaf0'; x.strokeStyle = '#2a1810'; x.lineWidth = 7; x.lineJoin = 'round'; C.rrect(x, l, 8, tw, 104, 40); x.fill(); x.stroke(); x.beginPath(); x.moveTo(w / 2 - 20, 111); x.lineTo(w / 2 - 6, 150); x.lineTo(w / 2 + 20, 111); x.closePath(); x.fill(); x.beginPath(); x.moveTo(w / 2 - 20, 112); x.lineTo(w / 2 - 6, 150); x.lineTo(w / 2 + 20, 112); x.stroke(); x.fillStyle = '#2a1810'; x.fillText(text, w / 2, 62, w - 60); }); }
+  function sayTex(text) { return sayBub(C, text); }
+  function speak(p, text) {
+    if (!say) { say = new Sprite(new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false })); say.renderOrder = 31; C.scene.add(say); } else if (say.material.map) say.material.map.dispose();
+    say.material.map = sayTex(text); say.material.needsUpdate = true; say.userData = { p, t: 3.4 };
+  }
   function poke(p) {
     const h = C.hour(), ex = EXTRA.find(e => h >= e[0] && h < e[1]), pool = p.wd.say.concat(ex ? ex[2] : []).filter(s => s !== p.last); p.last = pick(pool); p.hold = 3.4; p.nod = .8;
-    if (!say) { say = new Sprite(new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false })); say.renderOrder = 31; C.scene.add(say); } else if (say.material.map) say.material.map.dispose();
-    say.material.map = sayTex(p.last); say.material.needsUpdate = true; say.userData = { p, t: 3.4 }; return p.last;
+    speak(p, p.last); return p.last;
   }
 
   /* ── 每一格 ── */

@@ -83,7 +83,7 @@ export async function dress(A, body, mats) {
     const breath = Math.sin(t * 2.1);
     limbs.forEach(({ sign, arm, elbow, leg, knee, foot }, i) => {
       const a = g.arms[i];
-      arm.rotation.set(pose.sit ? -.56 : -a.f, 0, sign * (pose.sit ? .35 : rest ? .26 : .14 + a.out + .018 * breath), 'ZXY');
+      arm.rotation.set(pose.sit ? -.56 : pose.can && !i ? -1.05 : -a.f, 0, sign * (pose.sit ? .35 : rest ? .26 : .14 + a.out + .018 * breath), 'ZXY');
       elbow.rotation.x = pose.sit ? -.46 : -.16 * g.k;
       leg.rotation.x = pose.sit ? -1.48 : -g.legs[i].f;
       knee.rotation.x = pose.sit ? 1.48 : g.legs[i].knee;

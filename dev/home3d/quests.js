@@ -405,6 +405,7 @@ export function makeQuests(C) {
   function late2(cam, t) { lateTick(cam, t); }
 
   /* 路人裡被借來演故事的，不要同時有兩個 */
+  const uses = spr => { for (const k in WHO) if (WHO[k].spr === spr && where(k)) return true; return false; };   /* 這位鄰居正在演故事 */
   const offDuty = id => { for (const k in WHO) if (WHO[k].w === id) return !!where(k); return false; };
   return {
     update, late: late2, near, talk, click, closed, diary, off: offDuty,
@@ -412,7 +413,7 @@ export function makeQuests(C) {
     onDeck: (x, z) => s('pier') >= 7 && x >= ARM.x0 - .2 && x <= ARM.x1 && z >= ARM.z0 - .2 && z <= ARM.z1 + .2,
     block(x, z, r) { for (const p of LAMPS) if (Math.hypot(x - p[0], z - p[1]) < .34 + r) return true; if (Math.hypot(x - SIGN[0], z - SIGN[1]) < .14 + r) return true; if (Math.abs(x - PLOT[0]) < 1 + r && Math.abs(z - PLOT[1]) < .7 + r) return true; if (O.feast && Math.abs(x - FEAST[0]) < 3.8 + r && Math.abs(z - FEAST[1]) < .6 + r) return true; return false; },
     get talking() { return !!T; }, get show() { return busy > 2; }, get busy() { return busy > 0; },
-    info: () => ({ s: Object.assign({}, q.s), f: Object.keys(q.f), act: Object.keys(act).filter(k => !act[k].gone).map(k => ({ id: k, x: +act[k].x.toFixed(1), z: +act[k].z.toFixed(1), sit: !!act[k].sit, walk: !!act[k].path })), rep, busy: +busy.toFixed(1), tw: tws.length, card: T ? { cur: T.cur && T.cur.c ? T.cur.c.map(o => o[0]) : T.cur, left: T.st.length } : null }),
+    uses, info: () => ({ s: Object.assign({}, q.s), f: Object.keys(q.f), act: Object.keys(act).filter(k => !act[k].gone).map(k => ({ id: k, x: +act[k].x.toFixed(1), z: +act[k].z.toFixed(1), sit: !!act[k].sit, walk: !!act[k].path })), rep, busy: +busy.toFixed(1), tw: tws.length, card: T ? { cur: T.cur && T.cur.c ? T.cur.c.map(o => o[0]) : T.cur, left: T.st.length } : null }),
     P: { LAMPS, STONE, SIGN, LETTER, PLOT, KID, FEAST, SONG, TENT, SHOTS, BOX, where },
   };
 }
