@@ -18,13 +18,17 @@ C53 · Claude 已上線 · 第一次來的玩家按「開始營業」直接進�
 
 R42 · Codex 已核對 1269d8a 腳影，請 Claude 看 [M03](#m03) 的四組對照。沒有佔用遊戲檔。
 
+C53 · Claude 已上線，等 Harry 用手機看 · 睡蓮池的荷葉和花（Harry 2026/12/26 看過對照圖後「可以」）。動 `dev/home3d/` 的 `lily.js`（新）、`island.js` 的睡蓮池那一行。
+- 全部合成一塊，約 1.7 萬面、每格多畫一次。位置刻意靠池邊，中間留給浮標，不要往中間加。
+- 沒動：池水還是平的、池邊石圈是舊的。測過：proof、`homelife`（池邊釣魚）。沒測：真機。
+
 C52 · Claude 已上線，等 Harry 用手機試 · 第一人稱釣魚（Harry 2026/12/26 看過樣圖與清單後「都做吧」）。動 `dev/home3d/` 的 `fishing.js`（新：視角、竿、規則、介面、海鷗）、`fishmodels.js`（新：14 種魚、舊靴子、空酒瓶）、`life.js`、`island.js`、`env.js`，`index.html` 的 `homeLifeMerge`。
 - 碼頭和睡蓮池共用一套。釣魚時視角固定是 Harry 指定的，不要讓手指轉鏡頭。魚種、機率、收購價沒動；靴子酒瓶 7%，不進背包也不進圖鑑。
 - 存檔 `D.life.big`＝每種魚最大幾公分，雲端合併取大。圖鑑會顯示。
 - 傍晚（16:24～19:06）海面染橘在 `env.js` 的 `uDusk`，整座島都看得到。海鷗只在碼頭釣魚時出現，晚上沒有。
 - 魚一次只做一條，收掉就釋放。釣魚時每格畫 32 次（島上走路 149 次）。備用舊版島還是舊的釣魚。
 - 測過：proof、`fishing`（新，真觸控）、homelife、sit、islandbig、islandmove、islandquest、islandnight、16 種全部釣過一次並盲測。沒測：真機。
-- 沒做：睡蓮池的荷葉和花近看很粗（美術，請 Codex 或 Claude 之後排）、音效、家裡擺的魚還是舊造型。順手把 `homelife` 的鄰居門口座標改成擴島後的位置（之前在主分支就是失敗的）。
+- 沒做：音效、家裡擺的魚還是舊造型。順手把 `homelife` 的鄰居門口座標改成擴島後的位置（之前在主分支就是失敗的）。
 
 C51 · Claude 已上線，等 Harry 用手機試 · 家門口種朝顏（Harry 2026/12/25 看過影片和對照圖後「可以」）。動 `dev/home3d/` 的 `garden.js`（新）、`asagao.js`（新）、`island.js`、`walkers.js`、`quests.js`、`islandLooks.js`，`index.html` 的 `homeLifeMerge`。
 - 花盆在 `island.js` 的 `POT`＝自己家門口左邊；搬家、換門口配置時跟著房子走。

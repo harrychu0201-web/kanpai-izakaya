@@ -23,6 +23,7 @@ import { makeGarden } from './garden.js';
 import { makeHop, jump, jumpTick } from './hop.js';
 import { campPlace, makeCamp } from './camp.js';
 import { makeCampFun, FUNCSS } from './campfun.js';
+import { lilies } from './lily.js';
 import { makeFishing } from './fishing.js';
 import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
@@ -427,7 +428,8 @@ export function island(o) {
   /* 東邊新區：睡蓮池、看海鳥居、石燈籠、花圃、長椅 */
   { const g = new Group(); g.position.set(49, 0, 8); scene.add(g);
     cyl(4.4, 4.6, .3, '#b8b0a2', 0, .15, 0, g, 24); cyl(3.9, 3.9, .06, '#7dbdb8', 0, .32, 0, g, 24);
-    for (const [x, z, r] of [[-1.8, -1, .55], [1.4, .9, .65], [.2, -2.2, .4], [-.6, 1.9, .45], [2.3, -.9, .35]]) { cyl(r, r, .05, '#7fa55a', x, .37, z, g, 10); sph(r * .35, '#ff9ac0', x + r * .2, .47, z, g); }
+    g.add(lilies(.35, [[-2.2, -.9, .62, .4], [-1.35, -1.5, .5, 2.2], [-2.35, .25, .42, 5], [1.7, 1.2, .68, 3.4], [2.55, .55, .5, 1.1], [1.0, 2.1, .46, 4.4], [.35, -2.75, .5, 1.6], [1.15, -2.45, .38, 5.4], [-.9, 2.5, .52, 2.9], [-1.65, 2.0, .36, .8], [2.7, -1.35, .4, 2.4]],
+      [[-1.75, -.62, .36, 'pink'], [1.95, .6, .4, 'pink'], [.72, -2.2, .3, 'white'], [-1.2, 2.05, .3, 'lilac', .7]], [[-2.75, -.35, .2, 'pink'], [1.05, 1.45, .22, 'pink'], [2.35, -1.75, .17, 'white']]));
     const tr = new Group(); tr.position.set(16.5, 0, -6); tr.rotation.y = Math.PI / 2; g.add(tr);   // 鳥居在島最東邊看海（放池邊會擋住釣魚視線）
     for (const x of [-1.5, 1.5]) cyl(.18, .2, 3.4, '#c4694c', x, 1.7, 0, tr, 10); box(4.4, .3, .45, '#c4694c', 0, 3.5, 0, tr); box(3.5, .2, .3, '#c4694c', 0, 2.8, 0, tr); box(4.8, .14, .55, '#2a2a30', 0, 3.72, 0, tr);
     for (const x of [-5.4, 5.4]) { box(.7, .2, .7, '#9a9590', x, .1, -3, g); cyl(.14, .18, .8, '#9a9590', x, .6, -3, g, 8); box(.6, .5, .6, emis('#ffe6a8'), x, 1.25, -3, g); box(.85, .18, .85, '#7a7570', x, 1.6, -3, g); glowS(x, 1.25, -3, 2.4, g); }

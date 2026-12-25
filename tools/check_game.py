@@ -2998,6 +2998,12 @@ def fv_catch(pg, kind='', keep=True):
     return None
 
 
+def fv_start(c):
+    """等按鈕真的是「釣魚」才按：路人或小故事靠近時，同一顆按鈕會先變成別的事。"""
+    c.page.wait_for_function("(document.querySelector('.lfact.on')||{textContent:''}).textContent.includes('釣魚')", timeout=30000)
+    c.page.click('.lfact', timeout=30000); fv_wait(c.page, 'ready')
+
+
 def fv_quit(pg):
     pg.click('.fvq'); pg.wait_for_timeout(1200)
     if fv_probe(pg) or not pg.is_visible('.home3 .i3hud'):
@@ -3073,7 +3079,7 @@ def sc_homelife(b, base):
         tp(10, 40); pg.keyboard.down('s'); W(7000); pg.keyboard.up('s'); W(600)
         if not pg.is_visible('.lfact'):
             raise AssertionError('走到碼頭沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
-        c.click('.lfact')
+        fv_start(c)
         fish = lambda: fv_probe(pg)
         reel_one = lambda: fv_catch(pg)
         got = reel_one()
