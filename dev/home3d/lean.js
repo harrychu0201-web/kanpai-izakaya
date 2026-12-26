@@ -33,6 +33,7 @@ export function makeLean(scene, camera, opt) {
   async function run(list, onP) {
     await MS.ready;
     const own = opt && opt.own, mine = m => { for (let q = m; q; q = q.parent) if (q === own()) return true; return false; }, bits = list.filter(m => big(m) && !(m.parent === scene && m.material.vertexColors) && /* 整塊街景走 one()，才有遠近三種 */ m.visible && m.layers.isEnabled(0) && !m.material.map && !m.material.transparent && !m.material.isShaderMaterial && (m.material.isMeshBasicMaterial || m.material.isMeshLambertMaterial && m.material.vertexColors) && m.material !== opt.leaf && m.matrixWorld.determinant() > 0 && !(own && mine(m)));
+    for (const m of list) if (own && mine(m)) m.userData = Object.assign({}, m.userData, { nolod: 1 });   /* 自己的家不換簡單版 */
     follow(bits); list = list.filter(m => !bits.includes(m) || m.layers.isEnabled(0)); let T = performance.now(); const uses = new Map(); for (const m of list) uses.set(m.geometry, (uses.get(m.geometry) || 0) + 1);
     const J = list.filter(m => big(m) && uses.get(m.geometry) === 1); let i = 0;
     for (const m of J) { one(m); i++; if (performance.now() - T > 40) { onP && onP(i / J.length); await tick(); T = performance.now(); } }
@@ -61,7 +62,7 @@ export function makeLean(scene, camera, opt) {
   function one(m) {
     const g = m.geometry, tris = (g.index ? g.index.count : g.attributes.position.count) / 3; if (tris < MINT) return; const w = weld(g); if (!w) return;
     st.full += tris; st.verts0 += tris * 3; st.verts += w.n; const old = { ...g.attributes }; let idx = [w.idx], cnt = [w.idx.length];
-    idx = lods(w); cnt = idx.map(x => x.length);
+    idx = m.userData.nolod ? [w.idx, w.idx, w.idx] : lods(w); cnt = idx.map(x => x.length);
     st.t1 += cnt[1] / 3; st.t2 += cnt[2] / 3;
     const Ix = w.n < 65536 ? Uint16Array : Uint32Array, all = new Ix(cnt[0] + cnt[1] + cnt[2]); all.set(idx[0], 0); all.set(idx[1], cnt[0]); all.set(idx[2], cnt[0] + cnt[1]);
     for (const k of Object.keys(old)) g.deleteAttribute(k); g.dispose();
