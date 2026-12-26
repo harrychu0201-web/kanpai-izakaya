@@ -21,6 +21,7 @@ import { guestStyle, lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './gue
 import { makeWalkers, sayBub } from './walkers.js';
 import { makeGarden } from './garden.js';
 import { makeHop, jump, jumpTick } from './hop.js';
+import { makeTogether, TOGCSS } from './together.js';
 import { campPlace, makeCamp } from './camp.js';
 import { makeCampFun, FUNCSS } from './campfun.js';
 import { lilies } from './lily.js';
@@ -131,7 +132,7 @@ const CSS = FUNCSS + `
 
 /* 我的島介面（2026/12/23，風格標準見 docs/ISLAND_STYLE.md）：米色小圓鈕＋選單，不用粗黑框；
    2026/12/26：常用的直接放畫面上（右上一排、左邊中間時間和布置），選單只留偶爾用的；.cz 也套到屋裡的卡片，.czi 只在島上 */
-const ICO = {
+const ICO = { invite: '<circle cx="9" cy="8" r="3.300"/><path d="M3 19.500c.4-3.600 2.800-5.500 6-5.500s5.600 1.900 6 5.500M18.500 7.500v6M15.500 10.500h6"/>',
   pick: '<path d="M7.600 13.200V6.300a1.500 1.500 0 0 1 3 0V11M10.600 10.500V4.300a1.500 1.500 0 0 1 3 0V11M13.600 11V5.500a1.500 1.500 0 0 1 3 0V12M16.600 12V8.300a1.500 1.500 0 0 1 3 0V14.500c0 4-2.600 6.700-6.300 6.700-3 0-4.700-1.200-6.200-3.600L4.400 13.600a1.550 1.550 0 0 1 2.600-1.700l.9 1.300"/>',
   sit: '<rect x="4" y="4.500" width="16" height="6" rx="1.500"/><path d="M4 7.500h16M7 10.500v4M17 10.500v4"/><path d="M2.500 14.500h19M5.500 14.500V20M18.500 14.500V20"/>',
   lie: '<path d="M3 6v13M3 15.500h18V19M21 15.500v-2a3 3 0 0 0-3-3h-7.500v5"/><circle cx="6.700" cy="11.500" r="1.900"/>',
@@ -220,6 +221,7 @@ export function island(o) {
   const cv = o.cv, root = o.root, cb = o.cb || {}, own = !!o.own;
   const D = o.data || {}; D.ex = Object.assign(defaultEx(), D.ex || {});
   if (!document.getElementById('i3css')) { const s = document.createElement('style'); s.id = 'i3css'; s.textContent = CSS + QCSS; document.head.appendChild(s); }
+  if (!document.getElementById('togcss')) { const s = document.createElement('style'); s.id = 'togcss'; s.textContent = TOGCSS; document.head.appendChild(s); }
   if (!document.getElementById('czcss')) { const s = document.createElement('style'); s.id = 'czcss'; s.textContent = CZCSS; document.head.appendChild(s); }
   o.root.classList.add('cz', 'czi');
   if (!document.getElementById('h3css') && o.css) { const s = document.createElement('style'); s.id = 'h3css'; s.textContent = o.css; document.head.appendChild(s); }
@@ -637,7 +639,7 @@ export function island(o) {
     }
     if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv });
     if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
@@ -819,7 +821,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const put = () => { dia.style.left = info.offsetLeft + info.offsetWidth + 10 + 'px'; }; if (window.ResizeObserver) new ResizeObserver(put).observe(info); window.addEventListener('resize', put); dia._off = () => window.removeEventListener('resize', put); setTimeout(put, 0); }
   /* 選單：只放偶爾才用的 */
   function drawMenu() { const b = (a, n, sub, on) => `<button type="button" data-i3="${a}" class="${on ? 'on' : ''}">${ico(a)}${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    menu.innerHTML = `<div class="g" style="grid-template-columns:repeat(${2 + (cb.stats ? 1 : 0) + (own && AV_ON ? 1 : 0)},1fr)">${cb.stats ? b('stats', '店況') : ''}${own && AV_ON ? b('avatar', '角色') : ''}${b('qual', '畫質', env.qLabel())}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
+    menu.innerHTML = `<div class="g" style="grid-template-columns:repeat(${Math.min(4, 2 + (cb.stats ? 1 : 0) + (own && AV_ON ? 1 : 0) + (cb.invite ? 1 : 0))},1fr)">${cb.invite ? b('invite', '邀朋友') : ''}${cb.stats ? b('stats', '店況') : ''}${own && AV_ON ? b('avatar', '角色') : ''}${b('qual', '畫質', env.qLabel())}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
   function setMenu(v) { S.menu = v; if (v) { closeCard(); drawMenu(); } menu.classList.toggle('on', v); const b = hud.querySelector('[data-i3=menu]'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-expanded', v); } }
   function updInfo() { const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60), h12 = hh % 12 || 12, seg = h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; info.innerHTML = `<i class="${h < 5 || h >= 18.5 ? 'n' : ''}"></i><b>${esc(own ? (D.name ? D.name.replace(/的(小店|家)$/, '') + '的島' : '我的島') : ((o.owner && o.owner.name) || '好友') + '的島')}</b><span>${seg} ${h12}:${String(mm).padStart(2, '0')}</span>`; }
   const stops=[
@@ -1004,6 +1006,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     else if (a === 'nin' && nb) { const h = nb.h; closeCard(); if (!S.entering) { S.entering = true; cb.visit(h.npc); } }
     else if (a === 'stats') { try { cb.stats && cb.stats(); } catch (_) { } }
     else if (a === 'qual') { toast('畫質：' + env.cycleQuality()); if (S.menu) drawMenu(); }
+    else if (a === 'invite') { setMenu(false); cb.invite(); }
     else if (a === 'fp') { S.fp = !S.fp; FPPREF.v = S.fp; side.querySelector('[data-i3=fp]').setAttribute('aria-pressed', S.fp); toast(S.fp ? '第一人稱' : '第三人稱'); }
     else if (a === 'time') { phaseI = (phaseI + 1) % PHASES.length; updInfo(); hudBtns(); toast(phaseI ? `預覽：${PHASES[phaseI][1]}（再按回到現在時間）` : '回到現在時間'); }
   };
@@ -1025,7 +1028,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   if (String(o.spawn).startsWith('npc:')) { const h = houseObjs.find(q => q.npc === o.spawn.slice(4)); if (h) { me.x = h.face.x; me.z = h.face.z - h.inw * 1.3; S.cam.set(me.x, 1, me.z); } }
   if (o.spawn === 'door' && myHouse && myHouse.pivot) { myHouse.pivot.rotation.y = 1.6; S.closing = myHouse.pivot; }
   let nearSeat = null;
-  function sitOn(st) { if (!st || S.ent || S.mode !== 'walk') return; if (SEATS.some(q => q !== st && q.who && q.who === me)) return; closeCard(); S.tgt = null; S.seat = st; me.x = st.x; me.z = st.z; me.moving = false; me.poseHd = st.hd; if (S.fp) { const tg = st.hd + Math.PI; S.yawT = S.yaw + Math.atan2(Math.sin(tg - S.yaw), Math.cos(tg - S.yaw)); S.fpP = st.k === 'lie' ? .9 : 0; } }
+  /* 一起逛的朋友（together.js） */
+  const standY = (x, z) => { let y = H(x, z); if (x >= PIER[0] && x <= PIER[2] && z >= PIER[1] && z <= PIER[3]) y = Math.max(y, .3); if (Q && Q.onDeck(x, z)) y = Math.max(y, .36); for (const hh of houseObjs) if (+((hh.own ? D.ex : hh.ex).porch) && Math.abs(x - hh.x) < HW / 2 + .3) { const lz = (z - hh.z) * (hh.f === 2 ? -1 : 1); if (lz > 1.42 && lz < 3.15) y = .3; } return y; };
+  const tog = o.net ? makeTogether({ net: o.net, me, S, mkPerson, people, standY, jump, scene }) : null;
+  function sitOn(st) { if (!st || S.ent || S.mode !== 'walk') return; if (tog && tog.taken(st)) { toast('有人坐了～'); return; } if (SEATS.some(q => q !== st && q.who && q.who === me)) return; closeCard(); S.tgt = null; S.seat = st; me.x = st.x; me.z = st.z; me.moving = false; me.poseHd = st.hd; if (S.fp) { const tg = st.hd + Math.PI; S.yawT = S.yaw + Math.atan2(Math.sin(tg - S.yaw), Math.cos(tg - S.yaw)); S.fpP = st.k === 'lie' ? .9 : 0; } }
   function standUp() { const st = S.seat; if (!st) return; S.seat = null; me.x = st.ax; me.z = st.az; me.lx = me.x; me.lz = me.z; me.poseHd = undefined; if (S.fpP > .5) S.fpP = 0; }
   function goTo(x, z, fn) { const pth = findPath(me.x, me.z, x, z); if (!pth) { toast('走不過去'); return; } S.tgt = { path: pth, fn }; }
 
@@ -1062,7 +1068,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   function groundHit(r, out) { const o2 = r.origin, d = r.direction; let t = 0; for (let i = 0; i < 500 && t < 700; i++) { const st = Math.max(.25, t * .02); t += st; const x = o2.x + d.x * t, y = o2.y + d.y * t, z = o2.z + d.z * t; if (y - Math.max(H(x, z), WL) <= 0) { let a = t - st, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (o2.y + d.y * m - Math.max(H(o2.x + d.x * m, o2.z + d.z * m), WL) > 0) a = m; else b = m; } out.copy(o2).addScaledVector(d, b); return true; } } return false; }
   function personAt(cx, cy) { let best = null, bd = 1e9; for (const p of npcs) { if (p.gone) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .2, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .38, 26), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 10 && cy < f.y + 10) { const d = dx; if (d < bd) { bd = d; best = p; } } } return best; }
-  function doJump() { if (S.mode !== 'walk' || S.ent || S.seat || S.talk || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) hopper.react(S.t); }
+  function doJump() { if (S.mode !== 'walk' || S.ent || S.seat || S.talk || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) { hopper.react(S.t); if (tog) tog.jumped(); } }
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jumpBtn.classList.add('hit'); doJump(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(k, () => jumpBtn.classList.remove('hit'));
   jumpBtn.addEventListener('click', e => { if (!e.detail) doJump(); });   /* 用鍵盤或輔助功能按 */
   function tap(cx, cy) {
@@ -1104,6 +1110,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     },
     quests: Q, walkers: W, walkerAt() { const r = rect(); for (const p of W ? W.live : []) { if (p.act !== 'chat' && p.act !== 'look') continue; const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); if (f.x > r.left + 200 && f.x < r.right - 160 && f.y > r.top + 90 && f.y < r.bottom - 40 && personAt(f.x, f.y) === p) return { id: p.wd.id, x: f.x, y: f.y }; } return null; },
     get dead() { return S.dead; }, set dead(v) { if (v) dispose(); }, dispose, kind: 'island',
+    tog, tgState: () => tog && tog.state(), tgWave: () => tog && tog.wave(), say: toast,
     life, garden: G, nbState: id => nbState(id),
     goHomeDoor() { const d = DOORS.find(q => q.kind === 'home'); if (d) { me.x = d.face.x; me.z = d.face.z - d.inw * .8; S.cam.set(me.x, 1, me.z); } },
     crowdInfo() { const at = p => +Math.hypot(p.x, p.z).toFixed(1); return { guests: guests.length, regulars: pool.length, want: W ? W.want() : 0, live: W ? W.live.length : 0, fish: guests.filter(p => rods.some(r => r.p === p)).length, plaza: guests.filter(p => !p.camp && at(p) < 18).length }; },
@@ -1206,7 +1213,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     else doorBtn.classList.remove('on');
     /* 椅子、躺椅：靠近在功能鍵浮出「坐下／躺下」，坐著時同一個位置是「起來」 */
     nearSeat = null;
-    if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
+    if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast || (tog && tog.taken(st))) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
     { const st = S.seat || nearSeat, on = st && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on')) && !pickBtn._s; keyBtn(seatBtn, !on ? '' : S.seat ? 'up' : st.k === 'lie' ? 'lie' : 'sit', S.seat ? '起來' : st && st.k === 'lie' ? '躺下' : '坐下'); }
     if (S.ent) { const E = S.ent, d = E.d; E.t += dt;
       if (d.pivot) d.pivot.rotation.y = Math.min(1, E.t / .45) * 1.6;
@@ -1218,6 +1225,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     me.y = H(me.x, me.z); if (me.x >= PIER[0] && me.x <= PIER[2] && me.z >= PIER[1] && me.z <= PIER[3]) me.y = Math.max(me.y, .3); if (Q && Q.onDeck(me.x, me.z)) me.y = Math.max(me.y, .36);   /* 碼頭木板上 */
     if (!S.seat) for (const hh of houseObjs) { if (+((hh.own ? D.ex : hh.ex).porch) && Math.abs(me.x - hh.x) < HW / 2 + .3) { const lz = (me.z - hh.z) * (hh.f === 2 ? -1 : 1); if (lz > 1.42 && lz < 3.15) me.y = .3; } }
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .08 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .06 : st.y - me.h * .42; } else me.pose = null;
+    if (tog) tog.update(dt);
     /* NPC */
     if (W) W.update(dt);
     if (G) { G.update(dt, camPos); if (G.busy) for (const p of people) if (p !== me && p.z > me.z + .2 && Math.abs(p.x - me.x) < 6 && p.z < camPos.z + 2) (S.gHide = S.gHide || new Set()).add(p); }
