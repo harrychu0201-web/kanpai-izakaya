@@ -13,6 +13,20 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+Codex · 獲准上線 · 住宅分段預載與快取，preview/home-warm（併入 v1172）。src.js、homeCache.js、index.html、建置檔、sw.js，未動 C65 戶外原始碼。
+- Chromium SwiftShader 460×280 本機自宅單次對照，從按門到室內第二次 rAF，v1170 約 10.76 秒，等預載完成後約 0.55 秒。預載期間仍觀察到最長 2.25 秒長任務，新島走動暫停分段建立，直衝家門可能還沒預載完。
+- 新舊島自宅各進出兩次，沿用室內、戶外、第一人稱，走遠釋放。模擬存檔預載零寫入、進出仍有 20 件家具。check.sh --fast 通過。未測手機真機、雲端連線及多人。
+C65 · Claude 進行中，等 Harry 看圖和工作管理員截圖 · 我的島小鎮變輕、畫質只留一種（Harry 2026/12/26「可以不要做低畫質嗎 因為切低畫質還是很卡很當」→「做吧」）。預覽分支 `preview/island-lean`，還沒上線。動 `dev/home3d/` 的 `lean.js`（新）、`env.js`（拿掉高中低、後製、自動降畫質）、`island.js`（畫質按鈕、合併）、`fishing.js`、`build.sh`（多裝 meshoptimizer）、`tools/check_game.py`。
+- 街景共用重複的點、遠處換簡單版；門窗和燈暈併成一次畫；地面平的地方少切。自己的家不簡化。
+- 試過 `BatchedMesh`：Harry 的電腦上沒變快，有一條路線變慢，不要再用。
+- 沒達標：最後這版還沒在 Harry 的電腦上量到。他的電腦當時很忙，空白網頁也只有約 26 格，內建排序慢 4～8 倍，新舊比不準。
+- 測過：h3smooth、h3load、islandnight、islandmove、islandcam、fishing、home3d、`tg_two.py`。`garden`、`islandkeys` 在線上版也沒過，不是這次造成的。沒測：手機。
+
+C66 · Claude 已上線，等 Harry 用手機和電腦試 · 我的島：門口和屋裡的按鈕全部改到右下功能鍵（Harry 2026/12/27「真的太小又太高會注意不到」）。動 `dev/home3d/{fkey(新),island,src,homelook}.js`、`tools/check_game.py`、`docs/ISLAND_STYLE.md`。
+- 共用一份 `fkey.js`：拾取 → 門 → 椅子，同時只亮一顆。電腦鈕 94px、整組離底部多 9vh；手機尺寸和高度不變。
+- 測過：proof（手機、電腦）、新的 `islanddoors`（每一扇門、兩種視角、兩種螢幕）、sit、homelife。`islandkeys` 在 667×375 日記蓋到地圖那項沒過，主分支同樣沒過。沒測：真機、別人島上的「拜訪」。
+- 看到但沒動：第三人稱面向路南邊的房子時，鏡頭會卡進對面的屋頂。
+
 Codex · 獲准上線 · 住宅第一人稱直接進出，保留戶外場景。預覽分支 preview/island-door-resume，動 index.html、dev/home3d/{island,island_old,src}.js、建置檔與 sw.js。
 - 第一人稱略過走門動畫、室內沿用視角，出門恢復原島並面向戶外。舊版島首幀關閉載入畫面。Chromium 示範島新版與舊版各連續進出住宅兩次，確認原控制器、畫布保留，已看室內外截圖。check.sh --fast 通過。未驗手機、鄰居屋、店面、多人、GPU 記憶體耗盡。正式版 v1170。
 

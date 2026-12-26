@@ -16,6 +16,7 @@ import { ITEMS, IT, CATS, HCATS, FLOORS, WALLS, build, lam, bas, ctex, rrect, GL
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { legMat, legLoad, legTick } from './legs.js';
 import { AV_ON, makeAvatar } from './avatar.js';
+import { fkeys } from './fkey.js';
 import { makeHomeLook, shadeWall, homeHud, HOMECSS } from './homelook.js';
 import { cozyBuild, cozyRoom, cozyCat } from './cozy.js';
 import { shopRoom } from './shopcozy.js';
@@ -184,7 +185,14 @@ function newIslandOK() {
 export function island(o) { return newIslandOK() ? islandNew(o) : islandOld(o); }
 export { clean as togClean } from './together.js';
 export { NPCS as npcs } from '../town3d/npcs.js';
+export { homeCache } from './homeCache.js';
 export function start(o) {
+  const steps = buildRoom(o);
+  let step;
+  do { step = steps.next(); } while (!step.done);
+  return step.value;
+}
+export function* buildRoom(o) {
   setDims(o.data && o.data.sz);
   const cv = o.cv, root = o.root, cb = o.cb || {};
   const own = !!o.own, HOME = o.kind === 'home', ISL = !!o.island, NEW = ISL, SHOP = NEW && !HOME;   /* NEW＝新的屋裡樣子（homelook.js＋cozy.js），SHOP＝店（深色木頭，shopcozy.js） */
@@ -195,6 +203,7 @@ export function start(o) {
   if (!document.getElementById('hincss')) { const s = document.createElement('style'); s.id = 'hincss'; s.textContent = HOMECSS; document.head.appendChild(s); }
 
   const renderer = new WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.test });
+  if (o.warm) o.warm.renderer = renderer;
   renderer.setClearColor(0x1a1536, 1);
   const scene = new Scene();
   scene.fog = new Fog(0x3a2848, 26, 80);
@@ -202,6 +211,7 @@ export function start(o) {
   const TL = new TextureLoader();
   const loadTex = (url, cb2) => TL.load(url, t => { t.colorSpace = SRGBColorSpace; t.anisotropy = 4; cb2 && cb2(t); });
 
+  yield;
   /* ───────── 天空、燈光 ───────── */
   const skyG = new SphereGeometry(250, 24, 16);
   { const col = [], p = skyG.attributes.position, c1 = new Color('#121032'), c2 = new Color('#7a4058'), c3 = new Color('#3a2350'), t = new Color();
@@ -257,6 +267,7 @@ export function start(o) {
   }
 
   const envA0 = scene.children.length;
+  yield;
   /* ───────── 地面與街道 ───────── */
   const stoneT = ctex(256, 256, (x, w, h) => { x.fillStyle = '#4a4246'; x.fillRect(0, 0, w, h); const r = mulberry(3); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const sh = (r() * 16 | 0) - 8; x.fillStyle = `rgb(${96 + sh},${86 + sh},${84 + sh})`; x.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } });
   const roadT = ctex(256, 256, (x, w, h) => { x.fillStyle = '#2c2830'; x.fillRect(0, 0, w, h); const r = mulberry(5); for (let i = 0; i < 700; i++) { const v = 34 + (r() * 22 | 0); x.fillStyle = `rgb(${v},${v - 3},${v + 4})`; x.fillRect(r() * w, r() * h, 2, 2); } });
@@ -303,6 +314,7 @@ export function start(o) {
     const sz = { back: RW + .4, left: RD, right: RD, front: RW + .4 };
     for (const k in wallIn) { const m = wallIn[k]; if (m.map) m.map.dispose(); m.map = wallTex(type, sz[k]); m.needsUpdate = true; }
   }
+  yield;
   /* 門框、暖簾、招牌、門口燈籠（屬於前牆，跟著前牆一起降） */
   const facade = new Group(); scene.add(facade); walls.front.push(facade);
   const wood = lam(SHOP ? '#5f3c28' : NEW ? '#8a6040' : '#3a2214');
@@ -335,6 +347,7 @@ export function start(o) {
   /* 屋簷下的布棚（店外看的時候） */
 
   const envB0 = scene.children.length;
+  yield;
   /* ───────── 隔壁的房子、對街、遠景 ───────── */
   const winT = [21, 33].map(sd => ctex(128, 256, (x, w, h) => { const r = mulberry(sd); x.fillStyle = '#1b1636'; x.fillRect(0, 0, w, h); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { x.fillStyle = r() < .33 ? (r() < .5 ? '#ffd98a' : '#ffbe68') : '#272043'; x.fillRect(i * 16 + 3, j * 16 + 3, 10, 10); } }));
   const nbs = [];
@@ -369,6 +382,7 @@ export function start(o) {
     const bm = new Mesh(new BoxGeometry(1.3, .85, .08), [wood, wood, wood, wood, new MeshBasicMaterial({ map: bt }), wood]); bm.position.y = 1.15; board.add(bm); const rf = new Mesh(new BoxGeometry(1.5, .08, .35), lam('#2c3044')); rf.position.y = 1.62; rf.rotation.x = .2; board.add(rf);
     board.traverse(m => { if (m.isMesh) m.userData.board = 1; }); }
   const boardPick = []; board.traverse(m => { if (m.isMesh) boardPick.push(m); });
+  yield;
   /* 島上模式：拿掉暖簾街風格的夜街，換成島上的草地、天空（跟著現實時間） */
   let look = null;
   if (ISL) {
@@ -395,6 +409,7 @@ export function start(o) {
   function petalReset(i, any) { const s = petalSrc.concat(potSakura)[Math.floor(Math.random() * (petalSrc.length + potSakura.length))] || petalSrc[0] || { x: -999, z: -999, y: 0, r: .1 }; pPos[i * 3] = s.x + rnd(-s.r, s.r); pPos[i * 3 + 1] = any ? rnd(0, s.y) : s.y + rnd(-.3, .3); pPos[i * 3 + 2] = s.z + rnd(-s.r, s.r); pVel[i] = { vx: rnd(-.2, .4), vy: rnd(-.5, -.25), ph: Math.random() * 7, fl: s.y }; }
   let potSakura = [];
 
+  yield;
   /* ───────── 擺設 ───────── */
   const placed = [];           // {k, x, z, r, g, I}
   const pick = [];
@@ -444,7 +459,12 @@ export function start(o) {
   function syncItem(e) { const [x, y, z] = posOf(e); e.g.position.set(x, y, z); e.g.rotation.y = e.r * Math.PI / 2; }
   function unplace(e) { const i = placed.indexOf(e); if (i >= 0) placed.splice(i, 1); scene.remove(e.g); for (let j = pick.length - 1; j >= 0; j--) if (pick[j].userData.e === e) pick.splice(j, 1); e.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
   function topsOn(e) { const cs = cellsOf(e); return placed.filter(q => IT[q.k].L === 'top' && cellsOf(q).some(c => cs.some(d => d[0] === c[0] && d[1] === c[1]))); }
-  D.it.forEach(([k, x, z, r]) => { const e = { k, x, z, r: r || 0 }; if (valid(e)) place(e, true); else if (own) D.inv[k] = (D.inv[k] || 0) + 1; });
+  for (const [k, x, z, r] of D.it) {
+    const e = { k, x, z, r: r || 0 };
+    if (valid(e)) place(e, true);
+    else if (own) D.inv[k] = (D.inv[k] || 0) + 1;
+    if (o.warm && placed.length % 4 === 0) yield;
+  }
   placed.filter(e => IT[e.k].L === 'top').forEach(syncItem);
   setFloor(D.fl); setWall(D.wa);
   if (HOME) {
@@ -464,6 +484,7 @@ export function start(o) {
     homeDoor = piv;
   }
   function refreshPots() { potSakura = placed.filter(e => e.k === 'sakura').map(e => ({ x: e.g.position.x, z: e.g.position.z, y: 2, r: .5 })); }
+  yield;
   if (look) { (SHOP ? shopRoom : cozyRoom)({ scene, RW, RD, DX, back: walls.back[0], night: look.night, dusk: look.dusk }); look.sync(placed, IT); }
   refreshPots(); for (let i = 0; i < NP; i++) petalReset(i, 1);
 
@@ -472,6 +493,7 @@ export function start(o) {
   function serialize() { D.it = placed.map(e => [e.k, e.x, e.z, e.r]); return D; }
   function changed() { if (look) look.sync(placed, IT); if (!own) return; serialize(); clearTimeout(saveT); saveT = setTimeout(() => { try { cb.save && cb.save(D); } catch (_) { } }, 700); updInfo(); }
 
+  yield;
   /* ───────── 人 ───────── */
   const people = [];
   const PS = 1.15;   /* 角色大小：手機、電腦同一比例 */
@@ -636,8 +658,9 @@ export function start(o) {
   const selBar = U(el('div', 'h3sel'));
   const topBar = U(el('div', 'h3top'));
   const pan = U(el('div', 'h3pan'));
-  const exitBtn = U(el('button', 'h3door', NEW ? '出門' : '🚪 出門')); exitBtn.type = 'button'; exitBtn.dataset.h3 = 'exit';
-  const seatBtn = U(el('button', 'h3door', '🪑 坐下')); seatBtn.type = 'button'; seatBtn.dataset.h3 = 'seat';
+  /* 島上的家和店：出門、坐下跟島上同一顆功能鍵、同一個位置；從首頁直接開的舊店沒有出門，坐下照舊 */
+  const fk = NEW && fkeys(el('div', 'i3pad', '', U(el('div', 'fkdock'))), 'h3'), exitBtn = fk && fk('exit'), seatBtn = fk ? fk('seat') : U(el('button', 'h3door'));
+  if (!fk) { seatBtn.type = 'button'; seatBtn.dataset.h3 = 'seat'; }
   /* 坐椅子、躺床（2026/12/02）：家具上的座位位置（家具本身的座標，正面朝 +z），座面高度用往下打射線量（Kenney 模型和程式畫的都準） */
   const SEATDEF = { chair: [[0, .02]], stool: [[0, 0]], zabu: [[0, 0]], bench: [[-.5, 0], [.5, 0]], sofa: [[-.46, .1], [.46, .1]], armchair: [[0, .1]], bed: [[0, .85, 'lie']] };
   const seatRay = new Raycaster(), seatDown = new Vector3(0, -1, 0), seatO = new Vector3();
@@ -754,7 +777,7 @@ export function start(o) {
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S.fp) S.distT = clamp(S.distT + Math.sign(e.deltaY) * 1.2, 6, 20); }, { passive: false });
   /* 用實體按鍵認方向（按住時切換中英文，放開的字會不一樣）；視窗失去焦點就收不到「放開」，所以切走時全部放開並停下（2026/12/23 人物自己一直走） */
   const keyOf = e => { const m = /^(?:Key([A-Z])|(Arrow\w+))$/.exec(e.code || ''); return (m ? m[1] || m[2] : e.key || '').toLowerCase(); };
-  const kd = e => { if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e|r)$/.test(c)) { if (c === 'r' && S.sel) { rotateSel(); e.preventDefault(); return; } S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const kd = e => { if (S.parked || !document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e|r)$/.test(c)) { if (c === 'r' && S.sel) { rotateSel(); e.preventDefault(); return; } S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
   const ku = e => { delete S.keys[keyOf(e)]; };
   const letGo = () => { S.keys = {}; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', onHide);
@@ -1007,10 +1030,33 @@ export function start(o) {
   root.addEventListener('click', onClick);
 
   /* 載入留言（自己的店：禮物盒＋留過言的人來逛；別人的店：只讀） */
-  loadMsgs().then(list => { if (S.dead) return; if (own && !HOME) { refreshGifts(); const seen = {}; list.filter(m => m.name && !seen[m.from || m.name] && (seen[m.from || m.name] = 1)).slice(0, 3).forEach(addVisitor); } });
+  if (!o.warm) loadMsgs().then(list => { if (S.dead) return; if (own && !HOME) { refreshGifts(); const seen = {}; list.filter(m => m.name && !seen[m.from || m.name] && (seen[m.from || m.name] = 1)).slice(0, 3).forEach(addVisitor); } });
 
   /* ───────── 控制介面（給 index.html 和自動測試用） ───────── */
+  S.parked = !!o.warm;
   const ctl = {
+    get parked() { return S.parked; },
+    get usable() { return !S.dead && !renderer.getContext().isContextLost(); },
+    park() {
+      if (S.parked || S.dead) return;
+      cancelAnimationFrame(S.raf);
+      if (own) { clearTimeout(saveT); serialize(); cb.save?.(D, true); }
+      S.parked = true;
+      letGo(); ptrs.clear(); pd = pinch = null;
+      if (S.seat) standUp();
+      closeCard();
+      me.x = me.lx = DX; me.z = me.lz = RD - 1.6;
+      S.cam.set(me.x, 1, me.z); S.inside = true;
+      S.yaw = S.yawT = S.fpP = S.bobA = 0;
+      S.pitch = S.pitchT = .7; S.dist = S.distT = 8.6;
+    },
+    wake() {
+      cancelAnimationFrame(S.raf);
+      S.parked = S.exited = false;
+      S.fp = FPPREF.v; S.fpK = +S.fp;
+      hudBtns(); joyRest(); S.last = performance.now();
+      S.raf = requestAnimationFrame(frame);
+    },
     get dead() { return S.dead; }, set dead(v) { if (v) dispose(); }, cv, dispose, kind: HOME ? 'home' : 'shop',
     seatItems() { return placed.filter(e => SEATDEF[e.k]).map(e => { const st = seatsOf(e)[0], f = proj(new Vector3(st.x, st.y, st.z)); return { k: e.k, x: Math.round(f.x), y: Math.round(f.y), sx: st.x, sz: st.z }; }); },
     data: () => JSON.parse(JSON.stringify(serialize())),
@@ -1032,7 +1078,7 @@ export function start(o) {
     petAt(x, z, ry, sleep) { Object.assign(pet, { x, z, path: null, t: 60, sleep: !!sleep }); pet.g.rotation.y = ry; },
   };
   function dispose() {
-    if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { serialize(); cb.save && cb.save(D, true); } catch (_) { } }
+    if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own && !S.parked) { try { serialize(); cb.save && cb.save(D, true); } catch (_) { } }
     window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', onRs);
     ui.forEach(e => e.remove());
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
@@ -1059,7 +1105,11 @@ export function start(o) {
   function frame(now) {
     if (S.dead) return;
     if (!document.contains(cv)) { dispose(); return; }
-    S.raf = requestAnimationFrame(frame);
+    if (S.parked && o.warm?.busy?.()) {
+      S.raf = requestAnimationFrame(frame);
+      return;
+    }
+    if (!S.parked) S.raf = requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t;
     resize();
     fpsT += dt; fpsN++; if (fpsT > 1.2) { const avg = fpsT / fpsN; if (avg > .028) { if (renderer.shadowMap.enabled && !look) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (pr > prFloor + .01) { pr = Math.max(prFloor, pr * .88); prCap = pr; renderer.setPixelRatio(pr); renderer.setSize(cw, ch, false); } } fpsT = 0; fpsN = 0; }
@@ -1093,10 +1143,11 @@ export function start(o) {
       }
     }
     if (o.island && !S.exited && me.z > RD + .5 && S.mode === 'walk') { S.exited = true; try { cb.exit && cb.exit(); } catch (_) { } return; }
-    if (ISL) { const nd = S.mode === 'walk' && !S.exited && me.z > RD - 2 && Math.abs(me.x - DX) < 2; exitBtn.classList.toggle('on', nd); if (nd) { const lowF = S.low && S.low.front, pp = proj(NEW && lowF ? new Vector3(DX, 0, RD + 1.5) : new Vector3(DX, lowF ? .5 : 2.7, RD - .15)), r = rect(); if (NEW) exitBtn.classList.toggle('low', !!lowF); exitBtn.style.left = (pp.x - r.left) + 'px'; exitBtn.style.top = (NEW ? Math.min(pp.y - r.top, r.height - 12) : pp.y - r.top) + 'px'; } }
+    if (ISL) exitBtn.set(S.mode === 'walk' && !S.exited && !S.seat && me.z > RD - 2 && Math.abs(me.x - DX) < 2 ? 'door' : '', '出門');
     nearSeat = null;
     if (S.mode === 'walk' && !S.seat) { let bd = 1.4; for (const e of placed) { if (!SEATDEF[e.k]) continue; if (Math.abs(e.g.position.x - me.x) > 3 || Math.abs(e.g.position.z - me.z) > 3) continue; for (const q of seatsOf(e) || []) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd && !taken(q)) { bd = d; nearSeat = q; } } } }
-    if (S.seat || (nearSeat && !exitBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = NEW ? (S.seat ? '起來' : st.k === 'lie' ? '躺下' : '坐下') : S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
+    if (NEW) { const st = S.seat || nearSeat, on = st && !exitBtn._s; seatBtn.set(!on ? '' : S.seat ? 'up' : st.k === 'lie' ? 'lie' : 'sit', S.seat ? '起來' : st && st.k === 'lie' ? '躺下' : '坐下'); }
+    else if (S.seat || nearSeat) { const st = S.seat || nearSeat; seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
     else seatBtn.classList.remove('on');
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .06 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .05 : st.y - me.h * .42; } else { me.pose = null; me.y = 0; }
     const wasIn = S.inside; S.inside = me.z < RD - .05;
@@ -1191,6 +1242,7 @@ export function start(o) {
     for (let i = coinFlyer.length - 1; i >= 0; i--) { const s = coinFlyer[i], u = s.userData; u.t += dt; u.v.y -= 9 * dt; s.position.addScaledVector(u.v, dt); s.material.opacity = Math.max(0, 1 - u.t / 1.1); if (u.t > 1.1) { scene.remove(s); s.material.dispose(); coinFlyer.splice(i, 1); } }
     if (S.sel) { ring.material.opacity = .7 + .3 * Math.sin(t * 6); }
     renderer.render(scene, camera);
+    if (S.parked) root.dataset.prepared = "1";
   }
   S.raf = requestAnimationFrame(frame);
   return ctl;

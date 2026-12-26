@@ -90,7 +90,6 @@ export const HOMECSS = `
 .hk{border:0;background:none;padding:0;margin:0;font:inherit;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#fffaf0;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;text-shadow:0 1px 2px #3a2818,0 0 4px #3a2818,0 0 7px #3a281899}
 .hk i{width:66px;height:66px;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402030;display:grid;place-items:center;transition:transform .12s}.hk svg{width:32px;height:32px}.hk:active i{transform:scale(.93)}.hk.on i{background:#f3dcae}
 .hdone{border:0;height:66px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 26px 0 20px;font-size:21px;font-weight:700;background:#5f7d50;color:#fffaf0}.hdone svg{width:32px;height:32px}
-.home3.hin .h3door.low:after{display:none}
 .home3.hin .h3bp{background:#fbf4e4f5;border-top:0;border-radius:24px 24px 0 0;box-shadow:0 -4px 20px #5a402030}
 .home3.hin .h3tab{border:0;background:#f0e2c4;color:#6a5640;font-weight:600}.home3.hin .h3tab.on{background:#efc981;color:#4a3a22}
 .home3.hin .h3tabs>span{color:#8a5a1c!important}

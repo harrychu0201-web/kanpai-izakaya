@@ -21,6 +21,7 @@ import { resident, styles, tall, TALL } from './residents.js';
 import { guestStyle, lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './guests.js';
 import { makeWalkers, sayBub } from './walkers.js';
 import { makeGarden } from './garden.js';
+import { fkeys } from './fkey.js';
 import { makeHop, jump, jumpTick } from './hop.js';
 import { makeTogether, TOGCSS } from './together.js';
 import { campPlace, makeCamp } from './camp.js';
@@ -119,25 +120,17 @@ const CSS = FUNCSS + `
 /* 右手拇指區（2026/12/25）：聊聊、釣魚、任務、營火、起來都疊在「跳」上面，不要再各自用 absolute 放到底下中間 */
 .i3dock{position:absolute;right:max(20px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:max(18px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;align-items:flex-end;gap:12px;z-index:4;max-width:min(400px,48%);pointer-events:none}
 .i3dock>*{pointer-events:auto}.i3dock .i3camp{pointer-events:none}.i3dock .i3cb{pointer-events:auto}
-.home3 .i3dock .lfact,.home3 .i3dock .i3door{position:static;transform:none;margin:0;animation:none;max-width:100%}.i3dock .i3door:after{display:none}
+.home3 .i3dock .lfact{position:static;transform:none;margin:0;animation:none;max-width:100%}
 .i3jump{width:84px;height:84px;border:0;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402040;font:inherit;font-size:22px;font-weight:700;display:none;place-items:center;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .i3jump.on{display:grid}.i3jump:active,.i3jump.hit{transform:scale(.92);background:#f3dcae}
 .lf-fishing .i3dock,.i3shot .i3dock{display:none}
-.i3door{position:absolute;transform:translate(-50%,-100%);z-index:4;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;display:none;white-space:nowrap;animation:i3bob 1.2s ease-in-out infinite}
-.i3door.on{display:block}.i3door.off{background:#e8e2d4;color:#7a6a5a}
-.i3door.dock:after{display:none!important}
-.i3door:after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#3a2a1a}
 @keyframes i3bob{0%,100%{margin-top:0}50%{margin-top:-6px}}
-@media (max-height:520px){.i3dock{gap:9px}.i3jump{width:74px;height:74px;font-size:20px}.i3dock .lfact{font-size:19px;min-height:50px;padding:0 20px}.i3door{font-size:15px;min-height:46px;padding:0 14px}.i3hud{top:64px;gap:8px}.i3info{top:64px;font-size:12px;padding:4px 10px}.i3info b{font-size:15px}.i3opt{min-width:64px;min-height:50px;font-size:11.5px;border-width:2px}.i3opt i{width:24px;height:16px}}
+@media (max-height:520px){.i3dock{gap:9px}.i3jump{width:74px;height:74px;font-size:20px}.i3dock .lfact{font-size:19px;min-height:50px;padding:0 20px}.i3hud{top:64px;gap:8px}.i3info{top:64px;font-size:12px;padding:4px 10px}.i3info b{font-size:15px}.i3opt{min-width:64px;min-height:50px;font-size:11.5px;border-width:2px}.i3opt i{width:24px;height:16px}}
 `;
 
 /* 我的島介面（2026/12/23，風格標準見 docs/ISLAND_STYLE.md）：米色小圓鈕＋選單，不用粗黑框；
    2026/12/26：常用的直接放畫面上（右上一排、左邊中間時間和布置），選單只留偶爾用的；.cz 也套到屋裡的卡片，.czi 只在島上 */
 const ICO = { invite: '<circle cx="9" cy="8" r="3.300"/><path d="M3 19.500c.4-3.600 2.800-5.500 6-5.500s5.600 1.900 6 5.500M18.500 7.500v6M15.500 10.500h6"/>',
-  pick: '<path d="M7.600 13.200V6.300a1.500 1.500 0 0 1 3 0V11M10.600 10.500V4.300a1.500 1.500 0 0 1 3 0V11M13.600 11V5.500a1.500 1.500 0 0 1 3 0V12M16.600 12V8.300a1.500 1.500 0 0 1 3 0V14.500c0 4-2.600 6.700-6.300 6.700-3 0-4.700-1.200-6.200-3.600L4.400 13.600a1.550 1.550 0 0 1 2.600-1.700l.9 1.300"/>',
-  sit: '<rect x="4" y="4.500" width="16" height="6" rx="1.500"/><path d="M4 7.500h16M7 10.500v4M17 10.500v4"/><path d="M2.500 14.500h19M5.500 14.500V20M18.500 14.500V20"/>',
-  lie: '<path d="M3 6v13M3 15.500h18V19M21 15.500v-2a3 3 0 0 0-3-3h-7.500v5"/><circle cx="6.700" cy="11.500" r="1.900"/>',
-  up: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>',
   diary: '<path d="M12 6.500C10 5 7 4.500 4 4.800v13.400c3-.3 6 .2 8 1.700 2-1.500 5-2 8-1.700V4.800c-3-.3-6 .2-8 1.700zM12 6.500v13.400"/>', down: '<path d="M6 9l6 6 6-6"/>',
   atlas:'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>', bag: '<path d="M9 5.500V4.200A1.700 1.700 0 0 1 10.700 2.500h2.600A1.700 1.700 0 0 1 15 4.200v1.300" /><path d="M5.500 11.500A6 6 0 0 1 11.500 5.500h1a6 6 0 0 1 6 6V19a2.500 2.500 0 0 1-2.500 2.500H8A2.500 2.500 0 0 1 5.500 19z" fill="#d98a5c"/><path d="M5.500 13H4.300A1.300 1.300 0 0 0 3 14.300v3.400A1.300 1.300 0 0 0 4.300 19h1.200M18.500 13h1.200a1.300 1.300 0 0 1 1.300 1.300v3.400a1.300 1.300 0 0 1-1.300 1.300h-1.200" fill="#c47d5a"/><path d="M8.500 14.500h7V21.500h-7z" fill="#f0cf93"/><path d="M8.500 10.500h7"/>', menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>', edit: '<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.200h3v5.300h-8.500V14.500"/><path d="M10 14.500h3v6h-3z"/>', avatar: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.900 2 7.500 6"/>', home: '<path d="M4 11.500 12 4.500l8 7M6 10v10h12V10M10 20v-5.500h4V20"/>', shopin: '<path d="M4 9.500 5.500 4h13L20 9.500M4 9.500c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M5.500 12v8h13v-8"/>', stats: '<path d="M5 20V11M12 20V5M19 20v-6"/>', time: '<circle cx="12" cy="12" r="8.200"/><path d="M12 7.500V12l3 2"/>', fp: '<path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', qual: '<rect x="3.500" y="5" width="17" height="11.500" rx="2"/><path d="M9 20h6M12 16.500V20"/>', exit: '<path d="M13.500 4H5.500v16h8M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -164,8 +157,8 @@ const CZCSS = `
 .czm button{border:0;background:transparent;color:inherit;border-radius:18px;min-height:88px;font-size:18px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px 2px;cursor:pointer;white-space:nowrap}
 .czm button:active,.czm button.on{background:#f3e2bd}.czm button svg{width:34px;height:34px;color:#7a6248}
 .czm small{font-size:15px;font-weight:500;color:#7d6747;line-height:1;margin-top:-3px}
-.home3.cz :is(.i3door,.h3door){border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}
-.home3.cz :is(.i3door,.h3door):after{border-top-color:#fbf4e4;bottom:-14px}.home3.cz .i3door.off{background:#ece2cc;color:#8a7a62}
+.home3.cz .h3door{border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}
+.home3.cz .h3door:after{border-top-color:#fbf4e4;bottom:-14px}
 .home3.cz .h3card{border:0;background:#fbf4e4;color:#4a4034;border-radius:24px;box-shadow:0 6px 24px #5a402040;padding:14px 16px}
 .home3.cz .h3av{border:0;background-color:#efdfbd}.home3.cz .h3k{border:0;color:#fffaf0;font-weight:600}
 .home3.cz .h3x{border:0;background:#f0e2c4;color:#7a6248;font-weight:400}
@@ -187,19 +180,13 @@ const CZCSS = `
 .home3.czi .i3dia .ls b{display:block;font-size:18px;margin-top:8px;line-height:1.3}.home3.czi .i3dia .ls p{margin:3px 0 0;font-size:16px;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .home3.czi .i3dia .all{width:100%;min-height:48px;border:0;background:none;color:#7a6248;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .home3 .h3card.on~.i3dia,.home3.lf-fishing .i3dia,.home3.i3shot .i3dia,.home3 .i3dia.ed{display:none!important}
-/* 功能鍵：跳的左上角。撿東西、坐下、躺下、起來都用這個位置；之後要撿的東西也走這顆 */
-.i3pad{position:relative;width:84px;height:84px;flex:none;pointer-events:none!important}.i3pad.k{height:146px}
-.i3pad.z:not(.k){display:none}.i3pad>*{pointer-events:auto}.i3pad .i3jump{position:absolute;right:0;bottom:0}
-.i3key{position:absolute;right:76px;bottom:72px;width:74px;height:74px;border:0;border-radius:50%;background:#efc981;color:#4a3a22;box-shadow:0 3px 14px #5a402050;font:inherit;font-size:16px;font-weight:700;line-height:1.1;padding:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.i3key svg{width:29px;height:29px}.i3key.on{display:flex;animation:i3pop .18s ease-out}.i3key:active{transform:scale(.92);background:#e6b965}@keyframes i3pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .home3.cz .lfact{border:0;background:#efc981;color:#4a3a22;box-shadow:0 4px 16px #5a402050}
 .home3.cz .i3cb{border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}.home3.cz .i3cb.hot{background:#efc981}.home3.cz .i3cb.bad{background:#e9a88c}.home3.cz .i3cb i b{border-color:#8a6040}
 .home3.cz .i3joy{border:2px solid #fffaf0aa}
 @media (max-height:520px){.home3.cz .h3card{padding:10px 14px}.home3.czi .i3hud{gap:10px;top:10px}.home3.czi .czk,.home3.czi .czk i{width:50px}.home3.czi .czk{font-size:12.5px;gap:2px}.home3.czi .czk i{height:50px}.home3.czi .czk svg{width:26px;height:26px}.home3.czi .i3side{top:66px;gap:7px 10px;display:grid;grid-template-rows:auto auto;grid-auto-flow:column}.home3.czi .i3hud .czb.done{height:52px;font-size:17px;padding:0 20px 0 14px}.home3.czi .i3hud .czb.done svg{width:26px;height:26px}
 .home3.czi .i3info{height:40px;top:12px;font-size:14px;padding:0 16px 0 13px;gap:8px}.home3.czi .i3info b{font-size:15.500px}.czm{top:86px;width:min(400px,60%);padding:10px 12px;border-radius:22px}.czm button{min-height:70px;font-size:15px;gap:4px}.czm button svg{width:27px;height:27px}.czm small{font-size:12.500px}}
 @media (max-height:520px){.home3.czi .i3dia{top:12px;width:100px;border-radius:20px}.home3.czi .i3dia.on{width:178px}.home3.czi .i3dia .hd{height:40px;font-size:14px;gap:6px;padding:0 12px}.home3.czi .i3dia .hd svg{width:20px;height:20px}.home3.czi .i3dia .hd svg:last-child{width:15px;height:15px}
-.home3.czi .i3dia .ls{padding:2px 12px 0;max-height:min(38vh,150px)}.home3.czi .i3dia .ls b{font-size:15px;margin-top:6px}.home3.czi .i3dia .ls p{font-size:13.500px}.home3.czi .i3dia .all{min-height:44px;font-size:14px}.home3.czi .i3info{max-width:calc(100% - 450px)}
-.i3pad{width:74px;height:74px}.i3pad.k{height:128px}.i3key{width:64px;height:64px;right:68px;bottom:64px;font-size:14px;gap:1px}.i3key svg{width:25px;height:25px}}
+.home3.czi .i3dia .ls{padding:2px 12px 0;max-height:min(38vh,150px)}.home3.czi .i3dia .ls b{font-size:15px;margin-top:6px}.home3.czi .i3dia .ls p{font-size:13.500px}.home3.czi .i3dia .all{min-height:44px;font-size:14px}.home3.czi .i3info{max-width:calc(100% - 450px)}}
 @media (max-height:520px) and (max-width:720px){.home3.czi .i3dia.on{width:160px}}
 /* 很窄的螢幕：島名後面的時間先不顯示，讓位給日記 */
 @media (max-width:640px){.home3.czi .i3info span{display:none}.home3.czi .i3info{max-width:calc(100% - 430px)}}
@@ -794,10 +781,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const joyEl = U(el('div', 'i3joy', '<i></i>'));
   const TOUCH = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || 'ontouchstart' in window;
   const joyRest = () => { if (S.dead) return; const r = cv.getBoundingClientRect(), rr = root.getBoundingClientRect(); joyEl.style.left = (r.left - rr.left + 110) + 'px'; joyEl.style.top = (r.bottom - rr.top - 110) + 'px'; joyEl.firstChild.style.transform = ''; joyEl.className = 'i3joy' + (TOUCH && S.mode === 'walk' ? ' rest' : ''); };
-  const doorBtn = U(el('button', 'i3door')); doorBtn.type = 'button'; doorBtn.dataset.i3 = 'door';
-  const pad = el('div', 'i3pad'), seatBtn = el('button', 'i3key', '', pad), pickBtn = el('button', 'i3key', '', pad); seatBtn.type = pickBtn.type = 'button'; seatBtn.dataset.i3 = 'seat'; pickBtn.dataset.i3 = 'pick';
-  /* 功能鍵：同一時間只亮一顆，撿東西優先 */
-  function keyBtn(b, k, t) { const s = k ? k + t : ''; if (b._s === s) return; b._s = s; if (k) b.innerHTML = ico(k) + `<span>${t}</span>`; b.classList.toggle('on', !!k); pad.classList.toggle('k', !!(seatBtn._s || pickBtn._s)); }
+  /* 功能鍵（fkey.js）：同一時間只亮一顆，先後是 拾取 → 門 → 椅子 */
+  const pad = el('div', 'i3pad'), fk = fkeys(pad, 'i3'), seatBtn = fk('seat'), pickBtn = fk('pick'), doorBtn = fk('door');
   function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2400); }
   const dock = U(el('div', 'i3dock')), jumpBtn = el('button', 'i3jump', '跳'); jumpBtn.type = 'button'; jumpBtn.dataset.i3 = 'jump'; jumpBtn.setAttribute('aria-label', '跳');
   /* 平常的鏡頭（2026/12/26 Harry「視角有點太高，看不到臉」，原本 .6／11 是從頭頂往下看）。別的地方要回到平常鏡頭一律用這個，不要另外寫數字 */
@@ -1013,10 +998,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   };
   root.addEventListener('click', onClick);
   function enterHouse(kind) { if (S.entering) return; S.entering = true; try { cb.enter && cb.enter(kind || 'home'); } catch (_) { S.entering = false; } }
-  /* 門：走到門前會浮出「開門」；點它、或直接往門裡走就會開門進去 */
-  const DOORS = houseObjs.map(h => ({ h, face: h.face, inw: h.inw, pivot: h.pivot, kind: h.own ? 'home' : 'npc', label: h.own ? (own ? '🚪 開門' : '🚪 拜訪') : '🔔 按門鈴', name: h.own ? '' : h.label }))
-    .concat(SHOPS.map(s => ({ s, face: s.face, inw: s.inw, kind: s.k === 'izakaya' ? 'shop' : 'closed', label: s.k === 'izakaya' ? (own ? '🏮 進店' : '🏮 進去逛') : '查看街區導覽', name: s.n })))
-    .concat([{ stall: 1, face: { x: STALL.x, z: STALL.z + 1.7 }, inw: -1, kind: 'stall', label: '🛒 逛小販部', name: '小販部' }]);
+  /* 門：走到門前功能鍵會變成「開門」；點它、或直接往門裡走就會開門進去 */
+  const DOORS = houseObjs.map(h => ({ h, face: h.face, inw: h.inw, pivot: h.pivot, kind: h.own ? 'home' : 'npc', ic: h.own ? 'door' : 'bell', label: h.own ? (own ? '開門' : '拜訪') : '按門鈴', name: h.own ? '' : h.label }))
+    .concat(SHOPS.map(s => ({ s, face: s.face, inw: s.inw, kind: s.k === 'izakaya' ? 'shop' : 'closed', ic: s.k === 'izakaya' ? 'lamp' : 'sign', label: s.k === 'izakaya' ? '進店' : '導覽', name: s.n })))
+    .concat([{ stall: 1, face: { x: STALL.x, z: STALL.z + 1.7 }, inw: -1, kind: 'stall', ic: 'cart', label: '小販部', name: '小販部' }]);
   let nearDoor = null;
   function doorAct(d) {
     if (!d || S.ent) return;
@@ -1142,6 +1127,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     camp: () => camp.info(), fun: () => fun.info(), funTest: fun.test,
     seatIdx(k) { return SEATS.findIndex(q => q.k === k); },
     seatInfo(i) { const st = SEATS[i || 0]; return st ? { x: st.x, z: st.z, ax: st.ax, az: st.az, k: st.k } : null; },
+    doors: () => DOORS.map(d => ({ x: d.face.x, z: d.face.z, inw: d.inw, label: d.label, name: d.name })),
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, model3D:!!p.ch?.resident, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
@@ -1226,19 +1212,18 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
     if (!me.moving) S.spd = 0; const fastNow = me.moving && S.spd > 4.6; S.fastK += ((fastNow ? 1 : 0) - S.fastK) * Math.min(1, dt * 9);
-    if (life) { life.tick(dt); actNow = actFind(); const pk = !!(actNow && actNow.pick), tx = actNow && !pk; life.act.classList.toggle('on', !!tx); if (tx) life.act.textContent = actNow.label; keyBtn(pickBtn, pk ? 'pick' : '', '拾取'); if (S.dia && (S.diaT = (S.diaT || 0) - dt) <= 0) { S.diaT = 1; drawDia(); } }
+    if (life) { life.tick(dt); actNow = actFind(); const pk = !!(actNow && actNow.pick), tx = actNow && !pk; life.act.classList.toggle('on', !!tx); if (tx) life.act.textContent = actNow.label; pickBtn.set(pk ? 'pick' : '', '拾取'); if (S.dia && (S.diaT = (S.diaT || 0) - dt) <= 0) { S.diaT = 1; drawDia(); } }
     S.nbT = (S.nbT || 0) - dt; if (S.nbT <= 0) { S.nbT = 20; syncNeighbors(); syncShells(); }
     { const on = S.mode === 'walk' && !S.ent && !S.seat && !S.talk && !(life && life.busy) && !(Q && Q.talking); if (on !== S.jbOn) { S.jbOn = on; jumpBtn.classList.toggle('on', on); pad.classList.toggle('z', !on); } }
     /* 門：靠近就浮出提示；往門裡走就自動開門進去 */
     nearDoor = null;
     if (S.mode === 'walk' && !S.ent && !S.seat) { let bd = 2.6; for (const d of DOORS) { const dd = Math.hypot(me.x - d.face.x, me.z - d.face.z); if (dd < bd) { bd = dd; nearDoor = d; } }
       if (nearDoor && (nearDoor.kind === 'home' || nearDoor.kind === 'shop') && bd < .8 && me.moving && (S.mvz || 0) * nearDoor.inw > .5) doorAct(nearDoor); }
-    if (nearDoor && !S.ent && !(life && life.busy)) { const d = nearDoor, p = proj(new Vector3(d.face.x, d.s || d.stall ? 3.1 : 2.95, d.face.z + d.inw * .5)), r = rect(); doorBtn.textContent = d.label; doorBtn.classList.toggle('off', d.kind === 'npc'); doorBtn.style.left = (p.x - r.left) + 'px'; doorBtn.style.top = (p.y - r.top) + 'px'; doorBtn.classList.add('on'); }
-    else doorBtn.classList.remove('on');
+    { const on = nearDoor && !S.ent && !(life && life.busy) && !pickBtn._s; doorBtn.set(on ? nearDoor.ic : '', on ? nearDoor.label : ''); }
     /* 椅子、躺椅：靠近在功能鍵浮出「坐下／躺下」，坐著時同一個位置是「起來」 */
     nearSeat = null;
     if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast || (tog && tog.taken(st))) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
-    { const st = S.seat || nearSeat, on = st && !(S.seat && S.seat.camp) && !(nearDoor && doorBtn.classList.contains('on')) && !pickBtn._s; keyBtn(seatBtn, !on ? '' : S.seat ? 'up' : st.k === 'lie' ? 'lie' : 'sit', S.seat ? '起來' : st && st.k === 'lie' ? '躺下' : '坐下'); }
+    { const st = S.seat || nearSeat, on = st && !(S.seat && S.seat.camp) && !doorBtn._s && !pickBtn._s; seatBtn.set(!on ? '' : S.seat ? 'up' : st.k === 'lie' ? 'lie' : 'sit', S.seat ? '起來' : st && st.k === 'lie' ? '躺下' : '坐下'); }
     if (S.ent) { const E = S.ent, d = E.d; E.t += dt;
       if (d.pivot) d.pivot.rotation.y = Math.min(1, E.t / .45) * 1.6;
       const k = clamp((E.t - .2) / .75, 0, 1), tx2 = d.face.x, tz2 = d.face.z + d.inw * 1.1; me.x = lerp(E.x0, tx2, k); me.z = lerp(E.z0, tz2, k); me.moving = k > 0 && k < 1; if (me.moving) me.ph += dt * 10;
