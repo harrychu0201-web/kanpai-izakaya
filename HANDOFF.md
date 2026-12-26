@@ -13,6 +13,11 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C64 · Claude 已做好等 Harry 看影片 · 我的島走路、跑步不要一頓一頓（Harry 2026/12/26 貼錄影「都感覺是一頓一頓」→ 看過原因和三項清單「試試看吧」）。預覽分支 `preview/smooth-gait`，還沒上線。動 `dev/home3d/gait.js`、新增 `tools/gait_test.mjs`。
+- 動作：膝蓋以前離地那一格就彎到一半，現在腳還踩著就開始彎、快落地才伸直；跑步身體改成一步一個平順起伏。居民共用，一起改。
+- 量過 Harry 的錄影：平均 19 格，全程是「低」畫質（燈籠沒有光暈），所以自動降畫質已經到底。減輕負擔和停頓 1 秒的改法等 Harry 看過清單才動。
+- 測過：gait_test（舊版不過、新版過）、residents、islandmove、sit、avatar。沒測：真機。
+
 C63 · Claude 進行中，等 Harry 看影片 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。預覽分支 `preview/friends-walk`，還沒上線（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
 - 動 `dev/home3d/together.js`（新，畫朋友）、`island.js`、`avatar.js`／`islandLooks.js`／`residents.js`（揮手）、`index.html` 的 `TG`（連線）、`tools/tg_two.py`（新，開 2～4 個瀏覽器實測）。
 - 邀請和房間沿用多人模式的 `rooms`／`coopInv`，邀請名字前面加記號分辨；每位客人跟島主各一間兩人房，島主轉送，所以 4 人不用改 Firebase 規則。位置走 WebRTC 直接互傳，連不上才寫 `rooms/<code>/p/<uid>`（蓋同一格、有變才寫、一秒最多 3 次）。
