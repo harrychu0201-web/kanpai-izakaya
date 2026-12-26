@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>打烊後 · 雨夜散步</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;overflow:hidden;background:#160c09;color:#fff0cd;font:14px system-ui,sans-serif}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 76% 87% at center,transparent 42%,#1b070448 89%,#10040180)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button,#pad,#message{position:fixed;z-index:1;color:inherit;border:1px solid #ffdfab55;background:#27140896;border-radius:30px;font:inherit;letter-spacing:.08em;transition:opacity .35s}
+button{min-width:46px;min-height:46px;cursor:pointer}
+#sound{top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:grid;place-items:center}
+#sound[aria-pressed=true] line{display:none}
+#act{bottom:max(24px,env(safe-area-inset-bottom));right:max(6vw,env(safe-area-inset-right));padding:0 1.4em}
+#pad{left:max(6vw,env(safe-area-inset-left));bottom:max(6vh,env(safe-area-inset-bottom));width:clamp(92px,25vh,132px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#21100644;pointer-events:none}
+#knob{width:43%;aspect-ratio:1;border-radius:50%;border:1px solid #ffeac987;background:#ffedca33;box-shadow:0 2px 12px #1d0d0644}
+#message{pointer-events:none;top:6%;left:50%;transform:translateX(-50%);padding:9px 17px;white-space:nowrap;max-width:96%;font-size:clamp(11px,2.9vh,15px);text-align:center}
+.rest #pad,.rest button{opacity:.2}
+#act[hidden],#pad[hidden]{display:none}
+</style>
+<canvas></canvas>
+<button id="sound" aria-label="雨聲與炭火聲" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8M19 5q7 7 0 14"/><line x1="3" y1="2" x2="22" y2="22"/></svg></button>
+<button id="act" hidden>坐下</button><div id="pad"><div id="knob"></div></div>
+<div id="message" role="status">正在點燈…</div>
+<!--app--></html>
