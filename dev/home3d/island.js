@@ -29,7 +29,7 @@ import { makeFishing } from './fishing.js';
 import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 
-import { makeEnv, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
+import { makeEnv, startQ, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
 import { cbox, lathe, latheL, pebble, hedge, tileG, dull, SOFTM } from './soft.js';
 
@@ -229,7 +229,7 @@ export function island(o) {
   /* 建立 WebGL：有些電腦/瀏覽器對 high-performance 或抗鋸齒設定會拒絕，逐一降級再試，全失敗才丟出最後一個錯 */
   let renderer = null, glErr = null;
   for (const pp of ['high-performance', 'default', 'low-power']) {
-    try { renderer = new WebGLRenderer({ canvas: cv, antialias: false, stencil: false, powerPreference: pp, preserveDrawingBuffer: !!o.test }); break; } catch (e) { glErr = e; }
+    try { renderer = new WebGLRenderer({ canvas: cv, antialias: startQ().tier === 0, stencil: false, powerPreference: pp, preserveDrawingBuffer: !!o.test }); break; } catch (e) { glErr = e; }
   }
   if (!renderer) throw glErr || new Error('WebGL context');
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -1296,7 +1296,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const bt = boatG; if (bt) { bt.position.y = WL + .25 + Math.sin(t * 1.2) * .08; bt.rotation.z = Math.sin(t * .9) * .04; }
     WIND.value = t; for (const [c, ph] of sway) { c.rotation.z = Math.sin(t * 1.1 + ph) * .018; c.rotation.x = Math.cos(t * .9 + ph) * .012; }
     /* 路燈光暈（2026/12/01 閃爍）：鏡頭靠近 6 格內慢慢淡掉、太遠（55 格外）不畫，不會一大片忽然冒出來又消失 */
-    if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k; l.visible = k > .01; }
+    if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (env.direct && l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !(l.userData.pool && env.direct); }   /* 「低」：地上的光已經算進路燈光圖，不用再疊光圈 */
+   
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
     hideTiny(dt);
     env.update(dt, me.x, me.z, S.camD || S.dist); env.render(dt);

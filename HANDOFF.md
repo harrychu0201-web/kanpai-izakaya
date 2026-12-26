@@ -13,11 +13,13 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-C64 · Claude 進行中，等 Harry 看圖 · 我的島「低」畫質變快（Harry 2026/12/26「為什麼這個那麼流暢」→「試試看吧」）。預覽分支 `preview/island-direct`，還沒上線。動 `dev/home3d/` 的 `env.js`、`island.js`（建立 WebGL、光圈）、`camp.js`、`campfun.js`。
+C64 · Claude 已上線，等 Harry 用手機和電腦試 · 我的島「低」畫質變快（Harry 2026/12/26「為什麼這個那麼流暢」→「試試看吧」）。看對照圖後「做吧試試看」。動 `dev/home3d/` 的 `env.js`、`island.js`（建立 WebGL、光圈）、`camp.js`、`campfun.js`。
 - 「低」直接畫到螢幕：調色寫進每個材質（`directChunks`），反鋸齒用顯示卡自己的。畫布要不要反鋸齒進島時就決定（`startQ`），玩到一半才降到「低」的維持舊做法，下次進島才換。
 - 路燈改查一張俯視光圖（`lampMap`），不逐盞算；兩支火把的真光在「低」關掉。中、高沒動。
 - 真電腦（內建顯示卡、1920×912）每格繪圖時間平均約 34 → 25 毫秒。植物減量量不出差別，沒放。真正每秒格數沒量到（視窗被蓋住）、手機沒量。
-- 走路時鏡頭拉遠只錄了影片，沒寫進分支，等 Harry 決定。跟 C63 都動到 `island.js`，合併時要一起重建。
+- 走路時鏡頭拉遠只錄了影片，沒放進遊戲，等 Harry 決定。
+- 新的自訂 shader 要自己加 `tonemapping_fragment`、`colorspace_fragment`，不然「低」的顏色會不對；疊加發光的加 `defines: { GLOWADD: '' }`。
+- 測過：proof、islandnight、islandmove、islandcam、home3d、h3smooth、`tg_two.py`。沒測：手機、「高」的新舊比對。
 
 C63 · Claude 已上線，等 Harry 和一位管理員用手機連一次 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。仍限作者／管理員。測過：兩人直連、兩人走備援（電腦上開兩個瀏覽器、假的資料庫）、`--only home3d`；四人直連是合併前測的。沒測：真手機、真的 Firebase 帳號與規則、四人在手機上順不順。還沒做：進屋看得到彼此、一起釣魚、營火、短句（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
 - 動 `dev/home3d/together.js`（新，畫朋友）、`island.js`、`avatar.js`／`islandLooks.js`／`residents.js`（揮手）、`index.html` 的 `TG`（連線）、`tools/tg_two.py`（新，開 2～4 個瀏覽器實測）。
