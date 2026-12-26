@@ -182,6 +182,7 @@ function newIslandOK() {
     const ok = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); const lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); return ok; } catch (_) { return false; }
 }
 export function island(o) { return newIslandOK() ? islandNew(o) : islandOld(o); }
+export { clean as togClean } from './together.js';
 export { NPCS as npcs } from '../town3d/npcs.js';
 export function start(o) {
   setDims(o.data && o.data.sz);

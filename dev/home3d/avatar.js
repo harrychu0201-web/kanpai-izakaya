@@ -500,6 +500,7 @@ function pose(A, moving, t, o2) {
   setRot(R.leftLowerArm, 0, -.15 - w * .2, 0); setRot(R.rightLowerArm, 0, .15 + w * .2, 0);
   }
   if (o2.hold) { setRot(R.rightUpperArm, -1.05, .35, arm - .35); setRot(R.rightLowerArm, 0, .75, 0); }   /* 拿著竹籤往前伸 */
+  if (o2.wave > 0 && !lie) { const k = Math.min(1, (1.7 - o2.wave) * 6, o2.wave * 5); q = o2.waveL ? -1 : 1, N = o2.waveL ? 'left' : 'right'; setRot(R[N + 'UpperArm'], 0, 0, q * (arm - k * 1.95)); setRot(R[N + 'LowerArm'], 0, q * .15 * (1 - k), -q * k * (.75 + .38 * Math.sin(t * 13))); }   /* 揮手 */
   setRot(R.spine, .03 * w + br * .5, g ? g.twist : 0, 0);
   setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist * .5 : 0), g ? g.roll : 0);
   if (g) { A.body.rotation.set(g.lean, 0, g.sway); A.body.position.set(g.side, A.bodyY - g.drop, 0); }

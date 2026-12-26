@@ -7752,7 +7752,7 @@ document.addEventListener('click',e=>{
   else if(act==='h3bak'){const L=homeBakList();modal(`<h2>還原我的島備份</h2><p>選一份還原（會取代目前的布置，目前這份會先自動備份）</p><div class="btns">${L.map((x,i)=>`<button class="btn${i?' alt':''}" data-act="h3bakgo" data-i="${i}">${x.k}・${homeCount(x.d)} 件・${new Date(x.t).toLocaleString('zh-TW',{hour12:false})}</button>`).join('')}<button class="btn alt" data-act="closem">取消</button></div>`)}
   else if(act==='h3bakgo'){const x=homeBakList()[+a.dataset.i];if(x){const cur=homeLocal();if(cur&&homeCount(cur)){try{const b=JSON.parse(localStorage.getItem(HOME_BAK)||'{}')||{};b.prev={t:Date.now(),d:cur};lsSet(HOME_BAK,JSON.stringify(b))}catch(e){}}
       lsSet(HOME_KEY,JSON.stringify(Object.assign({},x.d,{at:Date.now()})));toast('已還原');closeModal();showHome()}}
-  else if(act==='h3open')homeOpen(null);else if(act==='h3demo')homeOpen('demo');else if(act==='h3visit')homeOpen(a.dataset.id);else if(act==='h3back'){HOMEBACK=null;if(HOME3)HOME3.dead=1;HOME3=null;showHome()}
+  else if(act==='h3open')homeOpen(null);else if(act==='h3demo')homeOpen('demo');else if(act==='h3visit')homeOpen(a.dataset.id);else if(act&&act.startsWith('tg'))tgAct(act.slice(2),a.dataset.id);else if(act==='h3back'){HOMEBACK=null;if(HOME3)HOME3.dead=1;HOME3=null;showHome()}
   else if(act==='frgift')frGift(a.dataset.id);
   else if(act==='frgiftall')frGiftAll();
   else if(act==='frdel')frDelAsk(a.dataset.id);
@@ -8843,7 +8843,7 @@ function coopFriendsBlock(){const head=`<p class="lbdesc">${T('邀請在線上�
   return mmb+head+`<div class="lbme"><span>🟢 ${T('{0} 位好友在線上',n)}</span><button class="btn alt" data-act="cooprefresh">🔄 ${T('重新整理')}</button></div><div class="lblist">`
    +ids.map(k=>{const o=onIs(on[k]);return `<div style="display:flex;align-items:center;gap:10px;padding:5px 10px;margin:4px 0;background:#0000000d;border-radius:8px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px">${esc((D.lbs[k]||{}).name||T('玩家'))}${onTag(on[k])}</span>${o?`<button class="btn" data-act="coopmake" data-id="${esc(k)}" style="flex:none;min-width:92px;margin:0">${T('邀請')}</button>`:`<button class="btn alt" disabled style="flex:none;min-width:92px;margin:0">${T('離線')}</button>`}</div>`}).join('')+`</div>`}
 function coopDyn(){const me=CL.user.uid,r=COOP.room;
-  const inv=Object.keys(COOP.inv).map(c=>{const v=COOP.inv[c]||{};return `<div class="lbme"><span>📨 ${esc(v.name||T('玩家'))} ${T('邀請你一起開店')} <small>${esc(c)}</small></span><button class="btn" data-act="coopaccept" data-id="${esc(c)}">${T('接受')}</button><button class="btn alt" data-act="coopdecline" data-id="${esc(c)}">${T('拒絕')}</button></div>`}).join('');
+  const inv=Object.keys(COOP.inv).map(c=>{const v=COOP.inv[c]||{};if(tgIsInv(v))return `<div class="lbme"><span><b>${esc(tgNm(v.name))}</b> 邀你去島上玩</span><button class="btn" data-act="tgaccept" data-id="${esc(c)}">去玩</button><button class="btn alt" data-act="tgdecline" data-id="${esc(c)}">這次不要</button></div>`;return `<div class="lbme"><span>📨 ${esc(v.name||T('玩家'))} ${T('邀請你一起開店')} <small>${esc(c)}</small></span><button class="btn" data-act="coopaccept" data-id="${esc(c)}">${T('接受')}</button><button class="btn alt" data-act="coopdecline" data-id="${esc(c)}">${T('拒絕')}</button></div>`}).join('');
   let body;
   if(!COOP.code)body=homeRow()+hideOnRow()+(COOP.byeMsg?`<p style="color:#e0412c">${T(COOP.byeMsg)}</p>`:'')+coopFriendsBlock();
   else{const o=coopOther(),pr=u=>{const p=COOP.p[u];return p&&p.on?'🟢 '+T('在線'):'⚪ '+T('離線')};
@@ -8864,6 +8864,7 @@ const COOP_INV_TTL=10*60*1000;
 function coopBannerHide(){const b=document.getElementById('coopbanner');if(b)b.remove()}
 function coopBannerShow(code,v){coopBannerHide();const b=document.createElement('div');b.id='coopbanner';
   b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9000;max-width:92vw;background:#3b2314;color:#f3dfb4;border:2px solid #ffb36b;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;box-shadow:0 6px 20px #0008;font-size:15px';
+  if(tgIsInv(v)){b.innerHTML=`<span><b>${esc(tgNm(v.name))}</b> 邀你去島上玩</span><button class="btn" data-act="tgaccept" data-id="${esc(code)}">去玩</button><button class="btn alt" data-act="tgdecline" data-id="${esc(code)}">這次不要</button>`;document.body.appendChild(b);return}
   b.innerHTML=`<span>📨 <b>${esc(v.name||T('玩家'))}</b> ${T('邀請你一起開店')}</span><button class="btn" data-act="coopaccept" data-id="${esc(code)}">${T('接受')}</button><button class="btn alt" data-act="coopdecline" data-id="${esc(code)}">${T('拒絕')}</button>`;
   document.body.appendChild(b)}
 /* 告別訊號：朋友拒絕、改去別的房間、或正在和別人開店時，通知那個房間的房主並結束房間，房主就不會空等 */
@@ -8881,9 +8882,9 @@ function coopInvGot(me,list){COOP.inv=list;const now=Date.now();let show=null;
     Object.keys(list).forEach(c=>{const v=list[c]||{};if(typeof v.t==='number'&&now-v.t>COOP_INV_TTL){CL.api.coopInvDel(me,c).catch(()=>{});delete list[c];return}
       if(!COOP.invSeen[c]&&!(COOP.code===c)){COOP.invSeen[c]=1;
         if(coopBusy()){coopBye(c,'busy');CL.api.coopInvDel(me,c).catch(()=>{});delete list[c];return}
-        if(MM.on){CL.api.coopRoomGet(c).then(rm=>{if(MM.on&&rm&&rm.guest===me&&rm.state!=='ended')coopAct('accept',c).then(()=>mmStop(true))}).catch(()=>{});return}
+        if(MM.on&&!tgIsInv(v)){CL.api.coopRoomGet(c).then(rm=>{if(MM.on&&rm&&rm.guest===me&&rm.state!=='ended')coopAct('accept',c).then(()=>mmStop(true))}).catch(()=>{});return}
         show=[c,v]}});
-    if(show){coopBannerShow(show[0],show[1]);try{coopNote('有人邀請你一起開店')}catch(e){}}
+    if(show){coopBannerShow(show[0],show[1]);if(!tgIsInv(show[1]))try{coopNote('有人邀請你一起開店')}catch(e){}}
     if(!Object.keys(list).length)coopBannerHide();coopRender()}
 function coopInvPoll(force){if(!COOP.invOn||COOP.invBusy||!CL.user||!CL.api||!CL.api.coopInvList)return;if(document.hidden&&!force)return;
   const now=Date.now(),idle=now-(COOP.act||0)>COOP_INV_IDLE,gap=(MM.on?4000:idle?30000:COOP_INV_POLL)*Math.min(6,1+(COOP.invBad||0));if(!force&&now-(COOP.invAt||0)<gap)return;
@@ -9040,7 +9041,7 @@ async function cloudInit1(){
     let RD=null,rtT=null,rtN=0;const rtdb=async()=>{if(!RD){const rd=await import(B+'firebase-database.js');RD={rd:dlWrap(rd),db:rd.getDatabase(app,RTDB_URL)}}return RD};
     /* free plan = 100 simultaneous connections: drop the socket once nothing needs it. rtN counts requests still in flight so a short idle never cuts one off;
        only an open chat, a co-op room or the home-screen invite listener keeps the line up (see coopInvTick) */
-    const rtIdle=ms=>{clearTimeout(rtT);rtT=setTimeout(()=>{if(RD&&!rtN&&!CHT.unsub&&!COOP.on&&!COOP.invOff)RD.rd.goOffline(RD.db)},ms||(document.hidden?8000:300000))};
+    const rtIdle=ms=>{clearTimeout(rtT);rtT=setTimeout(()=>{if(RD&&!rtN&&!CHT.unsub&&!COOP.on&&!TG.on&&!COOP.invOff)RD.rd.goOffline(RD.db)},ms||(document.hidden?8000:300000))};
     /* 2026/12/03 流量：每次重新連線的加密握手約占下載量三分之一，所以畫面開著時連線留 5 分鐘，切到背景才 8 秒就斷（Blaze 方案沒有 100 連線上限） */
     document.addEventListener('visibilitychange',()=>{if(RD)rtIdle()});
     const rt=async(f,ms)=>{const x=await rtdb();clearTimeout(rtT);rtN++;x.rd.goOnline(x.db);try{return await f(x.rd,x.db)}finally{rtN--;rtIdle(ms)}};
@@ -9125,6 +9126,7 @@ async function cloudInit1(){
         offs.push(rd.onValue(rf('rtc'),s=>cb('rtc',s.val()||{}),err));
         offs.push(rd.onChildAdded(rf('ev'),s=>cb('ev',Object.assign({id:s.key},s.val()||{}))))}).catch(err);
         return ()=>{dead=true;offs.forEach(f=>{if(typeof f==='function')f()})}},
+      tgPos:(code,uid,m)=>rt((rd,r)=>rd.set(rd.ref(r,'rooms/'+code+'/p/'+uid),{on:true,t:rd.serverTimestamp(),m:String(m).slice(0,1200)})),
       coopStSet:(code,str)=>rt((rd,r)=>rd.set(rd.ref(r,'rooms/'+code+'/st'),String(str))),
       coopRtcSet:(code,uid,o)=>rt((rd,r)=>rd.set(rd.ref(r,'rooms/'+code+'/rtc/'+uid),{d:String(o.d),n:+o.n,t:rd.serverTimestamp()})),
       coopPresence:(code,uid)=>rtdb().then(({rd,db:r})=>{rd.goOnline(r);const p=rd.ref(r,'rooms/'+code+'/p/'+uid);
@@ -9740,7 +9742,7 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
    <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的島</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-c5065382.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-c34b7fd6.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
@@ -9748,7 +9750,7 @@ let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
 function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>我的島</b>（3D・測試中，只有作者和管理員看得到）<br><small>在島上散步、設計自己房子的外觀、進屋布置；走進好友的島逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去我的島</button><button class="btn alt" data-act="h3demo">逛示範島</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-c5065382.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-c34b7fd6.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -9832,7 +9834,7 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   else if(demo){data=Home3D.demoHome();owner={name:'千代',src:(SPR.chiyo&&SPR.chiyo.walk)||TOWN_ME};msgs=()=>Promise.resolve([{id:'d1',from:'x',name:'日向',msg:'奶奶的店好香，糖果我收下了！',t:Date.now()-5400e3},{id:'d2',from:'y',name:'大造',msg:'這間的榻榻米鋪得不錯。',t:Date.now()-86400e3}]);post=()=>Promise.reject(new Error('demo'))}
   else{const cl=await homeCloudGet(who);const x=(FR.data&&FR.data.lbs&&FR.data.lbs[who])||{};
     if(!cl){fail(`${esc(x.name||'這位好友')} 還沒有布置自己的島（或雲端還沒開通）<br><small>可以先看他的店況，或去示範島逛逛</small><br><button class="btn" data-act="frstats" data-id="${esc(who)}" style="margin-top:10px">📋 看他的店況</button> <button class="btn alt" data-act="h3demo" style="margin-top:10px">逛示範島</button>`);return}
-    data=cl;owner={name:x.name||cl.name||'好友',src:TOWN_ME,av:cl.av||null};msgs=()=>CL.api.homeMsgs(who);
+    data=cl;owner={name:x.name||(TG.role==='guest'&&(TG.links.get(who)||{}).name)||cl.name||'好友',src:TOWN_ME,av:cl.av||null};msgs=()=>CL.api.homeMsgs(who);
     post=m=>CL.api.homePost(who,{from:me.uid,name:String(homeNick()).slice(0,24),msg:m.msg,gift:m.gift||''}).then(()=>{if(m.gift)homeGiftMark(who)})}
   const guests=await guestsP;
   if(!document.contains(tw))return;if(HOME3)HOME3.dead=1;HOME3=null;
@@ -9847,10 +9849,10 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   const hn=(own?homeNick():(owner&&owner.name)||'')+'的家';
   const goIsland=async(spawn,again)=>{if(HOME3)HOME3.dead=1;HOME3=null;if(!ld)ld=islLoad(tw,own);ld.set(.5,7);await nextPaint();   /* 建島會卡住畫面，先讓載入畫面真的畫出來 */
     if(!document.contains(tw)||HOME3)return;let c=null,err=null;const L=ld;
-    try{c=Home3D.island({ld:{set:L.set,done(){L.done();if(ld===L)ld=null},fail},cv:mk(),root:tw,own,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,cb:{save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
+    try{c=Home3D.island({ld:{set:L.set,done(){L.done();if(ld===L)ld=null},fail},cv:mk(),root:tw,own,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,net:{peers:TG.peers},cb:{invite:own?tgAsk:null,save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
     if(!c&&!again){setTimeout(()=>{if(document.contains(tw))goIsland(spawn,1)},500);return}   /* 第一次建立失敗：換一張新畫布再試一次（GPU 偶爾要第二次才給） */
     if(!c){const em=String((err&&(err.message||err))||'').slice(0,160),gl=/webgl|context/i.test(em);fail((gl?'這台裝置現在無法建立 3D 畫面（WebGL）':'島在建立時出了錯')+`<br><small style="opacity:.75">${esc(em||'沒有錯誤訊息')}</small><br><small style="opacity:.75">${gl?'可以先關掉瀏覽器再開、或到瀏覽器設定確認「使用硬體加速」有開':'請把這行字截圖給作者'}</small>`);return}
-    if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';HOME3=c};
+    if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';HOME3=c;tgBar()};
   /* 進屋：kind='home' 自己的家（家具目錄、存在 data.home）；'shop' 島上的居酒屋（原本的店） */
   const goIn=kind=>{if(HOME3)HOME3.dead=1;HOME3=null;let c=null;const isHome=kind!=='shop';
     try{c=Home3D.start({cv:mk(),root:tw,own,demo,data:isHome?data.home:data,kind:isHome?'home':'shop',ex:data.ex,title:hn,island:true,me:me3,owner,walk:town3dWalk(),
@@ -9865,6 +9867,95 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
     if(!c){fail('這台裝置無法顯示 3D 室內（需要支援 WebGL 的瀏覽器）');return}
     if(title)title.textContent='🏠 '+nm+'的家';HOME3=c};
   goIsland(own?'':'front')}
+/* ===== 和朋友一起逛島（2026/12/26 Harry：最多 4 個人） =====
+   邀請和房間直接用多人模式那套（rooms／coopInv），邀請名字前面加 TG_MK 分辨，不用改 Firebase 規則。
+   每位客人跟島主各一間兩人房，客人之間由島主轉送，所以 4 個人也不用新規則。
+   位置走 WebRTC 直接互傳，一秒 10 次；8 秒連不上改寫 rooms/<code>/p/<uid> 的 m（蓋掉同一格、一秒最多 3 次、有變才寫）。
+   10 分鐘沒動、離開島、關掉畫面都會斷線。 */
+const TG_MK='🏝',TG_MAX=3,TG_IDLE=600000,TG={on:false,role:'',links:new Map(),peers:new Map(),T:null,last:'',lastAt:0,act:0,dbAt:0,db:'',his:{}};
+const tgMe=()=>CL.user&&CL.user.uid,tgIsInv=v=>String((v||{}).name||'').startsWith(TG_MK),tgNm=n=>String(n||'').replace(TG_MK,'').trim().slice(0,20)||'朋友';
+const tgHi=()=>({i:tgMe(),n:String(homeNick()).slice(0,20),av:((homeLocal()||{}).av)||null});
+const tgSay=m=>{if(HOME3&&HOME3.say)HOME3.say(m);else toast(m)};
+function tgPeer(h){if(!h||typeof h.i!=='string'||h.i===tgMe())return null;let p=TG.peers.get(h.i);if(!p){if(TG.peers.size>=TG_MAX)return null;p={n:tgNm(h.n),av:h.av&&typeof h.av==='object'?h.av:null,buf:[],sc:0};TG.peers.set(h.i,p);tgSay(p.n+' 來了！');tgBar()}return p}
+function tgGot(i,s){const p=TG.peers.get(i);if(!p||!window.Home3D||!Home3D.togClean)return;s=Home3D.togClean(s);if(!s)return;p.buf.push({t:performance.now()/1000,s});if(p.buf.length>12)p.buf.splice(0,p.buf.length-12);
+  if(s[6]!==p.sc){p.sc=s[6];tgSay(p.n+(s[6]===1?' 進家裡了':s[6]===2?' 進店裡了':' 出來了'))}}
+function tgDrop(i){const p=TG.peers.get(i);if(!p)return;TG.peers.delete(i);delete TG.his[i];tgSay(p.n+' 離開了');tgBar()}
+/* 收到一包：{h:[自我介紹…], s:{uid:狀態}, x:[離開的人]}。客人只准講自己，島主講全部 */
+function tgMsg(L,m){if(!m||typeof m!=='object')return;const host=TG.role==='host';
+  (Array.isArray(m.h)?m.h:[]).slice(0,4).forEach(h=>{if(!h||(host&&h.i!==L.uid))return;const nw=!TG.peers.has(h.i);if(tgPeer(h)){TG.his[h.i]={i:h.i,n:tgNm(h.n),av:h.av||null};if(host&&nw)tgHiAll()}});
+  Object.keys(m.s||{}).slice(0,4).forEach(i=>{if(!host||i===L.uid){tgGot(i,m.s[i]);if(host){L.s=m.s[i];TG.links.forEach(o=>{if(o!==L&&tgLive(o))tgRaw(o,{s:{[i]:m.s[i]}})})}}});
+  if(!host)(Array.isArray(m.x)?m.x:[]).forEach(tgDrop)}
+const tgLive=L=>!!(L.dc&&L.dc.readyState==='open');
+function tgRaw(L,m){try{if(L.dc.bufferedAmount<60000)L.dc.send(JSON.stringify(m))}catch(e){}}
+const tgHis=L=>[tgHi(),...Object.values(TG.his).filter(h=>h.i!==L.uid)];
+function tgHiAll(){TG.links.forEach(L=>{if(tgLive(L))tgRaw(L,{h:tgHis(L)});else if(L.sdp)tgSig(L)})}
+/* 連線資料：直接互傳連不上時，自我介紹也是從這裡過去 */
+function tgSig(L){return CL.api.coopRtcSet(L.code,tgMe(),{d:JSON.stringify({sdp:L.sdp,h:TG.role==='host'?tgHis(L):[tgHi()]}),n:L.n}).catch(e=>console.warn('tg sig',e))}
+function tgPc(L){if(L.pc)try{L.pc.close()}catch(e){}const pc=L.pc=new RTCPeerConnection({iceServers:VO_ICE});L.dc=null;
+  pc.onconnectionstatechange=()=>{if(L.pc===pc&&pc.connectionState==='failed')L.slow=1};return pc}
+function tgDc(L,dc){L.dc=dc;dc.onopen=()=>{L.slow=0;L.up=1;tgRaw(L,{h:TG.role==='host'?tgHis(L):[tgHi()]});TG.last=''};dc.onmessage=e=>{if(L.dc!==dc||String(e.data).length>20000)return;let m;try{m=JSON.parse(e.data)}catch(x){return}L.seen=Date.now();tgMsg(L,m)};dc.onclose=()=>{if(L.dc===dc)L.slow=1}}
+async function tgOffer(L){L.n=Date.now();L.t0=Date.now();const pc=tgPc(L);tgDc(L,pc.createDataChannel('isle',{ordered:true}));await pc.setLocalDescription(await pc.createOffer());await voWaitIce(pc);if(L.pc!==pc)return;L.sdp=pc.localDescription;await tgSig(L)}
+async function tgAnswer(L,d,n){L.n=n;L.t0=Date.now();const pc=tgPc(L);pc.ondatachannel=e=>tgDc(L,e.channel);await pc.setRemoteDescription(d.sdp);await pc.setLocalDescription(await pc.createAnswer());await voWaitIce(pc);if(L.pc!==pc)return;L.sdp=pc.localDescription;await tgSig(L)}
+function tgLink(code,uid,name){const L={code,uid,name,n:0,slow:0,t0:Date.now(),here:false};TG.links.set(uid,L);const host=TG.role==='host';
+  L.off=CL.api.coopWatch(code,(k,v)=>{if(TG.links.get(uid)!==L)return;
+    if(k==='room'){if(v)L.ok=1;else if(!L.ok&&Date.now()-L.t0<8000)return;   /* 剛連上時房間狀態可能還沒讀到，不是房間沒了 */
+      if(!v||v.state==='ended'){tgCut(L,0,'room');return}const p=(v.p||{})[uid];
+      if(p&&p.on){L.gone=0;if(!L.here){L.here=true;if(host){const no=e=>{if(e)console.warn('tg offer',e);L.slow=1;L.n=L.n||Date.now();if(!L.sdp)tgSig(L)};if(window.RTCPeerConnection)tgOffer(L).catch(no);else no()}}
+        if(p.m&&!tgLive(L)&&p.m!==L.pm){L.pm=p.m;try{tgMsg(L,JSON.parse(p.m))}catch(e){}}}
+      else if(L.here&&!tgLive(L)&&!L.gone)L.gone=Date.now()}
+    else if(k==='rtc'){const o=(v||{})[uid];if(!o||typeof o.d!=='string'||o.d===L.rd)return;L.rd=o.d;let d;try{d=JSON.parse(o.d)}catch(e){return}tgMsg(L,{h:d.h});
+      if(host){if(d.sdp&&o.n===L.n&&L.pc&&L.pc.signalingState==='have-local-offer')L.pc.setRemoteDescription(d.sdp).catch(e=>{console.warn('tg ans',e);L.slow=1})}
+      else if(o.n!==L.n){const no=e=>{if(e)console.warn('tg answer',e);L.slow=1;L.n=o.n;if(!L.sdp)tgSig(L)};if(d.sdp&&window.RTCPeerConnection)tgAnswer(L,d,o.n).catch(no);else no()}}
+    else if(k==='ev'&&v&&v.type==='bye'&&v.from===uid){tgSay(v.txt==='decline'?name+' 這次不方便':name+' 離開了');tgCut(L,0,'bye '+v.txt)}
+  },e=>{console.warn('tg watch',e);tgSay('連不上朋友，請再試一次');tgCut(L)});
+  CL.api.coopPresence(code,tgMe()).then(f=>{L.pres=f;if(L.dead)f()}).catch(e=>console.warn('tg pres',e));
+  TG.on=true;TG.act=Date.now();if(!TG.T)TG.T=setInterval(tgTick,100);tgBar();return L}
+function tgCut(L,bye,why){if(L.dead)return;L.dead=1;console.info('tg cut',L.uid,why||'',Date.now()-(L.seen||0));TG.links.delete(L.uid);if(L.off)L.off();if(L.pres)L.pres();if(L.pc)try{L.pc.close()}catch(e){}
+  const A=CL.api,me=tgMe();if(me&&A)(async()=>{try{if(bye)await A.coopSend(L.code,me,'bye',0,'leave')}catch(e){}try{if(TG.role==='host'||L.wasHost){await A.coopInvDel(L.uid,L.code).catch(()=>{});await A.coopEnd(L.code)}else await A.coopPresenceOff(L.code,me)}catch(e){}})();
+  const i=L.uid;if(TG.role==='host'){tgDrop(i);TG.links.forEach(o=>{if(tgLive(o))tgRaw(o,{x:[i]})})}else[...TG.peers.keys()].forEach(tgDrop);
+  if(!TG.links.size)tgOff();else tgBar()}
+function tgOff(){clearInterval(TG.T);TG.T=null;TG.on=false;TG.role='';TG.peers.clear();TG.his={};TG.last=TG.db='';tgBar();if(CL.api&&CL.api.idle)CL.api.idle()}
+function tgEnd(){[...TG.links.values()].forEach(L=>tgCut(L,1,'end'))}
+/* 每 0.1 秒：送自己的位置；順便看有沒有人斷線、連不上、放著沒動 */
+function tgTick(){if(!TG.on)return;const now=Date.now();if(now-(TG.tk||0)>1500)TG.links.forEach(L=>{if(L.seen)L.seen=now;if(L.gone)L.gone=now});TG.tk=now;   /* 自己剛卡住或從背景回來：先收信再判斷別人斷線 */
+  if(!document.querySelector('.home3')||!CL.user){/* 離開島 */if(now-(TG.join||0)>8000)tgEnd();return}
+  const k=HOME3&&HOME3.kind,s=k==='island'&&HOME3.loaded!==false&&HOME3.tgState?HOME3.tgState():k==='home'||k==='shop'?[0,0,0,0,0,0,k==='home'?1:2,0]:null;
+  if(!s&&now-TG.lastAt>1000){TG.lastAt=now;TG.act=now;TG.links.forEach(L=>{if(tgLive(L))tgRaw(L,{})})}   /* 島還在載入：報平安，別被當成斷線 */
+  if(s){const j=JSON.stringify(s),nw=j!==TG.last;if(nw){TG.last=j;TG.act=now}
+    if(nw||now-TG.lastAt>1000){TG.lastAt=now;TG.links.forEach(L=>{if(tgLive(L))tgRaw(L,{s:{[tgMe()]:s}})})}
+    if(now-TG.dbAt>340)TG.links.forEach(L=>{if(!L.here||tgLive(L)||!(L.slow||now-L.t0>8000))return;const m={s:{[tgMe()]:s}};if(TG.role==='host')TG.links.forEach(o=>{if(o!==L&&o.s)m.s[o.uid]=o.s});
+      const x=JSON.stringify(m);if(x===L.dbx)return;L.dbx=x;TG.dbAt=now;CL.api.tgPos(L.code,tgMe(),x).catch(e=>console.warn('tg pos',e))})}
+  TG.links.forEach(L=>{if(L.gone&&now-L.gone>15000||tgLive(L)&&L.seen&&now-L.seen>(((TG.peers.get(L.uid)||{}).buf||'').length?45000:120000)&&!document.hidden){tgSay(L.name+' 斷線了');tgCut(L,0,'lost '+(L.gone||0))}else if(!L.here&&now-L.t0>COOP_INV_TTL)tgCut(L,0,'invite')});
+  if(now-TG.act>TG_IDLE){tgSay('太久沒動，先中斷連線了～');tgEnd()}}
+/* 畫面下方：跟誰一起、揮手、離開 */
+function tgBar(){const tw=document.querySelector('.modal .home3');let b=document.querySelector('.tgbar');if(!tw||!TG.on){if(b)b.remove();return}
+  if(!b||b.parentNode!==tw){if(b)b.remove();b=document.createElement('div');b.className='tgbar on';tw.appendChild(b)}
+  const ns=[...TG.peers.values()].map(p=>p.n),w=[...TG.links.values()].filter(L=>!TG.peers.has(L.uid)).map(L=>L.name),t=ns.length?'和 '+ns.join('、')+' 一起':TG.role==='host'?'等 '+w.join('、')+' 過來…':'正在找 '+w.join('、')+'…',h=`<span>${esc(t)}</span>${ns.length?'<button type="button" data-act="tgwave">揮手</button>':''}<button type="button" class="q" data-act="tgleave">${ns.length?'離開':'取消'}</button>`;
+  if(b._h!==h){b._h=h;b.innerHTML=h}}
+/* 邀朋友：好友清單，在線上的排前面 */
+async function tgAsk(){const tw=document.querySelector('.modal .home3');if(!tw)return;let d=tw.querySelector('.tgask');if(d)d.remove();d=document.createElement('div');d.className='tgask';tw.appendChild(d);
+  const draw=b=>{d.innerHTML=`<div class="tgbox"><h3>邀朋友來島上</h3>${b}<button type="button" class="tgx" data-act="tgclose">關閉</button></div>`};
+  if(!CL.user){draw('<p>登入後才能邀朋友</p>');return}draw('<p>載入中…</p>');
+  try{if(!FR.data||Date.now()-FR.t>20000)await frLoad()}catch(e){console.warn('tg fr',e)}if(!d.isConnected)return;const D=FR.data;if(!D){draw('<p>讀不到好友清單，請再試一次</p>');return}
+  const on=D.on||{},ids=Object.keys(D.fl).sort((a,b)=>(onIs(on[b])?1:0)-(onIs(on[a])?1:0));
+  draw(ids.length?`<div class="tgls">${ids.map(k=>{const o=onIs(on[k]),n=(D.lbs[k]||{}).name||'玩家',L=TG.links.get(k);return `<div class="${o?'':'f'}"><i></i><b>${esc(n)}</b>${L?`<span>${TG.peers.has(k)?'在島上':'已邀請'}</span>`:o?`<button type="button" data-act="tginvite" data-id="${esc(k)}">邀請</button>`:'<span>不在線上</span>'}</div>`}).join('')}</div>`:'<p>還沒有好友，先到首頁的「好友」加人吧～</p>')}
+const tgClose=()=>{const d=document.querySelector('.tgask');if(d)d.remove()};
+async function tgAct(k,id){const me=tgMe();
+  if(k==='close'){tgClose();return}if(k==='wave'){if(HOME3&&HOME3.tgWave)HOME3.tgWave();return}if(k==='leave'){const g=TG.role==='guest';tgEnd();if(g)homeOpen(null);return}
+  if(!me||!CL.api)return;
+  if(k==='invite'){if(TG.links.has(id))return;if(TG.role==='guest'){tgSay('你在別人的島上，先離開才能邀人');return}if(TG.links.size>=TG_MAX){tgSay('最多 4 個人一起逛');return}
+    const n=((FR.data&&FR.data.lbs[id])||{}).name||'朋友',code=coopCode();tgClose();TG.role='host';
+    try{/* 島只存在這台裝置時先放上雲端，朋友才進得來。只在雲端確定是空的才放，讀不到就不動，免得蓋掉 */
+      let none=false;try{none=await CL.api.homeGet(me)===null}catch(e){}if(none){const d=homeLocal()||(HOME3&&HOME3.data&&HOME3.data());if(d)await homeUpload(d)}
+      await CL.api.coopMake(code,me,id,TG_MK+String(homeNick()).slice(0,20));const L=tgLink(code,id,tgNm(n));L.wasHost=1;tgSay('已邀請 '+tgNm(n))}catch(e){console.warn('tg inv',e);if(!TG.links.size)TG.role='';tgSay('邀請送不出去，請再試一次')}return}
+  const v=(COOP.inv||{})[id]||{};coopBannerHide();delete COOP.inv[id];
+  if(k==='decline'){coopBye(id,'decline');CL.api.coopInvDel(me,id).catch(()=>{});return}
+  if(k==='accept'){const rm=await CL.api.coopRoomGet(id).catch(()=>null);await CL.api.coopInvDel(me,id).catch(()=>{});
+    if(!rm||rm.state==='ended'||rm.guest!==me){toast('這個邀請已經失效了');return}
+    if(!homeDev()){coopBye(id,'decline');toast('島還沒開放，之後再一起來玩～');return}
+    if(!HOME){toast('打烊後才能去島上');coopBye(id,'decline');return}
+    if(TG.on)tgEnd();TG.role='guest';TG.join=Date.now();const L=tgLink(id,rm.host,tgNm(v.name));homeOpen(rm.host).then(()=>{TG.join=0;tgBar()});return L}}
+window.addEventListener('pagehide',()=>{if(TG.on)tgEnd()});
 function frDelAsk(uid){const x=(FR.data&&FR.data.lbs[uid])||{};modal(`<h2>${T('移除好友')}</h2><p>${esc(T('要移除這位好友嗎？'))} ${esc(x.name||'')}</p><div class="btns"><button class="btn" data-act="frdelok" data-id="${esc(uid)}">${T('移除')}</button><button class="btn alt" data-act="frback">${T('取消')}</button></div>`)}
 async function frDel(uid){const me=CL.user;if(!me)return;try{await CL.api.frDel(me.uid,uid)}catch(e){console.warn('frdel',e);toast('好友功能暫時打不開，請稍後再試。');return}
   const r=loadRec();r.frRm=r.frRm||{};r.frRm[uid]=1;saveRec(r);FR.t=0;showFriends()}

@@ -5,7 +5,7 @@
 | 編號 | 工作 | 負責人 | 狀態 | 下一步 |
 |---|---|---|---|---|
 | C64 | 我的島「低」畫質變快 | Claude | 進行中，等 Harry 看圖 | 預覽分支 `preview/island-direct` |
-| C63 | 和朋友一起逛島（最多 4 人） | Claude | 進行中，等 Harry 看影片 | 預覽分支 `preview/friends-walk` |
+| C63 | 和朋友一起逛島（最多 4 人） | Claude | 已上線，等 Harry 用手機連一次 | 仍限作者／管理員 |
 | C60 | 我的島鏡頭、視角按鈕、減輕負擔 | Claude | 已上線，等 Harry 試 | 真機每秒幾格沒量到 |
 | C62 | 工房炒菜合成一份、點刀子 | Claude | 已上線，等真機試 | `kitchen_stir`、`kitchen_hands` |
 | C58 | 我的家、我的店屋裡 | Claude | 家和店都已上線，等真機試 | 海邊收藏的擺飾、分類小圖示還是舊的 |
