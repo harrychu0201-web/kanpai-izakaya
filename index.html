@@ -9742,7 +9742,7 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
    <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的島</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-442239f4.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-c56052ec.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
@@ -9750,7 +9750,7 @@ let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
 function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>我的島</b>（3D・測試中，只有作者和管理員看得到）<br><small>在島上散步、設計自己房子的外觀、進屋布置；走進好友的島逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去我的島</button><button class="btn alt" data-act="h3demo">逛示範島</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-442239f4.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-c56052ec.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -9933,8 +9933,8 @@ function tgBar(){const tw=document.querySelector('.modal .home3');let b=document
   const ns=[...TG.peers.values()].map(p=>p.n),w=[...TG.links.values()].filter(L=>!TG.peers.has(L.uid)).map(L=>L.name),t=ns.length?'和 '+ns.join('、')+' 一起':TG.role==='host'?'等 '+w.join('、')+' 過來…':'正在找 '+w.join('、')+'…',h=`<span>${esc(t)}</span>${ns.length?'<button type="button" data-act="tgwave">揮手</button>':''}<button type="button" class="q" data-act="tgleave">${ns.length?'離開':'取消'}</button>`;
   if(b._h!==h){b._h=h;b.innerHTML=h}}
 /* 邀朋友：好友清單，在線上的排前面 */
-async function tgAsk(){const tw=document.querySelector('.modal .home3');if(!tw)return;let d=tw.querySelector('.tgask');if(d)d.remove();d=document.createElement('div');d.className='tgask';tw.appendChild(d);
-  const draw=b=>{d.innerHTML=`<div class="tgbox"><h3>邀朋友來島上</h3>${b}<button type="button" class="tgx" data-act="tgclose">關閉</button></div>`};
+async function tgAsk(){const tw=document.querySelector('.modal .home3');if(!tw)return;let d=tw.querySelector('.tgask');if(d)d.remove();d=document.createElement('div');d.className='tgask';d.addEventListener('click',e=>{if(e.target===d)tgClose()});tw.appendChild(d);
+  const draw=b=>{d.innerHTML=`<div class="tgbox"><h3>邀朋友來島上<button type="button" class="tgc" data-act="tgclose" aria-label="關閉">✕</button></h3>${b}<button type="button" class="tgx" data-act="tgclose">關閉</button></div>`};
   if(!CL.user){draw('<p>登入後才能邀朋友</p>');return}draw('<p>載入中…</p>');
   try{if(!FR.data||Date.now()-FR.t>20000)await frLoad()}catch(e){console.warn('tg fr',e)}if(!d.isConnected)return;const D=FR.data;if(!D){draw('<p>讀不到好友清單，請再試一次</p>');return}
   const on=D.on||{},ids=Object.keys(D.fl).sort((a,b)=>(onIs(on[b])?1:0)-(onIs(on[a])?1:0));
@@ -9956,6 +9956,7 @@ async function tgAct(k,id){const me=tgMe();
     if(!HOME){toast('打烊後才能去島上');coopBye(id,'decline');return}
     if(TG.on)tgEnd();TG.role='guest';TG.join=Date.now();const L=tgLink(id,rm.host,tgNm(v.name));homeOpen(rm.host).then(()=>{TG.join=0;tgBar()});return L}}
 window.addEventListener('pagehide',()=>{if(TG.on)tgEnd()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.tgask')){e.preventDefault();e.stopPropagation();tgClose()}},true);
 function frDelAsk(uid){const x=(FR.data&&FR.data.lbs[uid])||{};modal(`<h2>${T('移除好友')}</h2><p>${esc(T('要移除這位好友嗎？'))} ${esc(x.name||'')}</p><div class="btns"><button class="btn" data-act="frdelok" data-id="${esc(uid)}">${T('移除')}</button><button class="btn alt" data-act="frback">${T('取消')}</button></div>`)}
 async function frDel(uid){const me=CL.user;if(!me)return;try{await CL.api.frDel(me.uid,uid)}catch(e){console.warn('frdel',e);toast('好友功能暫時打不開，請稍後再試。');return}
   const r=loadRec();r.frRm=r.frRm||{};r.frRm[uid]=1;saveRec(r);FR.t=0;showFriends()}
