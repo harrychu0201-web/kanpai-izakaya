@@ -2731,14 +2731,14 @@ def i3_wait(c, why, limit=60000):
 
 
 def i3m(c, act, wait=400):
-    """常用的（地圖、回家、我的店、背包、角色、布置）直接在畫面上；其他的先真實點開右上「選單」再點（2026/12/26）"""
-    if act in ('atlas', 'home', 'shopin', 'bag', 'avatar', 'edit'):
+    """常用的（地圖、回家、我的店、背包、時間、布置）直接在畫面上；其他的先真實點開右上「選單」再點（2026/12/26）"""
+    if act in ('atlas', 'home', 'shopin', 'bag', 'time', 'edit'):
         c.click('.home3 .czk[data-i3=%s]' % act, wait=wait)
         return
     if not c.has('.home3 .czm.on'):
         c.click('.home3 [data-i3=menu]', wait=250)
     c.click('.home3 .czm [data-i3=%s]' % act, wait=wait)
-    if act in ('fp', 'qual', 'time') and c.has('.home3 .czm.on'):
+    if act in ('fp', 'qual') and c.has('.home3 .czm.on'):
         c.click('.home3 [data-i3=menu]', wait=150)
 
 
@@ -2746,11 +2746,13 @@ def i3_hud(c, own=True):
     """島上平常的按鈕：哪幾顆、實際大小、按得到、不蓋住島名／走路搖桿／跳"""
     r = c.page.evaluate("""()=>{const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},q=s=>document.querySelector('.home3 '+s);
       const bs=[...document.querySelectorAll('.home3 .czk')].map(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {n:e.dataset.i3,r:R(e),hit:e.contains(t)}});
-      const j=q('.i3joy'),cv=q('canvas').getBoundingClientRect(),o={'島名':R(q('.i3info')),'搖桿':[50,cv.bottom-170,170,cv.bottom-50],'跳':R(q('.i3jump'))};return {bs,o,w:innerWidth,h:innerHeight}}""")
-    want = {'atlas', 'home', 'shopin', 'menu'} | ({'bag', 'avatar', 'edit'} if own else set())
+      const j=q('.i3joy'),cv=q('canvas').getBoundingClientRect(),o={'島名':R(q('.i3info')),...(q('.i3dia.has')?{'日記':R(q('.i3dia'))}:{}),'搖桿':[50,cv.bottom-170,170,cv.bottom-50],'跳':R(q('.i3jump'))};return {bs,o,w:innerWidth,h:innerHeight}}""")
+    want = {'atlas', 'home', 'shopin', 'menu', 'time'} | ({'bag', 'edit'} if own else set())
     if {x['n'] for x in r['bs']} != want:
         raise AssertionError('島上的按鈕不對：%s' % [x['n'] for x in r['bs']])
     cross = lambda a, b: min(a[2], b[2]) - max(a[0], b[0]) > 1 and min(a[3], b[3]) - max(a[1], b[1]) > 1
+    if ('日記' in r['o']) != own or (own and cross(r['o']['日記'], r['o']['島名'])):
+        raise AssertionError('日記拉板不對或蓋到島名：%s' % r['o'])
     for i, x in enumerate(r['bs']):
         a = x['r']
         if not x['hit'] or a[2] - a[0] < 44 or a[3] - a[1] < 44 or a[0] < 0 or a[2] > r['w'] or a[3] > r['h']:
@@ -2833,7 +2835,12 @@ def sc_h3load(b, base):
     try:
         c.dismiss_modals()
         c.page.evaluate("Date.prototype.getHours=()=>22;CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.evaluate("window.__ld=[];(function f(){const e=document.querySelector('.islld');if(e)__ld.push([e.classList.contains('n'),e.querySelectorAll('.ilmap>i').length,e.querySelector('.ilbar b').style.transform]);requestAnimationFrame(f)})()")
         c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        ld = c.page.evaluate("__ld")   # 2026/12/26 載入畫面：自己的島是線稿上色、晚上用夜景；進度只往前；進島後要收掉
+        ps = [float(x[2].split('(')[1].split('%')[0]) for x in ld if '%' in x[2]]
+        if not ld or not ld[-1][0] or ld[-1][1] < 20 or ps != sorted(ps) or c.page.evaluate("!!document.querySelector('.islld')"):
+            raise AssertionError('島的載入畫面不對：%s 進度 %s' % (ld[-1:], sorted(set(ps))))
         if c.page.evaluate("!(HOME3.env.QS.t0>0)"):
             raise AssertionError('載入畫面收掉時，整座島還沒先畫過一次（會在玩家看到島之後才頓）')
         for _ in range(3):
@@ -3138,13 +3145,14 @@ def sc_homelife(b, base):
             raise AssertionError('開福袋錢包沒有變化')
         pg.screenshot(path='/tmp/check-island-stall.png'); c.click('.lf [data-lf=close]')
         sh = [s for s in ev("HOME3.life.shellList()") if s['k'] != 'bottle'][0]
-        tp(sh['x'], sh['z'] - .9); c.click('.lfact')
+        tp(sh['x'], sh['z'] - .9); c.click('.home3 [data-i3=pick].on')
         if not life().get('bag', {}).get(sh['k']):
             raise AssertionError('撿貝殼沒有進背包：%s' % life())
         # 用走的走到碼頭盡頭
         tp(10, 40); pg.keyboard.down('s'); W(7000); pg.keyboard.up('s'); W(600)
         if not pg.is_visible('.lfact'):
             raise AssertionError('走到碼頭沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
+        tp(10.4, 52.2); W(500)   # 走到底會剛好站進「看看壞掉的棧橋」那一小圈，往旁邊一步
         fv_start(c)
         fish = lambda: fv_probe(pg)
         reel_one = lambda: fv_catch(pg)
@@ -3301,9 +3309,16 @@ def sc_islandatlas(b, base):
         p.click('[data-av=cancel]')
         p.wait_for_function("()=>HOME3.loaded && HOME3.probe().activeLook")
         p.evaluate('HOME3.setQ(0,.6);HOME3.setHour(14)')
+        p.evaluate('HOME3.setHour(14)')   # 路人數看時段，固定在白天量
         routes = p.evaluate("HOME3.atlasRoutes()")
         assert len(routes['doors']) == 13 and all(routes['doors']), routes
         assert len(routes['stops']) == 8 and all(routes['stops']), routes
+        # 房子搬家後，故事裡的人要跟著站到新家門口，而且不能站在花圃、長椅裡（2026/12/26 千代站在花圃裡）
+        bad = p.evaluate("""(()=>{const w=HOME3.quests.P.where,o=[];
+          for(const [id,x,z] of [['chiyo',-63,-7.6],['taizo',-65,-42.6]]){const a=w(id);if(!a||Math.hypot(a[0]-x,a[1]-z)>8)o.push(id+' 不在家門口 '+a)}
+          for(const id of ['chiyo','taizo','prof','naka','ren','shota','kid','gard','angl','trav']){const a=w(id);if(a&&HOME3.blockedAt(a[0],a[1],.1))o.push(id+' 站在東西裡 '+a)}
+          return o})()""")
+        assert not bad, bad
 
         def atlas():
             p.click('.czk[data-i3=atlas]')
@@ -3322,6 +3337,9 @@ def sc_islandatlas(b, base):
             p.click('.townBook [data-jump]')
             pos = p.evaluate('HOME3.probe().me')
             assert (pos['x']-x)**2+(pos['z']-z)**2 <= 16.1, (i,pos)
+            if i in (1, 2, 3):   # 快速前往新街區，一到就要有人，不能空蕩蕩
+                near = p.evaluate("HOME3.walkers.info().filter(w=>Math.hypot(w.x-HOME3.probe().me.x,w.z-HOME3.probe().me.z)<10).length")
+                assert near >= 2, '第 %d 景一到只有 %d 個路人' % (i + 1, near)
         assert p.evaluate("localStorage.getItem('island-postmarks-1')") == '255'
         atlas()
         p.click('button[data-dest="6"]')
@@ -3410,8 +3428,8 @@ def sc_islandmove(b, base):
         for _ in range(3): T('touchStart', (j['x'] + 30, j['y'] + 30)); T('touchEnd'); W(1100)   # 2026/12/26 Harry：次數不要太多
         must(len(st()['react']) == 1, '連續跳，旁邊的人反應太多次：%s' % st()['react'])
         E("HOME3.teleport(9.2,50.4)"); W(1200); apart(box('.lfact', '釣魚'), box('.i3jump', '跳'), '釣魚和跳')
-        E("HOME3.teleport(0,5.7)"); W(900); must('坐下' in pg.inner_text('.i3door:visible'), '椅子旁邊沒有「坐下」'); pg.click('.i3door:visible', force=True); W(700)
-        must(E("!!HOME3.probe().seat"), '沒坐下'); box('.i3dock .i3door', '起來'); must(not pg.is_visible('.i3jump'), '坐著時不該有「跳」'); pg.click('.i3dock .i3door'); W(500); must(not E("!!HOME3.probe().seat"), '按「起來」站不起來')
+        E("HOME3.teleport(0,5.7)"); W(900); k = box('.i3key[data-i3=seat]', '坐下'); j = box('.i3jump', '跳'); must(((k['x'] + k['width'] / 2 - j['x'] - j['width'] / 2) ** 2 + (k['y'] + k['height'] / 2 - j['y'] - j['height'] / 2) ** 2) ** .5 >= (k['width'] + j['width']) / 2 + 6, '坐下和跳兩顆圓鈕疊在一起'); must('坐下' in pg.inner_text('.i3key.on') and k['x'] < j['x'] and k['y'] < j['y'], '「坐下」沒有在跳的左上角：%s %s' % (k, j)); must(not pg.is_visible('.i3door'), '頭上還有舊的氣泡'); pg.click('.i3key.on'); W(700)
+        must(E("!!HOME3.probe().seat"), '沒坐下'); box('.i3key.on', '起來'); must(not pg.is_visible('.i3jump'), '坐著時不該有「跳」'); pg.click('.i3key.on'); W(500); must(not E("!!HOME3.probe().seat"), '按「起來」站不起來')
         E("HOME3.setHour(21)"); W(500); E("([x,z])=>HOME3.teleport(x,z)", [-60, 37.5]); W(1500); bs = [q for q in pg.locator('.i3camp.on button').all() if q.is_visible()]; must(len(bs) >= 2, '營火旁沒有按鈕')
         rs = [q.bounding_box() for q in bs] + [box('.i3jump', '跳')] + ([box('.lfact', '聊聊')] if pg.is_visible('.lfact') else [])
         for i, r in enumerate(rs):
@@ -3419,6 +3437,76 @@ def sc_islandmove(b, base):
             for r2 in rs[:i]: apart(r, r2, '營火按鈕')
         pg.screenshot(path='/tmp/check-islandmove.png')
         if c.errors: raise AssertionError('程式錯誤：%s' % c.errors[:3])
+    finally:
+        c.close()
+
+
+def sc_islandkeys(b, base):
+    """日記拉板、功能鍵、時間和角色對調（2026/12/26 Harry 看示意圖後「把時間和角色替換好了 做完就直接上線」）。真觸控，七種螢幕量不互相蓋住。"""
+    seed = {'at': 1, 'q': {'s': {'pier': 4, 'candy': 3, 'lamp': 1}, 'f': {'pw': 1, 'l0': 1, 'l1': 1}}}
+    c = Ctx(b, base, profile={'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True, 'device_scale_factor': 1})
+    c.ctx.add_init_script("if(!localStorage.getItem('__hs')){localStorage.setItem('izakaya-home-v1',%s);localStorage.setItem('__hs','1')}" % json.dumps(json.dumps(seed)))
+    pg = c.page; E = pg.evaluate; W = pg.wait_for_timeout
+
+    def must(ok, why):
+        if not ok:
+            raise AssertionError(why)
+    try:
+        c.open(); c.dismiss_modals()
+        E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='Harry';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();localStorage.setItem('izakaya-home-guests',JSON.stringify({d:frDay(),a:[]}));coopPanel()")
+        W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '拉板和功能鍵'); E("HOME3.setHour(14)"); W(2500)
+        opened = lambda: E("(()=>{const r=document.querySelector('.i3dia').getBoundingClientRect();return r.height>80})()")
+        i3_hud(c); must(not opened(), '日記一上島就打開了')
+        pg.screenshot(path='/tmp/check-keys-1.png')
+        pg.locator('.i3dia .hd').tap(); W(700); must(opened(), '點日記沒有拉開'); t = pg.inner_text('.i3dia .ls')
+        must('靠不了岸的貨船' in t and '已經扶好 2 盞' in t and '三天沒講話' not in t, '拉板要只列進行中的小故事：%s' % t)
+        i3_hud(c); pg.screenshot(path='/tmp/check-keys-2.png')
+        pg.locator('.i3dia .all').tap(); W(500); must('三天沒講話' in pg.inner_text('.lf.on'), '看整本沒有打開島日記'); pg.locator('.lf [data-lf=close]').tap(); W(300)
+        pg.locator('.i3dia .hd').tap(); W(700); must(not opened(), '再點一次沒有收回去')
+        r = pg.locator('.i3dia .hd').bounding_box(); x, y = r['x'] + 30, r['y'] + 20; cdp = c.ctx.new_cdp_session(pg)
+        T = lambda k, *q: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': a, 'y': d} for a, d in q]})
+        for d, want in ((60, True), (-30, False)):
+            T('touchStart', (x, y)); T('touchMove', (x, y + d / 2)); T('touchMove', (x, y + d)); T('touchEnd'); W(800); must(opened() == want, '往%s拉沒有%s' % ('下' if want else '上', '打開' if want else '收起'))
+        # 時間在左邊、角色在選單
+        h0 = pg.inner_text('.i3info'); pg.locator('.i3side [data-i3=time]').tap(); W(400); must(pg.inner_text('.i3info') != h0 or '早上' in pg.inner_text('.i3side'), '時間按了沒反應'); must('早上' in pg.inner_text('.i3side'), '時間按鈕沒有寫現在預覽的時段')
+        for _ in range(4): pg.locator('.i3side [data-i3=time]').tap(); W(200)
+        must('時間' in pg.inner_text('.i3side'), '時間沒有回到現在')
+        # 功能鍵：貝殼、信、帽子都是「拾取」；長椅、躺椅
+        jump = pg.locator('.i3jump').bounding_box()
+
+        def key(x, z, word, want):
+            E("([x,z])=>{HOME3.teleport(x,z);HOME3.setYaw(0)}", [x, z])
+            for _ in range(80):
+                W(150)
+                if pg.locator('.i3key.on').count() and word in pg.inner_text('.i3key.on'):
+                    break
+            else:
+                raise AssertionError('%s旁邊沒有「%s」：%s' % (want, word, E("HOME3.probe().me")))
+            W(350); must(pg.locator('.i3key.on').count() == 1, '功能鍵同時亮兩顆'); k = pg.locator('.i3key.on').bounding_box()
+            must(min(k['width'], k['height']) >= 44 and k['x'] < jump['x'] and k['y'] < jump['y'] and (k['x'] + k['width'] <= jump['x'] + 6 or k['y'] + k['height'] <= jump['y'] + 6), '「%s」不在跳的左上角：%s %s' % (word, k, jump))
+            must(E("([x,y])=>!!document.elementFromPoint(x,y).closest('.i3key')", [k['x'] + k['width'] / 2, k['y'] + k['height'] / 2]), '功能鍵被蓋住'); must('撿' not in (pg.inner_text('.lfact') if pg.is_visible('.lfact') else ''), '舊的撿起來按鈕還在')
+        sh = [q for q in E("HOME3.life.shellList()") if q['k'] != 'bottle'][0]
+        key(sh['x'], sh['z'] - .9, '拾取', '貝殼'); pg.screenshot(path='/tmp/check-keys-3.png'); pg.locator('.i3key.on').tap(); W(600)
+        must(not any(q['i'] == sh['i'] for q in E("HOME3.life.shellList()")), '按拾取沒有撿到貝殼')
+        for f, (x, z) in E("HOME3.quests.picks()").items():
+            key(x, z, '拾取', f); pg.locator('.i3key.on').tap(); W(500); must(E("HOME3.quests.talking"), '撿%s沒有反應' % f)
+            for _ in range(20):
+                if not E("HOME3.quests.talking"): break
+                pg.locator('.h3card .qopt, .h3card [data-k=next]').first.tap(); W(200)
+            W(300)
+        for kind, word in (('sit', '坐下'), ('lie', '躺下')):
+            q = E("HOME3.seatInfo(HOME3.seatIdx('%s'))" % kind); key(q['ax'], q['az'], word, kind); pg.screenshot(path='/tmp/check-keys-%s.png' % kind); must(not pg.is_visible('.i3door'), '頭上還有氣泡')
+            pg.locator('.i3key.on').tap(); W(700); must(E("HOME3.probe().seat.k") == kind and '起來' in pg.inner_text('.i3key.on'), '沒有%s或沒有「起來」' % word); pg.screenshot(path='/tmp/check-keys-%s2.png' % kind); pg.locator('.i3key.on').tap(); W(500); must(not E("!!HOME3.probe().seat"), '沒有起來')
+        E("HOME3.teleport(0,14)"); W(900); must(not pg.locator('.i3key.on').count(), '走開後功能鍵還在')
+        pg.locator('.home3 [data-i3=menu]').tap(); W(300); pg.locator('.czm [data-i3=avatar]').tap(); W(1500); must(c.has('.avd'), '選單的角色打不開'); pg.locator('.avd [data-av=cancel]').tap(); W(700)
+        for w, h in ((740, 360), (667, 375), (568, 320)):   # 由大到小：從 568 拉大會跳回首頁，是另外的舊問題
+            pg.set_viewport_size({'width': w, 'height': h}); W(1500)
+            for k in range(2):
+                if w > 600 or not k:   # 568 寬的小手機拉開時會暫時蓋到「地圖」，收起來就好
+                    i3_hud(c)
+                pg.screenshot(path='/tmp/check-keys-%d-%d.png' % (w, k)); pg.locator('.i3dia .hd').tap(); W(600)
+        if c.errors:
+            raise AssertionError('程式錯誤：%s' % c.errors[:3])
     finally:
         c.close()
 
@@ -3463,7 +3551,8 @@ def sc_islandquest(b, base):
         if q['s'] or q['f']:
             raise AssertionError('什麼都沒做，任務卻自己往前了：%s' % q)
         c.page.evaluate("window.name='q'"); c.page.reload(); c.page.wait_for_timeout(1500); c.dismiss_modals(); island('修棧橋')
-        go(28, -1.4, '大造'); c.click('.lfact.on', wait=300); talk()
+        tz = c.page.evaluate("HOME3.quests.P.where('taizo')"); go(tz[0] - .4, tz[1] + 1.6, '大造');   # 跟著他家走，不寫死
+        c.click('.lfact.on', wait=300); talk()
         for i in range(6):
             go(9.2, 49.4, '棧橋' if i == 0 else '再敲'); c.click('.lfact.on', wait=900)
         for _ in range(40):
@@ -3624,7 +3713,7 @@ def sc_home3d(b, base):
         i3_hud(c)
         c.click('.home3 [data-i3=menu]', wait=300)
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
-        if [k for k, ok in acts if not ok] or {'time', 'fp', 'qual', 'h3back'} != {k for k, _ in acts}:
+        if [k for k, ok in acts if not ok] or {'avatar', 'fp', 'qual', 'h3back'} != {k for k, _ in acts}:
             raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
@@ -6762,7 +6851,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

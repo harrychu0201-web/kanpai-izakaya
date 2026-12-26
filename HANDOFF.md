@@ -13,6 +13,21 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C59 · Claude 已上線，等 Harry 用手機試 · 我的島日記拉板、功能鍵、時間和角色對調（Harry 2026/12/26 看示意圖後「把時間和角色替換好了 做完就直接上線」）。動 `dev/home3d/` 的 `island.js`（介面）、`quests.js`（`pages`／`now`、可撿的標 `pick`）、`life.js`（`open` 可指定分頁）。
+- 功能鍵 `.i3key` 在「跳」左上角：`keyBtn(按鈕, 圖示, 字)`；撿東西優先於坐下。`actFind` 回傳 `pick:1` 就走這顆。長椅、躺椅頭上的氣泡拿掉了；屋裡（我的家、我的店）沒動。
+- 日記只列進行中的小故事，新故事在 `pages()` 的 `add(…, done)` 標完成條件。
+- 測過：proof、`islandkeys`（新，真觸控）、islandmove、sit、islandquest、homelife、home3d、avatar、fishing。沒測：真機。
+- 順手修過期測試（遊戲沒動）：`homelife` 走到棧橋底會剛好站進「看看壞掉的棧橋」。
+
+C58 · Claude 進行中，等 Harry 看樣圖 · 我的家屋裡新樣子（Harry 2026/12/26「可以看一下室內」「都是 做吧」，店接著做）。預覽分支 `preview/home-look`，還沒上線。佔用 `dev/home3d/` 的 `homelook.js`（新）、`src.js`。
+- 這次：光線、窗景跟著時間、屋外換圓潤樹草、按鈕換成跟戶外同一套。家具造型沒動，是下一步。
+
+C57 · Claude 已上線，等 Harry 用手機試 · 我的島載入畫面（Harry 2026/12/26「加載畫面好無聊」→ 看過影片和對照圖「可以做吧」）。動 `index.html` 的 `islLoad`／`homeOpen`、`dev/home3d/island.js` 的載入段、`img/isl-*`、`tools/check_game.py`。
+- 自己的島（含走出家門）＝線稿從廣場往外上色；別人的島、示範島＝坐船過去。18 點到 6 點換夜景。
+- 建島和第一次畫整座島會卡住主執行緒好幾秒，所以動畫只用 transform／opacity 的 CSS，並在卡住前先叫 `ld.set(到哪, 約幾秒)`。不要改回用 JS 更新數字，會停在 85%。
+- 圖是 v1152 的島實拍（含五棟林間住宅）。島的地形、房子位置大改後要重拍 `isl-day`、`isl-night`、`isl-line`、`isl-linen`、`isl-sea`、`isl-sean`。
+- 測過：proof（手機、電腦）、h3load（加了載入畫面的檢查）、home3d、crowd；另外手動測再次進島、進出家門、示範島、模型下載失敗。沒測：真機、真的好友的島。暖簾街和家裡的載入沒動。
+
 C56 · Claude 已上線，等 Harry 用手機試 · 我的島人數改成浮動範圍（Harry 2026/12/26「人太多了」→ 看過對照圖「做吧」）。動 `dev/home3d/` 的 `crowd.js`（新，人數只看這張表）、`island.js`、`walkers.js`、`tools/check_game.py`。
 - 手機合計：清晨深夜 6～7、白天 8～10、傍晚 11～13（原本最多 20）；來訪玩家散開、廣場最多 2 位、棧橋釣魚 1 位。鄰居與小故事角色沒動。
 - 要調人數只改 `crowd.js` 的 `TABLE`，`crowd` 情境的範圍一起改。來訪玩家每次上島重新抽人。備用舊版島沒動。
@@ -28,7 +43,7 @@ C54 · Claude 已上線，等 Harry 用手機試 · 我的島常用按鈕移出�
 - 測過：proof、home3d（含朋友的島）、islandatlas、avatar、sit、islandmove、homekeep、homelife、fishing，七種螢幕大小量過不互相蓋住。沒測：真機。
 - 順手修兩個過期的測試（遊戲沒動）：`home3d` 拿出生點比拖曳後位置、`homelife` 沒等釣魚按鈕出現。
 - 按鈕叫 `.czk`，`i3m()` 已改成直接點畫面上的。原本選單的「外觀」改叫「布置」。
-- 下一步（還沒做，要先給 Harry 看圖）：島日記可收合的拉板；「拾取／坐下」改成「跳」左上角的功能鍵。
+- 日記拉板和功能鍵接著做在 C59。
 - 查到但沒動：視窗從很小（568x320）拉大時會跳回首頁，v1146 線上就有。
 
 C53 · Claude 已上線 · 第一次來的玩家按「開始營業」直接進店（Harry 2026/12/26「改這個就好」，公告和教學這次不動）。只動 `index.html` 的 `newgame`：`rec.tut` 還沒有＝第一次來，不停在選店畫面。玩過的人按「新的一局」照舊先到選店。
@@ -120,9 +135,12 @@ C39 · Claude 已上線，等 Harry 試玩 · 我的島的小故事（12 個互�
 - 測過：proof（手機、電腦）、`--only home3d`、盲測（燈籠仍被說「有點猜」、像鳥屋）。沒測：真機順暢度（畫面負擔比舊版多約一成）。
 - 沒做：屋裡的按鈕、人物、備用舊版島、櫻花近看仍雜亂、睡蓮池造型。
 
-C51 · Claude 待 Harry 看圖 · 擴島後修整（接 [M04](#m04)，Harry 2026/12/26「好做吧」）。預覽分支 `preview/c05-followup`，[對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/preview/c05-followup/docs/c05-followup)。佔用 `dev/home3d/` 的 `island.js`、`quests.js`、`walkers.js`，還沒上線。
-- 千代、大造、阿勇的站位改成跟著房子和告示板算，不寫死座標；以後搬家不用再改。新街區加了路人聊天點，快速前往時會先擺人。地圖改用風格標準的顏色。
-- 請 Codex 互審。沒測：真機。
+C57（原本誤登成 C51）· Claude 已上線，等 Harry 用手機試 · 擴島後修整（接 [M04](#m04)；Harry 2026/12/26 看過對照圖後「做吧試試看」）。動 `dev/home3d/` 的 `island.js`、`quests.js`、`walkers.js`，[對照圖](docs/c05-followup)。版本見 CHANGELOG。
+- 千代、大造、阿勇的站位跟著房子和告示板算，不寫死座標。新街區加了路人聊天點；用地圖快速前往時，附近直接有兩人在聊天，總人數照 `crowd.js` 不變。地圖改風格標準的顏色；照 Codex 意見把「快速前往」底色加深到 #5a754b，對比 4.95 比 1。和夫家旁一棵櫻樹從 (-42,12) 移到 (-62,12)，原本擋住園丁花圃。
+- 測過：`islandatlas`、`islandquest`、`walkers`、`islandmove`、`sit`、`h3smooth`；千代、大造真的對話過，告示板任務點完。和夫家前的街道（z=0）看過，對面櫻樹在街道另一側，沒擋到街道。
+- 沒測：真機幀率、櫻川小徑到山腳町的最慢一格。請 Codex 互審。
+
+C05 · 林道住宅 v1152 · Codex 已依 Harry 指示整合五棟外景、長椅與地圖帶路。後續修整請保留 CABINS、地基與地圖點擊事件。未合併 C51。
 
 C05 · 擴島已上線 v1142（2b7743d），Codex 已釋出檔案。Harry 指定下一位 Claude 接續修整。見 [M04](#m04)。
 

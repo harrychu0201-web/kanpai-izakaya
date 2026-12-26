@@ -671,6 +671,22 @@ html,body,#game,#homeLayer{-webkit-user-select:none;user-select:none;-webkit-tou
 .achrw{font-size:12px;color:#7a4a2a}
 .achrow .btn{padding:4px 12px;font-size:14px}
 .mwbox{margin:6px 0 4px;display:flex;flex-direction:column;gap:8px}.mwtipbox{background:#fff6e0;border:2px dashed #d9a441;border-radius:12px;padding:8px 10px;cursor:pointer;user-select:none;line-height:1.4;color:#5a3a1a}.mwtipbox small{display:block;opacity:.6;font-size:11px;margin-top:2px}.mwtipbox:active{transform:scale(.98)}.mwgame{background:#3a2418;color:#f3dfb4;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}.mwhead{display:flex;justify-content:space-between;width:100%;font-size:13px}.mwhud{font-size:13px;min-height:18px}.mwgrid{display:grid;grid-template-columns:repeat(3,52px);gap:6px}.mwc{width:52px;height:52px;border-radius:10px;border:2px solid #6b4a32;background:#24150e;font-size:28px;line-height:1;padding:0;touch-action:manipulation}.mwc.on{background:#5a3a22;border-color:#d9a441}.mwc:active{transform:scale(.92)}.modal.townm{padding:0!important}.card.towncard{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;position:relative;background:#141235;gap:0!important;box-shadow:none!important}
+/* 我的島載入畫面（2026/12/26 Harry：載入畫面好無聊 → 自己的島「線稿上色」、去別人的島「坐船過去」）。
+   準備 3D 時主執行緒會卡住好幾秒，所以會動的全部只用 transform／opacity 的 CSS 動畫，卡住時照樣動 */
+.islld{z-index:30;overflow:hidden;background:#f7eede;transition:opacity .5s;container-type:size}.islld.n{background:#262c4a}.islld.bye{opacity:0;pointer-events:none}
+.islld img{display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.ilmap{position:absolute;left:50%;top:50%;width:max(100vw,196.1vh);width:max(100cqw,196.1cqh);aspect-ratio:1600/816;transform:translate(-50%,-50%)}.ilmap>img{width:100%;height:100%}
+.ilmap>i{position:absolute;width:32%;height:46%;opacity:0;background-repeat:no-repeat;background-size:312.5% 217.4%;-webkit-mask:radial-gradient(closest-side,#000 50%,transparent);mask:radial-gradient(closest-side,#000 50%,transparent)}
+.iledge{position:absolute;inset:0;box-shadow:inset 0 0 50px 24px #f7eede}.n>.iledge{box-shadow:inset 0 0 50px 24px #262c4a}
+.ilguide{position:absolute;left:max(1.5%,env(safe-area-inset-left,0px));bottom:-14%;height:62%;transform-origin:50% 100%;animation:ilbr 3s ease-in-out infinite}.n>.ilguide{filter:brightness(.82)}@keyframes ilbr{50%{transform:scaleY(1.014)}}
+.ilbar{position:absolute;left:50%;bottom:max(5%,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 20px;border-radius:99px;background:#fbf4e4;color:#4a4034;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 3px 12px #4a403440}
+.ilbar i{width:min(240px,26vw);height:9px;border-radius:9px;background:#e4d6b8;overflow:hidden}.ilbar b{display:block;height:100%;background:#d98f4e;border-radius:9px;transform:translateX(-100%)}
+.ilship{position:absolute;left:0;top:42%;width:min(33vw,58vh);width:min(33cqw,58cqh);transform:translateX(74vw)}
+.ilbob{position:relative;transform-origin:50% 90%;animation:ilbob 3.4s ease-in-out infinite}@keyframes ilbob{0%,100%{transform:rotate(-1.1deg)}50%{transform:translateY(-2.5%) rotate(1.2deg)}}
+.ilhull{width:100%;-webkit-mask:linear-gradient(174deg,#000 81%,transparent 87%);mask:linear-gradient(174deg,#000 81%,transparent 87%)}.ilcap{position:absolute;left:7%;bottom:27%;width:19%}.n .ilhull,.n .ilcap{filter:brightness(.66) saturate(.88)}
+.illit{display:none;position:absolute;left:56%;top:47%;width:22%;height:14%;background:radial-gradient(#ffd98ce0,#ffb95a66 45%,transparent 70%)}.n .illit{display:block}
+.ilfoam{position:absolute;left:14%;right:-14%;bottom:9%;height:9%;transform:rotate(5deg)}.ilfoam i{position:absolute;height:34%;border-radius:50%;background:#fff;opacity:0;animation:ilfo 1.8s ease-out infinite}@keyframes ilfo{0%{transform:scaleX(.3);opacity:0}30%{opacity:.75}100%{transform:translateX(28%) scaleX(1.3);opacity:0}}.n .ilfoam{opacity:.5}
+@media (prefers-reduced-motion:reduce){.ilguide,.ilbob,.ilfoam i{animation:none}}
 .tw3load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff3d6;font-size:18px;background:#140f2e}.town{position:absolute;inset:0}.twcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
 .twtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sa-right,env(safe-area-inset-right,0px))) 18px max(10px,var(--sa-left,env(safe-area-inset-left,0px)));background:linear-gradient(#000000b0,#0000);color:#fff3d6;pointer-events:none}.twtop>*{pointer-events:auto}
 .twtop b{font-family:var(--f-disp);font-weight:400;font-size:20px;white-space:nowrap}.twhint{flex:1;font-size:13px;opacity:.85;min-width:0;line-height:1.25}.twtop .twlist{padding:6px 12px;font-size:14px;margin:0;min-height:0;flex:none}.twtop .xbtn{flex:none}body.ovl #modalLayer .twtop{top:30px;padding-top:6px}.twday{font-family:var(--f-disp);font-size:26px;white-space:nowrap;color:#ffd98a;line-height:1}.twday small{font-size:18px;opacity:.85;font-family:inherit}.twev{flex:none;border:0;border-radius:16px;padding:5px 12px;font-size:17px;font-weight:700;background:#fff3d6;color:#5a2a14;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.twhint2{display:none}.twevtip{position:absolute;left:max(12px,var(--sa-left,env(safe-area-inset-left,0px)));top:64px;max-width:min(420px,70vw);background:#fff3d6;color:#4a2412;border:3px solid #3a2418;border-radius:14px;padding:10px 14px;font-size:17px;line-height:1.4;z-index:5;box-shadow:0 4px 0 #3a2418;display:flex;flex-direction:column;gap:8px}.twevtip b{font-size:18px}.pickrow .twgo{background:#2a2350;color:#fff3d6;border-color:#140f2e}
@@ -9721,7 +9737,7 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
    <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的島</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-a35a6d06.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-a7488ca1.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
@@ -9729,7 +9745,7 @@ let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
 function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>我的島</b>（3D・測試中，只有作者和管理員看得到）<br><small>在島上散步、設計自己房子的外觀、進屋布置；走進好友的島逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去我的島</button><button class="btn alt" data-act="h3demo">逛示範島</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-a35a6d06.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-a7488ca1.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -9779,6 +9795,22 @@ async function homeGuests(skip){let c=null;try{c=JSON.parse(localStorage.getItem
       c={d:frDay(),a:rows.filter(r=>r.name&&r.uid).sort(()=>Math.random()-.5).slice(0,24).map(r=>({id:r.uid,name:String(r.name).slice(0,16),days:r.days||0,best:r.best||0,dex:r.dex||0}))};if(c.a.length)lsSet(HOME_VIS,JSON.stringify(c))}
     catch(e){console.warn('home guests',e);return []}}
   return c.a.filter(x=>!skip.includes(x.id))}
+/* 我的島載入畫面：set(到哪 0～1, 大約幾秒)＝先慢慢爬過去（交給 CSS，主執行緒卡住也會動）；done()＝跑滿淡出。draw＝線稿上色，否則坐船 */
+const ISL_IMG={"day":"isl-day-7df222aa.webp","night":"isl-night-4d59963d.webp","sea":"isl-sea-66cc363f.webp","sean":"isl-sean-f23a411f.webp","line":"isl-line-87a62830.webp","linen":"isl-linen-39fd5f0c.webp","boat":"isl-boat-b7584a5e.webp","xo":"isl-xo-be60ffa0.webp","xp":"isl-xp-af80c0f9.webp"};
+function islLoad(tw,draw){const h=new Date().getHours(),n=h>=18||h<6,m=k=>'img/'+ISL_IMG[k],el=document.createElement('div');el.className='tw3load islld'+(n?' n':'');
+  const bar=t=>`<div class="ilbar" role="status">${T(t)}<i><b></b></i></div>`;let tiles=[];
+  if(draw){const q=[];for(let r=0;r<4;r++)for(let c=0;c<6;c++){const x=c*15.4-4.5+(r%2)*-4,y=r*23.5-8;q.push([x,y,Math.hypot(x+16-50,(y+23-47)*.8)])}
+    q.sort((a,b)=>a[2]-b[2]);
+    el.innerHTML=`<div class="ilmap"><img src="${m(n?'linen':'line')}" alt="">${q.map(([x,y])=>`<i style="left:${x}%;top:${y}%;background-image:url(${m(n?'night':'day')});background-position:${x/68*100}% ${y/54*100}%"></i>`).join('')}</div><div class="iledge"></div><img class="ilguide" src="${m('xp')}" alt="">${bar('正在把島畫出來')}`;
+    tiles=[...el.querySelectorAll('.ilmap>i')]}
+  else el.innerHTML=`<div class="ilmap ilsea"><img src="${m(n?'sean':'sea')}" alt=""></div><div class="ilship"><div class="ilbob"><img class="ilcap" src="${m('xo')}" alt=""><img class="ilhull" src="${m('boat')}" alt=""><div class="illit"></div><div class="ilfoam">${[4,20,38,56,74,88].map((l,i)=>`<i style="left:${l}%;width:${22+i%3*6}%;bottom:${i*17%60}%;animation-delay:${-i*.33}s"></i>`).join('')}</div></div></div>${bar('正在開往島上')}`;
+  tw.appendChild(el);const b=el.querySelector('.ilbar b'),ship=el.querySelector('.ilship'),sea=el.querySelector('.ilsea');let at=0,lit=0,over=0;
+  const go=(e,t,s)=>{if(!e)return;e.style.transition=`transform ${s}s cubic-bezier(.2,.6,.4,1)`;e.style.transform=t};
+  const set=(p,s)=>{if(over||p<=at)return;at=p;s=s||.4;void el.offsetWidth;   /* 先定住起點，不然第一段會直接跳到終點 */
+    go(b,`translateX(${(p-1)*100}%)`,s);go(ship,`translateX(${74-p*50}vw) scale(${1-p*.12})`,s);go(sea,`translate(-50%,-50%) scale(${1+p*.14})`,s);
+    const to=Math.round(p*tiles.length),k=to-lit;for(let i=lit;i<to;i++){const e=tiles[i];e.style.transition=`opacity 1.1s ease-out ${((i-lit)/k*s*.8).toFixed(2)}s`;e.style.opacity=1}lit=Math.max(lit,to)};
+  return {el,set,remove(){over=1;el.remove()},done(){if(over)return;set(1,.35);over=1;setTimeout(()=>el.classList.add('bye'),260);setTimeout(()=>el.remove(),820)}}}
+const nextPaint=()=>new Promise(r=>{setTimeout(r,160);requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0)))});
 async function homeOpen(who){if(!homeDev()||!HOME)return;
   const own=!who,demo=who==='demo',me=CL.user;
   if(!own&&!demo&&!me){toast('登入後才能拜訪好友的店');return}
@@ -9786,8 +9818,8 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   const back=`<button class="btn twlist" data-act="h3back" aria-label="回首頁" style="min-height:44px;padding:8px 14px">🏠 回首頁</button>`;
   modal(`<div class="town home3"><canvas class="twcv"></canvas><div class="twtop"><b>🏝️ ${own?'我的島':demo?'示範島':'好友的島'}</b><span class="twhint"></span>${back}</div></div>`);
   const tw=document.querySelector('.modal .town');if(!tw)return;tw.closest('.card').classList.add('towncard');tw.closest('.modal').classList.add('townm','h3m');
-  const ld=document.createElement('div');ld.className='tw3load';ld.innerHTML='🏮 '+LDD;tw.appendChild(ld);
-  const fail=m=>{ld.remove();const x=document.createElement('div');x.className='tw3load';x.style.cssText='flex-direction:column;gap:14px;text-align:center;padding:20px';x.innerHTML=`<div>${m}</div><div><button class="btn" data-act="h3back">返回</button></div>`;tw.appendChild(x)};
+  let ld=islLoad(tw,own);ld.set(.25,4);
+  const fail=m=>{if(ld)ld.remove();ld=null;const x=document.createElement('div');x.className='tw3load';x.style.cssText='flex-direction:column;gap:14px;text-align:center;padding:20px';x.innerHTML=`<div>${m}</div><div><button class="btn" data-act="h3back">返回</button></div>`;tw.appendChild(x)};
   try{await loadHome3D()}catch(e){fail('我的店載入失敗，請檢查網路後再試一次');return}
   let data=null,owner=null,msgs=null,post=null;const guestsP=homeGuests([me&&me.uid,who]);   /* 和存檔同時讀，不多等 */
   if(own){data=await homeSync(me);if(!data&&HOME_NOCLOUD){fail('讀不到雲端的島，請檢查網路後再試一次');return}if(!data)data=Home3D.freshHome(homeNick()+'的小店');
@@ -9798,7 +9830,7 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
     data=cl;owner={name:x.name||cl.name||'好友',src:TOWN_ME,av:cl.av||null};msgs=()=>CL.api.homeMsgs(who);
     post=m=>CL.api.homePost(who,{from:me.uid,name:String(homeNick()).slice(0,24),msg:m.msg,gift:m.gift||''}).then(()=>{if(m.gift)homeGiftMark(who)})}
   const guests=await guestsP;
-  if(!document.contains(tw))return;ld.remove();if(HOME3)HOME3.dead=1;HOME3=null;
+  if(!document.contains(tw))return;if(HOME3)HOME3.dead=1;HOME3=null;
   /* 先到島上（開放地圖）；點自己家的門進屋（室內布置），走出門回島上。兩個場景輪流用新的 canvas（舊的 WebGL 已釋放） */
   const mk=()=>{const old=tw.querySelector('canvas.twcv');const c=document.createElement('canvas');c.className='twcv';if(old)old.replaceWith(c);else tw.prepend(c);return c};
   const cbs={save:own?(d,now)=>homeSave(d,now):null,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,msgs,post,giftSent:()=>demo?true:homeGiftSent(who)};
@@ -9806,8 +9838,9 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   const me3={src:TOWN_ME,name:homeNick(),get av(){return own?data.av:((homeLocal()||{}).av||null)}},title=tw.querySelector('.twtop b');
   if(!data.home)data.home=Home3D.freshHomeInterior();
   const hn=(own?homeNick():(owner&&owner.name)||'')+'的家';
-  const goIsland=(spawn,again)=>{if(HOME3)HOME3.dead=1;HOME3=null;let c=null,err=null;
-    try{c=Home3D.island({cv:mk(),root:tw,own,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,cb:{save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
+  const goIsland=async(spawn,again)=>{if(HOME3)HOME3.dead=1;HOME3=null;if(!ld)ld=islLoad(tw,own);ld.set(.5,7);await nextPaint();   /* 建島會卡住畫面，先讓載入畫面真的畫出來 */
+    if(!document.contains(tw)||HOME3)return;let c=null,err=null;const L=ld;
+    try{c=Home3D.island({ld:{set:L.set,done(){L.done();if(ld===L)ld=null},fail},cv:mk(),root:tw,own,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,cb:{save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
     if(!c&&!again){setTimeout(()=>{if(document.contains(tw))goIsland(spawn,1)},500);return}   /* 第一次建立失敗：換一張新畫布再試一次（GPU 偶爾要第二次才給） */
     if(!c){const em=String((err&&(err.message||err))||'').slice(0,160),gl=/webgl|context/i.test(em);fail((gl?'這台裝置現在無法建立 3D 畫面（WebGL）':'島在建立時出了錯')+`<br><small style="opacity:.75">${esc(em||'沒有錯誤訊息')}</small><br><small style="opacity:.75">${gl?'可以先關掉瀏覽器再開、或到瀏覽器設定確認「使用硬體加速」有開':'請把這行字截圖給作者'}</small>`);return}
     if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';HOME3=c};

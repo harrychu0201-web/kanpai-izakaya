@@ -141,7 +141,7 @@ export function lifeUI(ctx) {
     pan.innerHTML = `<div class="lfc">${h}</div>`; pan.classList.add('on'); const nb = pan.querySelector('.lfb'); if (nb) nb.scrollTop = sc;
   }
   const say = s => { note = `<p><b>${s}</b></p>`; };
-  function open(v) { view = v; tab = 'sell'; note = ''; draw(); }
+  function open(v, t) { view = v; tab = t || 'sell'; note = ''; draw(); }
   function sell(k, n) {
     const l = L(), it = ALL[k], s = sold(); const c = Math.min(n, l.bag[k] || 0, Math.floor((SELL_CAP - s.v) / it.v));
     if (c <= 0) return say('今天收購額滿了，明天再來～');

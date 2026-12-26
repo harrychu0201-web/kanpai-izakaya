@@ -51,7 +51,7 @@ export function coast(x, z) {
   return { c, wE, wS, sS, sE };
 }
 /* 高度（解析式）。小鎮裡剛好是 0 */
-export function Hraw(x, z) {
+function naturalHeight(x, z) {
   const { c, wE, wS } = coast(x, z);
   if (c <= 0) return Math.max(-8, WL - .09 * -c - .0032 * c * c);
   const slope = lerp(lerp(.05, .024, wS), .3, wE);
@@ -62,6 +62,23 @@ export function Hraw(x, z) {
   h += wE * smoothstep(3, 12, c) * 2.2 * smoothstep(4, 20, td);     // 東岸北段是小斷崖
   const pd = pathD(x, z); if (pd < 3.2 && td > 0) h = lerp(h, h * .9 + .05, 1 - smoothstep(1.2, 3.2, pd));
   return Math.min(h, ramp);
+}
+// 林道住戶共用同一批座標，門朝南，避開原有八景與主路。
+export const CABINS = [
+  [-78,-123,'西杉居','#bc9065','#704632'],
+  [-43,-197,'松風舍','#b6885e','#414d46'],
+  [22,-190,'白樺屋','#e6cfaa','#72513c'],
+  [73,-89,'潮音居','#e4caa1','#45677a'],
+  [-48,-89,'山茶屋','#dba978','#a85039']
+].map(([x,z,name,wall,roofC]) => ({x,z,name,wall,roofC,y:naturalHeight(x,z)}));
+
+export function Hraw(x,z) {
+  const ground = naturalHeight(x,z);
+  for (const h of CABINS) {
+    const d = Math.max(Math.abs(x-h.x),Math.abs(z-h.z-1));
+    if (d < 12) return lerp(h.y,ground,smoothstep(6,12,d));
+  }
+  return ground;
 }
 const sandW = (x, z, wS) => lerp(3.5, 22 + (fbm(x * .06, 7.7, 3) - .5) * 5, wS);
 
