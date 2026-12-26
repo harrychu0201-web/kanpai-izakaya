@@ -19,8 +19,11 @@ C59 · Claude 已上線，等 Harry 用手機試 · 我的島日記拉板、功�
 - 測過：proof、`islandkeys`（新，真觸控）、islandmove、sit、islandquest、homelife、home3d、avatar、fishing。沒測：真機。
 - 順手修過期測試（遊戲沒動）：`homelife` 走到棧橋底會剛好站進「看看壞掉的棧橋」。
 
-C58 · Claude 進行中，等 Harry 看樣圖 · 我的家屋裡新樣子（Harry 2026/12/26「可以看一下室內」「都是 做吧」，店接著做）。預覽分支 `preview/home-look`，還沒上線。佔用 `dev/home3d/` 的 `homelook.js`（新）、`src.js`。
-- 這次：光線、窗景跟著時間、屋外換圓潤樹草、按鈕換成跟戶外同一套。家具造型沒動，是下一步。
+C58 · Claude 已上線，等 Harry 用手機試 · 我的家屋裡新樣子（Harry 2026/12/26「可以看一下室內」→「總沒有溫馨感」→ 看過對照圖「都可以」）。動 `dev/home3d/` 的 `homelook.js`（新：光、窗景、屋外、按鈕樣式）、`cozy.js`（新：家具、貓、踏墊、小燈）、`src.js`。鄰居家一起換。
+- 只有家（`NEW`＝HOME＋島）走新樣子，店還是舊的，**下一步我接著做店，請先不要動 `src.js`**。
+- 家具佔地、座面、桌面高度跟舊的一樣，玩家的擺設和存檔沒動。每件併成一塊頂點色網格，新增家具在 `cozy.js` 的 `M` 加；坐的東西要有 `K.hit`，不然手指會穿過空隙點到地板。
+- 影子只在布置有變時重畫；沒有新增真的光源，兩盞暖光跟著立燈和檯燈。
+- 測過：proof（手機、電腦）、home3d、sit、homelife、擴建到最大。沒測：真機。沒做：從店裡搬回家的和風家具、分類小圖示。
 
 C57 · Claude 已上線，等 Harry 用手機試 · 我的島載入畫面（Harry 2026/12/26「加載畫面好無聊」→ 看過影片和對照圖「可以做吧」）。動 `index.html` 的 `islLoad`／`homeOpen`、`dev/home3d/island.js` 的載入段、`img/isl-*`、`tools/check_game.py`。
 - 自己的島（含走出家門）＝線稿從廣場往外上色；別人的島、示範島＝坐船過去。18 點到 6 點換夜景。
