@@ -1231,14 +1231,15 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 模型載入完才開始畫（御覽版：模型內嵌在頁面裡） */
   env.setTime(hourNow());
   /* 花草樹木模型（4.5MB）：第一次進島才下載，之後瀏覽器記住（sw.js 的 img 快取）；下載時島上顯示進度 */
-  const ld = document.createElement('div'); ld.className = 'tw3load'; ld.style.zIndex = '30'; ld.innerHTML = '🏮 正在載入島上的花草樹木…'; root.appendChild(ld); ctl.loaded = false;
-  const glbP = o.glb ? Promise.resolve(o.glb) : natureGlb(p => { ld.innerHTML = '🏮 正在載入島上的花草樹木… ' + Math.round(p * 100) + '%'; });
-  ctl.ready = glbP.then(buf => new Promise((ok, no) => { if (S.dead) return; ld.innerHTML = '🏮 正在把島蓋起來…'; setTimeout(() => env.load(buf, async st => { if (S.dead) return; applyTime(hourNow()); lastH = hourNow(); updInfo(); resize();
+  /* o.ld：頁面給的載入畫面（index.html 的 islLoad）。set(到哪, 約幾秒) 會先慢慢爬，所以每段卡住之前就要先叫；沒給（預覽頁）就用一行字 */
+  const ld = o.ld || (() => { const e = document.createElement('div'); e.className = 'tw3load'; e.style.zIndex = '30'; e.innerHTML = '🏮 正在把島蓋起來…'; root.appendChild(e); return { set() { }, done() { e.remove(); }, fail(m) { e.innerHTML = m; } }; })(); ctl.loaded = false;
+  const glbP = o.glb ? Promise.resolve(o.glb) : natureGlb(p => ld.set(.5 + p * .1, .5));
+  ctl.ready = glbP.then(buf => new Promise((ok, no) => { if (S.dead) return; ld.set(.7, 3); setTimeout(() => env.load(buf, async st => { if (S.dead) return; applyTime(hourNow()); lastH = hourNow(); updInfo(); resize();
     /* 最花時間的準備（著色器、第一次畫整座島）都在載入畫面還蓋著的時候做完，玩家看到島時就不會頓 */
-    try { await env.prepare(k => { ld.innerHTML = '🏮 正在把島蓋起來… ' + Math.round(k * 100) + '%'; }); } catch (e) { console.warn('prepare', e); }
+    try { await env.prepare(k => k < .84 ? ld.set(.7 + k * .15, .6) : ld.set(.97, 9)); } catch (e) { console.warn('prepare', e); }
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; }
     if (camp) camp.ready();
     if (W) W.seed();
-    S.last = performance.now(); frame(S.last); requestAnimationFrame(() => { ld.remove(); ctl.loaded = true; setTimeout(() => { if (!S.dead && !S.lost) env.prepLater().catch(e => console.warn('prepLater', e)); }, 400); ok(st); }); }, e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; no(e); }), 30); })).catch(e => { console.error(e); ld.innerHTML = '島上的花草樹木載入失敗，請檢查網路後再進來一次'; });
+    S.last = performance.now(); frame(S.last); requestAnimationFrame(() => { ld.done(); ctl.loaded = true; setTimeout(() => { if (!S.dead && !S.lost) env.prepLater().catch(e => console.warn('prepLater', e)); }, 400); ok(st); }); }, e => { console.error(e); ld.fail('島上的花草樹木載入失敗，請檢查網路後再進來一次'); no(e); }), 30); })).catch(e => { console.error(e); ld.fail('島上的花草樹木載入失敗，請檢查網路後再進來一次'); });
   return ctl;
 }

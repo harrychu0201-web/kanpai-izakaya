@@ -2833,7 +2833,12 @@ def sc_h3load(b, base):
     try:
         c.dismiss_modals()
         c.page.evaluate("Date.prototype.getHours=()=>22;CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+        c.page.evaluate("window.__ld=[];(function f(){const e=document.querySelector('.islld');if(e)__ld.push([e.classList.contains('n'),e.querySelectorAll('.ilmap>i').length,e.querySelector('.ilbar b').style.transform]);requestAnimationFrame(f)})()")
         c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+        ld = c.page.evaluate("__ld")   # 2026/12/26 載入畫面：自己的島是線稿上色、晚上用夜景；進度只往前；進島後要收掉
+        ps = [float(x[2].split('(')[1].split('%')[0]) for x in ld if '%' in x[2]]
+        if not ld or not ld[-1][0] or ld[-1][1] < 20 or ps != sorted(ps) or c.page.evaluate("!!document.querySelector('.islld')"):
+            raise AssertionError('島的載入畫面不對：%s 進度 %s' % (ld[-1:], sorted(set(ps))))
         if c.page.evaluate("!(HOME3.env.QS.t0>0)"):
             raise AssertionError('載入畫面收掉時，整座島還沒先畫過一次（會在玩家看到島之後才頓）')
         for _ in range(3):
