@@ -1,3 +1,4 @@
+import { fitHead, chinLift } from './headProfile.js';
 /* 戶外人物：由小美、小夜原檔減面。保留臉部 UV，依肩、髖、頸拆成可動零件。
    帽沿外翻、帽帶壓住帽冠，鏡圈由細金屬線彎成，鼻樑與鏡腳分開。
    書包為圓角皮面，外袋較淺、扣環磨亮。髮束由髮根向下收細。 */
@@ -226,6 +227,7 @@ export async function resident(spec,p){
  geo.setIndex(all.I);
  const skin=new SkinnedMesh(geo,mat), inv=bones.map(g=>new Matrix4().makeTranslation(-g.position.x,-g.position.y,-g.position.z));
  body.add(skin);skin.bind(new Skeleton(bones,inv),new Matrix4());
+ fitHead(H, .032, .019);
  // 範圍寫死，免得每人進場時逐點計算；留寬一點，揮手、坐下、拿柺杖都在裡面。
  skin.boundingSphere=new Sphere(new Vector3(0,.85,0),1.35);
  for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
@@ -248,7 +250,7 @@ export async function resident(spec,p){
      joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
    }
    H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze;
-   H.rotation.x=.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
+   H.rotation.x=-chinLift+.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
    H.rotation.z=g.roll;
    B.rotation.y=g.twist;
    body.rotation.set(g.lean,0,g.sway);

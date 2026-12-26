@@ -1,3 +1,4 @@
+import { fitHead, chinLift } from './headProfile.js';
 /* 捏角色（2026/11/29）：我的島的人物改用 VRoid 格式的 3D Q 版角色，玩家可以自己捏。
    零件庫 AVLIB：每一個 .vrm 是作者在 VRoid 捏好的一個角色，拆成「髮型、臉、上衣、下身、鞋子」五種零件；
    玩家從不同角色挑零件組合，再用調色盤改髮色、眼睛、膚色、衣服顏色。
@@ -437,6 +438,7 @@ export function makeAvatar(avIn, opt) {
     /* Q 版比例 */
     const sc = (k, s) => { if (rig[k]) rig[k].b.scale.setScalar(s); };
     sc('spine', CHIBI.spine); sc('head', CHIBI.head / CHIBI.spine);
+    if (rig.head) fitHead(rig.head.b, .01, .008);
     if (av.f.fw && rig.head) rig.head.b.scale.x *= 1 + .04 * av.f.fw;   /* 臉寬：頭（連頭髮）左右寬一點／窄一點 */
     /* 手腳：沿著骨頭方向縮短、粗細幾乎不變（變短變胖才像 Q 版） */
     const limb = (k, kc, [len, th]) => { const r = rig[k], rc = rig[kc]; if (!r) return; if (!rc) { r.b.scale.setScalar(len); return; } const d = rc.b.position, a = [Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)], i = a.indexOf(Math.max(...a)); const v = [th, th, th]; v[i] = len; r.b.scale.set(v[0], v[1], v[2]); };
@@ -502,7 +504,7 @@ function pose(A, moving, t, o2) {
   if (o2.hold) { setRot(R.rightUpperArm, -1.05, .35, arm - .35); setRot(R.rightLowerArm, 0, .75, 0); }   /* 拿著竹籤往前伸 */
   if (o2.wave > 0 && !lie) { const k = Math.min(1, (1.7 - o2.wave) * 6, o2.wave * 5); q = o2.waveL ? -1 : 1, N = o2.waveL ? 'left' : 'right'; setRot(R[N + 'UpperArm'], 0, 0, q * (arm - k * 1.95)); setRot(R[N + 'LowerArm'], 0, q * .15 * (1 - k), -q * k * (.75 + .38 * Math.sin(t * 13))); }   /* 揮手 */
   setRot(R.spine, .03 * w + br * .5, g ? g.twist : 0, 0);
-  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -.04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist * .5 : 0), g ? g.roll : 0);
+  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -chinLift - .04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist * .5 : 0), g ? g.roll : 0);
   if (g) { A.body.rotation.set(g.lean, 0, g.sway); A.body.position.set(g.side, A.bodyY - g.drop, 0); }
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */
