@@ -627,7 +627,7 @@ export function island(o) {
     if (p.lx !== undefined) { const dx = p.x - p.lx, dz = p.z - p.lz; if (dx * dx + dz * dz > 1e-6) p.hd2 = Math.atan2(dx, dz); p.gd = Math.hypot(dx, dz) / (p.h * .9); }
     p.lx = p.x; p.lz = p.z;
     if (look && look !== p) p.hd2 = Math.atan2(look.x - p.x, look.z - p.z);
-    if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * 12); }
+    if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * (p === me && S.lookMe ? 3.5 : 12)); }
     if (p.ch.resident) {
       p.fishing = !!p.rod || !!(p.guest && p.stay && !p.sit && !p.camp);
       p.greeting = !p.moving && !p.sit && !p.fishing && Math.hypot(p.x-me.x,p.z-me.z)<2.4;
@@ -1115,7 +1115,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
     fv: fishing, dbgR: renderer, camSet(p, d, y) { S.pitch = S.pitchT = p; S.dist = S.distT = S.camD = d; if (y != null) S.yaw = S.yawT = y; }, tiny: () => tinyL.filter(q => q._tiny).length, camInfo() { return [camera.position.toArray(), camera.fov, renderer.info.render.calls, camera.quaternion.toArray()]; },
-    moveState() { return { jy: +(me.jy || 0).toFixed(3), air: +(me.air || 0).toFixed(2), spd: +S.spd.toFixed(2), fast: +S.fastK.toFixed(2), yaw: S.yaw, puffs: hopper.puffs, react: hopper.log(), jump: jumpBtn.classList.contains('on') }; },
+    moveState() { return { hd: me.hd, look: !!S.lookMe, jy: +(me.jy || 0).toFixed(3), air: +(me.air || 0).toFixed(2), spd: +S.spd.toFixed(2), fast: +S.fastK.toFixed(2), yaw: S.yaw, puffs: hopper.puffs, react: hopper.log(), jump: jumpBtn.classList.contains('on') }; },
     npcAt(i, x, z) { const p = npcs.filter(q => !q.gone && !q.q && !q.wk && !q.rod)[i]; if (!p) return null; Object.assign(p, { x, z, state: 'pose', poseWalk: false, hopT: 0 }); return p.d ? p.d.id : 1; },
     hideMe(v) { S.hideMe = !!v; },
     reskin(i, spr) { const p = npcs.filter(q => !q.gone)[i]; if (!p || !o.walk || !o.walk[spr]) return false;
@@ -1234,6 +1234,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     for (const p of npcs) p.y = p.gy != null ? p.gy : (p.wk || p.q) && p.x >= PIER[0] && p.x <= PIER[2] && p.z >= PIER[1] && p.z <= PIER[3] ? Math.max(.3, H(p.x, p.z)) : H(p.x, p.z);
     for (const p of npcs) if (p.hop > 0) { p.hop = Math.max(0, p.hop - dt * 1.1); p.y += Math.abs(Math.sin(p.hop * Math.PI * 2)) * .45; }
     for (const r of rods) { r.fl.position.y = r.fy + Math.sin(t * 1.7 + r.p.ph) * .05; r.fl.rotation.z = Math.sin(t * 1.3 + r.p.ph) * .2; }
+    /* 站著沒事 4 秒，自己慢慢轉過來看鏡頭（平常都背對，看不到臉）；一走路或轉鏡頭就取消 */
+    if (me.moving || pd || pinch || S.yv || S.fp || S.mode !== 'walk' || S.ent || S.seat || S.talk || me.jy || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) { S.idT = 0; S.lookMe = null; }
+    else if ((S.idT = (S.idT || 0) + dt) > 4 && !S.lookMe) S.lookMe = { a: Math.atan2(camPos.x - me.x, camPos.z - me.z) };
     /* 鏡頭 */
     let tx = me.x, tz = me.z; if (S.mode === 'edit') { tx = myHouse.x; tz = myHouse.z + (myHouse.f === 2 ? -1 : 1) * 3.2; }
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 8); S.cam.z += (tz - S.cam.z) * Math.min(1, dt * 8); S.cam.y += ((S.mode === 'edit' ? 1.8 : 1.1 + (S.seat ? H(me.x, me.z) : me.y)) - S.cam.y) * Math.min(1, dt * 4);

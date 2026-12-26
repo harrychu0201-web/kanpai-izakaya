@@ -3441,6 +3441,40 @@ def sc_islandmove(b, base):
         c.close()
 
 
+def sc_islandcam(b, base):
+    """鏡頭放低看得到臉（2026/12/26 Harry「視角有點太高」）：進島的角度、壓到最低時整個人還在畫面裡、房子在中間不擋、站著會轉過來、視角按鈕在畫面上、電腦從「中」開始。"""
+    for prof in ({'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True, 'device_scale_factor': 1}, {'viewport': {'width': 1280, 'height': 640}}):
+        c = Ctx(b, base, profile=prof); pg = c.page; E = pg.evaluate; W = pg.wait_for_timeout
+
+        def must(ok, why):
+            if not ok:
+                raise AssertionError(why)
+        try:
+            c.open(); c.dismiss_modals()
+            E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='Harry';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();localStorage.setItem('izakaya-home-guests',JSON.stringify({d:frDay(),a:[]}));coopPanel()")
+            W(400); c.click('.modal [data-act=h3open]', wait=300); p = i3_wait(c, '鏡頭'); i3_hud(c)
+            must(.15 < p['pitch'] < .35, '進島的鏡頭又變高了：%s' % p['pitch'])
+            must('高' not in E("HOME3.qLabel()"), '自動畫質不該從「高」開始')
+            for a, d in ((.25, 9), (.04, 7), (.04, 14)):
+                E("([a,d])=>{HOME3.teleport(3,14);HOME3.camSet(a,d,.16)}", [a, d]); W(2500)
+                q = E("(()=>{const m=HOME3.probe().me,h=HOME3.heights().me;return [HOME3.px(m.x,.1,m.z).y,HOME3.px(m.x,h,m.z).y,innerHeight]})()")
+                must(0 < q[1] < q[0] < q[2], '鏡頭 %s／%s 時人沒有整個在畫面裡：腳 %s 頭 %s（高 %s）' % (a, d, *q))
+            pg.keyboard.down('w'); W(1200); pg.keyboard.up('w')
+            for _ in range(80):
+                W(400); m = E("HOME3.moveState()")
+                if m['look'] and abs(math.atan2(math.sin(m['hd'] - m['yaw']), math.cos(m['hd'] - m['yaw']))) < .3:
+                    break
+            else:
+                raise AssertionError('站著很久沒有轉過來看鏡頭：%s' % m)
+            pg.keyboard.down('d'); W(900); must(not E("HOME3.moveState().look"), '走路了還在看鏡頭'); pg.keyboard.up('d')
+            E("()=>{HOME3.teleport(-8,-28);HOME3.camSet(.25,9,0)}"); W(3500); z = E("HOME3.camInfo()[0][2]")
+            must(z < -25, '拉麵屋擋在鏡頭和人中間，鏡頭沒有拉近：%s' % z)
+            if c.errors:
+                raise AssertionError('JS 錯誤：%s' % c.errors[:3])
+        finally:
+            c.close()
+
+
 def sc_islandkeys(b, base):
     """日記拉板、功能鍵、時間和角色對調（2026/12/26 Harry 看示意圖後「把時間和角色替換好了 做完就直接上線」）。真觸控，七種螢幕量不互相蓋住。"""
     seed = {'at': 1, 'q': {'s': {'pier': 4, 'candy': 3, 'lamp': 1}, 'f': {'pw': 1, 'l0': 1, 'l1': 1}}}
@@ -6851,7 +6885,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

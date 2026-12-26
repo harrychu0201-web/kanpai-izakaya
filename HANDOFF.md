@@ -13,6 +13,12 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C60 · Claude 已上線，等 Harry 用手機和電腦試 · 我的島鏡頭放低、視角按鈕、減輕負擔（Harry 2026/12/26「視角有點太高」「視角也可以拉出來放」「還是有一點卡卡的」→ 看對照圖後「做吧，手機電腦都有用」）。動 `dev/home3d/` 的 `island.js`、`env.js`、`garden.js`。
+- 平常鏡頭改成 `CAM0`（.25／9，原本 .6／11）；壓低時抬頭的量看距離，人不會被擠出畫面；鏡頭和人中間有房子會拉近（`CAMBOX`，新房子要加進去）。
+- 站著 4 秒會自己轉過來看鏡頭（`S.lookMe`，獨立一個 commit）。
+- 減量：自己的家和門併材質、街景 24 格一塊改 64、遠到不足 5 點的零件用圖層關掉（`hideTiny`）、地面最後畫、白天沒看著太陽時不算光暈（逐像素比對 12 個角度一樣）。電腦自動畫質從「中」開始。同樣的低角度每格繪製 347 → 約 250。
+- 測過：proof、`islandcam`（新）、islandmove、islandkeys、islandbig、islandnight、home3d、h3load、h3smooth、garden、avatar、sit、fishing、walkers。沒測：真機每秒幾格。
+
 C59 · Claude 已上線，等 Harry 用手機試 · 我的島日記拉板、功能鍵、時間和角色對調（Harry 2026/12/26 看示意圖後「把時間和角色替換好了 做完就直接上線」）。動 `dev/home3d/` 的 `island.js`（介面）、`quests.js`（`pages`／`now`、可撿的標 `pick`）、`life.js`（`open` 可指定分頁）。
 - 功能鍵 `.i3key` 在「跳」左上角：`keyBtn(按鈕, 圖示, 字)`；撿東西優先於坐下。`actFind` 回傳 `pick:1` 就走這顆。長椅、躺椅頭上的氣泡拿掉了；屋裡（我的家、我的店）沒動。
 - 日記只列進行中的小故事，新故事在 `pages()` 的 `add(…, done)` 標完成條件。
