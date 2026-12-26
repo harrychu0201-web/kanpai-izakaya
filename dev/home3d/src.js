@@ -56,7 +56,7 @@ export function cozyOf(d) {
 export function starsOf(c) { let s = 0; STARS.forEach((x, i) => { if (c >= x[0]) s = i; }); return s; }
 export const dailyIncome = c => Math.min(80000, 3000 + c * 400);
 export function freshHome(name) {
-  return { v: 1, name: name || '我的小店', fl: 'wood', wa: 'tsuchi', fo: { wood: 1 }, wo: { tsuchi: 1 }, cl: 0, gc: {},
+  return { v: 1, name: name || '我的居酒屋', fl: 'wood', wa: 'tsuchi', fo: { wood: 1 }, wo: { tsuchi: 1 }, cl: 0, gc: {},
     it: [['register', 7, 1, 0], ['counter', 4, 1, 0], ['stool', 4, 2, 0], ['stool', 5, 2, 0], ['table', 1, 4, 0], ['chair', 1, 3, 0], ['chair', 2, 5, 2], ['lantern', 8, 5, 0], ['menu', 3, 0, 0], ['beer', 1, 4, 0], ['edamame', 2, 4, 0], ['pine', 7, 1, 0]],
     inv: { chair: 2, maneki: 1, ajisai: 1, zabu: 2 } };
 }
@@ -984,7 +984,7 @@ export function start(o) {
     else if (a === 'build') setMode('build');
     else if (a === 'done') setMode('walk');
     else if (a === 'rename') openRename();
-    else if (a === 'nameok') { const v = (pan.querySelector('#h3name').value || '').trim().slice(0, 12); if (v) { D.name = v; drawSign(); changed(); } pan.classList.remove('on'); }
+    else if (a === 'nameok') { const v = (pan.querySelector('#h3name').value || '').trim().slice(0, 12); if (v) { if (v !== D.name) D.nc = 1; D.name = v; drawSign(); changed(); } pan.classList.remove('on'); }
     else if (a === 'board') { if (S.mode !== 'walk') return; if (o.island) openBoard(); else walkThen(BOARD.x, BOARD.z + 1, openBoard); }
     else if (a === 'claim') claimGifts();
     else if (a === 'fp') { S.fp = !S.fp; FPPREF.v = S.fp; hudBtns(); }
