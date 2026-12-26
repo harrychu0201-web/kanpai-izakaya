@@ -16,6 +16,7 @@ import { ITEMS, IT, CATS, HCATS, FLOORS, WALLS, build, lam, bas, ctex, rrect, GL
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { legMat, legLoad, legTick } from './legs.js';
 import { AV_ON, makeAvatar } from './avatar.js';
+import { fkeys } from './fkey.js';
 import { makeHomeLook, shadeWall, homeHud, HOMECSS } from './homelook.js';
 import { cozyBuild, cozyRoom, cozyCat } from './cozy.js';
 import { shopRoom } from './shopcozy.js';
@@ -636,8 +637,9 @@ export function start(o) {
   const selBar = U(el('div', 'h3sel'));
   const topBar = U(el('div', 'h3top'));
   const pan = U(el('div', 'h3pan'));
-  const exitBtn = U(el('button', 'h3door', NEW ? '出門' : '🚪 出門')); exitBtn.type = 'button'; exitBtn.dataset.h3 = 'exit';
-  const seatBtn = U(el('button', 'h3door', '🪑 坐下')); seatBtn.type = 'button'; seatBtn.dataset.h3 = 'seat';
+  /* 島上的家和店：出門、坐下跟島上同一顆功能鍵、同一個位置；從首頁直接開的舊店沒有出門，坐下照舊 */
+  const fk = NEW && fkeys(el('div', 'i3pad', '', U(el('div', 'fkdock'))), 'h3'), exitBtn = fk && fk('exit'), seatBtn = fk ? fk('seat') : U(el('button', 'h3door'));
+  if (!fk) { seatBtn.type = 'button'; seatBtn.dataset.h3 = 'seat'; }
   /* 坐椅子、躺床（2026/12/02）：家具上的座位位置（家具本身的座標，正面朝 +z），座面高度用往下打射線量（Kenney 模型和程式畫的都準） */
   const SEATDEF = { chair: [[0, .02]], stool: [[0, 0]], zabu: [[0, 0]], bench: [[-.5, 0], [.5, 0]], sofa: [[-.46, .1], [.46, .1]], armchair: [[0, .1]], bed: [[0, .85, 'lie']] };
   const seatRay = new Raycaster(), seatDown = new Vector3(0, -1, 0), seatO = new Vector3();
@@ -1093,10 +1095,11 @@ export function start(o) {
       }
     }
     if (o.island && !S.exited && me.z > RD + .5 && S.mode === 'walk') { S.exited = true; try { cb.exit && cb.exit(); } catch (_) { } return; }
-    if (ISL) { const nd = S.mode === 'walk' && !S.exited && me.z > RD - 2 && Math.abs(me.x - DX) < 2; exitBtn.classList.toggle('on', nd); if (nd) { const lowF = S.low && S.low.front, pp = proj(NEW && lowF ? new Vector3(DX, 0, RD + 1.5) : new Vector3(DX, lowF ? .5 : 2.7, RD - .15)), r = rect(); if (NEW) exitBtn.classList.toggle('low', !!lowF); exitBtn.style.left = (pp.x - r.left) + 'px'; exitBtn.style.top = (NEW ? Math.min(pp.y - r.top, r.height - 12) : pp.y - r.top) + 'px'; } }
+    if (ISL) exitBtn.set(S.mode === 'walk' && !S.exited && !S.seat && me.z > RD - 2 && Math.abs(me.x - DX) < 2 ? 'door' : '', '出門');
     nearSeat = null;
     if (S.mode === 'walk' && !S.seat) { let bd = 1.4; for (const e of placed) { if (!SEATDEF[e.k]) continue; if (Math.abs(e.g.position.x - me.x) > 3 || Math.abs(e.g.position.z - me.z) > 3) continue; for (const q of seatsOf(e) || []) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd && !taken(q)) { bd = d; nearSeat = q; } } } }
-    if (S.seat || (nearSeat && !exitBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = NEW ? (S.seat ? '起來' : st.k === 'lie' ? '躺下' : '坐下') : S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
+    if (NEW) { const st = S.seat || nearSeat, on = st && !exitBtn._s; seatBtn.set(!on ? '' : S.seat ? 'up' : st.k === 'lie' ? 'lie' : 'sit', S.seat ? '起來' : st && st.k === 'lie' ? '躺下' : '坐下'); }
+    else if (S.seat || nearSeat) { const st = S.seat || nearSeat; seatBtn.textContent = S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
     else seatBtn.classList.remove('on');
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .06 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .05 : st.y - me.h * .42; } else { me.pose = null; me.y = 0; }
     const wasIn = S.inside; S.inside = me.z < RD - .05;
