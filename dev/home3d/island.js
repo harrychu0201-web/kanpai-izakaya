@@ -9,7 +9,7 @@ import {
   BackSide, DoubleSide, RepeatWrapping, AdditiveBlending, Vector3, Vector2, Raycaster, Plane, PCFShadowMap, ExtrudeGeometry,
   TubeGeometry, CatmullRomCurve3, InstancedMesh, Object3D, Matrix4, Points, PointsMaterial, Box3,
 } from 'three';
-import { makeLean } from './lean.js';
+import { makeLean, glowBatch } from './lean.js';
 import { legMat, legLoad, legTick } from './legs.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NPCS, KIND } from '../town3d/npcs.js';
@@ -590,10 +590,10 @@ export function island(o) {
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
   { const skip = new Set([boatG, notice, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
     const ms = []; for (const c of scene.children.slice()) collectStatic(c, skip, ms); const wp = new Vector3();
-    const BLK = 32;   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
+    const BLK = 24, BL2 = 128;   /* 素色的切小塊（lean.js 會再合成一次畫，只跳過看不到的）；有貼圖的三角形少，切大塊省次數 */ //   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
     const plain = ms.filter(isPlain), rest = ms.filter(m => !plain.includes(m));
     colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); });
-    mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); }); }
+    mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / BL2) + ',' + Math.floor(wp.z / BL2); }); }
   /* 碼頭範圍可以走 */
   const PIER = [8.5, IZ + 4, 11.5, IZ + 19];
   let Q = null;   /* 島上的小故事（quests.js），只有自己的島才有 */
@@ -1300,13 +1300,13 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (env.direct && l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !(l.userData.pool && env.direct); }   /* 「低」：地上的光已經算進路燈光圖，不用再疊光圈 */
    
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
-    hideTiny(dt); lean.update(dt, ch);
+    hideTiny(dt); lean.update(dt, ch); if (glowB) glowB.sync();
     env.update(dt, me.x, me.z, S.camD || S.dist); env.render(dt);
     if (S.snap) { const f = S.snap, c = document.createElement('canvas'), w = cv.width, h = cv.height, r = 3 / 2, sw = Math.min(w, h * r), sh = sw / r; S.snap = null; c.width = 1080; c.height = 720; c.getContext('2d').drawImage(cv, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 1080, 720); f(c); }   /* 畫完同一格馬上抓，畫面才不會是空的 */
   }
   /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */
-  const lean = makeLean(scene, camera);
-  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); await lean.ground(env.terrain, 48); return lean.run(L); }
+  let glowB = null; const lean = makeLean(scene, camera, { own: () => myHouse && myHouse.g, leaf: SOFTM.leaf });
+  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); glowB = glowBatch(scene, lamps, GLOW); await lean.ground(env.terrain, 120); return lean.run(L); }
   /* 由近畫到遠：被前面的房子擋住的地方，顯示卡就不用再算一次顏色。合併過的街景原點都在島中間，要用自己的範圍算遠近 */
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object._ld ?? a.z) - (b.object._ld ?? b.z) || a.id - b.id);
   /* 模型載入完才開始畫（御覽版：模型內嵌在頁面裡） */
