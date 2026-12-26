@@ -82,20 +82,20 @@ const SHOPS = [{ x: -22, z: -24, k: 'izakaya', n: '居酒屋' }, { x: -8, z: -24
 
 const CSS = FUNCSS + `
 .i3hud{position:absolute;right:max(14px,var(--sa-right,env(safe-area-inset-right,0px)));top:96px;display:flex;flex-direction:column;gap:12px;z-index:3}
-.townBook:not([hidden]){display:grid;place-items:center;position:absolute;inset:0;background:#12333b88;z-index:25;pointer-events:auto;color:#224549}
-.townBook section{display:grid;grid-template-columns:43% 57%;width:min(730px,96%,186vh);height:min(444px,94%);overflow:hidden;background:#fbf4e4;border:2px solid #d9c19d;box-shadow:0 8px 28px #19211977;border-radius:19px;text-align:left}
-.townBook .chart{width:100%;height:100%;min-height:0;background:#549fa9}
+.townBook:not([hidden]){display:grid;place-items:center;position:absolute;inset:0;background:#4a403466;z-index:25;pointer-events:auto;color:#4a4034}
+.townBook section{display:grid;grid-template-columns:43% 57%;width:min(730px,96%,186vh);height:min(444px,94%);overflow:hidden;background:#fbf4e4;border:2px solid #e4d5b6;box-shadow:0 8px 28px #4a403455;border-radius:19px;text-align:left}
+.townBook .chart{width:100%;height:100%;min-height:0;background:#8cc6c0}
 .townBook .guide{padding:clamp(6px,2vh,16px);display:flex;flex-direction:column;gap:1vh;overflow:auto}
 .townBook header{display:flex;align-items:center;gap:10px;font-size:clamp(18px,5vh,26px);font-weight:900}
-.townBook small{color:#ae4833;font-size:14px}
-.townBook button{font:inherit;font-weight:bold;cursor:pointer;background:#fff9ea;color:#25494b;border:1px solid #cdb68f;border-radius:11px;min-height:34px}
+.townBook small{color:#a8573c;font-size:14px}
+.townBook button{font:inherit;font-weight:bold;cursor:pointer;background:#fffaf0;color:#4a4034;border:1px solid #e0cfab;border-radius:11px;min-height:34px}
 .townBook header button{margin-left:auto;width:36px;line-height:1}
 .townBook .destinations{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1}
 .townBook .destinations button{text-align:left;display:flex;align-items:center;gap:6px;font-size:clamp(12px,2vw,17px)}
-.townBook .destinations .chosen,.townBook .route button:last-child{background:#205558;color:#ffefcb}
-.townBook .destinations b{font-size:13px;border:1px solid #b9482c;background:#ffebc7;color:#b9482c;padding:3px;border-radius:50%;width:24px;text-align:center}
+.townBook .destinations .chosen{background:#efc981;border-color:#d9ad5c}.townBook .route>button:last-child{background:#5a754b;border-color:#4d6640;color:#fffaf0}
+.townBook .destinations b{font-size:13px;border:1px solid #c4694c;background:#fff3dc;color:#a8573c;padding:3px;border-radius:50%;width:24px;text-align:center}
 .townBook .route{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:14px}.townBook .route div{grid-column:span 2}
-.townBook .nbTrip{font-size:12px;min-height:36px;padding:1px 5px;color:#16605f;background:#fff8e5}
+.townBook .nbTrip{font-size:12px;min-height:36px;padding:1px 5px;color:#6b5338;background:#fbf0d8}
 .townBook[hidden]{display:none}.townBook button{min-height:44px}.townBook .guide{min-height:0}.townBook section{grid-template-rows:minmax(0,1fr)}
 .home3 .twtop{background:none}
 .i3tb{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;color:#fff3d6;font-size:28px;line-height:1;padding:0 4px;border-radius:50%;text-shadow:0 2px 4px #000a;cursor:pointer}
@@ -504,7 +504,7 @@ export function island(o) {
   const notice = new Group(); notice.position.set(6.5, 0, -3.45); notice.rotation.y = -Math.PI / 4; scene.add(notice);
   { box(.12, 1.8, .12, '#6b3f1f', -.8, .9, 0, notice); box(.12, 1.8, .12, '#6b3f1f', .8, .9, 0, notice); const t = ctex(256, 160, (x, w, h) => { x.fillStyle = '#c4a47c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7d5a40'; x.lineWidth = 10; x.strokeRect(0, 0, w, h); x.fillStyle = '#fff8ea'; x.fillRect(20, 30, 100, 70); x.fillStyle = '#ffe0ea'; x.fillRect(135, 22, 100, 80); x.fillStyle = '#3a2a1a'; x.font = `900 26px ${FONT}`; x.textAlign = 'center'; x.fillText('島の掲示板', w / 2, h - 18); }); const b = new Mesh(new BoxGeometry(1.8, 1.1, .1), [lam('#6b3f1f'), lam('#6b3f1f'), lam('#6b3f1f'), lam('#6b3f1f'), new MeshBasicMaterial({ map: t }), lam('#6b3f1f')]); b.position.y = 1.4; b.castShadow = true; notice.add(b); solids.push([3.8, -5.4, 5.4, -3.8]); }
   // Cherry walk, hill lane and the east promenade.
-  for(const [x,z] of [[-68,-3],[-56,-3],[-49,-3],[-42,-3],[-68,3],[-56,3],[-42,3],[-57,-13],[-42,12],[-70,-30],[-58,-30],[-43,-30],[-31,-31],[-15,-31],[14,-31],[31,-31],[41,-31],[56,-31],[67,-31],[78,-31],[66,-12],[80,-12],[80,5],[70,12],[76,12],[-26,6],[27,-9],[-25,-9]]) tree(x,z,1.02,x<0?'pink':'green');
+  for(const [x,z] of [[-68,-3],[-56,-3],[-49,-3],[-42,-3],[-68,3],[-56,3],[-42,3],[-57,-13],[-62,12],[-70,-30],[-58,-30],[-43,-30],[-31,-31],[-15,-31],[14,-31],[31,-31],[41,-31],[56,-31],[67,-31],[78,-31],[66,-12],[80,-12],[80,5],[70,12],[76,12],[-26,6],[27,-9],[-25,-9]]) tree(x,z,1.02,x<0?'pink':'green');
   for(const [x,z] of [[-70,2.8],[-54,2.8],[-40,-2.8],[-60,-32],[-18,-32],[18,-32],[54,-32],[80,-3],[69,3]])lampPost(x,z);
   for(const [x,z] of [[-61,3],[-45,-3],[-15,-38],[42,-38],[71,3],[78,3],[27,-3],[-26,-3]]){
     bench(x,z,z===3?Math.PI:0);flowerBed(x+2.2,z,0);solidC.push([x+2.2,z,.66]);
@@ -807,16 +807,16 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const paper=()=>`<svg class="chart" viewBox="-135 -242 270 310" aria-label="島嶼沿岸與實際路線">
     <defs><pattern id="seaLine" patternUnits="userSpaceOnUse" width="23" height="13"><path d="M0 6q6 -5 11 0t12 0" fill="none" stroke="#ffffff35"/></pattern></defs>
     <rect x="-135" y="-242" width="270" height="310" fill="url(#seaLine)"/>
-    <path d="M-98 36Q-110 12 -103 -46T-113 -161Q-122 -226 -69 -215L-17 -223Q18 -211 50 -214Q111 -227 108 -178L113 -105L104 -64Q114 -21 105 15Q103 43 78 42L-24 44Z" fill="#97bd76" stroke="#ffe5a3" stroke-width="6"/>
-    <path d="M-94 -177Q-72 -199 -43 -160T6 -144Q44 -174 71 -197T87 -100Q68 -43 26 -72L-27 -67Q-97 -58 -94 -177" fill="#639773"/>
-    <path d="M-63 -114l27 -39 12 16 10 -31 32 54Z" fill="#d3d697" stroke="#e7edb0" stroke-width="2"/>
-    <path d="M-74 -35V16H84V-35Z" fill="#d6d589"/>
+    <path d="M-98 36Q-110 12 -103 -46T-113 -161Q-122 -226 -69 -215L-17 -223Q18 -211 50 -214Q111 -227 108 -178L113 -105L104 -64Q114 -21 105 15Q103 43 78 42L-24 44Z" fill="#b3c988" stroke="#f5e2b0" stroke-width="6"/>
+    <path d="M-94 -177Q-72 -199 -43 -160T6 -144Q44 -174 71 -197T87 -100Q68 -43 26 -72L-27 -67Q-97 -58 -94 -177" fill="#8fae74"/>
+    <path d="M-63 -114l27 -39 12 16 10 -31 32 54Z" fill="#dccb9c" stroke="#efe3bf" stroke-width="2"/>
+    <path d="M-74 -35V16H84V-35Z" fill="#e6d8a6"/>
     ${PATHS.map(p=>'<polyline points="'+p.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#fce5ab" stroke-width="2.2" stroke-dasharray="4 2"/>').join('')}
     ${ROADS.map(([x,z,u,v])=>'<path stroke="#fff2cf" stroke-width="3" d="M'+x+' '+z+'L'+u+' '+v+'"/>').join('')}
-    ${[...HOUSES,...SHOPS].map(h=>'<path fill="'+(h.own?'#ac3232':'#98573e')+'" d="M'+h.x+' '+(h.z-4)+'l4 4v4h-8v-4Z"/>').join('')}
-    <circle r="5" fill="#77c9d5" stroke="white"/><path d="M10 38v17" stroke="#805338" stroke-width="4"/>
+    ${[...HOUSES,...SHOPS].map(h=>'<path fill="'+(h.own?'#c4694c':'#a87a50')+'" d="M'+h.x+' '+(h.z-4)+'l4 4v4h-8v-4Z"/>').join('')}
+    <circle r="5" fill="#7dbdb8" stroke="#fffaf0"/><path d="M10 38v17" stroke="#805338" stroke-width="4"/>
     ${CABINS.map((h,i)=>`<g transform="translate(${h.x} ${h.z})" data-cabin="${i}" style="cursor:pointer"><title>步行到${h.name}</title><circle r="11" fill="transparent"/><path fill="#905031" stroke="#fff2cf" stroke-width="1.3" d="M-5 0L0 -5L5 0V5H-5Z"/></g>`).join('')}
-    ${stops.map(([n,x,z],i)=>`<g transform="translate(${x} ${z})" data-dest="${i}" style="cursor:pointer"><circle r="13" fill="transparent"/><circle r="8.3" stroke="white" stroke-width="1.4" fill="${marks&1<<i?'#bd4933':'#224656'}"/><text y="3.8" text-anchor="middle" font-size="11" font-weight="900" fill="white">${i+1}</text></g>`).join('')}
+    ${stops.map(([n,x,z],i)=>`<g transform="translate(${x} ${z})" data-dest="${i}" style="cursor:pointer"><circle r="13" fill="transparent"/><circle r="8.3" stroke="white" stroke-width="1.4" fill="${marks&1<<i?'#c4694c':'#8a6040'}"/><text y="3.8" text-anchor="middle" font-size="11" font-weight="900" fill="white">${i+1}</text></g>`).join('')}
     <circle cx="${me.x}" cy="${me.z}" r="4.5" fill="#ffbd31" stroke="#702b15" stroke-width="1.8" pointer-events="none"/>
     <text x="-120" y="-219" font-weight="bold" fill="#fff">↑ N</text></svg>`;
   function openAtlas(){
@@ -854,7 +854,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     }
     if(!dest){toast('找不到安全落腳處');return}
     goal=-1;S.tgt=null;S.keys={};nearDoor=null;ctl.teleport(...dest);
-    me.lx=me.x;me.lz=me.z;S.yaw=S.yawT=0;S.dist=S.distT=11;
+    me.lx=me.x;me.lz=me.z;S.yaw=S.yawT=0;S.dist=S.distT=11;W?.seed(1);
     toast(n);survey();
   };
 
@@ -1042,13 +1042,15 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 路人（walkers.js）：人數看 crowd.js */
   const camp = makeCamp({ scene, camera, me, guests, H, findPath, blocked, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), env, bubT, ctex, toast, max: mobile ? 5 : 7, hour: hourNow, fishing: p => rods.some(r => r.p === p), mySeat: () => S.seat, talking: () => S.talk, closeCard, loaded: () => ctl.loaded }, campAt);
   const fun = makeCampFun({ root, scene, me, H, camp, seat: () => S.seat, sitOn, standUp, toast, busy: () => S.mode !== 'walk' || !!S.ent || !!S.talk || !!(Q && Q.talking) || !!(life && life.busy), snap: f => { S.snap = f; }, look: (y, p, d) => { if (S.fp) return; while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; S.pitchT = p; S.distT = d; }, photo: (c, n) => { try { cb.photo ? cb.photo(c, n) : toast('拍好了！'); } catch (e) { console.warn('photo', e); } } });
-  const W = o.walk ? makeWalkers({ scene, camera, me, npcs, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), mkPerson: (src, h, resident) => mkPerson(src, h * NPCK, {resident}), NODES, findPath, blocked, flower: { x: POT[0], z: POT[1], open: () => !!G && G.open(), line: () => G.line() }, pier: PIER, rod: addRod, unrod: unRod, hour: hourNow, ctex, rrect, FONT, bubT, big: !mobile, crowd: crowd.walkers,
+  const W = o.walk ? makeWalkers({ scene, camera, me, npcs, rgt: (S.rgt = S.rgt || new Vector3(1, 0, 0)), mkPerson: (src, h, resident) => mkPerson(src, h * NPCK, {resident}), NODES, findPath, blocked, flower: { x: POT[0], z: POT[1], open: () => !!G && G.open(), line: () => G.line() }, pier: PIER, rod: addRod, unrod: unRod, hour: hourNow, ctex, rrect, FONT, bubT, notice: [notice.position.x, notice.position.z], wide: 1, big: !mobile, crowd: crowd.walkers,
     off: id => !!(Q && Q.off(id)),
     taken: () => npcs.filter(p => !p.gone && !p.wk && p.d && /^mob\d$/.test(p.d.spr)).map(p => +p.d.spr[3]) }) : null;
   /* 島上的小故事（quests.js） */
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
   const ctl = {
+    /* 檢查用：這個點有沒有被東西佔住 */
+    blockedAt: (x, z, r) => blocked(x, z, r || .3),
     atlasRoutes() {
       const can = (x,z) => !!findPath(0,12,x,z);
       return { doors: DOORS.map(d=>can(d.face.x,d.face.z-d.inw*.9)), stops: stops.map(([,x,z])=>can(x,z)) };

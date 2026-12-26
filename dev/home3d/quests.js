@@ -38,6 +38,9 @@ export function makeQuests(C) {
   const flag = k => { if (f(k)) return; q.f[k] = 1; dirty = true; C.save(); };
   const night = () => { const h = C.hour(); return h >= 18.9 || h < 4.6; }, late = () => { const h = C.hour(); return h >= 20.9 || h < 4.6; }, dusk = () => { const h = C.hour(); return h >= 16.4 && h < 19.3; }, evening = () => { const h = C.hour(); return h >= 17 && h < 23; };
   const dMe = (x, z) => Math.hypot(me.x - x, me.z - z);
+  /* 站的位置跟著房子、告示板走，不寫死座標：房子搬家（2026/12/26 擴島）後人還站在舊家門口過 */
+  const byHome = (id, x, z) => { const d = C.doors && C.doors().find(q => q.h && q.h.npc === id); return d ? [d.h.x + 2.4, d.h.z + (d.h.f === 2 ? -5.5 : 5.5)] : [x, z]; };
+  const byBoard = (dx, dz) => { const p = C.notice && C.notice.position; return [(p ? p.x : 4.6) + dx, (p ? p.z : -4.6) + dz]; };
   const give = (k, n) => { try { const h = D.home; if (!h) return; h.inv = h.inv || {}; h.inv[k] = (h.inv[k] || 0) + 1; C.save(); C.toast(`收到「${n}」，可以擺在家裡`); } catch (_) { } };
 
   /* ═════════ 台詞 ═════════ 一行＝[誰, 說什麼]；字串＝旁白；{c:[[選項, 接下來]…]}；{img}；函式＝做一件事（可回傳要接著演的） */
@@ -254,7 +257,7 @@ export function makeQuests(C) {
   const NP = C.notice && C.notice.children[2], NB0 = NP ? { y: NP.position.y } : null; let bt = 0;
   function boardPose() { if (!NP || bt) return; const off = s('pier') >= 7 && s('board') < 2; NP.rotation.z = off ? .24 : 0; NP.position.y = NB0.y - (off ? .1 : 0); }
   function boardHit() {
-    if (busy > 0) return; busy = 1; bt++; const g = NP, z0 = g.rotation.z, y0 = g.position.y; if (act.yong) act.yong.hop = 1; burst(4.4, 1.5, -4.4, ['#e8d2a4', '#caa870'], 6, 1.2, 1.5);
+    if (busy > 0) return; busy = 1; bt++; const g = NP, z0 = g.rotation.z, y0 = g.position.y; if (act.yong) act.yong.hop = 1; burst(byBoard(-.2, 0)[0], 1.5, byBoard(0, .2)[1], ['#e8d2a4', '#caa870'], 6, 1.2, 1.5);
     const to = [0, .06, Math.PI, Math.PI * 2, Math.PI * 2][bt] || 0; tw(.55, k => { const e = ease(k); g.rotation.z = z0 + (to - z0) * e; g.position.y = y0 + (NB0.y - y0) * e; });
     if (bt === 2) say(act.yong, [['yong', '好了！不會掉啦！'], [I, '……字是倒的。'], ['yong', '啊啊啊啊啊。']], 'yong');
     if (bt >= 4) { tw(.7, () => { }, () => { g.rotation.z = 0; g.position.y = NB0.y; set('board', 2); say(act.yong, [['yong', '……正的。字也是正的。'], ['yong', '我剛剛，是不是沒有說「馬上」？'], ['yong', '我還想做一張桌子。長一點的，坐得下很多人的那種。']], 'yong'); }); }
@@ -300,9 +303,9 @@ export function makeQuests(C) {
     if (feastOn()) { const i = GUESTS.findIndex(g => g[0] === id); return i >= 0 && GUESTS[i][1]() ? Object.assign([0, 0], { seat: ORDER[i] }) : null; }
     const p = s('pier'), h = C.hour(), day = h >= 7 && h < 20;
     switch (id) {
-      case 'taizo': return p === 6 ? [9.4, 50.2] : p >= 7 ? (s('lamp') === 0 ? [28.4, -3] : s('lamp') === 1 ? [-15.7, -119.6] : null) : [28.4, -3];
-      case 'yong': return p < 6 ? [-15.2, -26] : p === 6 ? [10.7, 50.4] : s('board') < 2 ? [5.9, -3.2] : null;
-      case 'chiyo': return p < 7 || s('candy') < 3 ? [-23.6, -3] : null;
+      case 'taizo': return p === 6 ? [9.4, 50.2] : p >= 7 ? (s('lamp') === 0 ? byHome('taizo', 28.4, -3) : s('lamp') === 1 ? [-15.7, -119.6] : null) : byHome('taizo', 28.4, -3);
+      case 'yong': return p < 6 ? [-15.2, -26] : p === 6 ? [10.7, 50.4] : s('board') < 2 ? byBoard(1.3, 1.4) : null;
+      case 'chiyo': return p < 7 || s('candy') < 3 ? byHome('chiyo', -23.6, -3) : null;
       case 'prof': return s('letter') < 4 ? [55, 4.2] : night() && s('lamp') >= 2 ? [-17.6, -125.2] : null;
       case 'reiko': return late() && s('letter') >= 3 ? Object.assign([...SONG], { sing: 1 }) : s('letter') === 2 && s('lamp') >= 2 && night() ? [-16.3, -124.8] : s('letter') >= 4 && night() && s('lamp') >= 2 ? [-16.6, -125.2] : null;
       case 'naka': return s('candy') < 3 ? [-5.6, -5] : day ? [-5.8, -5.1] : null;
@@ -343,7 +346,7 @@ export function makeQuests(C) {
     if (!f('hat')) put(SIGN[0], SIGN[1], 2.3, '👒 拿下路牌上的帽子', () => { flag('hat'); say(null, ['（黃色的帽子，帽帶上寫著「小光」）']); });
     if (s('letter') === 0) put(...LETTER, 2, '✉️ 撿起沙灘上的信', () => { set('letter', 1); say(null, ['（信封泡過水，字都暈開了）', '（收件人還認得出來：白鳥麗子 小姐）', '（寄件人那邊糊掉了。聞起來，有一點舊書的味道）']); });
     if (s('lamp') === 1) LAMPS.forEach((p, i) => { if (!f('l' + i)) put(p[0], p[1], 2.4, '🏮 把燈扶正', () => lampFix(i)); });
-    if (s('board') === 1) put(4.2, -4.2, 2.9, bt === 2 ? '🙃 轉回來' : '🔨 幫忙扶著', boardHit);
+    if (s('board') === 1) put(...byBoard(-.4, .4), 2.9, bt === 2 ? '🙃 轉回來' : '🔨 幫忙扶著', boardHit);
     if (s('foot') === 2) put(...PLOT, 2.8, '🌷 把花種回去', plant);
     if (s('fish') === 1 && dusk()) put(10.6, 52.3, 1.3, '🌅 坐在棧橋前面看海', fishShow);
     if (s('photo') === 1) SHOTS.forEach((x, i) => { if (f(x.k)) return; put(x.at[0], x.at[1], 3.4, `📷 好像是第 ${i + 1} 張照片`, () => shoot(x, i)); });

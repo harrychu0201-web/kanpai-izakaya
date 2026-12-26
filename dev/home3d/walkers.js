@@ -40,9 +40,14 @@ export function makeWalkers(C) {
   /* ── 去哪裡做什麼 ── */
   const SPOTS = [];
   const spot = (k, slots, look) => { const ok = slots.filter(s => !C.blocked(s[0], s[1], .3)); if (ok.length < (k === 'chat' ? 2 : 1)) return; const [x, z] = ok[0]; let n = -1, bd = 1e9; NODES.forEach((q, i) => { if (!q.n.length) return; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; n = i; } }); SPOTS.push({ k, slots: ok, look, n, who: ok.map(() => null), way: null }); };
-  spot('look', [[3.1, -4.05], [4.05, -3.1]], [4.6, -4.6]);                                                   /* 告示板 */
+  const [nx, nz] = C.notice || [4.6, -4.6]; spot('look', [[nx - 1.5, nz + .55], [nx - .55, nz + 1.5]], [nx, nz]);                                                   /* 告示板 */
   for (const a of [.55, 1.75, 2.6, 3.7, 4.4]) spot('look', [[Math.cos(a) * 4.6, Math.sin(a) * 4.6]], [0, 0]);   /* 噴水池邊 */
   for (const [x, z] of [[-4.2, 8.4], [4.4, 8.2], [-8.8, 3], [8.9, -3.2], [-21, 1.3], [21, -1.3], [-13, 16.6], [14, 15.6], [31, 1.2], [-12, -17.2], [13, -17], [44, -1.2]]) spot('chat', [[x - .62, z], [x + .62, z + .12]], null);
+  /* 擴島後的新街區（2026/12/26）：櫻川小徑、山腳町、東岸花園也要有人停下來聊天、看花 */
+  if (C.wide) {
+    for (const [x, z] of [[-58.9, 1.3], [-49, 1.3], [-60, 16.7], [-66, -33.8], [-50, -36.1], [-33, -36.1], [-19.4, -35.9], [-12, -36.1], [20, -33.8], [42, -36.1], [72.5, -36.1], [69, 1.3], [79, -1.3], [72, 16.7], [72, -17]]) spot('chat', [[x - .62, z], [x + .62, z + .12]], null);
+    for (const [x, z, s] of [[-42.8, -3, 1], [73.2, 3, -1], [80.2, 3, -1], [-12.8, -38, 1], [44.2, -38, 1]]) spot('look', [[x - .5, z + s * 1.7], [x + .6, z + s * 1.8]], [x, z]);   /* 花圃 */
+  }
   for (const [x, z] of [[-9, 29.5], [3, 30.5], [17, 29.5], [-24, 29]]) spot('look', [[x, z], [x + 1.1, z + .2]], [x, z + 30]);   /* 看海 */
   if (C.flower) { const n = SPOTS.length; spot('look', [[C.flower.x + .7, C.flower.z + 1.5], [C.flower.x + 1.7, C.flower.z + 1.4]], [C.flower.x, C.flower.z]); if (SPOTS.length > n) SPOTS[n].fl = 1; }   /* 朝顏開著時停下來看（garden.js） */
   if (C.pier) spot('fish', [[C.pier[0] + .45, C.pier[3] - 4]], null);
@@ -133,11 +138,12 @@ export function makeWalkers(C) {
       if (p.puff > 0) { p.puff -= dt; if (!p.puffS) { p.puffS = new Sprite(puffM); C.scene.add(p.puffS); } p.puffS.visible = v && p.puff > 0; const k = Math.min(1, (1.3 - p.puff) * 7, p.puff * 7); p.puffS.scale.set(.72 * k + .001, .63 * k + .001, 1); p.puffS.position.set(p.x, p.y + p.h + .42, p.z); } }
     if (say && say.userData.p) { const u = say.userData; u.t -= dt; const on = u.t > 0 && !u.p.gone; say.visible = on; if (on) { const d = Math.max(7, Math.hypot(u.p.x - cam.x, cam.y - 1, u.p.z - cam.z)), s = d * .27, k = Math.min(1, (3.4 - u.t) * 8, u.t * 6); say.scale.set(s * k + .001, s * .2625 * k + .001, 1); say.position.set(u.p.x, u.p.y + u.p.h + s * .13 + .12, u.p.z); } else u.p = null; }
   }
-  /* 剛進島：載入畫面還蓋著，先擺一部分人在附近，一打開就有人 */
-  function seed() {
-    const n = Math.ceil(want() * .7), chat = SPOTS.filter(s => s.k === 'chat').sort((a, b) => dMe(...a.slots[0]) - dMe(...b.slots[0])).find(s => dMe(...s.slots[0]) > 3.5);
+  /* 剛進島或用地圖快速前往：先擺一部分人在附近，一到就有人 */
+  function seed(jump) {   /* jump＝用地圖快速前往：直接有兩個人在旁邊聊天，總人數照 crowd.js 不變 */
+    for (const p of live.slice()) if (dMe(p.x, p.z) > 14) bye(p);   /* 人數變少後（crowd.js），留在別處的人會佔掉名額，一到還是空的 */
+    const n = (jump ? want() : Math.ceil(want() * .7)) - live.length, chat = SPOTS.filter(s => s.k === 'chat').sort((a, b) => dMe(...a.slots[0]) - dMe(...b.slots[0])).find(s => dMe(...s.slots[0]) > 3.5);
     for (let i = 0; i < n; i++) { let d = null; for (let k = 0; k < 8 && (!d || (i < 2 && d.id === 'w04')); k++) d = choose(); if (!d) continue;
-      if (i < 2 && n > 2 && chat && d.id !== 'w04') { const k = chat.who.indexOf(null); if (k >= 0) { const p = put(d, chat.slots[k][0], chat.slots[k][1], chat.n); p.spot = chat; chat.who[k] = p; arrive(p); continue; } }
+      if (i < 2 && (n > 2 || (jump && n === 2)) && chat && d.id !== 'w04') { const k = chat.who.indexOf(null); if (k >= 0) { const p = put(d, chat.slots[k][0], chat.slots[k][1], chat.n); p.spot = chat; chat.who[k] = p; arrive(p); continue; } }
       const q = NODES.map((v, j) => j).filter(j => NODES[j].n.length && dMe(NODES[j].x, NODES[j].z) > 5 && dMe(NODES[j].x, NODES[j].z) < 34); if (!q.length) continue; const j = pick(q); plan(put(d, NODES[j].x + rnd(-1, 1), NODES[j].z + rnd(-1, 1), j)); }
   }
   return { update, late, poke, seed, live, SPOTS, want, enter, put, plan, person, dispose() { dead = true; if (say && say.material.map) say.material.map.dispose(); }, info() { return live.map(p => ({ id: p.wd.id, face: p.wd.face, act: p.act, x: +p.x.toFixed(1), z: +p.z.toFixed(1), seen: seen(p.x, p.z, 0) })); }, seen, bye, saying: () => say && say.visible && say.userData.p ? say.userData.p.last : '' };

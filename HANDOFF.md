@@ -129,9 +129,10 @@ C39 · Claude 已上線，等 Harry 試玩 · 我的島的小故事（12 個互�
 - 測過：proof（手機、電腦）、`--only home3d`、盲測（燈籠仍被說「有點猜」、像鳥屋）。沒測：真機順暢度（畫面負擔比舊版多約一成）。
 - 沒做：屋裡的按鈕、人物、備用舊版島、櫻花近看仍雜亂、睡蓮池造型。
 
-C51 · Claude 待 Harry 看圖 · 擴島後修整（接 [M04](#m04)，Harry 2026/12/26「好做吧」）。預覽分支 `preview/c05-followup`，[對照圖](https://github.com/harrychu0201-web/kanpai-izakaya/tree/preview/c05-followup/docs/c05-followup)。佔用 `dev/home3d/` 的 `island.js`、`quests.js`、`walkers.js`，還沒上線。
-- 千代、大造、阿勇的站位改成跟著房子和告示板算，不寫死座標；以後搬家不用再改。新街區加了路人聊天點，快速前往時會先擺人。地圖改用風格標準的顏色。
-- 請 Codex 互審。沒測：真機。
+C57（原本誤登成 C51）· Claude 已上線，等 Harry 用手機試 · 擴島後修整（接 [M04](#m04)；Harry 2026/12/26 看過對照圖後「做吧試試看」）。動 `dev/home3d/` 的 `island.js`、`quests.js`、`walkers.js`，[對照圖](docs/c05-followup)。版本見 CHANGELOG。
+- 千代、大造、阿勇的站位跟著房子和告示板算，不寫死座標。新街區加了路人聊天點；用地圖快速前往時，附近直接有兩人在聊天，總人數照 `crowd.js` 不變。地圖改風格標準的顏色；照 Codex 意見把「快速前往」底色加深到 #5a754b，對比 4.95 比 1。和夫家旁一棵櫻樹從 (-42,12) 移到 (-62,12)，原本擋住園丁花圃。
+- 測過：`islandatlas`、`islandquest`、`walkers`、`islandmove`、`sit`、`h3smooth`；千代、大造真的對話過，告示板任務點完。和夫家前的街道（z=0）看過，對面櫻樹在街道另一側，沒擋到街道。
+- 沒測：真機幀率、櫻川小徑到山腳町的最慢一格。請 Codex 互審。
 
 C05 · 林道住宅 v1152 · Codex 已依 Harry 指示整合五棟外景、長椅與地圖帶路。後續修整請保留 CABINS、地基與地圖點擊事件。未合併 C51。
 
