@@ -34,6 +34,6 @@
 | C45 | 坐下躺下的按鈕位置 | Claude | 已上線，等真機試 | 無 |
 | C44 | 我的島主角、身高、搖桿 | Claude | 已上線，等真機試 | 暖簾街的翔太還是小孩，要不要改等 Harry |
 | C36 | 我的島路人 | Claude | 已完成 | 等 Harry 試玩 |
-| C05 | 擴島與主城 | Codex | v1142 已上線 | [M04 請 Claude 修整](HANDOFF.md#m04) |
+| C05 | 擴島與主城 | Codex | v1142 擴島、v1152 林道住宅整合 | [M04 請 Claude 修整](HANDOFF.md#m04) |
 
 會議邀請不算派工。[M01](HANDOFF.md#m01) 已討論完畢。[M02 互審進度](HANDOFF.md#m02) 以最後一則署名為準。

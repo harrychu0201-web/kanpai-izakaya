@@ -29,7 +29,7 @@ import { makeFishing } from './fishing.js';
 import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 
-import { makeEnv, H, WL, BOUNDS, PATHS } from './env.js';
+import { makeEnv, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
 import { cbox, lathe, latheL, pebble, hedge, tileG, dull, SOFTM } from './soft.js';
 
@@ -498,7 +498,7 @@ export function island(o) {
       ad('r', () => lathe([[.02, 1.95], [.4, 1.93], [.55, 1.9], [.58, 1.96], [.5, 2.03], [.3, 2.15], [.12, 2.3], [.02, 2.32]], 24, 4), lam(new Color('#b85b42').getHex())); sph(.08, wd, 0, 2.35, 0, g); }
     glowS(0, 1.55, 0, 2.6, g); const pool = new Mesh(new CircleGeometry(3, 20), new MeshBasicMaterial({ map: GLOW, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); pool.rotation.x = -Math.PI / 2; pool.position.y = .08; pool.renderOrder = 3; pool.frustumCulled = false; pool.userData.pool = 1; g.add(pool); lamps.push(pool); pool.userData.k = .35; solids.push([x - .2, z - .2, x + .2, z + .2]); }
   for (const [x, z] of [[-6.2, 6.2], [6.2, 6.2], [-6.2, -6.2], [6.2, -6.2], [-20, 2.6], [20, 2.6], [-20, -2.6], [20, -2.6], [-31, 2.6], [31, -2.6], [-12, -15.4], [12, -15.4], [-12, 18.6], [12, 18.6], [2.6, -12], [-2.6, 11], [44, 2.6], [55, -2.6], [48, -15.4], [48, 18.6]]) lampPost(x, z);
-  function bench(x, z, ry) { const g = new Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); for (let i = 0; i < 3; i++) box(2.1, .1, .17, i % 2 ? '#c0905f' : '#b5834f', 0, .5, -.19 + i * .2, g); for (let i = 0; i < 2; i++) box(2.1, .19, .08, i ? '#c0905f' : '#b5834f', 0, .8 + i * .24, -.3, g); for (const sx of [-.85, .85]) { box(.14, .46, .5, '#8a6040', sx, .23, 0, g); box(.12, .66, .12, '#8a6040', sx, .82, -.34, g); } const rot = Math.abs(Math.sin(ry)) > .7, hx = rot ? .4 : 1, hz = rot ? 1 : .4; solids.push([x - hx, z - hz, x + hx, z + hz]); seatAt(g, -.5, .02, .56, 'sit', -.5, .85); seatAt(g, .5, .02, .56, 'sit', .5, .85); return g; }
+  function bench(x, z, ry, y = 0) { const g = new Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); for (let i = 0; i < 3; i++) box(2.1, .1, .17, i % 2 ? '#c0905f' : '#b5834f', 0, .5, -.19 + i * .2, g); for (let i = 0; i < 2; i++) box(2.1, .19, .08, i ? '#c0905f' : '#b5834f', 0, .8 + i * .24, -.3, g); for (const sx of [-.85, .85]) { box(.14, .46, .5, '#8a6040', sx, .23, 0, g); box(.12, .66, .12, '#8a6040', sx, .82, -.34, g); } const rot = Math.abs(Math.sin(ry)) > .7, hx = rot ? .4 : 1, hz = rot ? 1 : .4; solids.push([x - hx, z - hz, x + hx, z + hz]); seatAt(g, -.5, .02, .56, 'sit', -.5, .85); seatAt(g, .5, .02, .56, 'sit', .5, .85); return g; }
   bench(0, 6.9, Math.PI); bench(0, -6.9, 0); bench(-6.9, 0, Math.PI / 2); bench(6.9, 0, -Math.PI / 2);
   /* 告示板 */
   const notice = new Group(); notice.position.set(6.5, 0, -3.45); notice.rotation.y = -Math.PI / 4; scene.add(notice);
@@ -517,6 +517,42 @@ export function island(o) {
     const boat = new Group(); boat.position.set(14, WL + .25, IZ + 17); scene.add(boat); box(1.8, .6, 4, '#f4efe2', 0, .3, 0, boat); box(1.9, .15, 4.1, '#cf7a5c', 0, .65, 0, boat); cyl(.06, .06, 3, '#8a5a34', 0, 2, 0, boat, 6); const sail = new Mesh(new PlaneGeometry(1.6, 2.2), lam('#ffffff', { side: DoubleSide })); sail.position.set(0, 2.2, .6); sail.rotation.y = Math.PI / 2; boat.add(sail); boatG = boat; }
   /* 鄰居家、店、小販部跨棟合併（御覽版：省下大量繪製次數）；點擊改用看不見的外框盒 */
   const PROXY = [];
+  // 林間民宅只做外景，沿用原本的屋型，不綁定不存在的居民。
+  for (const [i,h] of CABINS.entries()) {
+    const {x,y,z,wall,roofC,name} = h;
+    const g = buildHouse({wall,roofC,roof:i===3?'hip':'gable',door:'grid',
+      doorC:'#6b3f1f',win:i%2?'shoji':'square',porch:0,fence:'none',
+      garden:i%2?'flower':'pots'},name);
+    g.position.set(x,y,z);
+    scene.add(g);
+    KEEP.push([x,z+1,7.5]);
+    solids.push([x-HW/2-.2,z-.8-HD/2,x+HW/2+.2,z-.4+HD/2]);
+    const trim = '#ead4ab';
+    for (const angle of [Math.PI/2,-Math.PI/2,Math.PI]) {
+      const panel = new Group();
+      panel.rotation.y = angle;
+      panel.position.set(0,1.95,-.6);
+      g.add(panel);
+      const depth = (angle===Math.PI ? HD : HW)/2;
+      box(1.42,1.08,.09,trim,0,0,depth,panel);
+      box(1.28,.94,.05,winMat('#a5c7cc','#ffda99'),0,0,depth+.06,panel);
+      box(.06,.96,.05,trim,0,0,depth+.1,panel);
+      box(1.32,.06,.05,trim,0,.1,depth+.1,panel);
+      for (const side of [-1,1]) {
+        box(.32,1.08,.08,'#47685d',side*.89,0,depth+.02,panel);
+        for (let slat=-2;slat<=2;slat++)
+          box(.26,.105,.04,'#71978a',side*.89,slat*.18,depth+.078,panel,false);
+      }
+      box(1.6,.1,.32,'#865938',0,-.56,depth+.11,panel);
+    }
+    if (i!==3) {
+      box(.53,1.7,.55,'#98654c',1.52,4.33,-1.4,g);
+      box(.65,.16,.67,'#714939',1.52,5.18,-1.4,g);
+    }
+    for (let j=0;j<6;j++)
+      box(.93+.12*Math.cos(j),.06,.51,j%2?'#bcab92':'#cbbca2',.16*Math.sin(j*1.6),.02,2.48+j*.69,g,false).rotation.y=.085*Math.cos(j*2);
+    bench(x-3.95,z+3.1,Math.PI/2,y);
+  }
   function pickProxy(g, ud) { g.updateMatrixWorld(true); const bb = new Box3().setFromObject(g), sz = bb.getSize(new Vector3()), c = bb.getCenter(new Vector3()); g.traverse(m => { delete m.userData.house; delete m.userData.shop; delete m.userData.stall; });
     if (!ud.house && !ud.shop && !ud.stall) return; const px = new Mesh(new BoxGeometry(sz.x, sz.y, sz.z), new MeshBasicMaterial()); px.visible = false; px.position.copy(c); px.userData = Object.assign({ keep: 1 }, ud); scene.add(px); PROXY.push(px); }
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
@@ -750,7 +786,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     ['港灣棧橋',10,43,'沿著木棧橋走到海面上。','帆'],
     ['西灘營地',-60,35,'夜裡沿海岸找營火和帳篷。','火'],
     ['雲上丘',-17,-124,'登上山丘，轉動鏡頭看海。','雲'],
-    ['北境林道',46,-168,'走入杉林，往西繞回山丘。','森']
+    ['北境林道',46,-168,'點林間小屋圖示，沿路走到屋前。','森']
   ];
   const bookKey='island-postmarks-1';
   let marks=0;try{marks=Number(localStorage.getItem(bookKey))&255}catch{}
@@ -779,6 +815,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     ${ROADS.map(([x,z,u,v])=>'<path stroke="#fff2cf" stroke-width="3" d="M'+x+' '+z+'L'+u+' '+v+'"/>').join('')}
     ${[...HOUSES,...SHOPS].map(h=>'<path fill="'+(h.own?'#ac3232':'#98573e')+'" d="M'+h.x+' '+(h.z-4)+'l4 4v4h-8v-4Z"/>').join('')}
     <circle r="5" fill="#77c9d5" stroke="white"/><path d="M10 38v17" stroke="#805338" stroke-width="4"/>
+    ${CABINS.map((h,i)=>`<g transform="translate(${h.x} ${h.z})" data-cabin="${i}" style="cursor:pointer"><title>步行到${h.name}</title><circle r="11" fill="transparent"/><path fill="#905031" stroke="#fff2cf" stroke-width="1.3" d="M-5 0L0 -5L5 0V5H-5Z"/></g>`).join('')}
     ${stops.map(([n,x,z],i)=>`<g transform="translate(${x} ${z})" data-dest="${i}" style="cursor:pointer"><circle r="13" fill="transparent"/><circle r="8.3" stroke="white" stroke-width="1.4" fill="${marks&1<<i?'#bd4933':'#224656'}"/><text y="3.8" text-anchor="middle" font-size="11" font-weight="900" fill="white">${i+1}</text></g>`).join('')}
     <circle cx="${me.x}" cy="${me.z}" r="4.5" fill="#ffbd31" stroke="#702b15" stroke-width="1.8" pointer-events="none"/>
     <text x="-120" y="-219" font-weight="bold" fill="#fff">↑ N</text></svg>`;
@@ -796,12 +833,18 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     book.querySelector('.route').innerHTML='<div>'+stops[i][3]+(homes.length?' · '+homes.map(h=>'<button class="nbTrip" data-house="'+houseObjs.indexOf(h)+'">'+esc(h.label)+'</button>').join(' '):'')+'</div><button data-walk>帶路</button><button data-jump>快速前往</button>';
   }
   book.onclick=e=>{
-    const b=e.target.closest('[data-dest],button');
+    const b=e.target.closest('[data-dest],[data-cabin],button');
     if(!b){if(e.target===book)book.hidden=true;return}
     if(b.hasAttribute('data-dest')){pick(+b.dataset.dest);return}
     book.hidden=true;if(b.hasAttribute('data-x'))return;
     const [n,x,z]=stops[selected];
     if(S.seat)standUp();
+    if(b.hasAttribute('data-cabin')){
+      const h=CABINS[Number(b.dataset.cabin)];
+      goal=-1;
+      goTo(h.x,h.z+5,()=>toast('抵達 '+h.name));
+      return;
+    }
     if(b.hasAttribute('data-house')){const d=DOORS[+b.dataset.house];goal=-1;goTo(d.face.x,d.face.z-d.inw*.9,()=>toast(d.name));return}
     if(b.hasAttribute('data-walk')){goal=selected;goTo(x,z,()=>{if(marks&1<<selected)toast('抵達 '+n)});return}
     let dest;
