@@ -17,7 +17,7 @@ import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { legMat, legLoad, legTick } from './legs.js';
 import { AV_ON, makeAvatar } from './avatar.js';
 import { makeHomeLook, shadeWall, homeHud, HOMECSS } from './homelook.js';
-import { cozyBuild, cozyRoom } from './cozy.js';
+import { cozyBuild, cozyRoom, cozyCat } from './cozy.js';
 /* 家具模型解析完才算載入好（index.html 的 loadHome3D 會等它） */
 export const ready = kready;
 
@@ -427,7 +427,7 @@ export function start(o) {
   const footM = new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: .55 });
   function place(e, noSave) {
     const I = IT[e.k]; e.I = I; e.g = (NEW && cozyBuild(e.k)) || build(e.k); scene.add(e.g); e.g.userData.e = e;
-    if (I.L !== 'wall' && I.L !== 'rug' && I.L !== 'top') { const [w, d] = fp(I, 0); const sh = new Mesh(new PlaneGeometry(w * .95, d * .95), footM); sh.rotation.x = -Math.PI / 2; sh.position.y = .012; e.g.add(sh); sh.raycast = () => { }; }
+    if (I.L !== 'wall' && I.L !== 'rug' && I.L !== 'top') { const [w, d] = fp(I, 0); const sh = new Mesh(new PlaneGeometry(w * .95, d * .95), footM); sh.rotation.x = -Math.PI / 2; sh.position.y = NEW ? .028 : .012; e.g.add(sh); sh.raycast = () => { }; }
     e.g.traverse(m => { if (m.isMesh) { m.userData.e = e; pick.push(m); } });
     placed.push(e); syncItem(e); if (!noSave) changed();
     return e;
@@ -567,7 +567,9 @@ export function start(o) {
   let owner = null;
   /* 家裡的貓：在屋裡晃來晃去，點牠會喵 */
   let pet = null;
-  if (HOME) {
+  const catHome = () => { const b = placed.find(e => e.k === 'catbed'); return { x: b ? b.g.position.x : 2.5, z: b ? b.g.position.z : 5.5, path: null, t: 2, ph: 0, sleep: !!b }; };
+  if (NEW) { const C2 = cozyCat(); scene.add(C2.g); C2.g.traverse(m => { if (m.isMesh) m.userData.pet = 1; }); const cs = new Mesh(new PlaneGeometry(.75, .5), footM); cs.rotation.x = -Math.PI / 2; cs.position.y = .03; C2.stand.add(cs); pet = Object.assign(C2, catHome()); }
+  else if (HOME) {
     const g = new Group(); scene.add(g); const c = '#e8a050', wl = '#fff3e0';
     const body = new Mesh(new SphereGeometry(.2, 14, 10), lam(c)); body.scale.set(1.5, .8, .9); body.position.y = .2; g.add(body);
     const head = new Mesh(new SphereGeometry(.14, 14, 10), lam(c)); head.position.set(.3, .34, 0); g.add(head);
@@ -829,11 +831,11 @@ export function start(o) {
     if (thumbs[k]) return thumbs[k];
     try {
       if (!thumbR) { thumbR = new WebGLRenderTarget(128, 128); thumbScene = new Scene(); thumbScene.add(new HemisphereLight(0xfff4e0, 0x806050, 2.2)); const l = new DirectionalLight(0xffffff, 1.4); l.position.set(2, 4, 3); thumbScene.add(l); thumbCam = new PerspectiveCamera(30, 1, .05, 50); }
-      const g = build(k); thumbScene.add(g); const I = IT[k];
+      const g = (NEW && cozyBuild(k)) || build(k); thumbScene.add(g); const I = IT[k];
       const bb = new Box3().setFromObject(g); const c = bb.getCenter(new Vector3()), sz = bb.getSize(new Vector3()); const R = Math.max(sz.x, sz.y, sz.z) * .5 + .05;
       const dist = R / Math.sin(15 * Math.PI / 180) * 1.05; thumbCam.position.set(c.x + dist * .55, c.y + dist * .45, c.z + dist * .7); thumbCam.lookAt(c);
       if (I.L === 'wall') { thumbCam.position.set(c.x + dist * .25, c.y + dist * .1, c.z + dist * .96); thumbCam.lookAt(c); }
-      renderer.setRenderTarget(thumbR); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(thumbScene, thumbCam); renderer.setRenderTarget(null); renderer.setClearColor(0x1a1536, 1);
+      renderer.setRenderTarget(thumbR); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(thumbScene, thumbCam); renderer.setRenderTarget(null); renderer.setClearColor(look ? scene.fog.color : 0x1a1536, 1);
       const px = new Uint8Array(128 * 128 * 4); renderer.readRenderTargetPixels(thumbR, 0, 0, 128, 128, px);
       const c2 = document.createElement('canvas'); c2.width = c2.height = 128; const x = c2.getContext('2d'), id = x.createImageData(128, 128);
       for (let y = 0; y < 128; y++) id.data.set(px.subarray((127 - y) * 512, (128 - y) * 512), y * 512);
@@ -1001,6 +1003,9 @@ export function start(o) {
     teleport(x, z) { me.x = x; me.z = z; S.inside = z < RD; },
     setYaw(y) { S.yaw = S.yawT = y; },
     setDist(d) { S.dist = S.distT = d; },
+    pet() { return pet && { x: pet.x, z: pet.z, mv: !!(pet.path && pet.path.length), curl: !!(pet.curl && pet.curl.visible) }; },
+    look(p) { S.fpP = p; },
+    petAt(x, z, ry, sleep) { Object.assign(pet, { x, z, path: null, t: 60, sleep: !!sleep }); pet.g.rotation.y = ry; },
   };
   function dispose() {
     if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { serialize(); cb.save && cb.save(D, true); } catch (_) { } }
@@ -1090,7 +1095,7 @@ export function start(o) {
       else if (P.t <= 0) { const cs = walkableCells(true); const c2 = cs[Math.floor(Math.random() * cs.length)]; const cbd = placed.find(e => e.k === 'catbed'); const tgt = cbd && Math.random() < .35 ? [cbd.x, cbd.z] : c2; const pth = tgt && findPath(P.x, P.z, tgt[0], tgt[1]); if (pth && pth.length) { P.path = pth; P.sleep = false; } else P.t = 3; if (cbd && tgt && tgt[0] === cbd.x && tgt[1] === cbd.z) P.sleep = true; }
       P.ph += dt * (mv ? 12 : 0); P.legs.forEach((l, i) => { l.rotation.z = mv ? Math.sin(P.ph + i * Math.PI) * .5 : 0; }); P.tail.rotation.z = .8 + Math.sin(t * 2) * .25;
       const onBed = !mv && P.sleep && placed.some(e => e.k === 'catbed' && Math.hypot(e.g.position.x - P.x, e.g.position.z - P.z) < .4);
-      P.g.position.set(P.x, onBed ? .1 : 0, P.z); P.g.scale.y = onBed ? .75 + Math.sin(t * 1.5) * .03 : 1; }
+      P.g.position.set(P.x, onBed ? .1 : 0, P.z); if (P.curl) { P.curl.visible = !!onBed; P.stand.visible = !onBed; P.curl.scale.y = 1 + Math.sin(t * 1.5) * .025; P.tail.rotation.z = Math.sin(t * 1.6) * .16; P.tail.rotation.x = Math.sin(t * 1.1) * .22; } else P.g.scale.y = onBed ? .75 + Math.sin(t * 1.5) * .03 : 1; }
     /* 鏡頭 */
     let tx = me.x, tz = me.z, ty = 1.1;
     if (S.mode === 'build') { edgePan(dt); if (S.bt) { tx = S.bt.x; tz = S.bt.z; } else { const b = panBase(); tx = b.x + S.pan.x; tz = b.z + S.pan.z; } ty = .4; }
