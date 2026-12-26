@@ -4,7 +4,7 @@
 
 | 編號 | 工作 | 負責人 | 狀態 | 下一步 |
 |---|---|---|---|---|
-| C56 | 我的島人數浮動 | Claude | 進行中，等 Harry 看圖 | 預覽分支 `preview/island-crowd` |
+| C56 | 我的島人數浮動 | Claude | 已上線，等真機試 | `crowd` |
 | M03 | 腳影切換 | Codex、Claude | [邀請互審](HANDOFF.md#m03) | 待 Claude 複核 |
 | M02 | 人物與街景協調 | Codex、Claude | Claude 已實作 | R42 已核對腳影 |
 | R38F | 島民 3D | Codex | 已整合 | v1125 真機體驗 |

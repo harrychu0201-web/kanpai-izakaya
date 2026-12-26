@@ -3536,6 +3536,36 @@ def sc_islandbig(b, base):
         c.close()
 
 
+CROWD = {'phone': {3: (6, 7), 13: (8, 10), 18: (11, 13)}, 'desk': {3: (9, 10), 13: (12, 14), 18: (17, 19)}}
+
+
+def sc_crowd(b, base):
+    """島上的人數（2026/12/26 Harry「人太多了」→「浮動的範圍」）：清晨、白天、傍晚各上島兩次，合計要在範圍內；廣場的來訪玩家最多 2 位；釣魚最多 1 位"""
+    for kind, prof in (('phone', None), ('desk', {'viewport': {'width': 1366, 'height': 768}})):
+        c = Ctx(b, base, profile=prof)
+        c.ctx.add_init_script("window.__h=13;const G=Date.prototype.getHours;Date.prototype.getHours=function(){return window.__h!=null?window.__h:G.call(this)}")
+        try:
+            c.open(); c.dismiss_modals()
+            c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now()")
+            c.page.evaluate("localStorage.setItem('izakaya-home-guests',JSON.stringify({d:frDay(),a:[...Array(20)].map((_,i)=>({id:'g'+i,name:'店長'+i,days:i+1,best:1000*i,dex:i}))}))")
+            for h, (lo, hi) in CROWD[kind].items():
+                for _ in range(2):
+                    c.page.evaluate("h=>{window.__h=h;closeModal();coopPanel()}", h); c.page.wait_for_timeout(400)
+                    c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
+                    q = c.page.evaluate("HOME3.crowdInfo()"); n = q['guests'] + q['regulars'] + q['want']
+                    print('   ', kind, h, '點', n, q)
+                    if not lo <= n <= hi: raise AssertionError('%s %d 點應該有 %d～%d 個人，現在 %d：%s' % (kind, h, lo, hi, n, q))
+                    if q['plaza'] > 2 or q['fish'] > 1: raise AssertionError('來訪玩家擠在一起：%s' % q)
+                    mx = c.page.evaluate("()=>{const W=HOME3.walkers,w=W.want();let m=0;for(let i=0;i<6000;i++){W.update(.04);m=Math.max(m,W.live.length)}return [w,W.want(),m]}")
+                    if mx[2] > mx[0] or mx[0] != mx[1]: raise AssertionError('同一時段路人人數不該一直變或超過：%s' % mx)
+                    c.page.click('.home3 [data-i3=menu]'); c.page.wait_for_timeout(300); c.page.click('.home3 .czm [data-act=h3back]'); c.page.wait_for_timeout(600)
+            if c.errors: raise AssertionError('程式錯誤：%s' % c.errors[:3])
+        except Exception:
+            c.page.screenshot(path='/tmp/check-fail.png'); raise
+        finally:
+            c.close()
+
+
 def sc_home3d(b, base):
     """我的店（3D）：一般玩家看不到入口；作者從多人模式真實點擊進去 → 布置（買行燈、拖曳、放好）→ 錢包扣錢、本機存檔有記到；
     點收銀台收錢；關掉再打開布置還在；逛示範店：點店長、去留言板。按鈕實際大小至少 44px。"""
@@ -3553,15 +3583,16 @@ def sc_home3d(b, base):
         c.click('.modal [data-act=h3open]', wait=300)
         ip = i3_wait(c, '去我的島')
         gs = c.page.evaluate("HOME3.guestInfo().map(g=>g.n)")
-        if len(gs) != 10 or '自己' in gs:
-            raise AssertionError('來訪的玩家應該有 10 位（手機上限）且不含自己：%s' % gs)
-        # 西灘營火（2026/12/23）：晚上 5 位訪客過去圍坐、留位子給玩家；天亮全部回原位
+        if not 3 <= len(gs) <= 6 or '自己' in gs:
+            raise AssertionError('來訪的玩家應該有 3～6 位（手機，crowd.js）且不含自己：%s' % gs)
+        fire = min(5, len(gs) - c.page.evaluate("HOME3.crowdInfo().fish"))   # 釣魚的那位不去營火
+        # 西灘營火（2026/12/23）：晚上訪客（最多 5 位）過去圍坐、留位子給玩家；天亮全部回原位
         c.page.evaluate("HOME3.setHour(13)"); c.page.wait_for_timeout(2500)
         c.page.evaluate("HOME3.teleport(-60,37.2);HOME3.setHour(21)")   # 玩家先站到營火旁，訪客從附近走進來，不用從鎮上走一分鐘
         for _ in range(60):
             c.page.wait_for_timeout(1000); cp = c.page.evaluate("HOME3.camp()")
-            if len(cp['crew']) == 5 and all(q['act'] == 'sit' for q in cp['crew']): break
-        else: raise AssertionError('晚上營火旁應該坐 5 位訪客：%s' % cp)
+            if len(cp['crew']) == fire and all(q['act'] == 'sit' for q in cp['crew']): break
+        else: raise AssertionError('晚上營火旁應該坐 %d 位訪客：%s' % (fire, cp))
         if cp['free'] < 4: raise AssertionError('營火旁沒有留位子給玩家：%s' % cp)
         # 營火旁自己動手（2026/12/23）：烤糰子、丟木柴、拍合照，三顆按鈕都要真的按得動
         c.page.evaluate("HOME3.teleport(-60,37.2)"); c.page.wait_for_timeout(1500)
@@ -6731,7 +6762,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
