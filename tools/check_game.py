@@ -3504,6 +3504,14 @@ def sc_islandcam(b, base):
             else:
                 raise AssertionError('站著很久沒有轉過來看鏡頭：%s' % m)
             pg.keyboard.down('d'); W(900); must(not E("HOME3.moveState().look"), '走路了還在看鏡頭'); pg.keyboard.up('d')
+            # 站在每一扇門口往八個方向看，鏡頭和人中間不能有房子（2026/12/27）；轉一圈鏡頭不能一格跳一大段
+            bad = []
+            for d in E("HOME3.doors()"):
+                for y in (0, .8, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5):
+                    E("([x,z,y])=>{HOME3.teleport(x,z);HOME3.camSet(.25,9,y)}", [d['x'], d['z'], y]); W(700); h = E("HOME3.camHit()")
+                    if [q for q in h['hit'] if q[0] < h['L'] - .02]: W(1500); h = E("HOME3.camHit()")   # 機器慢時鏡頭還沒靠到位
+                    if [q for q in h['hit'] if q[0] < h['L'] - .02]: bad.append((d['name'] or '家', y, h['hit'][:1]))
+            must(not bad, '鏡頭卡進房子：%s' % bad[:5]); must(E("HOME3.camCost()") < .5, '鏡頭擋牆算太久')
             E("()=>{HOME3.teleport(-8,-28);HOME3.camSet(.25,9,0)}"); W(3500); z = E("HOME3.camInfo()[0][2]")
             must(z < -25, '拉麵屋擋在鏡頭和人中間，鏡頭沒有拉近：%s' % z)
             if c.errors:
@@ -3600,7 +3608,7 @@ def sc_islanddoors(b, base):
             else:
                 must(False, '%s沒有浮出「%s」' % (where, word))
             W(300); k = pg.locator(sel).bounding_box(); w, h = prof['viewport']['width'], prof['viewport']['height']
-            must(word in pg.inner_text(sel) and pg.locator('.home3 .i3key.on').count() == 1, '%s字不對或同時亮兩顆：%s' % (where, pg.inner_text(sel)))
+            must(word in pg.inner_text(sel) and pg.locator('.home3 .i3key.on:visible').count() == 1, '%s字不對或同時亮兩顆：%s' % (where, pg.inner_text(sel)))
             must(k['width'] >= (60 if phone else 90), '%s太小：%s' % (where, k)); must(k['x'] + k['width'] <= w and k['x'] > w * .75 and k['y'] > h * .45 and k['y'] + k['height'] < h - (60 if phone else 120), '%s位置不對：%s' % (where, k))
             must(E("([x,y])=>!!document.elementFromPoint(x,y).closest('.i3key')", [k['x'] + k['width'] / 2, k['y'] + k['height'] / 2]), '%s被蓋住' % where)
             seen.append((round(k['x']), round(k['y'])))

@@ -451,6 +451,15 @@ export function makeEnv(o) {
       { vec3 ipS = instanceMatrix[3].xyz; transformed *= 1. - smoothstep(uFocus.z - 9., uFocus.z, distance(ipS.xz, uFocus.xy)); }
       #endif`); };
     mat.customProgramCacheKey = () => prevKey() + 'shrink'; mat.needsUpdate = true; }
+  /* 樹擋在鏡頭和人中間：擋到的那一塊變成細點透過去，不移動鏡頭（2026/12/27，沿路走時拉近會忽近忽遠）。SEE＝人在鏡頭座標的位置，w 是強度 */
+  const SEE = { value: new THREE.Vector4(0, 0, -9, 0) }, seeV = new THREE.Vector3();
+  function addSee(mat) { if (mat.userData.see) return; mat.userData.see = 1; const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+    mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uSee = SEE; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (uSee.w > .01) { vec3 sP = -vViewPosition; float sT = dot(sP, uSee.xyz) / dot(uSee.xyz, uSee.xyz), sD = length(sP - uSee.xyz * sT) / max(sT, .05);
+        float sF = max((1. - smoothstep(2.1, 2.7, sD)) * (1. - smoothstep(.8, .93, sT)), 1. - smoothstep(3.6, 5., -sP.z)) * uSee.w;
+        if (sF > .02 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) < sF) discard; }`); };
+    mat.customProgramCacheKey = () => prevKey() + 'see'; mat.needsUpdate = true; }
+  function see(x, y, z, k) { camera.updateMatrixWorld(); seeV.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); SEE.value.set(seeV.x, seeV.y, Math.min(-.5, seeV.z), k); }
   /* 每一種模型一組：所有擺放位置的矩陣先算好，每幾幀只挑「附近、在鏡頭前面」的塞進去畫（一種模型一次畫完，沒有浪費的頂點） */
   const groups = [];
   function buildInstances(lib) {
@@ -464,7 +473,7 @@ export function makeEnv(o) {
       src.traverse(o => { if (!o.isMesh) return;
         const local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), full = new Float32Array(n * 16);
         mats.forEach((m, i) => tmp.multiplyMatrices(m, local).toArray(full, i * 16));
-        let mat = o.material; if (small) { const k2 = name + '|' + mat.uuid; mat = shrinkMats[k2] ||= mat.clone(); addShrink(mat); }
+        let mat = o.material; if (tree) addSee(mat); if (small) { const k2 = name + '|' + mat.uuid; mat = shrinkMats[k2] ||= mat.clone(); addShrink(mat); }
         const im = new THREE.InstancedMesh(o.geometry, mat, n); im.instanceMatrix.array.set(full); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceMatrix.needsUpdate = true;
         im.castShadow = !small && !/Bush|Pebble|RockPath/.test(name); im.receiveShadow = true; im.frustumCulled = false; im.userData.keep = 1; im.userData.env = 1; scene.add(im); G.meshes.push({ im, full });
         stats[name] = (stats[name] || 0) + o.geometry.index.count / 3 * n; });
@@ -750,5 +759,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; if (MSAA) { directChunks(null); lampM.tex.dispose(); } COMPOSERS.forEach(c => c.dispose()); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { bloomSkip, get direct() { return direct(); }, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { see, bloomSkip, get direct() { return direct(); }, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }
