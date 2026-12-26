@@ -9734,7 +9734,7 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
    <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的島</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-3f293f10.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-5039562e.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
@@ -9742,7 +9742,7 @@ let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
 function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>我的島</b>（3D・測試中，只有作者和管理員看得到）<br><small>在島上散步、設計自己房子的外觀、進屋布置；走進好友的島逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去我的島</button><button class="btn alt" data-act="h3demo">逛示範島</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-3f293f10.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-5039562e.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -9839,19 +9839,23 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   if(!data.nc&&data.name)data.name=data.name.replace(/^.*的(小店|居酒屋)$/,'居酒屋');
   if(!data.home)data.home=Home3D.freshHomeInterior();
   const hn=(own?homeNick():(owner&&owner.name)||'')+'的家';
-  const goIsland=async(spawn,again)=>{if(HOME3)HOME3.dead=1;HOME3=null;if(!ld)ld=islLoad(tw,own);ld.set(.5,7);await nextPaint();   /* 建島會卡住畫面，先讓載入畫面真的畫出來 */
+  let cache;
+  const goIsland=async(spawn,again)=>{cache?.stop();cache=null;if(HOME3)HOME3.dead=1;HOME3=null;if(!ld)ld=islLoad(tw,own);ld.set(.5,7);await nextPaint();   /* 建島會卡住畫面，先讓載入畫面真的畫出來 */
     if(!document.contains(tw)||HOME3)return;let c=null,err=null;const L=ld;
     try{c=Home3D.island({ld:{set:L.set,done(){L.done();if(ld===L)ld=null},fail},cv:mk(),root:tw,own,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,net:{peers:TG.peers},cb:{invite:own?tgAsk:null,save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
     if(!c&&!again){setTimeout(()=>{if(document.contains(tw))goIsland(spawn,1)},500);return}   /* 第一次建立失敗：換一張新畫布再試一次（GPU 偶爾要第二次才給） */
     if(!c){const em=String((err&&(err.message||err))||'').slice(0,160),gl=/webgl|context/i.test(em);fail((gl?'這台裝置現在無法建立 3D 畫面（WebGL）':'島在建立時出了錯')+`<br><small style="opacity:.75">${esc(em||'沒有錯誤訊息')}</small><br><small style="opacity:.75">${gl?'可以先關掉瀏覽器再開、或到瀏覽器設定確認「使用硬體加速」有開':'請把這行字截圖給作者'}</small>`);return}
-    if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';HOME3=c;tgBar()};
+    if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';HOME3=c;tgBar();
+    cache=Home3D.homeCache(tw,c,()=>({own,demo,data:data.home,kind:'home',ex:data.ex,title:hn,island:true,me:me3,owner,walk:town3dWalk(),
+      cb:{...cbs,save:own?(d,now)=>homeSave(data,now):null,reload:()=>setTimeout(()=>goIn('home'),0),exit:()=>setTimeout(()=>returnOutside('door'),0)}}),
+      Home3D.buildRoom,()=>JSON.stringify([data.home,data.ex,me3.av,new Date().getHours()]),()=>HOME3===c)};
   /* 進屋：kind='home' 自己的家（家具目錄、存在 data.home）；'shop' 島上的居酒屋（原本的店） */
   let outside=null,hiddenNodes=[];
   function parkIsland(){
     if(!outside && HOME3?.pauseOutside){
       outside=HOME3;outside.pauseOutside();
       for(const node of tw.children){
-        if(node.matches('.twtop'))continue;
+        if(node.matches('.twtop,.roomCache'))continue;
         hiddenNodes.push([node,node.style.getPropertyValue('display'),node.style.getPropertyPriority('display')]);
         node.style.setProperty('display','none','important');
         if(node.matches('canvas.twcv'))node.classList.replace('twcv','parkedCanvas');
@@ -9861,8 +9865,8 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   }
   function returnOutside(spawn){
     if(!document.contains(tw)||!outside)return;
-    if(HOME3)HOME3.dead=1;
-    tw.querySelector('canvas.twcv')?.remove();
+    if(HOME3&&!cache?.leave(HOME3))HOME3.dead=1;
+    tw.querySelector(':scope > canvas.twcv')?.remove();
     for(const [node,value,priority] of hiddenNodes){
       node.style.setProperty('display',value,priority);
       node.classList.replace('parkedCanvas','twcv');
@@ -9872,13 +9876,20 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
     if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';
     tgBar();
   }
-  const goIn=kind=>{parkIsland();let c=null;const isHome=kind!=='shop';
+  const goIn=kind=>{const isHome=kind!=='shop';
+    if(!isHome||outside)cache?.release();
+    parkIsland();let c=null;
+    if(isHome&&cache){
+      try{const active=cache.enter();data.home=active.data;c=active.room}
+      catch(err){console.warn('住宅快取失效',err);cache.stop();cache=null}
+    }
+    if(!c)
     try{c=Home3D.start({cv:mk(),root:tw,own,demo,data:isHome?data.home:data,kind:isHome?'home':'shop',ex:data.ex,title:hn,island:true,me:me3,owner,walk:town3dWalk(),
       cb:Object.assign({},cbs,{save:own?(d,now)=>homeSave(data,now):null,reload:()=>setTimeout(()=>goIn(kind),0),exit:()=>setTimeout(()=>returnOutside(isHome?'door':'shop'),0)})})}catch(e){console.warn('home3d',e)}
     if(!c){returnOutside(isHome?'door':'shop');toast('這台裝置無法顯示 3D 室內（需要支援 WebGL 的瀏覽器）');return}
     if(title)title.textContent=isHome?'🏠 '+hn:'🏮 '+(data.name||'居酒屋');HOME3=c};
   /* 鄰居請你進屋坐坐 */
-  const goVisit=id=>{parkIsland();let c=null;const d=(window.Home3D.npcs||[]).find(n=>n.spr===id)||{};const nm=d.name||'鄰居';
+  const goVisit=id=>{cache?.release();parkIsland();let c=null;const d=(window.Home3D.npcs||[]).find(n=>n.spr===id)||{};const nm=d.name||'鄰居';
     const lines=(d.lines||[]).filter(l=>l[0]!=='mind').map(l=>l[1]);
     try{c=Home3D.start({cv:mk(),root:tw,own:false,demo:true,data:Home3D.npcHome(id),kind:'home',title:nm+'的家',island:true,me:me3,owner:{name:nm,src:town3dWalk()[id]},host:lines.length?lines:['今天天氣真好～'],walk:town3dWalk(),
       cb:{coins:homeCoins,today:frDay,exit:()=>setTimeout(()=>returnOutside('npc:'+id),0)}})}catch(e){console.warn('home3d visit',e)}
