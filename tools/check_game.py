@@ -3780,7 +3780,7 @@ def sc_home3d(b, base):
         i3_hud(c)
         c.click('.home3 [data-i3=menu]', wait=300)
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
-        if [k for k, ok in acts if not ok] or {'avatar', 'qual', 'h3back'} != {k for k, _ in acts}:
+        if [k for k, ok in acts if not ok] or {'invite', 'avatar', 'qual', 'h3back'} != {k for k, _ in acts}:
             raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
