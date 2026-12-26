@@ -69,6 +69,7 @@ export async function dress(A, body, mats) {
   const bounds = new Box3().setFromObject(model, true);
   const Y = key => node(key).getWorldPosition(new Vector3()).y;   // 趁還沒放大就量，用模型自己的單位
   const legs = legSize(Y('leftUpperLeg') - Y('leftLowerLeg'), Y('leftLowerLeg') - bounds.min.y, A.av.look, node('leftLowerLeg'));
+  legs.ankle = Y('leftFoot') - bounds.min.y;
   const scale = 1 / (.9 * (bounds.max.y - bounds.min.y));
   A.hipH = (hips.getWorldPosition(new Vector3()).y - bounds.min.y) * scale;
   body.scale.setScalar(scale);
@@ -85,16 +86,16 @@ export async function dress(A, body, mats) {
       const a = g.arms[i];
       const wv = (pose.waveL ? !i : i) && pose.wave > 0 && !pose.lie ? Math.min(1, (1.7 - pose.wave) * 6, pose.wave * 5) : 0;
       arm.rotation.set(pose.sit ? -.56 : pose.can && !i ? -1.05 : -a.f, 0, sign * (pose.sit ? .35 : rest ? .26 : .14 + a.out + .018 * breath), 'ZXY');
-      elbow.rotation.x = pose.sit ? -.46 : -.16 * g.k;
+      elbow.rotation.x = pose.sit ? -.46 : pose.can && !i ? -.16 : -a.el;
       elbow.rotation.z = 0; if (wv) { arm.rotation.x *= 1 - wv; arm.rotation.z += (sign * 2.35 - arm.rotation.z) * wv; elbow.rotation.x *= 1 - wv; elbow.rotation.z = sign * wv * (.35 + .42 * Math.sin(t * 13)); }   /* 揮手 */
       leg.rotation.x = pose.sit ? -1.48 : -g.legs[i].f;
       knee.rotation.x = pose.sit ? pose.low ? .12 : 1.48 : g.legs[i].knee;
-      foot.rotation.x = 0;
+      foot.rotation.x = rest ? 0 : g.legs[i].foot;
     });
     spine.rotation.set(g.k * .03 + .008 * breath, g.twist, 0);
-    head.rotation.set(pose.sleep ? .16 : .012 * breath, -g.twist * .5, g.roll);
-    body.rotation.set(rest ? 0 : g.lean, 0, g.sway);
-    body.position.set(g.side, base - g.drop, 0);
+    head.rotation.set(pose.sleep ? .16 : .012 * breath + g.head, -g.twist - g.pel, g.roll);
+    body.rotation.set(rest ? 0 : g.lean, rest ? 0 : g.pel, g.sway);
+    body.position.set(g.side, base - g.drop, g.fwd);
   };
   A.ok = true;
   return A;

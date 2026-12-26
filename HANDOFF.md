@@ -13,10 +13,10 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-C64 · Claude 已做好等 Harry 看影片 · 我的島走路、跑步不要一頓一頓（Harry 2026/12/26 貼錄影「都感覺是一頓一頓」→ 看過原因和三項清單「試試看吧」）。預覽分支 `preview/smooth-gait`，還沒上線。動 `dev/home3d/gait.js`、新增 `tools/gait_test.mjs`。
-- 動作：膝蓋以前離地那一格就彎到一半，現在腳還踩著就開始彎、快落地才伸直；跑步身體改成一步一個平順起伏。居民共用，一起改。
-- 量過 Harry 的錄影：平均 19 格，全程是「低」畫質（燈籠沒有光暈），所以自動降畫質已經到底。減輕負擔和停頓 1 秒的改法等 Harry 看過清單才動。
-- 測過：gait_test（舊版不過、新版過）、residents、islandmove、sit、avatar。沒測：真機。
+C64 · Claude 等 Harry 選 A／B · 我的島走路、跑步動作重做（Harry 2026/12/26「一頓一頓」→ 看過第一版「還是有點不自然」）。預覽分支 `preview/smooth-gait`，還沒上線。動 `dev/home3d/` 的 `gait.js`（重寫）、`residents.js`（多了腳踝、手肘）、`islandLooks.js`、`avatar.js`、`island.js`（只改判斷快走的門檻）、新增 `tools/gait_test.mjs`。
+- 原因：腳踝、手肘不會動，肩膀跟腳同一邊往前（反的），短腿用走的追太快的速度。現在先定腳掌位置再反推關節；超過每秒 4 個腿長自動變小跑。
+- A 慢慢走：平常 2.2、跑 5。B 小跑步：速度不變（3／6）。分支目前是 B，選 A 只改 `island.js` 的 `WALK`、`FAST`，`islandmove` 的速度範圍一起改。
+- 變快的部分由 `preview/island-direct` 處理，這裡不動。沒測：真機。
 
 C63 · Claude 進行中，等 Harry 看影片 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。預覽分支 `preview/friends-walk`，還沒上線（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
 C64 · Claude 進行中，等 Harry 看圖 · 我的島「低」畫質變快（Harry 2026/12/26「為什麼這個那麼流暢」→「試試看吧」）。預覽分支 `preview/island-direct`，還沒上線。動 `dev/home3d/` 的 `env.js`、`island.js`（建立 WebGL、光圈）、`camp.js`、`campfun.js`。

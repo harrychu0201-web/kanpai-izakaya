@@ -1,52 +1,59 @@
-/* 走路（2026/12/24 作者看過三版影片選「C 參考動森」）：島上每個人都用這一份，居民、捏的角色、小美小夜不要各寫各的。
-   大頭小身體照真人的步伐走會很怪，所以腳跟往後翹、身體微微搖。
-   2026/12/25 Harry：手張得開開的、自己走路像企鵝 → 手垂在身邊前後擺、少搖；步伐隨速度變大；run 只在快走時才有（玩家由 pose.run 指定）。
-   要守住的三件事：
-   1. 踩在地上那隻腳跟著地面往後退，抬起來往前那隻才彎膝（以前寫反，看起來像倒著走）。
-   2. 步伐用實際走的距離 d 推進，不用時間，腳才不會在地上滑。
-   3. 起步、停下用 k 過渡，不能一格就彈回站姿。
-   4. 2026/12/26 Harry「一頓一頓」：膝蓋以前離地那一格就彎到一半（每秒 60 格也看得到跳）。現在腳還踩著時就開始彎、快落地才伸直，
-      腿和身體高低都不能有轉折（tools/gait_test.mjs 量每格最多轉幾度、踩地的腳滑多少）。
-   長度都用角色自己的單位；unit 是換成 root（chibiStep 乘 p.h*.9 之前）的倍率。 */
-/* 慢慢彎起來、慢慢放下：q 0～1，頭尾速度都是 0，pk 是最彎的時間點 */
+/* 走路、跑步（2026/12/26 重寫）：島上每個人都用這一份，居民、捏的角色、小美小夜不要各寫各的。
+   起因：Harry「一頓一頓」→ 只把曲線改平滑後「還是有點不自然」。根本問題有五個：腳踝不會轉（腳掌像木板）、手肘不會彎、
+   肩膀跟腳同一邊往前（真人相反）、腿前後劈得一樣開、短腿硬用走的姿勢追快的速度。
+   做法：先決定腳掌在地上的位置（踩到地就跟著地面往後退，不滑），再反推大腿、膝蓋、腳踝的角度。
+   1. 走：腳跟先著地 → 整隻踩平 → 腳跟先離地、腳尖最後離開；身體在單腳站直時最高。
+   2. 跑：腳落在身體附近，膝蓋彎著接住；身體在踩地時最低、兩腳離地時最高；手肘彎起來前後擺，身體前傾。
+   3. 走或跑只看「每秒走幾個腿長」（x）：超過 4 個腿長，真人也沒辦法用走的，自動換成小跑。
+   4. 步伐用實際走的距離 d 推進；起步、停下用 k 過渡。檢查：node tools/gait_test.mjs
+   長度都用角色自己的單位；unit 是換成 root（chibiStep 乘 p.h*.9 之前）的倍率。
+   thigh 髖到膝、sole 膝到地、ankle 腳踝離地、toe／heel 腳掌前後離腳踝多遠（heel 是負的）。 */
+const TAU = Math.PI * 2, clamp1 = x => Math.max(0, Math.min(1, x)), ease = x => { x = clamp1(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
+/* 慢慢起來、慢慢放下，頭尾速度都是 0，pk 是最高的時間點 */
 const hump = (q, pk) => q <= 0 || q >= 1 ? 0 : Math.sin(Math.PI * Math.pow(q, Math.log(.5) / Math.log(pk))) ** 2;
-/* 兩隻腳誰比較低，換腳時圓滑交接（直接取最小，身體會頓一下） */
-const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; };
-const TAU = Math.PI * 2, ease = x => x * x * (3 - 2 * x), clamp1 = x => Math.max(0, Math.min(1, x));
-export function makeGait({ seed = 0, thigh, sole, toe = 0, heel = 0, unit = 1, kind = '' }) {
-  const old = kind === 'old', kid = kind === 'kid', LEG = thigh + sole;
-  const look = Math.abs(seed * 7.13) % 1, pace = .92 + .16 * look;
-  const g = { k: 0, run: 0, drop: 0, twist: 0, sway: 0, side: 0, lean: 0, gaze: 0, roll: 0, legs: [{ f: 0, knee: 0 }, { f: 0, knee: 0 }], arms: [{ f: 0, out: 0 }, { f: 0, out: 0 }] };
-  let u = look, lt = null, v = 0;
-  const R = i => { const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5; return x - Math.floor(x); }, at = i => { const x = R(i); return x < .4 ? 0 : x < .7 ? -.5 : .5; };
+const herm = (a, ta, b, tb, q) => { const q2 = q * q, q3 = q2 * q; return a * (2 * q3 - 3 * q2 + 1) + ta * (q3 - 2 * q2 + q) + b * (3 * q2 - 2 * q3) + tb * (q3 - q2); };
+export function makeGait({ seed = 0, thigh: T, sole, ankle, toe = 0, heel = 0, unit = 1, kind = '' }) {
+  const old = kind === 'old', LEG = T + sole, ah = ankle == null ? sole * .22 : ankle, Sh = sole - ah, FULL = T + Sh, ball = Math.max(.02 * LEG, toe * .72), hl = Math.min(-.02 * LEG, heel * .8);
+  const look = Math.abs(seed * 7.13) % 1, pace = 1.04 - .08 * look;
+  const g = { k: 0, run: 0, drop: 0, fwd: 0, twist: 0, pel: 0, sway: 0, side: 0, lean: 0, gaze: 0, roll: 0, head: 0, legs: [{ f: 0, knee: 0, foot: 0 }, { f: 0, knee: 0, foot: 0 }], arms: [{ f: 0, out: 0, el: 0 }, { f: 0, out: 0, el: 0 }] };
+  let u = look, lt = null, x = 0;
+  const R = i => { const q = Math.sin(i * 127.1 + seed * 311.7) * 43758.5; return q - Math.floor(q); }, at = i => { const q = R(i); return q < .4 ? 0 : q < .7 ? -.5 : .5; };
+  /* 腳踩在地上：s 0 剛著地～1 腳尖離地。回傳腳踝（相對髖關節下方的地面）和腳掌翹的角度（腳尖朝上為正） */
+  let D = .6, st = 0, front = .53, p0 = .3, p1 = .8;
+  const stance = s => { const c = st * (front - s), e = Math.max(0, (s - .45) / .55), p = p0 * (1 - ease(s / .24)) - p1 * e * e * (1.35 - .35 * e), o = p > 0 ? hl : ball, C = Math.cos(p), S = Math.sin(p); return [c + o - o * C - ah * S, -o * S + ah * C, p]; };
   /* moving 有沒有在走、d 這一格走了多遠（root 單位）、t 秒、still 坐著／躺著 */
   return (moving, d, t, still, pose = {}) => {
     const dt = lt == null ? 0 : Math.min(.1, Math.max(0, t - lt)); lt = t;
-    const walk = moving && !still; d = Math.min(.3, d || 0);
+    const walk = moving && !still, own = Math.min(.3, d || 0) / unit / LEG;   /* 走了幾個腿長 */
     g.k += ((walk ? 1 : 0) - g.k) * Math.min(1, dt * (walk ? 9 : 7)); if (still) g.k = 0; const k = g.k;
-    if (walk && dt) v += (d / dt - v) * Math.min(1, dt * 8);
-    const big = clamp1((v - 1.05) / .55), run = g.run = pose.run != null ? pose.run : big, air = still ? 0 : pose.air || 0, gr = 1 - air;
-    const A = (old ? .25 : kid ? .36 : .31) * pace + .32 * big + .04 * Math.min(1, v) + .12 * clamp1(v - 1.6), DUTY = .56 - .06 * big - .12 * run;   /* 快走時有一小段兩腳都離地 */
-    if (walk) u = (u + Math.min(d * DUTY / (2 * LEG * Math.sin(A) * unit), dt * 2.8)) % 1;   /* 跑很快時腳步密度封頂，不然會像縫紉機 */
-    const c = Math.cos(TAU * u), s = Math.sin(TAU * (u + .02));
-    const lows = [0, 0], FL = Math.tan(A) * 2 * (1 - DUTY) / DUTY * .55;   /* FL：腳離地、落地那一刻大腿接著原本的方向再走一點才回頭 */
+    if (walk && dt) x = x < .05 ? own / dt : x + (own / dt - x) * Math.min(1, dt * 9);
+    const J = ease((x - 3.7) / 1), F = clamp1((x - 4.7) / 4.3), air = still ? 0 : pose.air || 0, gr = 1 - air; g.run = J;
+    const fc = mix((.75 + .35 * x) * (old ? 1.12 : 1) * pace, Math.min(3.1, 1.95 + .1 * x), J);   /* 一秒幾個循環（兩步） */
+    D = mix(old ? .65 : .61, Math.max(.27, .44 - .016 * x), J); st = x * D / fc * LEG; front = mix(.53, .4, J); p0 = mix(old ? .12 : .32, .06, J) * clamp1(x / 1.5); p1 = mix(old ? .5 : .8, .95, J) * clamp1(x / 1.5);
+    if (walk && x > .05) u = (u + own * fc / x) % 1;
+    /* 髖關節高度 */
+    const a0 = stance(0), reach = a0[1] + Math.sqrt(Math.max(.2, (FULL * .975) ** 2 - a0[0] ** 2)), top = Math.min(ah + FULL * .985, reach + LEG * .05);
+    const hw = Math.min(reach, top) + Math.max(0, top - reach) * (.5 + .5 * Math.cos(2 * TAU * (u - D * .5))), am = LEG * mix(.03, .045, F), hj = ah + FULL * mix(.915, .89, F) + am - am * Math.cos(2 * TAU * (u - D * .52));
+    const Hh = mix(hw, hj, J), lean = mix(old ? .09 : .035, mix(.09, .19, F), J) * clamp1(x / 2);
+    const E1 = stance(1), E0 = stance(.99), N0 = stance(0), N1 = stance(.01), sc = (1 - D) / D * 100;
     for (let i = 0; i < 2; i++) {
-      const w = (u + i * .5) % 1; let f, bend = 0;
-      if (w < DUTY) f = Math.asin(Math.sin(A) * (1 - 2 * w / DUTY));
-      else { const q = (w - DUTY) / (1 - DUTY); f = A * (2 * ease(q) - 1) - FL * q * (1 - q) * (1 - 2 * q); }
-      bend = hump((w - DUTY + .13) / (1.11 - DUTY), .46) * (old ? .95 : kid ? 1.35 : 1.15 + .25 * run) + hump(w / (DUTY * .7), .45) * (.12 + .1 * big);   /* 腳跟先抬、膝蓋跟著彎；落地時微微一沉 */
-      const L = g.legs[i]; L.f = (f + bend * .46) * k * gr + air * (i ? -.12 : .62); L.knee = (bend + .05) * k * gr + air * (i ? .95 : 1.05);
-      const a = L.knee - L.f, y0 = -thigh * Math.cos(L.f) - sole * Math.cos(a); lows[i] = smin(y0 - toe * Math.sin(a), y0 - heel * Math.sin(a), .02);
-      const arm = g.arms[i]; arm.f = (Math.cos(TAU * (u - .06 + (i ? 0 : .5))) * (old ? .2 : .4 + .22 * run) * k + .05 * k) * gr + air * .5;
-      arm.out = still ? 0 : .09 + k * (.02 + .03 * run) + air * .55;
+      const w = (u + i * .5) % 1; let a;
+      if (w < D) a = stance(w / D);
+      else { const q = (w - D) / (1 - D), h = j => herm(E1[j], (E1[j] - E0[j]) * sc * (j === 1 ? .7 : .85), N0[j], (N1[j] - N0[j]) * sc * .85, q); a = [h(0), h(1), herm(-p1, -p1 * .5, p0, 0, q)]; a[1] += LEG * mix(old ? .02 : .045, mix(.13, .2, F), J) * hump(q, .42); a[1] = Math.max(a[1], ah * .9); }
+      const dx = a[0], dy = Hh - a[1], z = FULL * .955, over = Math.hypot(dx, dy) - z, r = Math.max(Math.abs(T - Sh) + .01, over > 0 ? z + FULL * .043 * (1 - Math.exp(-over / (FULL * .043))) : z + over);   /* 快伸直時慢慢收住，膝蓋不會喀一下鎖死 */
+      const kn = Math.PI - Math.acos(Math.max(-1, Math.min(1, (T * T + Sh * Sh - r * r) / (2 * T * Sh)))), f = Math.atan2(dx, dy) + Math.acos(Math.max(-1, Math.min(1, (T * T + r * r - Sh * Sh) / (2 * T * r))));
+      const L = g.legs[i]; L.f = (f + lean) * k * gr + air * (i ? -.12 : .62); L.knee = kn * k * gr + air * (i ? .95 : 1.05); L.foot = Math.max(-.6, Math.min(.85, f - kn - a[2])) * k * gr + air * .35;
+      const arm = g.arms[i], sw = Math.cos(TAU * (u - .05 + (i ? 0 : .5))), lag = Math.cos(TAU * (u - .11 + (i ? 0 : .5)));
+      arm.f = (mix((old ? .2 : .4) * sw + .04, mix(.44, .7, F) * sw - .15, J) * k) * gr + air * .5;
+      arm.el = (.1 + k * mix(.14 + .16 * lag, mix(.72, 1.6, F) + .2 * lag, J)) * (still ? 0 : 1) * gr + air * .3;
+      arm.out = still ? 0 : .08 + k * mix(.01, .05, J) + air * .55;
     }
-    const low = smin(lows[0], lows[1], .05 + .05 * big); let drop = (LEG + low) * unit - (old ? .008 : kid ? .03 : .02 - .012 * big) * s * s;
-    /* 跑：腳踩穩時身體最低，兩腳張開時騰空、身體最高，一步一個平順的起伏（以前張開時反而往下掉，像在蹲） */
-    if (run > .001) drop += (.022 * Math.cos(2 * TAU * (u - .13)) - .01 - drop) * run;
-    g.drop = k > .001 ? drop * k * gr : 0;   /* 身體要降多少，腳才剛好踩到地 */
-    g.twist = -.12 * c * k; g.sway = -(old ? .025 : .022) * s * k * gr; g.side = .02 * s * k; g.lean = (old ? .05 : .02 + .09 * run) * k;
-    g.roll = (old ? .01 : .015) * Math.sin(TAU * (u - .07)) * k;
-    { const q = t * .23 + seed * 3, n = Math.floor(q); g.gaze = (at(n - 1) + (at(n) - at(n - 1)) * ease(Math.min(1, (q - n) * 5))) * (1 - .55 * run) + .04 * c * k; }   /* 邊走邊看旁邊，不要一直盯正前方 */
+    const c = Math.cos(TAU * (u - .02)), s = Math.sin(TAU * (u - D * .5 + .25));   /* s：重心移到哪一腳上 */
+    g.drop = (LEG - Hh) * unit * k * gr; g.fwd = -Math.sin(lean) * Hh * unit * k * gr * .8; g.lean = lean * k;
+    g.pel = -mix(.09, .13, J) * c * k; g.twist = mix(.19, .3, J) * c * k;   /* 骨盆跟腳、肩膀跟手，方向相反 */
+    g.sway = -mix(old ? .03 : .024, .014, J) * s * k * gr; g.side = mix(.02, .01, J) * s * k;
+    g.roll = mix(.018, .012, J) * Math.sin(TAU * (u - .07)) * k; g.head = (-lean * .7 + mix(.012, .03, J) * Math.cos(2 * TAU * (u - D * .5 - .07))) * k;   /* 頭保持看前面，身體起伏時慢半拍 */
+    { const q = t * .23 + seed * 3, n = Math.floor(q); g.gaze = (at(n - 1) + (at(n) - at(n - 1)) * ease((q - n) * 5)) * (1 - .55 * J); }   /* 邊走邊看旁邊，不要一直盯正前方 */
     return g;
   };
 }

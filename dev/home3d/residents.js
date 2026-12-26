@@ -211,16 +211,23 @@ export async function resident(spec,p){
  }
  // 八塊零件併成一個網格（每個頂點記著跟哪個關節動），一個人只畫兩次：身體、臉。
  // 每塊只跟一個關節，跟原本各自掛在關節上一樣，動作程式照舊轉 joints 就好。
- const all={P:[],N:[],C:[],I:[],S:[]}, bones=[];
+ const all={P:[],N:[],C:[],I:[],S:[],W:[]}, bones=[];
+ // 腳踝和手肘（2026/12/26）：從小腿、手臂再分出一節，交界處漸變，褲管和袖子才不會折出裂縫。
+ const tips={};
+ for(const side of ['left','right'])for(const [from,to,band] of [['LowerLeg','Foot',.03],['UpperArm','LowerArm',.05]]){
+   const g=new Bone();g.name=side+to;g.position.copy(model.getObjectByName(side+to).getWorldPosition(new Vector3()));
+   body.add(g);joints[side+to]=g;tips[side+from]={g,band,b:batches.size+Object.keys(tips).length};
+ }
  for(const [g,{P,N,C,I}] of batches){
    const at=all.P.length/3, b=bones.push(g)-1;
-   for(let i=0;i<P.length;i+=3){all.P.push(P[i]+g.position.x,P[i+1]+g.position.y,P[i+2]+g.position.z);all.S.push(b,0,0,0);}
+   for(let i=0;i<P.length;i+=3){all.P.push(P[i]+g.position.x,P[i+1]+g.position.y,P[i+2]+g.position.z);const tip=tips[g.name],y=tip?P[i+1]+g.position.y-tip.g.position.y:1,w=tip?Math.round(255*Math.max(0,Math.min(1,.5-y/tip.band))):0;
+     all.S.push(b,tip?tip.b:0,0,0);all.W.push(255-w,w,0,0);}
    for(const v of N)all.N.push(v);
    for(const v of C)all.C.push(v);
    for(const i of I)all.I.push(i+at);
  }
- const geo=new BufferGeometry(), weight=new Uint8Array(all.S.length);
- for(let i=0;i<weight.length;i+=4)weight[i]=255;
+ for(const q of Object.values(tips))bones[q.b]=q.g;
+ const geo=new BufferGeometry(), weight=new Uint8Array(all.W);
  for(const [key,a] of [['position',all.P],['normal',all.N],['color',all.C]])geo.setAttribute(key,new Float32BufferAttribute(a,3));
  geo.setAttribute('skinIndex',new Uint8BufferAttribute(all.S,4));geo.setAttribute('skinWeight',new Uint8BufferAttribute(weight,4,true));
  geo.setIndex(all.I);
@@ -228,12 +235,12 @@ export async function resident(spec,p){
  body.add(skin);skin.bind(new Skeleton(bones,inv),new Matrix4());
  // 範圍寫死，免得每人進場時逐點計算；留寬一點，揮手、坐下、拿柺杖都在裡面。
  skin.boundingSphere=new Sphere(new Vector3(0,.85,0),1.35);
- for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
+ for(const side of ['left','right']){joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);joints[side+'LowerLeg'].attach(joints[side+'Foot']);joints[side+'UpperArm'].attach(joints[side+'LowerArm']);}
  const seed=p.ph;
  let wave=0,cool=0;
  const bb=new Box3().setFromArray(batches.get(joints.leftLowerLeg).P);   // 小腿到鞋底（以膝蓋為原點）的大小，走路要用
  const carry=['cane','case','bag','bouquet'].some(has);
- const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
+ const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, ankle:-bb.min.y+joints.leftFoot.position.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
    kind:age===1?'old':''});
  return {root,mat,ok:true,resident:true,hipH:joints.leftUpperLeg.position.y*body.scale.y,update(move,phase,t,pose){
    const g=gait(move,pose?.d,t,p.sit,pose), breath=Math.sin(t*2.1+seed);
@@ -246,12 +253,14 @@ export async function resident(spec,p){
      arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*(.07+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
      joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
      joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
+     joints[side+'Foot'].rotation.x=p.sit?0:g.legs[i].foot;
+     joints[side+'LowerArm'].rotation.x=p.sit||p.fishing?0:-a.el*(held?.4:1);
    }
-   H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze;
-   H.rotation.x=.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
+   H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze-g.pel;
+   H.rotation.x=.022*breath+g.head+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
    H.rotation.z=g.roll;
    B.rotation.y=g.twist;
-   body.rotation.set(g.lean,0,g.sway);
-   body.position.set(g.side,-.007+.003*breath-g.drop,0);
+   body.rotation.set(g.lean,g.pel,g.sway);
+   body.position.set(g.side,-.007+.003*breath-g.drop,g.fwd);
  },dispose(){skin.skeleton.dispose();root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }

@@ -1202,7 +1202,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
         if (moved) { S.mvz = mz / Math.max(1e-6, Math.hypot(mx, mz)); me.moving = true; me.ph += dt * 10; const sd = (vx / l) * rgt.x + (vz / l) * rgt.z; if (Math.abs(sd) > .2) me.face = sd > 0 ? 1 : -1; } else if (S.tgt) { S.tgt.stuck = (S.tgt.stuck || 0) + dt; if (S.tgt.stuck > .5) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } }
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
-    if (!me.moving) S.spd = 0; const fastNow = me.moving && S.spd > 4.6; S.fastK += ((fastNow ? 1 : 0) - S.fastK) * Math.min(1, dt * 9);
+    if (!me.moving) S.spd = 0; const fastNow = me.moving && S.spd > (WALK + FAST) / 2; S.fastK += ((fastNow ? 1 : 0) - S.fastK) * Math.min(1, dt * 9);
     if (life) { life.tick(dt); actNow = actFind(); const pk = !!(actNow && actNow.pick), tx = actNow && !pk; life.act.classList.toggle('on', !!tx); if (tx) life.act.textContent = actNow.label; keyBtn(pickBtn, pk ? 'pick' : '', '拾取'); if (S.dia && (S.diaT = (S.diaT || 0) - dt) <= 0) { S.diaT = 1; drawDia(); } }
     S.nbT = (S.nbT || 0) - dt; if (S.nbT <= 0) { S.nbT = 20; syncNeighbors(); syncShells(); }
     { const on = S.mode === 'walk' && !S.ent && !S.seat && !S.talk && !(life && life.busy) && !(Q && Q.talking); if (on !== S.jbOn) { S.jbOn = on; jumpBtn.classList.toggle('on', on); pad.classList.toggle('z', !on); } }
