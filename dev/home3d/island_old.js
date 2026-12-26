@@ -496,7 +496,7 @@ export function island(o) {
   const doorBtn = U(el('button', 'i3door')); doorBtn.type = 'button'; doorBtn.dataset.i3 = 'door';
   const seatBtn = U(el('button', 'i3door')); seatBtn.type = 'button'; seatBtn.dataset.i3 = 'seat';
   function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2400); }
-  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: .6, pitchT: .6, dist: 11, distT: 11, fp: FPPREF.v, fpK: 0, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
+  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: .6, pitchT: .6, dist: 11, distT: 11, fp: FPPREF.v, fpK: +FPPREF.v, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
   const PHASES = [[null, '現在'], [8, '早上'], [13, '中午'], [17.6, '傍晚'], [21, '夜晚']];
   let phaseI = 0;
   function hourNow() { if (PHASES[phaseI][0] !== null) return PHASES[phaseI][0]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
@@ -608,6 +608,7 @@ export function island(o) {
     if (d.kind === 'stall') { closeCard(); S.tgt = null; if (life) life.open('stall'); else toast('小販部只做自己島上的生意喔～'); return; }
     if (d.kind === 'closed') { toast(`${d.name}還在準備中，之後就能進去了！`); return; }
     closeCard(); S.tgt = null; S.ent = { d, t: 0, x0: me.x, z0: me.z };
+    if (S.fp) { S.ent.done = 1; enterHouse(d.kind); }
   }
   function goDoor(d) { goTo(d.face.x, d.face.z - d.inw * .7, () => doorAct(d)); }
   if (String(o.spawn).startsWith('npc:')) { const h = houseObjs.find(q => q.npc === o.spawn.slice(4)); if (h) { me.x = h.face.x; me.z = h.face.z - h.inw * 1.3; S.cam.set(me.x, 1, me.z); } }
@@ -639,7 +640,7 @@ export function island(o) {
   const up = e => { if (jd && e.pointerId === jd.id) { jd = null; S.joy = null; joyRest(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!pd || pd.id !== e.pointerId) return; if (!pd.moved) tap(e.clientX, e.clientY); pd = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S.fp) S.distT = clamp(S.distT + Math.sign(e.deltaY) * 1.6, 7, 40); }, { passive: false });
-  const kd = e => { if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = e.key.toLowerCase(); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (!/^[qe]$/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const kd = e => { if (S.indoors) return; if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = e.key.toLowerCase(); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (!/^[qe]$/.test(c)) S.tgt = null; e.preventDefault(); } };
   const ku = e => { delete S.keys[e.key.toLowerCase()]; };
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   function personAt(cx, cy) { let best = null, bd = 1e9; for (const p of npcs) { const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .2, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .38, 26), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 10 && cy < f.y + 10) { const d = dx; if (d < bd) { bd = d; best = p; } } } return best; }
@@ -680,6 +681,26 @@ export function island(o) {
 
   /* ───────── 控制介面 ───────── */
   const ctl = {
+    pauseOutside() {
+      S.indoors = true;
+      S.keys = {}; S.joy = S.tgt = jd = null;
+      if (own && cb.save) cb.save(D, true);
+    },
+    resumeOutside(spawn) {
+      if (S.dead || S.lost || renderer.getContext().isContextLost()) return false;
+      const d = S.ent?.d || houseObjs.find(h => h.npc === spawn.slice(4));
+      if (!d) return false;
+      if (d.pivot) d.pivot.rotation.y = 0;
+      S.ent = null; S.entering = S.indoors = false;
+      me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1;
+      me.x = d.face.x; me.z = d.face.z - d.inw * 1.3; me.moving = false;
+      S.cam.set(me.x, 1, me.z);
+      S.fp = FPPREF.v; S.fpK = +S.fp; S.fpP = 0;
+      if (S.fp) S.yaw = S.yawT = d.inw > 0 ? 0 : Math.PI;
+      S.last = performance.now();
+      hudBtns();
+      return true;
+    },
     get dead() { return S.dead; }, set dead(v) { if (v) dispose(); }, dispose, kind: 'island',
     life, nbState: id => nbState(id),
     goHomeDoor() { const d = DOORS.find(q => q.kind === 'home'); if (d) { me.x = d.face.x; me.z = d.face.z - d.inw * .8; S.cam.set(me.x, 1, me.z); } },
@@ -702,7 +723,7 @@ export function island(o) {
   function resize() { const r = cv.getBoundingClientRect(), W = Math.max(1, cv.clientWidth), Hh = Math.max(1, cv.clientHeight), dpr = Math.min(2, window.devicePixelRatio || 1);
     if (W === cw && Hh === ch && dpr === dprv) return; cw = W; ch = Hh; dprv = dpr; pr = clamp((r.width * dpr) / W, .5, 2); pr = Math.min(pr, Math.sqrt((mobile ? 1.3e6 : 2.2e6) / (W * Hh))); prFloor = Math.max(Math.min(pr, .9), pr * .8); renderer.setPixelRatio(pr); renderer.setSize(W, Hh, false); starSprites.userData.m.size = 2.4 * pr; camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
   function frame(now) {
-    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame);
+    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors) return;
     if (S.avEd) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
     fpsT += dt; fpsN++; if (fpsT > 1.5) { const slowF = fpsT / fpsN > .024; if (slowF && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { x.needsUpdate = true; }); }); } else if (slowF && pr > prFloor + .01) { pr = Math.max(prFloor, pr * .9); renderer.setPixelRatio(pr); renderer.setSize(cw, ch, false); } fpsT = 0; fpsN = 0; }
@@ -765,12 +786,12 @@ export function island(o) {
     const aspect = cw / ch, dd = S.dist * (aspect < 1.4 ? 1.4 / aspect : 1);
     camPos.set(S.cam.x + sy * Math.cos(S.pitch) * dd, S.cam.y + Math.sin(S.pitch) * dd, S.cam.z + cy * Math.cos(S.pitch) * dd); if (camPos.y < .8) camPos.y = .8;
     /* 第一人稱：鏡頭放在角色眼睛高度，和第三人稱之間平滑過渡 */
-    S.fpK += ((S.fp && S.mode === 'walk' && !S.ent ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
+    S.fpK += ((S.fp && S.mode === 'walk' ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
     const fpK = S.fpK, cpf = Math.cos(S.fpP), spf = Math.sin(S.fpP);
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
     const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .025 * S.bobA, bobX = Math.sin(stp) * .01 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
-    eyeV.set(S.cam.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.9) + bobY, S.cam.z + rgt.z * bobX);  /* 2026/11/26 原本 1.55 太低（像小孩視角），調高 */
+    eyeV.set(S.cam.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.64) + bobY, S.cam.z + rgt.z * bobX);  /* 戶外站姿：標準身高 2.05 的 80% */
     const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空） */
     lookV.set(S.cam.x, S.cam.y + .4 + upK * 2.2, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
@@ -793,6 +814,7 @@ export function island(o) {
     /* 路燈光暈（2026/12/01 閃爍）：鏡頭靠近 6 格內慢慢淡掉、太遠（55 格外）不畫，不會一大片忽然冒出來又消失 */
     if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k; l.visible = k > .01; }
     renderer.render(scene, camera);
+    if (!ctl.loaded) { ctl.loaded = true; o.ld?.done(); }
   }
   S.raf = requestAnimationFrame(frame);
   return ctl;

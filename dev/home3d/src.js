@@ -56,7 +56,7 @@ export function cozyOf(d) {
 export function starsOf(c) { let s = 0; STARS.forEach((x, i) => { if (c >= x[0]) s = i; }); return s; }
 export const dailyIncome = c => Math.min(80000, 3000 + c * 400);
 export function freshHome(name) {
-  return { v: 1, name: name || '我的居酒屋', fl: 'wood', wa: 'tsuchi', fo: { wood: 1 }, wo: { tsuchi: 1 }, cl: 0, gc: {},
+  return { v: 1, name: name || '居酒屋', fl: 'wood', wa: 'tsuchi', fo: { wood: 1 }, wo: { tsuchi: 1 }, cl: 0, gc: {},
     it: [['register', 7, 1, 0], ['counter', 4, 1, 0], ['stool', 4, 2, 0], ['stool', 5, 2, 0], ['table', 1, 4, 0], ['chair', 1, 3, 0], ['chair', 2, 5, 2], ['lantern', 8, 5, 0], ['menu', 3, 0, 0], ['beer', 1, 4, 0], ['edamame', 2, 4, 0], ['pine', 7, 1, 0]],
     inv: { chair: 2, maneki: 1, ajisai: 1, zabu: 2 } };
 }
@@ -619,7 +619,7 @@ export function start(o) {
   function npcWant(p) { for (const q of shuffle(freeSeats())) for (const c of besideSeat(q)) if (npcGo(p, c[0], c[1])) { p.want = q; return true; } return false; }
 
   /* ───────── 鏡頭、輸入、介面 ───────── */
-  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: SHOP ? 9.3 : NEW ? 8.6 : 11, distT: SHOP ? 9.3 : NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: 0, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
+  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: SHOP ? 9.3 : NEW ? 8.6 : 11, distT: SHOP ? 9.3 : NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: +FPPREF.v, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
   const eyeV = new Vector3(), lookV = new Vector3(), lookFP = new Vector3();
   /* 2026-11-26 使用者說視角太遠、點東西常沒反應：布置 13.5→11.5（畫面中心移到面板上方）、室內走路 10.5→8.5（雙指縮放範圍不變） */
   const BUILD_D = 11.5, IN_D = SHOP ? 9.3 : NEW ? 8.6 : 8.5;
@@ -1134,7 +1134,9 @@ export function start(o) {
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
     const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .018 * S.bobA, bobX = Math.sin(stp) * .008 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
-    eyeV.set(S.cam.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .4 : .75) : 1.5) + bobY, S.cam.z + rgt.z * bobX); lookV.set(S.cam.x, S.cam.y + .5, S.cam.z);
+    // 住宅內略高於居民站立眼高，不跟著待機動作變動。
+    const standingEye = HOME ? (owner?.res ? owner.h : 1.725) * .74 : 1.5;
+    eyeV.set(S.cam.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .4 : .75) : standingEye) + bobY, S.cam.z + rgt.z * bobX); lookV.set(S.cam.x, S.cam.y + .5, S.cam.z);
     lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
     camera.position.copy(camPos); camera.lookAt(lookV); sky.position.copy(camPos);
