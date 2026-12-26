@@ -13,6 +13,12 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C59 · Claude 已上線，等 Harry 用手機試 · 我的島日記拉板、功能鍵、時間和角色對調（Harry 2026/12/26 看示意圖後「把時間和角色替換好了 做完就直接上線」）。動 `dev/home3d/` 的 `island.js`（介面）、`quests.js`（`pages`／`now`、可撿的標 `pick`）、`life.js`（`open` 可指定分頁）。
+- 功能鍵 `.i3key` 在「跳」左上角：`keyBtn(按鈕, 圖示, 字)`；撿東西優先於坐下。`actFind` 回傳 `pick:1` 就走這顆。長椅、躺椅頭上的氣泡拿掉了；屋裡（我的家、我的店）沒動。
+- 日記只列進行中的小故事，新故事在 `pages()` 的 `add(…, done)` 標完成條件。
+- 測過：proof、`islandkeys`（新，真觸控）、islandmove、sit、islandquest、homelife、home3d、avatar、fishing。沒測：真機。
+- 順手修過期測試（遊戲沒動）：`homelife` 走到棧橋底會剛好站進「看看壞掉的棧橋」。
+
 C58 · Claude 進行中，等 Harry 看樣圖 · 我的家屋裡新樣子（Harry 2026/12/26「可以看一下室內」「都是 做吧」，店接著做）。預覽分支 `preview/home-look`，還沒上線。佔用 `dev/home3d/` 的 `homelook.js`（新）、`src.js`。
 - 這次：光線、窗景跟著時間、屋外換圓潤樹草、按鈕換成跟戶外同一套。家具造型沒動，是下一步。
 
@@ -37,7 +43,7 @@ C54 · Claude 已上線，等 Harry 用手機試 · 我的島常用按鈕移出�
 - 測過：proof、home3d（含朋友的島）、islandatlas、avatar、sit、islandmove、homekeep、homelife、fishing，七種螢幕大小量過不互相蓋住。沒測：真機。
 - 順手修兩個過期的測試（遊戲沒動）：`home3d` 拿出生點比拖曳後位置、`homelife` 沒等釣魚按鈕出現。
 - 按鈕叫 `.czk`，`i3m()` 已改成直接點畫面上的。原本選單的「外觀」改叫「布置」。
-- 下一步（還沒做，要先給 Harry 看圖）：島日記可收合的拉板；「拾取／坐下」改成「跳」左上角的功能鍵。
+- 日記拉板和功能鍵接著做在 C59。
 - 查到但沒動：視窗從很小（568x320）拉大時會跳回首頁，v1146 線上就有。
 
 C53 · Claude 已上線 · 第一次來的玩家按「開始營業」直接進店（Harry 2026/12/26「改這個就好」，公告和教學這次不動）。只動 `index.html` 的 `newgame`：`rec.tut` 還沒有＝第一次來，不停在選店畫面。玩過的人按「新的一局」照舊先到選店。

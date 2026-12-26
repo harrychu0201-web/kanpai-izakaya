@@ -184,22 +184,27 @@ export function makeQuests(C) {
   }
 
   /* ═════════ 島日記：只寫碰到過的事 ═════════ */
+  function pages() {
+    const e = [], p = s('pier'), add = (t, x, extra, done) => e.push({ t, x, extra: extra || '', done: !!done });
+    if (p >= 1) add('🌊 靠不了岸的貨船', p >= 7 ? '大造和阿勇一起把棧橋修好了。貨船現在就停在那裡，船上的旗子會跟你打招呼。' : p === 6 ? '大造和阿勇在棧橋上等著，要一起修。' : p === 5 ? '原來是阿勇越修越壞。他請我先去跟大造說。' : p === 4 ? '翔太說了：是阿勇哥。他躲在居酒屋旁邊的巷子。' : p >= 2 ? (f('stone') ? '撿到會發光的石頭了。翔太在西邊沙灘的帳篷。' : '翔太想要北邊樹林最裡面、會發光的石頭。') : `木頭、糖、信，全都卡在外海的船上，因為棧橋外面那段壞了。${f('pw') ? '課長說溜嘴的暗號：「蔥雞肉串，多一支」。' : ''}`, '', p >= 7);
+    else if (f('pw')) add('🏕️ 帳篷的暗號', '課長說溜嘴的：「蔥雞肉串，多一支」。', '', true);
+    if (s('candy') >= 1) add('🍬 三天沒講話', s('candy') >= 3 ? '課長和蓮坐在廣場，沒講什麼。奶奶說這樣才是和好了。' : s('candy') === 2 ? '課長說：格式很漂亮。這句話要帶給躲在帳篷那邊的蓮。' : '千代奶奶給了兩顆檸檬糖：先給課長，再給蓮。', '', s('candy') >= 3);
+    if (s('lamp') >= 1) add('🏮 雲上丘的燈', s('lamp') >= 2 ? '四盞燈都站好了。每天晚上都會亮。' : `大造要把山上的燈扶正，山路兩盞、山頂兩盞。${lampsUp() ? '已經扶好 ' + lampsUp() + ' 盞。' : ''}`, '', s('lamp') >= 2);
+    if (s('letter') >= 1) add('✉️ 泡過水的信', s('letter') >= 4 ? '「下次，走旁邊。」信的背面有一張地圖，教授送我了。' : s('letter') === 3 ? '麗子回信了，要拿給池塘邊的教授。' : s('letter') === 2 ? '麗子喜歡晚上去雲上丘看燈。等燈亮了，也許會遇到她。' : '在西邊沙灘撿到的。收件人：白鳥麗子。寄件人那邊糊掉了，聞起來像舊書。', s('letter') >= 4 ? `<img class="qmap" src="${mapUrl()}" alt="地圖">` : '', s('letter') >= 4);
+    if (s('hat') >= 1 || f('hat')) add('👒 黃色的帽子', s('hat') >= 2 ? '小光的帽子回家了。' : s('hat') === 1 ? (f('hat') ? '帽子找到了！小光在南邊的沙灘。' : '小光的帽子被風吹走，往山那邊飛了。') : '掛在山路的路牌上，黃黃的一頂。不知道是誰的。', '', s('hat') >= 2);
+    if (s('foot') >= 1) add('🌷 花圃的腳印', s('foot') >= 3 ? '花種回去了，小光也道歉了。' : s('foot') === 2 ? '一起把三棵花種回去吧。' : '花被踩倒了。急急忙忙的腳印，往沙灘那邊去。', '', s('foot') >= 3);
+    if (s('fish') >= 1) add('🐟 這～～麼大', s('fish') >= 3 ? '我也看過了。真的，這～～～麼大。' : s('fish') === 2 ? '看到了！！要去跟釣客大叔說。' : '釣客大叔說，傍晚時大魚會從棧橋最前面游過去。', '', s('fish') >= 3);
+    if (s('photo') >= 1) add('📷 三張老照片', s('photo') >= 2 ? '旅行的小姐替阿嬤來過了。' : '是在島上的哪裡拍的呢？', photoRow(), s('photo') >= 2);
+    if (s('parcel') >= 1) add('📦 名字糊掉的包裹', s('parcel') >= 2 ? '三箱都送到了。' : BOX.filter((b, i) => !f('k' + i)).map(b => `【${b[0]}】${b[1]}`).join('<br>') || '都送到了，跟送貨員說一聲。', '', s('parcel') >= 2);
+    if (s('board') >= 1) add('🔨 阿勇再試一次', s('board') >= 2 ? '告示板修好了，沒有「大概」。' : '幫阿勇扶著廣場的告示板。', '', s('board') >= 2);
+    if (s('song') >= 1) add('🎵 海邊的歌', '麗子晚上會一個人在南邊沙灘唱歌。', '', true);
+    if (s('feast') >= 1) add('🍢 地圖上沒有的地方', '樹林走到底的那片海邊。傍晚去，大家常常都在。', '', true);
+    return e;
+  }
+  /* 拉板用：只列還在進行的，標題不帶圖示 */
+  const now = () => pages().filter(q => !q.done).map(q => [q.t.replace(/^\S+\s/, ''), q.x]);
   function diary() {
-    const e = [], p = s('pier'), add = (t, x, extra) => e.push(`<div class="qd"><b>${t}</b><p>${x}</p>${extra || ''}</div>`);
-    if (p >= 1) add('🌊 靠不了岸的貨船', p >= 7 ? '大造和阿勇一起把棧橋修好了。貨船現在就停在那裡，船上的旗子會跟你打招呼。' : p === 6 ? '大造和阿勇在棧橋上等著，要一起修。' : p === 5 ? '原來是阿勇越修越壞。他請我先去跟大造說。' : p === 4 ? '翔太說了：是阿勇哥。他躲在居酒屋旁邊的巷子。' : p >= 2 ? (f('stone') ? '撿到會發光的石頭了。翔太在西邊沙灘的帳篷。' : '翔太想要北邊樹林最裡面、會發光的石頭。') : `木頭、糖、信，全都卡在外海的船上，因為棧橋外面那段壞了。${f('pw') ? '課長說溜嘴的暗號：「蔥雞肉串，多一支」。' : ''}`);
-    else if (f('pw')) add('🏕️ 帳篷的暗號', '課長說溜嘴的：「蔥雞肉串，多一支」。');
-    if (s('candy') >= 1) add('🍬 三天沒講話', s('candy') >= 3 ? '課長和蓮坐在廣場，沒講什麼。奶奶說這樣才是和好了。' : s('candy') === 2 ? '課長說：格式很漂亮。這句話要帶給躲在帳篷那邊的蓮。' : '千代奶奶給了兩顆檸檬糖：先給課長，再給蓮。');
-    if (s('lamp') >= 1) add('🏮 雲上丘的燈', s('lamp') >= 2 ? '四盞燈都站好了。每天晚上都會亮。' : `大造要把山上的燈扶正，山路兩盞、山頂兩盞。${lampsUp() ? '已經扶好 ' + lampsUp() + ' 盞。' : ''}`);
-    if (s('letter') >= 1) add('✉️ 泡過水的信', s('letter') >= 4 ? '「下次，走旁邊。」信的背面有一張地圖，教授送我了。' : s('letter') === 3 ? '麗子回信了，要拿給池塘邊的教授。' : s('letter') === 2 ? '麗子喜歡晚上去雲上丘看燈。等燈亮了，也許會遇到她。' : '在西邊沙灘撿到的。收件人：白鳥麗子。寄件人那邊糊掉了，聞起來像舊書。', s('letter') >= 4 ? `<img class="qmap" src="${mapUrl()}" alt="地圖">` : '');
-    if (s('hat') >= 1 || f('hat')) add('👒 黃色的帽子', s('hat') >= 2 ? '小光的帽子回家了。' : s('hat') === 1 ? (f('hat') ? '帽子找到了！小光在南邊的沙灘。' : '小光的帽子被風吹走，往山那邊飛了。') : '掛在山路的路牌上，黃黃的一頂。不知道是誰的。');
-    if (s('foot') >= 1) add('🌷 花圃的腳印', s('foot') >= 3 ? '花種回去了，小光也道歉了。' : s('foot') === 2 ? '一起把三棵花種回去吧。' : '花被踩倒了。急急忙忙的腳印，往沙灘那邊去。');
-    if (s('fish') >= 1) add('🐟 這～～麼大', s('fish') >= 3 ? '我也看過了。真的，這～～～麼大。' : s('fish') === 2 ? '看到了！！要去跟釣客大叔說。' : '釣客大叔說，傍晚時大魚會從棧橋最前面游過去。');
-    if (s('photo') >= 1) add('📷 三張老照片', s('photo') >= 2 ? '旅行的小姐替阿嬤來過了。' : '是在島上的哪裡拍的呢？', photoRow());
-    if (s('parcel') >= 1) add('📦 名字糊掉的包裹', s('parcel') >= 2 ? '三箱都送到了。' : BOX.filter((b, i) => !f('k' + i)).map(b => `【${b[0]}】${b[1]}`).join('<br>') || '都送到了，跟送貨員說一聲。');
-    if (s('board') >= 1) add('🔨 阿勇再試一次', s('board') >= 2 ? '告示板修好了，沒有「大概」。' : '幫阿勇扶著廣場的告示板。');
-    if (s('song') >= 1) add('🎵 海邊的歌', '麗子晚上會一個人在南邊沙灘唱歌。');
-    if (s('feast') >= 1) add('🍢 地圖上沒有的地方', '樹林走到底的那片海邊。傍晚去，大家常常都在。');
-    return `<p class="qdh">想到再看就好，沒有一件是急的。</p>${e.join('') || '<p>還沒有寫什麼。跟島上的人聊聊天，或是散散步吧～</p>'}`;
+    return `<p class="qdh">想到再看就好，沒有一件是急的。</p>${pages().map(q => `<div class="qd"><b>${q.t}</b><p>${q.x}</p>${q.extra}</div>`).join('') || '<p>還沒有寫什麼。跟島上的人聊聊天，或是散散步吧～</p>'}`;
   }
 
   /* ═════════ 東西 ═════════ */
@@ -339,12 +344,12 @@ export function makeQuests(C) {
   /* ═════════ 走近時的一顆按鈕 ═════════ */
   const yawTo = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
   function near() {
-    if (T || busy > .2) return null; const L = [], put = (x, z, r, label, fn) => { const d = dMe(x, z); if (d < r) L.push([d, { label, fn }]); };
+    if (T || busy > .2) return null; const L = [], put = (x, z, r, label, fn, pick) => { const d = dMe(x, z); if (d < r) L.push([d, { label, fn, pick }]); };   /* pick：用「拾取」功能鍵 */
     if (s('pier') < 1) put(8.7, 52.3, .75,   /* 範圍小、看過就不再出現：棧橋前端本來就是釣魚的地方 */ '👀 看看壞掉的棧橋', () => say(null, ['（外面這段整個塌了，板子漂得到處都是）', '（牌子上寫著：修理中，馬上好。字有點抖）', '（遠遠的海面上停著一艘貨船，進不來）', () => { set('pier', 1); }]));
     if (s('pier') === 6) put(9, 51.4, 3.2, rep ? `🔨 再敲一下（${rep}／${RN}）` : '🔨 一起修棧橋', hammer);
-    if (!f('stone')) put(...STONE, 2.3, '✨ 撿起會發光的石頭', () => { flag('stone'); burst(STONE[0], H(...STONE) + .3, STONE[1], ['#8ff0c4', '#e9fff4'], 14, 1, 2); say(null, ['（握在手心裡，涼涼的，像在呼吸一樣一亮、一暗）', ...(s('pier') === 2 ? [] : ['（好漂亮。說不定有人會喜歡）'])]); });
-    if (!f('hat')) put(SIGN[0], SIGN[1], 2.3, '👒 拿下路牌上的帽子', () => { flag('hat'); say(null, ['（黃色的帽子，帽帶上寫著「小光」）']); });
-    if (s('letter') === 0) put(...LETTER, 2, '✉️ 撿起沙灘上的信', () => { set('letter', 1); say(null, ['（信封泡過水，字都暈開了）', '（收件人還認得出來：白鳥麗子 小姐）', '（寄件人那邊糊掉了。聞起來，有一點舊書的味道）']); });
+    if (!f('stone')) put(...STONE, 2.3, '✨ 撿起會發光的石頭', () => { flag('stone'); burst(STONE[0], H(...STONE) + .3, STONE[1], ['#8ff0c4', '#e9fff4'], 14, 1, 2); say(null, ['（握在手心裡，涼涼的，像在呼吸一樣一亮、一暗）', ...(s('pier') === 2 ? [] : ['（好漂亮。說不定有人會喜歡）'])]); }, 1);
+    if (!f('hat')) put(SIGN[0], SIGN[1], 2.3, '👒 拿下路牌上的帽子', () => { flag('hat'); say(null, ['（黃色的帽子，帽帶上寫著「小光」）']); }, 1);
+    if (s('letter') === 0) put(...LETTER, 2, '✉️ 撿起沙灘上的信', () => { set('letter', 1); say(null, ['（信封泡過水，字都暈開了）', '（收件人還認得出來：白鳥麗子 小姐）', '（寄件人那邊糊掉了。聞起來，有一點舊書的味道）']); }, 1);
     if (s('lamp') === 1) LAMPS.forEach((p, i) => { if (!f('l' + i)) put(p[0], p[1], 2.4, '🏮 把燈扶正', () => lampFix(i)); });
     if (s('board') === 1) put(...byBoard(-.4, .4), 2.9, bt === 2 ? '🙃 轉回來' : '🔨 幫忙扶著', boardHit);
     if (s('foot') === 2) put(...PLOT, 2.8, '🌷 把花種回去', plant);
@@ -411,7 +416,7 @@ export function makeQuests(C) {
   const uses = spr => { for (const k in WHO) if (WHO[k].spr === spr && where(k)) return true; return false; };   /* 這位鄰居正在演故事 */
   const offDuty = id => { for (const k in WHO) if (WHO[k].w === id) return !!where(k); return false; };
   return {
-    update, late: late2, near, talk, click, closed, diary, off: offDuty,
+    update, late: late2, near, talk, click, closed, diary, now, picks: () => ({ stone: STONE, hat: SIGN, letter: LETTER }), off: offDuty,
     deck: (x, z) => s('pier') >= 7 && x >= ARM.x0 + .1 && x <= ARM.x1 && z >= ARM.z0 + .1 && z <= ARM.z1 - .1,
     onDeck: (x, z) => s('pier') >= 7 && x >= ARM.x0 - .2 && x <= ARM.x1 && z >= ARM.z0 - .2 && z <= ARM.z1 + .2,
     block(x, z, r) { for (const p of LAMPS) if (Math.hypot(x - p[0], z - p[1]) < .34 + r) return true; if (Math.hypot(x - SIGN[0], z - SIGN[1]) < .14 + r) return true; if (Math.abs(x - PLOT[0]) < 1 + r && Math.abs(z - PLOT[1]) < .7 + r) return true; if (O.feast && Math.abs(x - FEAST[0]) < 3.8 + r && Math.abs(z - FEAST[1]) < .6 + r) return true; return false; },
