@@ -9,6 +9,7 @@ import {
   BackSide, DoubleSide, RepeatWrapping, AdditiveBlending, Vector3, Vector2, Raycaster, Plane, PCFShadowMap, ExtrudeGeometry,
   TubeGeometry, CatmullRomCurve3, InstancedMesh, Object3D, Matrix4, Points, PointsMaterial, Box3,
 } from 'three';
+import { makeLean } from './lean.js';
 import { legMat, legLoad, legTick } from './legs.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NPCS, KIND } from '../town3d/npcs.js';
@@ -589,7 +590,7 @@ export function island(o) {
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
   { const skip = new Set([boatG, notice, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
     const ms = []; for (const c of scene.children.slice()) collectStatic(c, skip, ms); const wp = new Vector3();
-    const BLK = 64;   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
+    const BLK = 32;   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
     const plain = ms.filter(isPlain), rest = ms.filter(m => !plain.includes(m));
     colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); });
     mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); }); }
@@ -1122,7 +1123,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, model3D:!!p.ch?.resident, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
-    fv: fishing, dbgR: renderer, camSet(p, d, y) { S.pitch = S.pitchT = p; S.dist = S.distT = S.camD = d; if (y != null) S.yaw = S.yawT = y; }, tiny: () => tinyL.filter(q => q._tiny).length, camInfo() { return [camera.position.toArray(), camera.fov, renderer.info.render.calls, camera.quaternion.toArray()]; },
+    fv: fishing, dbgR: renderer, get lean() { return lean; }, camSet(p, d, y) { S.pitch = S.pitchT = p; S.dist = S.distT = S.camD = d; if (y != null) S.yaw = S.yawT = y; }, tiny: () => tinyL.filter(q => q._tiny).length, camInfo() { return [camera.position.toArray(), camera.fov, renderer.info.render.calls, camera.quaternion.toArray()]; },
     moveState() { return { hd: me.hd, look: !!S.lookMe, jy: +(me.jy || 0).toFixed(3), air: +(me.air || 0).toFixed(2), spd: +S.spd.toFixed(2), fast: +S.fastK.toFixed(2), yaw: S.yaw, puffs: hopper.puffs, react: hopper.log(), jump: jumpBtn.classList.contains('on') }; },
     npcAt(i, x, z) { const p = npcs.filter(q => !q.gone && !q.q && !q.wk && !q.rod)[i]; if (!p) return null; Object.assign(p, { x, z, state: 'pose', poseWalk: false, hopT: 0 }); return p.d ? p.d.id : 1; },
     hideMe(v) { S.hideMe = !!v; },
@@ -1299,10 +1300,15 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (env.direct && l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !(l.userData.pool && env.direct); }   /* 「低」：地上的光已經算進路燈光圖，不用再疊光圈 */
    
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
-    hideTiny(dt);
+    hideTiny(dt); lean.update(dt, ch);
     env.update(dt, me.x, me.z, S.camD || S.dist); env.render(dt);
     if (S.snap) { const f = S.snap, c = document.createElement('canvas'), w = cv.width, h = cv.height, r = 3 / 2, sw = Math.min(w, h * r), sh = sw / r; S.snap = null; c.width = 1080; c.height = 720; c.getContext('2d').drawImage(cv, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 1080, 720); f(c); }   /* 畫完同一格馬上抓，畫面才不會是空的 */
   }
+  /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */
+  const lean = makeLean(scene, camera);
+  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); await lean.ground(env.terrain, 48); return lean.run(L); }
+  /* 由近畫到遠：被前面的房子擋住的地方，顯示卡就不用再算一次顏色。合併過的街景原點都在島中間，要用自己的範圍算遠近 */
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object._ld ?? a.z) - (b.object._ld ?? b.z) || a.id - b.id);
   /* 模型載入完才開始畫（御覽版：模型內嵌在頁面裡） */
   env.setTime(hourNow());
   /* 花草樹木模型（4.5MB）：第一次進島才下載，之後瀏覽器記住（sw.js 的 img 快取）；下載時島上顯示進度 */
@@ -1311,6 +1317,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const glbP = o.glb ? Promise.resolve(o.glb) : natureGlb(p => ld.set(.5 + p * .1, .5));
   ctl.ready = glbP.then(buf => new Promise((ok, no) => { if (S.dead) return; ld.set(.7, 3); setTimeout(() => env.load(buf, async st => { if (S.dead) return; applyTime(hourNow()); lastH = hourNow(); updInfo(); resize();
     /* 最花時間的準備（著色器、第一次畫整座島）都在載入畫面還蓋著的時候做完，玩家看到島時就不會頓 */
+    try { await leanTown(); } catch (e) { console.warn('lean', e); }
+    if (S.dead) return;
     try { await env.prepare(k => k < .84 ? ld.set(.7 + k * .15, .6) : ld.set(.97, 9)); } catch (e) { console.warn('prepare', e); }
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; }
     if (camp) camp.ready();
