@@ -2732,13 +2732,13 @@ def i3_wait(c, why, limit=60000):
 
 def i3m(c, act, wait=400):
     """常用的（地圖、回家、我的店、背包、時間、布置）直接在畫面上；其他的先真實點開右上「選單」再點（2026/12/26）"""
-    if act in ('atlas', 'home', 'shopin', 'bag', 'time', 'edit'):
+    if act in ('atlas', 'home', 'shopin', 'bag', 'time', 'edit', 'fp'):
         c.click('.home3 .czk[data-i3=%s]' % act, wait=wait)
         return
     if not c.has('.home3 .czm.on'):
         c.click('.home3 [data-i3=menu]', wait=250)
     c.click('.home3 .czm [data-i3=%s]' % act, wait=wait)
-    if act in ('fp', 'qual') and c.has('.home3 .czm.on'):
+    if act == 'qual' and c.has('.home3 .czm.on'):
         c.click('.home3 [data-i3=menu]', wait=150)
 
 
@@ -2747,7 +2747,7 @@ def i3_hud(c, own=True):
     r = c.page.evaluate("""()=>{const R=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},q=s=>document.querySelector('.home3 '+s);
       const bs=[...document.querySelectorAll('.home3 .czk')].map(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {n:e.dataset.i3,r:R(e),hit:e.contains(t)}});
       const j=q('.i3joy'),cv=q('canvas').getBoundingClientRect(),o={'島名':R(q('.i3info')),...(q('.i3dia.has')?{'日記':R(q('.i3dia'))}:{}),'搖桿':[50,cv.bottom-170,170,cv.bottom-50],'跳':R(q('.i3jump'))};return {bs,o,w:innerWidth,h:innerHeight}}""")
-    want = {'atlas', 'home', 'shopin', 'menu', 'time'} | ({'bag', 'edit'} if own else set())
+    want = {'atlas', 'home', 'shopin', 'menu', 'time', 'fp'} | ({'bag', 'edit'} if own else set())
     if {x['n'] for x in r['bs']} != want:
         raise AssertionError('島上的按鈕不對：%s' % [x['n'] for x in r['bs']])
     cross = lambda a, b: min(a[2], b[2]) - max(a[0], b[0]) > 1 and min(a[3], b[3]) - max(a[1], b[1]) > 1
@@ -3713,7 +3713,7 @@ def sc_home3d(b, base):
         i3_hud(c)
         c.click('.home3 [data-i3=menu]', wait=300)
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
-        if [k for k, ok in acts if not ok] or {'avatar', 'fp', 'qual', 'h3back'} != {k for k, _ in acts}:
+        if [k for k, ok in acts if not ok] or {'avatar', 'qual', 'h3back'} != {k for k, _ in acts}:
             raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')

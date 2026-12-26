@@ -153,7 +153,7 @@ const CZCSS = `
 .home3.czi .h3card.on~.i3side,.home3.lf-fishing .i3side,.home3.i3shot .i3side{display:none!important}
 .home3.czi .czk{border:0;background:none;padding:0;margin:0;font:inherit;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#fffaf0;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;text-shadow:0 1px 2px #3a2818,0 0 4px #3a2818,0 0 7px #3a281899}
 .home3.czi .czk i{width:66px;height:66px;border-radius:50%;background:#fbf4e4f0;color:#4a4034;box-shadow:0 2px 10px #5a402030;display:grid;place-items:center;transition:transform .12s}
-.home3.czi .czk svg{width:32px;height:32px}.home3.czi .czk:active i{transform:scale(.93)}.home3.czi .czk.on i{background:#f3dcae}
+.home3.czi .czk svg{width:32px;height:32px}.home3.czi .czk:active i{transform:scale(.93)}.home3.czi .czk.on i,.home3.czi .czk[aria-pressed=true] i{background:#f3dcae}
 .home3.czi .i3info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home3.czi .i3info span{flex:none}.home3.czi .i3info i{flex:none}.home3.czi .i3info{box-sizing:border-box;max-width:calc(100% - 590px)}
 .home3.czi .i3hud .czb.done{width:auto;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 26px 0 20px;font-size:21px;font-weight:700;background:#7d9a6c;color:#fffaf0}
 .czm{position:absolute;right:max(16px,var(--sa-right,env(safe-area-inset-right,0px)));top:112px;z-index:7;display:none;width:min(480px,72%);background:#fbf4e4f7;color:#4a4034;border-radius:26px;box-shadow:0 8px 28px #5a402040;padding:16px}
@@ -193,7 +193,7 @@ const CZCSS = `
 .home3.cz .lfact{border:0;background:#efc981;color:#4a3a22;box-shadow:0 4px 16px #5a402050}
 .home3.cz .i3cb{border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}.home3.cz .i3cb.hot{background:#efc981}.home3.cz .i3cb.bad{background:#e9a88c}.home3.cz .i3cb i b{border-color:#8a6040}
 .home3.cz .i3joy{border:2px solid #fffaf0aa}
-@media (max-height:520px){.home3.cz .h3card{padding:10px 14px}.home3.czi .i3hud{gap:10px;top:10px}.home3.czi .czk,.home3.czi .czk i{width:50px}.home3.czi .czk{font-size:12.5px;gap:2px}.home3.czi .czk i{height:50px}.home3.czi .czk svg{width:26px;height:26px}.home3.czi .i3side{top:66px;gap:7px}.home3.czi .i3hud .czb.done{height:52px;font-size:17px;padding:0 20px 0 14px}.home3.czi .i3hud .czb.done svg{width:26px;height:26px}
+@media (max-height:520px){.home3.cz .h3card{padding:10px 14px}.home3.czi .i3hud{gap:10px;top:10px}.home3.czi .czk,.home3.czi .czk i{width:50px}.home3.czi .czk{font-size:12.5px;gap:2px}.home3.czi .czk i{height:50px}.home3.czi .czk svg{width:26px;height:26px}.home3.czi .i3side{top:66px;gap:7px 10px;display:grid;grid-template-rows:auto auto;grid-auto-flow:column}.home3.czi .i3hud .czb.done{height:52px;font-size:17px;padding:0 20px 0 14px}.home3.czi .i3hud .czb.done svg{width:26px;height:26px}
 .home3.czi .i3info{height:40px;top:12px;font-size:14px;padding:0 16px 0 13px;gap:8px}.home3.czi .i3info b{font-size:15.500px}.czm{top:86px;width:min(400px,60%);padding:10px 12px;border-radius:22px}.czm button{min-height:70px;font-size:15px;gap:4px}.czm button svg{width:27px;height:27px}.czm small{font-size:12.500px}}
 @media (max-height:520px){.home3.czi .i3dia{top:12px;width:100px;border-radius:20px}.home3.czi .i3dia.on{width:178px}.home3.czi .i3dia .hd{height:40px;font-size:14px;gap:6px;padding:0 12px}.home3.czi .i3dia .hd svg{width:20px;height:20px}.home3.czi .i3dia .hd svg:last-child{width:15px;height:15px}
 .home3.czi .i3dia .ls{padding:2px 12px 0;max-height:min(38vh,150px)}.home3.czi .i3dia .ls b{font-size:15px;margin-top:6px}.home3.czi .i3dia .ls p{font-size:13.500px}.home3.czi .i3dia .all{min-height:44px;font-size:14px}.home3.czi .i3info{max-width:calc(100% - 450px)}
@@ -202,7 +202,7 @@ const CZCSS = `
 /* 很窄的螢幕：島名後面的時間先不顯示，讓位給日記 */
 @media (max-width:640px){.home3.czi .i3info span{display:none}.home3.czi .i3info{max-width:calc(100% - 430px)}}
 /* 很矮的螢幕：左邊兩顆改橫排，不要疊到走路搖桿 */
-@media (max-height:376px){.home3.czi .i3side{flex-direction:row;gap:10px}}
+@media (max-height:376px){.home3.czi .i3side{grid-template-rows:auto;gap:10px}}
 `;
 /* 第一人稱偏好：在島上、屋內之間切換場景時保留（同一次開遊戲內有效） */
 export const FPPREF = { v: false };
@@ -262,7 +262,7 @@ export function island(o) {
       for (const m of list) m.parent.remove(m);
     }
   }
-  const VCM = {};
+  const VCM = {}, isPlain = m => m.material.isMeshLambertMaterial && !m.material.map && !m.material.transparent && !m.material.vertexColors;
   function colorMerge(root, meshes, bucketFn) {
     root.updateMatrixWorld(true); _inv.copy(root.matrixWorld).invert(); const buckets = new Map();
     for (const m of meshes) { _m4.multiplyMatrices(_inv, m.matrixWorld); if (_m4.determinant() <= 0) continue; const mt = m.material, k = (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '') + (mt.flatShading ? 'f' : '') + mt.side + '@' + bucketFn(m); let b = buckets.get(k); if (!b) buckets.set(k, b = []); b.push(m); }
@@ -428,7 +428,10 @@ export function island(o) {
     const ex = h.own ? D.ex : h.ex, name = h.own ? (o.houseName || '我的家') : h.label;
     h.g = buildHouse(ex, name); h.g.position.set(h.x, 0, h.z); h.g.rotation.y = h.f === 2 ? Math.PI : 0; scene.add(h.g);
     h.g.traverse(m => { if (m.isMesh) m.userData.house = h; });
-    { const ms = []; collectStatic(h.g, new Set([h.g.userData.doorPivot].filter(Boolean)), ms); mergeStatic(h.g, ms, matKey); }
+    { const ms = []; collectStatic(h.g, new Set([h.g.userData.doorPivot].filter(Boolean)), ms);
+      if (h.own) { colorMerge(h.g, ms.filter(isPlain), () => ''); mergeStatic(h.g, ms.filter(m => !isPlain(m)), matKey); h.g.traverse(m => { if (m.isMesh) m.userData.house = h; }); }   /* 自己的家會改外觀，不能跟整座島併在一起；自己這棟先併（原本要畫 44 次） */
+      else mergeStatic(h.g, ms, matKey); }
+    { const pv = h.g.userData.doorPivot; if (pv) { const ms = []; collectStatic(pv, new Set(), ms); colorMerge(pv, ms.filter(isPlain), () => ''); mergeStatic(pv, ms.filter(m => !isPlain(m)), matKey); if (h.own) pv.traverse(m => { if (m.isMesh) m.userData.house = h; }); } }   /* 門會轉，所以門自己併自己的 */
     const d = h.g.userData.door.clone(); if (h.f === 2) { d.x = -d.x; d.z = -d.z; } h.door = { x: h.x + d.x, z: h.z + d.z };
     const sg = h.f === 2 ? -1 : 1, fz = h.g.userData.doorZ + .6; h.face = { x: h.x, z: h.z + sg * fz }; h.inw = -sg; h.pivot = h.g.userData.doorPivot;
   }
@@ -584,9 +587,10 @@ export function island(o) {
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
   { const skip = new Set([boatG, notice, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
     const ms = []; for (const c of scene.children.slice()) collectStatic(c, skip, ms); const wp = new Vector3();
-    const plain = ms.filter(m => m.material.isMeshLambertMaterial && !m.material.map && !m.material.transparent && !m.material.vertexColors), rest = ms.filter(m => !plain.includes(m));
-    colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / 24) + ',' + Math.floor(wp.z / 24); });
-    mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / 24) + ',' + Math.floor(wp.z / 24); }); }
+    const BLK = 64;   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
+    const plain = ms.filter(isPlain), rest = ms.filter(m => !plain.includes(m));
+    colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); });
+    mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); }); }
   /* 碼頭範圍可以走 */
   const PIER = [8.5, IZ + 4, 11.5, IZ + 19];
   let Q = null;   /* 島上的小故事（quests.js），只有自己的島才有 */
@@ -631,6 +635,7 @@ export function island(o) {
       if (p.fishing) p.hd2 = (p.rod ? -1 : p.face)*Math.PI/2;
       if (p.sit) p.hd = p.hd2 = Math.atan2(...p.sitF);
     }
+    if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
     p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air });
     if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
@@ -791,7 +796,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   function keyBtn(b, k, t) { const s = k ? k + t : ''; if (b._s === s) return; b._s = s; if (k) b.innerHTML = ico(k) + `<span>${t}</span>`; b.classList.toggle('on', !!k); pad.classList.toggle('k', !!(seatBtn._s || pickBtn._s)); }
   function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2400); }
   const dock = U(el('div', 'i3dock')), jumpBtn = el('button', 'i3jump', '跳'); jumpBtn.type = 'button'; jumpBtn.dataset.i3 = 'jump'; jumpBtn.setAttribute('aria-label', '跳');
-  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: .6, pitchT: .6, dist: 11, distT: 11, yv: 0, pv: 0, fast: false, fastK: 0, spd: 0, fp: FPPREF.v, fpK: 0, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
+  /* 平常的鏡頭（2026/12/26 Harry「視角有點太高，看不到臉」，原本 .6／11 是從頭頂往下看）。別的地方要回到平常鏡頭一律用這個，不要另外寫數字 */
+  const CAM0 = { p: .25, d: 9 };
+  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: CAM0.p, pitchT: CAM0.p, dist: CAM0.d, distT: CAM0.d, yv: 0, pv: 0, fast: false, fastK: 0, spd: 0, fp: FPPREF.v, fpK: 0, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
   const PHASES = [[null, '現在'], [8, '早上'], [13, '中午'], [17.6, '傍晚'], [21, '夜晚']];
   let phaseI = 0;
   function hourNow() { if (PHASES[phaseI][0] !== null) return PHASES[phaseI][0]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
@@ -800,7 +807,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     dia.classList.toggle('ed', S.mode === 'edit'); if (S.mode === 'edit') { hud.innerHTML = `<button class="czb done" type="button" data-i3="done">${ico('done')}完成</button>`; return; }
     const k = (a, n, x) => `<button class="czk" type="button" data-i3="${a}"${x || ''}><i>${ico(a)}</i>${n}</button>`;
     hud.innerHTML = k('atlas', '地圖') + k('home', own ? '回家' : '他家') + k('shopin', own ? '我的店' : '他的店') + (own ? k('bag', '背包') : '') + k('menu', '選單', ' aria-expanded="false"');
-    side.innerHTML = k('time', phaseI ? PHASES[phaseI][1] : '時間') + (own ? k('edit', '布置') : '');
+    side.innerHTML = k('time', phaseI ? PHASES[phaseI][1] : '時間') + (own ? k('edit', '布置') : '') + k('fp', '視角', ` aria-pressed="${S.fp}"`);
   }
   /* 日記拉板 */
   function drawDia() { if (!own || !Q) return; const L = Q.now(), h = L.map(([t, x]) => `<b>${t}</b><p>${x}</p>`).join('') || '<p>現在沒有進行中的事～</p>'; if (dia._h !== h) { dia._h = h; dia.querySelector('.ls').innerHTML = h; } }
@@ -812,7 +819,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const put = () => { dia.style.left = info.offsetLeft + info.offsetWidth + 10 + 'px'; }; if (window.ResizeObserver) new ResizeObserver(put).observe(info); window.addEventListener('resize', put); dia._off = () => window.removeEventListener('resize', put); setTimeout(put, 0); }
   /* 選單：只放偶爾才用的 */
   function drawMenu() { const b = (a, n, sub, on) => `<button type="button" data-i3="${a}" class="${on ? 'on' : ''}">${ico(a)}${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    menu.innerHTML = `<div class="g" style="grid-template-columns:repeat(${3 + (cb.stats ? 1 : 0) + (own && AV_ON ? 1 : 0)},1fr)">${cb.stats ? b('stats', '店況') : ''}${own && AV_ON ? b('avatar', '角色') : ''}${b('fp', '視角', S.fp ? '第一人稱' : '第三人稱')}${b('qual', '畫質', env.qLabel())}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
+    menu.innerHTML = `<div class="g" style="grid-template-columns:repeat(${2 + (cb.stats ? 1 : 0) + (own && AV_ON ? 1 : 0)},1fr)">${cb.stats ? b('stats', '店況') : ''}${own && AV_ON ? b('avatar', '角色') : ''}${b('qual', '畫質', env.qLabel())}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
   function setMenu(v) { S.menu = v; if (v) { closeCard(); drawMenu(); } menu.classList.toggle('on', v); const b = hud.querySelector('[data-i3=menu]'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-expanded', v); } }
   function updInfo() { const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60), h12 = hh % 12 || 12, seg = h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; info.innerHTML = `<i class="${h < 5 || h >= 18.5 ? 'n' : ''}"></i><b>${esc(own ? (D.name ? D.name.replace(/的(小店|家)$/, '') + '的島' : '我的島') : ((o.owner && o.owner.name) || '好友') + '的島')}</b><span>${seg} ${h12}:${String(mm).padStart(2, '0')}</span>`; }
   const stops=[
@@ -902,7 +909,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 家門口種朝顏（garden.js）；別人的島只看得到花 */
   G = makeGarden({ own, D, scene, root, me, x: POT[0], z: POT[1], H, GLOW, ctex, ids: RESIDENTS, day: today, hour: hourNow, save, toast, closeCard, who: id => outP[id], taken: id => !!(Q && Q.uses(id)), carded: () => card.classList.contains('on'),
     ready: () => ctl.loaded && S.mode === 'walk' && !S.ent && !S.seat, card: (a, b, c, d) => infoCard(a, b, c, d), changed: () => { nbSlot = ''; syncNeighbors(); }, bubble: t => sayBub({ ctex, rrect, FONT }, t),
-    look: (y, p, d) => { if (y != null) { while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; } S.pitchT = p; S.distT = d; } });
+    look: (y, p = CAM0.p, d = CAM0.d) => { if (y != null) { while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; } S.pitchT = p; S.distT = d; } });
   nbSlot = ''; syncNeighbors();
   const shellG = new Map(); const shellGeo = new SphereGeometry(.42, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
   const SHC = { sakura: '#ff9ac0', hotate: '#ff8a5a', makigai: '#a8703f', hoshisuna: '#ffd23a', hitode: '#e8553f', shinju: '#ffffff', bottle: '#4ab08a' };
@@ -942,7 +949,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const opts = EXO[edTab].map(([v, n]) => { const isC = typeof v === 'string' && v[0] === '#'; return `<button class="i3opt ${String(D.ex[edTab]) === String(v) ? 'on' : ''}" type="button" data-i3="opt" data-v="${v}">${isC ? `<i style="background:${softC(edTab, v)}"></i>` : ''}${esc(n)}</button>`; }).join('');
     pan.innerHTML = `<div class="h3tabs">${tabs}</div><div class="i3row">${opts}</div>`;
   }
-  function setMode(m) { S.mode = m; setTimeout(joyRest, 0); closeCard(); S.tgt = null; pan.classList.toggle('on', m === 'edit'); hudBtns(); info.style.display = m === 'edit' ? 'none' : ''; if (m === 'edit') { drawPan(); S.distT = 14; S.pitchT = .5; S.yawT = myHouse.f === 2 ? Math.PI : 0; } else { S.distT = 11; S.pitchT = .6; save(); } }
+  function setMode(m) { S.mode = m; setTimeout(joyRest, 0); closeCard(); S.tgt = null; pan.classList.toggle('on', m === 'edit'); hudBtns(); info.style.display = m === 'edit' ? 'none' : ''; if (m === 'edit') { drawPan(); S.distT = 14; S.pitchT = .5; S.yawT = myHouse.f === 2 ? Math.PI : 0; } else { S.distT = CAM0.d; S.pitchT = CAM0.p; save(); } }
   /* 捏角色：開一個全畫面的編輯器（自己的 WebGL），開著的時候島先不畫 */
   function openAv(first) {
     if (S.avEd || !own || !AV_ON) return; closeCard && closeCard();
@@ -972,7 +979,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const onClick = e => {
     const b = e.target.closest('[data-i3]'); if (!b || !root.contains(b)) return; const a = b.dataset.i3;
     if (a === 'menu') { setMenu(!S.menu); return; }
-    if (S.menu && !['fp', 'qual'].includes(a)) setMenu(false);
+    if (S.menu && a !== 'qual') setMenu(false);
     if (a === 'atlas') { openAtlas(); return; }
     if (a === 'close') closeCard();
     else if (a === 'q' && Q) Q.click(b.dataset.k);
@@ -997,7 +1004,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     else if (a === 'nin' && nb) { const h = nb.h; closeCard(); if (!S.entering) { S.entering = true; cb.visit(h.npc); } }
     else if (a === 'stats') { try { cb.stats && cb.stats(); } catch (_) { } }
     else if (a === 'qual') { toast('畫質：' + env.cycleQuality()); if (S.menu) drawMenu(); }
-    else if (a === 'fp') { S.fp = !S.fp; FPPREF.v = S.fp; if (S.menu) drawMenu(); }
+    else if (a === 'fp') { S.fp = !S.fp; FPPREF.v = S.fp; side.querySelector('[data-i3=fp]').setAttribute('aria-pressed', S.fp); toast(S.fp ? '第一人稱' : '第三人稱'); }
     else if (a === 'time') { phaseI = (phaseI + 1) % PHASES.length; updInfo(); hudBtns(); toast(phaseI ? `預覽：${PHASES[phaseI][1]}（再按回到現在時間）` : '回到現在時間'); }
   };
   root.addEventListener('click', onClick);
@@ -1107,7 +1114,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, model3D:!!p.ch?.resident, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
-    fv: fishing, camInfo() { return [camera.position.toArray(), camera.fov, renderer.info.render.calls, camera.quaternion.toArray()]; },
+    fv: fishing, dbgR: renderer, camSet(p, d, y) { S.pitch = S.pitchT = p; S.dist = S.distT = S.camD = d; if (y != null) S.yaw = S.yawT = y; }, tiny: () => tinyL.filter(q => q._tiny).length, camInfo() { return [camera.position.toArray(), camera.fov, renderer.info.render.calls, camera.quaternion.toArray()]; },
     moveState() { return { jy: +(me.jy || 0).toFixed(3), air: +(me.air || 0).toFixed(2), spd: +S.spd.toFixed(2), fast: +S.fastK.toFixed(2), yaw: S.yaw, puffs: hopper.puffs, react: hopper.log(), jump: jumpBtn.classList.contains('on') }; },
     npcAt(i, x, z) { const p = npcs.filter(q => !q.gone && !q.q && !q.wk && !q.rod)[i]; if (!p) return null; Object.assign(p, { x, z, state: 'pose', poseWalk: false, hopT: 0 }); return p.d ? p.d.id : 1; },
     hideMe(v) { S.hideMe = !!v; },
@@ -1149,6 +1156,18 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     box.innerHTML = '<div>' + (mobile ? '手機' : '電腦') + '的畫面記憶體不夠，島暫停了</div><div style="font-weight:400;font-size:13px;opacity:.85">已改成省電畫質' + (again ? '' : '，馬上重新載入…') + '</div>' + (again ? '<button type="button" style="font:inherit;padding:8px 18px;border-radius:999px;border:0;background:#f2b544;color:#3a2a10">重新載入島</button>' : '');
     root.appendChild(box); const go = () => { box.remove(); if (o.cb && o.cb.lost) o.cb.lost(); };
     if (again) box.querySelector('button').onclick = go; else setTimeout(go, 900); }, false);
+  /* 遠到在畫面上不到 5 點的小零件不畫（遠處房子的門把、窗框）：鏡頭放低後看得到整條街，要畫的次數會多一倍（2026/12/26）。
+     用圖層關（只關看得到的那層），不動 visible，影子也不受影響；晚上的光暈不收，免得遠處燈光一閃一閃 */
+  let tinyL = [], tinyT = 0, tinyR = 0; const tinyV = new Vector3();
+  function hideTiny(dt) {
+    if ((tinyR -= dt) <= 0) { tinyR = 6; const mv = new Set(people.map(p => p.grp)), out = []; const go = q => { if (mv.has(q)) return; const m = q.material;
+      if (q.isMesh && !q.isInstancedMesh && !q.isSkinnedMesh && q.frustumCulled && m && !Array.isArray(m) && m.blending !== AdditiveBlending && !q.userData.glow && !q.userData.pool && (q._tiny || q.layers.isEnabled(0))) { if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); const b = q.geometry.boundingSphere; if (b.radius > 0 && b.radius < 4) out.push(q); }
+      for (const c of q.children) go(c); }; go(scene); tinyL = out; }
+    if ((tinyT -= dt) > 0) return; tinyT = .2; const k = 2 * ch / (2 * Math.tan(camera.fov * Math.PI / 360));
+    for (const q of tinyL) { const b = q.geometry.boundingSphere; if (!b) continue; tinyV.copy(b.center).applyMatrix4(q.matrixWorld); const px = b.radius * q.matrixWorld.getMaxScaleOnAxis() * k / Math.max(1, tinyV.distanceTo(camera.position)), hid = px < (q._tiny ? 6 : 5); if (hid !== !!q._tiny) { q._tiny = hid; hid ? q.layers.disable(0) : q.layers.enable(0); } }
+  }
+  const CAMBOX = [...houseObjs.map(h => [h.x - HW / 2 - .3, h.z - (h.f === 2 ? -.6 : .6) - HD / 2 - .3, h.x + HW / 2 + .3, h.z - (h.f === 2 ? -.6 : .6) + HD / 2 + .3, 4.6]), ...SHOPS.map(s => [s.x - 3.6, s.z - 3, s.x + 3.6, s.z + 2.6, 5]), [STALL.x - 2.7, STALL.z - 1.9, STALL.x + 2.7, STALL.z + 1.4, 3.4]];
+  const inWall = (x, y, z) => { for (const b of CAMBOX) if (!b[5] && y < b[4] && x > b[0] && x < b[2] && z > b[1] && z < b[3]) return true; return false; };
   const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); pad.appendChild(jumpBtn); dock.appendChild(pad); }
   function frame(now) {
@@ -1219,8 +1238,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     let tx = me.x, tz = me.z; if (S.mode === 'edit') { tx = myHouse.x; tz = myHouse.z + (myHouse.f === 2 ? -1 : 1) * 3.2; }
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 8); S.cam.z += (tz - S.cam.z) * Math.min(1, dt * 8); S.cam.y += ((S.mode === 'edit' ? 1.8 : 1.1 + (S.seat ? H(me.x, me.z) : me.y)) - S.cam.y) * Math.min(1, dt * 4);
     const aspect = cw / ch, dd = S.dist * (aspect < 1.4 ? 1.4 / aspect : 1);
-    /* 鏡頭被地形（小丘）擋住就平滑拉近，離開後慢慢退回 */
-    { const cpp = Math.cos(S.pitch), spp = Math.sin(S.pitch); let want = dd; for (let i = 1; i <= 24; i++) { const d = dd * i / 24, x = S.cam.x + sy * cpp * d, z = S.cam.z + cy * cpp * d, y = S.cam.y + spp * d, clr = Math.max(H(x, z), WL) + .6 - y; if (clr > 0) { want = Math.max(2.5, d - clr / Math.max(.15, spp + .15)); break; } }
+    if (!S.fp) for (const b of CAMBOX) b[5] = S.cam.x > b[0] && S.cam.x < b[2] && S.cam.z > b[1] && S.cam.z < b[3];   /* 自己就站在屋簷下：那一棟不算擋住 */
+    /* 鏡頭被地形（小丘）或房子擋住就平滑拉近，離開後慢慢退回 */
+    { const cpp = Math.cos(S.pitch), spp = Math.sin(S.pitch); let want = dd; for (let i = 1; i <= 24; i++) { const d = dd * i / 24, x = S.cam.x + sy * cpp * d, z = S.cam.z + cy * cpp * d, y = S.cam.y + spp * d, clr = Math.max(H(x, z), WL) + .6 - y; if (inWall(x, y, z)) { want = Math.max(2.4, d - .45); break; } if (clr > 0) { want = Math.max(2.5, d - clr / Math.max(.15, spp + .15)); break; } }
       S.camD = S.camD == null ? want : S.camD + (want - S.camD) * Math.min(1, dt * (want < S.camD ? 14 : 2.5)); camPos.set(S.cam.x + sy * cpp * S.camD, S.cam.y + spp * S.camD, S.cam.z + cy * cpp * S.camD); const gy = Math.max(H(camPos.x, camPos.z), WL) + .5; if (camPos.y < gy) camPos.y = gy; }
     /* 第一人稱：鏡頭放在角色眼睛高度，和第三人稱之間平滑過渡 */
     S.fpK += ((S.fp && S.mode === 'walk' && !S.ent && !(G && G.busy) ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
@@ -1229,8 +1249,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
     const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .025 * S.bobA, bobX = Math.sin(stp) * .01 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
     eyeV.set(S.cam.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.9) + bobY, S.cam.z + rgt.z * bobX);  /* 2026/11/26 原本 1.55 太低（像小孩視角），調高 */
-    const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空） */
-    lookV.set(S.cam.x, S.cam.y + .4 + upK * 2.2, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
+    const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空），但抬多少要看鏡頭多遠，近的時候抬太多人會被擠出畫面 */
+    lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11), S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
     const meV = fpK < .5 && !S.hideMe; me.grp.visible = meV; me.sh.visible = meV; if (me.tag) me.tag.visible = meV && !(S.seat && S.seat.camp);
     camera.position.copy(camPos); camera.lookAt(lookV);
@@ -1266,6 +1286,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     /* 路燈光暈（2026/12/01 閃爍）：鏡頭靠近 6 格內慢慢淡掉、太遠（55 格外）不畫，不會一大片忽然冒出來又消失 */
     if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k; l.visible = k > .01; }
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
+    hideTiny(dt);
     env.update(dt, me.x, me.z, S.camD || S.dist); env.render(dt);
     if (S.snap) { const f = S.snap, c = document.createElement('canvas'), w = cv.width, h = cv.height, r = 3 / 2, sw = Math.min(w, h * r), sh = sw / r; S.snap = null; c.width = 1080; c.height = 720; c.getContext('2d').drawImage(cv, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 1080, 720); f(c); }   /* 畫完同一格馬上抓，畫面才不會是空的 */
   }

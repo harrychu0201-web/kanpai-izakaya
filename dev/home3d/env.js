@@ -238,7 +238,7 @@ export function makeEnv(o) {
           float near = 1. - smoothstep(18., 55., length(vWp - cameraPosition));
           diffuseColor.rgb *= base * mix(1., .55 + det * .9, near);`);
     };
-    terrain = new THREE.Mesh(g, m); terrain.receiveShadow = true; terrain.userData.keep = 1; scene.add(terrain);
+    terrain = new THREE.Mesh(g, m); terrain.receiveShadow = true; terrain.userData.keep = 1; terrain.renderOrder = 5; /* 地面最後畫：被房子和人擋住的地方就不用白畫一次 */ scene.add(terrain);
   }
 
   /* ── 水 ── */
@@ -486,6 +486,11 @@ export function makeEnv(o) {
   const ao = new N8AOPostPass(scene, camera, 1, 1); Object.assign(ao.configuration, { aoRadius: 2.2, distanceFalloff: .6, intensity: 2.2, color: new THREE.Color('#2a2418'), halfRes: true, aoSamples: 12, denoiseSamples: 6 });
   const taaHi = new TAAPass(camera), taaMid = new TAAPass(camera);
   const bH = bloomFx(), bM = bloomFx(); blooms.push(bH, bM);
+  /* 白天的光暈門檻是 4，除了直接看太陽以外沒有東西會亮到那個程度，但每格還是要把畫面縮放十幾次。沒看著太陽的白天就不算（2026/12/26 Harry「還是有點卡」） */
+  const sunSeen = () => { camera.getWorldDirection(bloomV); return bloomV.dot(SKYU.uSun.value) > .3; }, bloomV = new THREE.Vector3(), bloomSkip = { on: true };
+  for (const b of [bH, bM]) { const run = b.update.bind(b); let blank = false; b.update = (r, i, dt) => { if (!bloomSkip.on || nightNow > .001 || sunSeen()) { blank = false; run(r, i, dt); return; }
+    if (blank) return; const rt = b.mipmapBlurPass.renderTarget, old = r.getRenderTarget(), c = new THREE.Color(), a = r.getClearAlpha(); r.getClearColor(c); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(true, false, false); r.setRenderTarget(old); r.setClearColor(c, a); blank = true; };
+    const sz = b.setSize.bind(b); b.setSize = (w, h) => { blank = false; sz(w, h); }; }
   const effHi = new EffectPass(camera, bH, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx(), new VignetteEffect({ offset: .32, darkness: .2 })); composerHi.addPass(ao); composerHi.addPass(taaHi); composerHi.addPass(effHi);
   const effMid = new EffectPass(camera, bM, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx(), new VignetteEffect({ offset: .32, darkness: .2 })); const composerMid = mkComposer(); composerMid.addPass(taaMid); composerMid.addPass(effMid);
   const fxaaMid = new EffectPass(camera, new FXAAEffect()), fxaaHi = new EffectPass(camera, new FXAAEffect()); composerMid.addPass(fxaaMid); composerHi.addPass(fxaaHi);
@@ -501,7 +506,7 @@ export function makeEnv(o) {
   ];
   /* 自動畫質的階梯（由好到省）：[畫質, 解析度]。2026/12/23 作者說很卡：以前每秒 25 格以上就不再降，會停在「有點卡」；
      現在低於 45 格就往下一階，太慢（低於 25）一次降兩階；最後一階會變糊，低於 26 格才用。這台裝置用到哪一階會記 7 天，下次直接從那裡開始 */
-  const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = mobile ? 1 : 0;
+  const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = 1;   /* 2026/12/26 Harry「還是有點卡」：電腦也從「中」開始（「高」畫一格約 1.6 倍時間），想要「高」自己在選單選 */
   const QS = { mode: 'auto', rung: START, tier: LADDER[START][0], scale: 1, bad: 0, t0: 0, fps: 60, skip: 0, base: null, slow: false, hold: false };
   const setRung = i => { QS.rung = i; QS.tier = LADDER[i][0]; QS.scale = LADDER[i][1]; };
   try { const m = JSON.parse(localStorage.getItem('h3q') || 'null'); if (m && LADDER[m.i] && m.i > QS.rung && Date.now() - m.t < 7 * 864e5) setRung(m.i); } catch (_) { }
@@ -693,5 +698,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; COMPOSERS.forEach(c => c.dispose()); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { bloomSkip, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }

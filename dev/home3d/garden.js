@@ -49,7 +49,7 @@ export function makeGarden(C) {
       t -= 2.0;
     }
     pour(t);
-    if (t > 2.75) { me.can = 0; if (a.kind === 'water') { pot().w = day(); C.save(); C.toast(grown() < 3 ? '喝飽了，明天再來看看～' : '花瓣上都是水珠，好漂亮～'); } else C.toast('種好了，明天再來看看～'); burst(); A = null; C.look(null, .6, 11); }
+    if (t > 2.75) { me.can = 0; if (a.kind === 'water') { pot().w = day(); C.save(); C.toast(grown() < 3 ? '喝飽了，明天再來看看～' : '花瓣上都是水珠，好漂亮～'); } else C.toast('種好了，明天再來看看～'); burst(); A = null; C.look(null); }
   }
   /* 拿起水壺 → 傾斜 → 水灑下去、葉子跟著抖 → 放回原位 */
   function pour(t) {
