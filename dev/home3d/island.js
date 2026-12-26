@@ -639,7 +639,8 @@ export function island(o) {
     }
     if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv });
+    if (!(p.wv > 0)) p.wL = null; else if (p.wL == null) p.wL = -Math.cos(p.hd) * (camPos.x - p.x) + Math.sin(p.hd) * (camPos.z - p.z) < 0;   /* 揮靠鏡頭的那隻手，才不會被頭擋住 */
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
     if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }

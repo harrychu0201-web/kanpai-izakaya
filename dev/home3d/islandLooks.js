@@ -83,7 +83,7 @@ export async function dress(A, body, mats) {
     const breath = Math.sin(t * 2.1);
     limbs.forEach(({ sign, arm, elbow, leg, knee, foot }, i) => {
       const a = g.arms[i];
-      const wv = i && pose.wave > 0 && !pose.lie ? Math.min(1, (1.7 - pose.wave) * 6, pose.wave * 5) : 0;
+      const wv = (pose.waveL ? !i : i) && pose.wave > 0 && !pose.lie ? Math.min(1, (1.7 - pose.wave) * 6, pose.wave * 5) : 0;
       arm.rotation.set(pose.sit ? -.56 : pose.can && !i ? -1.05 : -a.f, 0, sign * (pose.sit ? .35 : rest ? .26 : .14 + a.out + .018 * breath), 'ZXY');
       elbow.rotation.x = pose.sit ? -.46 : -.16 * g.k;
       elbow.rotation.z = 0; if (wv) { arm.rotation.x *= 1 - wv; arm.rotation.z += (sign * 2.35 - arm.rotation.z) * wv; elbow.rotation.x *= 1 - wv; elbow.rotation.z = sign * wv * (.35 + .42 * Math.sin(t * 13)); }   /* 揮手 */
