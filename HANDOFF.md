@@ -13,6 +13,10 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C63 · Claude 進行中，等 Harry 看影片 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。預覽分支 `preview/friends-walk`，還沒上線（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
+- 動 `dev/home3d/together.js`（新，畫朋友）、`island.js`、`avatar.js`／`islandLooks.js`／`residents.js`（揮手）、`index.html` 的 `TG`（連線）、`tools/tg_two.py`（新，開 2～4 個瀏覽器實測）。
+- 邀請和房間沿用多人模式的 `rooms`／`coopInv`，邀請名字前面加記號分辨；每位客人跟島主各一間兩人房，島主轉送，所以 4 人不用改 Firebase 規則。位置走 WebRTC 直接互傳，連不上才寫 `rooms/<code>/p/<uid>`（蓋同一格、有變才寫、一秒最多 3 次）。
+
 C62 · Claude 已上線，等 Harry 用手機試 · 招牌菜工房：炒在一起的菜盛成一份、拿刀不用按鈕（Harry 2026/12/26 看過樣圖「做吧其他也是一樣 要考慮所有玩家會做的各種不同的情況」）。動 `dev/kitchen/` 的 `mix.js`（新）、`src.js`、`physics.js`、`judge.js`、`kitchen.html`、`tools/check_game.py`。
 - 一起翻炒過的（`b.mix`）從鍋子拿走時在 `leavePan` 合成一份，之後備料盤、餐盤、烤箱、炸鍋、湯鍋都整份搬；回鍋一翻炒就攤平（`spread`），可加新料再合一份。沒翻炒過的、沒切的整條整片（牛排、帶殼蛋）、牛排時蔬試玩都不合。
 - 飯、麵、蛋、絞肉、豆類這些炒了會散開，做法在 `mix.js` 的 `MAKE`；新增散料加進 `UNITS`。切好的肉和菜用玩家自己切的那幾塊。
@@ -38,10 +42,16 @@ C58 · Claude 已上線，等 Harry 用手機試 · 我的家屋裡新樣子（H
 - 影子只在布置有變時重畫；沒有新增真的光源，兩盞暖光跟著立燈和檯燈。
 - 測過：proof（手機、電腦）、home3d、sit、homelife、擴建到最大。沒測：真機。
 
+C57 續 · Claude · 我的島載入畫面改成「小鎮蓋起來」（Harry 2026/12/26 不要線稿「感覺很像草稿」→「我想要的是整個小鎮」→ 看過進島錄影「做吧試試看」）。動 `index.html` 的 `islLoad`／`ISL_TOWN`、`img/isl-town*`、新增 `dev/townload/`（重拍工具，不進遊戲）。
+- 自己的島（含走出家門）＝小鎮從空地蓋起來，18 點到 6 點用夜景；別人的島仍是坐船。零件動畫只用 CSS transform／opacity，主執行緒卡住時照樣動。
+- 島上房子、店、路大改後要照 `dev/townload/README.md` 重拍。
+- 同日 Harry「順便把遊戲裡的 XXX 的小店改成居酒屋」：島上招牌、店裡標題的「XX的小店」一律顯示「XX的居酒屋」，舊存檔、好友的店都算；玩家自己用「店名」改過的不動（存檔欄位 `nc`）。檢查 `--only shopname`。載入圖的招牌也重拍了。
+- 測過：手機／電腦尺寸、白天／晚上、進出家門、proof、h3load。沒測：真機、真的好友的島。
+
 C57 · Claude 已上線，等 Harry 用手機試 · 我的島載入畫面（Harry 2026/12/26「加載畫面好無聊」→ 看過影片和對照圖「可以做吧」）。動 `index.html` 的 `islLoad`／`homeOpen`、`dev/home3d/island.js` 的載入段、`img/isl-*`、`tools/check_game.py`。
 - 自己的島（含走出家門）＝線稿從廣場往外上色；別人的島、示範島＝坐船過去。18 點到 6 點換夜景。
 - 建島和第一次畫整座島會卡住主執行緒好幾秒，所以動畫只用 transform／opacity 的 CSS，並在卡住前先叫 `ld.set(到哪, 約幾秒)`。不要改回用 JS 更新數字，會停在 85%。
-- 圖是 v1152 的島實拍（含五棟林間住宅）。島的地形、房子位置大改後要重拍 `isl-day`、`isl-night`、`isl-line`、`isl-linen`、`isl-sea`、`isl-sean`。
+- 坐船的圖（`isl-sea`、`isl-sean`）是 v1152 實拍，島大改後要重拍；線稿那幾張已不用。
 - 測過：proof（手機、電腦）、h3load（加了載入畫面的檢查）、home3d、crowd；另外手動測再次進島、進出家門、示範島、模型下載失敗。沒測：真機、真的好友的島。暖簾街和家裡的載入沒動。
 
 C56 · Claude 已上線，等 Harry 用手機試 · 我的島人數改成浮動範圍（Harry 2026/12/26「人太多了」→ 看過對照圖「做吧」）。動 `dev/home3d/` 的 `crowd.js`（新，人數只看這張表）、`island.js`、`walkers.js`、`tools/check_game.py`。
