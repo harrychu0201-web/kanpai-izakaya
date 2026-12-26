@@ -617,7 +617,7 @@ export function island(o) {
   /* 手機記憶體不夠時，常常是整個網頁直接被關掉，連 webglcontextlost 都不會來，下次又用同樣的畫質再當一次（2026/12/24）。
      在島上時留一個記號，正常離開或切到背景就拿掉；進島時發現記號還在＝上次是突然被關掉，這次從低畫質開始 */
   const runMark = on => { try { if (on) localStorage.setItem('h3run', String(Date.now())); else localStorage.removeItem('h3run'); } catch (_) { } };
-  const onRun = e => runMark(e.type !== 'pagehide' && !document.hidden && !S.dead);
+  const onRun = e => runMark(e.type !== 'pagehide' && !document.hidden && !S.dead && !S.indoors);
   try { if (Date.now() - (+localStorage.getItem('h3run') || 0) < 7 * 864e5) { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } } catch (_) { }
   runMark(!document.hidden); document.addEventListener('visibilitychange', onRun); window.addEventListener('pagehide', onRun); window.addEventListener('pageshow', onRun);
   const env = makeEnv({ renderer, scene, camera, mobile, townFree, keepOut: KEEP, streetTrees: STREET, roads: ROADS, lampSpots: LAMPSP });
@@ -802,7 +802,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const dock = U(el('div', 'i3dock')), jumpBtn = el('button', 'i3jump', '跳'); jumpBtn.type = 'button'; jumpBtn.dataset.i3 = 'jump'; jumpBtn.setAttribute('aria-label', '跳');
   /* 平常的鏡頭（2026/12/26 Harry「視角有點太高，看不到臉」，原本 .6／11 是從頭頂往下看）。別的地方要回到平常鏡頭一律用這個，不要另外寫數字 */
   const CAM0 = { p: .25, d: 9 };
-  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: CAM0.p, pitchT: CAM0.p, dist: CAM0.d, distT: CAM0.d, yv: 0, pv: 0, fast: false, fastK: 0, spd: 0, fp: FPPREF.v, fpK: 0, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
+  const S = { dead: false, mode: 'walk', yaw: S0yaw, yawT: S0yaw, pitch: CAM0.p, pitchT: CAM0.p, dist: CAM0.d, distT: CAM0.d, yv: 0, pv: 0, fast: false, fastK: 0, spd: 0, fp: FPPREF.v, fpK: +FPPREF.v, fpP: 0, tgt: null, keys: {}, t: 0, talk: null, last: performance.now(), hourOff: 0, cam: new Vector3(me.x, 1, me.z) };
   const PHASES = [[null, '現在'], [8, '早上'], [13, '中午'], [17.6, '傍晚'], [21, '夜晚']];
   let phaseI = 0;
   function hourNow() { if (PHASES[phaseI][0] !== null) return PHASES[phaseI][0]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
@@ -1024,6 +1024,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (d.kind === 'stall') { closeCard(); S.tgt = null; if (life) life.open('stall'); else toast('小販部只做自己島上的生意喔～'); return; }
     if(d.kind==='closed'){openAtlas();return;}
     closeCard(); S.tgt = null; S.ent = { d, t: 0, x0: me.x, z0: me.z };
+    if (S.fp) { S.ent.done = 1; enterHouse(d.kind); }
   }
   function goDoor(d) { goTo(d.face.x, d.face.z - d.inw * .7, () => doorAct(d)); }
   if (String(o.spawn).startsWith('npc:')) { const h = houseObjs.find(q => q.npc === o.spawn.slice(4)); if (h) { me.x = h.face.x; me.z = h.face.z - h.inw * 1.3; S.cam.set(me.x, 1, me.z); } }
@@ -1062,7 +1063,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S.fp) S.distT = clamp(S.distT + Math.sign(e.deltaY) * 1.6, 7, 40); }, { passive: false });
   /* 用實體按鍵認方向（按住時切換中英文，放開的字會不一樣）；視窗失去焦點就收不到「放開」，所以切走時全部放開並停下（2026/12/23 人物自己一直走） */
   const keyOf = e => { const m = /^(?:Key([A-Z])|(Arrow\w+))$/.exec(e.code || ''); return (m ? m[1] || m[2] : e.key || '').toLowerCase(); };
-  const kd = e => { if(!book.hidden){if(e.key==="Escape")book.hidden=true;return;} if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (c === 'shift') { S.keys.shift = 1; return; } if (e.code === 'Space') { if (S.mode !== 'walk' || S.avEd) return; e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (!e.repeat) doJump(); return; } if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (!/^[qe]$/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const kd = e => { if (S.indoors) return; if(!book.hidden){if(e.key==="Escape")book.hidden=true;return;} if (!document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (c === 'shift') { S.keys.shift = 1; return; } if (e.code === 'Space') { if (S.mode !== 'walk' || S.avEd) return; e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (!e.repeat) doJump(); return; } if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e)$/.test(c)) { S.keys[c] = 1; if (!/^[qe]$/.test(c)) S.tgt = null; e.preventDefault(); } };
   const ku = e => { delete S.keys[keyOf(e)]; };
   const letGo = () => { S.keys = {}; S.fast = false; S.yv = S.pv = 0; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', onHide);
@@ -1103,6 +1104,28 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
   const ctl = {
+    pauseOutside() {
+      S.indoors = true;
+      letGo(); runMark(false); root.classList.remove('czi');
+      if (own && cb.save) cb.save(D, true);
+    },
+    resumeOutside(spawn) {
+      if (S.dead || S.lost || renderer.getContext().isContextLost()) return false;
+      const d = S.ent?.d || houseObjs.find(h => h.npc === spawn.slice(4));
+      if (!d) return false;
+      if (d.pivot) d.pivot.rotation.y = 0;
+      S.ent = null; S.entering = S.indoors = false;
+      me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1;
+      me.x = d.face.x; me.z = d.face.z - d.inw * 1.3; me.moving = false;
+      S.cam.set(me.x, 1, me.z);
+      S.fp = FPPREF.v; S.fpK = +S.fp; S.fpP = 0;
+      if (S.fp) S.yaw = S.yawT = d.inw > 0 ? 0 : Math.PI;
+      S.last = performance.now();
+      root.classList.add('czi'); runMark(!document.hidden);
+      side.querySelector('[data-i3=fp]').setAttribute('aria-pressed', S.fp);
+      S.camD = null; env.taaReset(); joyRest();
+      return true;
+    },
     /* 檢查用：這個點有沒有被東西佔住 */
     blockedAt: (x, z, r) => blocked(x, z, r || .3),
     atlasRoutes() {
@@ -1156,7 +1179,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   function resize() { const W = Math.max(1, cv.clientWidth), Hh = Math.max(1, cv.clientHeight), dpr = window.devicePixelRatio || 1; if (W === cw && Hh === ch && dpr === dprv) return; cw = W; ch = Hh; dprv = dpr; env.resize(W, Hh); }
   /* 手機畫面記憶體不夠時，系統會把 WebGL 收回（畫面卡住或全黑，看起來像當機）：
      記下來（下次從低畫質開始），顯示提示，自動用低畫質重新開島；30 秒內又爆就停下來讓玩家自己按 */
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.lost || S.dead) return; S.lost = true;
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.lost || S.dead) return; S.lost = true; if (S.indoors) return;
     try { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } catch (_) { }
     let again = false; try { again = Date.now() - (+sessionStorage.getItem('h3lostT') || 0) < 30000; sessionStorage.setItem('h3lostT', String(Date.now())); } catch (_) { }
     const box = document.createElement('div'); box.className = 'h3lost';
@@ -1179,7 +1202,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); pad.appendChild(jumpBtn); dock.appendChild(pad); }
   function frame(now) {
-    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.lost) return;
+    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors) return; if (S.lost) return;
     if ((S.avEd && S.warmed) || !book.hidden) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
     survey();
@@ -1255,7 +1278,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     { const cpp = Math.cos(S.pitch), spp = Math.sin(S.pitch); let want = dd; for (let i = 1; i <= 24; i++) { const d = dd * i / 24, x = S.cam.x + sy * cpp * d, z = S.cam.z + cy * cpp * d, y = S.cam.y + spp * d, clr = Math.max(H(x, z), WL) + .6 - y; if (inWall(x, y, z)) { want = Math.max(2.4, d - .45); break; } if (clr > 0) { want = Math.max(2.5, d - clr / Math.max(.15, spp + .15)); break; } }
       S.camD = S.camD == null ? want : S.camD + (want - S.camD) * Math.min(1, dt * (want < S.camD ? 14 : 2.5)); camPos.set(S.cam.x + sy * cpp * S.camD, S.cam.y + spp * S.camD, S.cam.z + cy * cpp * S.camD); const gy = Math.max(H(camPos.x, camPos.z), WL) + .5; if (camPos.y < gy) camPos.y = gy; }
     /* 第一人稱：鏡頭放在角色眼睛高度，和第三人稱之間平滑過渡 */
-    S.fpK += ((S.fp && S.mode === 'walk' && !S.ent && !(G && G.busy) ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
+    S.fpK += ((S.fp && S.mode === 'walk' && !(G && G.busy) ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
     const fpK = S.fpK, cpf = Math.cos(S.fpP), spf = Math.sin(S.fpP);
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
