@@ -3504,6 +3504,14 @@ def sc_islandcam(b, base):
             else:
                 raise AssertionError('站著很久沒有轉過來看鏡頭：%s' % m)
             pg.keyboard.down('d'); W(900); must(not E("HOME3.moveState().look"), '走路了還在看鏡頭'); pg.keyboard.up('d')
+            # 站在每一扇門口往八個方向看，鏡頭和人中間不能有房子（2026/12/27）；轉一圈鏡頭不能一格跳一大段
+            bad = []
+            for d in E("HOME3.doors()"):
+                for y in (0, .8, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5):
+                    E("([x,z,y])=>{HOME3.teleport(x,z);HOME3.camSet(.25,9,y)}", [d['x'], d['z'], y]); W(700); h = E("HOME3.camHit()")
+                    if [q for q in h['hit'] if q[0] < h['L'] - .02]: W(1500); h = E("HOME3.camHit()")   # 機器慢時鏡頭還沒靠到位
+                    if [q for q in h['hit'] if q[0] < h['L'] - .02]: bad.append((d['name'] or '家', y, h['hit'][:1]))
+            must(not bad, '鏡頭卡進房子：%s' % bad[:5]); must(E("HOME3.camCost()") < .5, '鏡頭擋牆算太久')
             E("()=>{HOME3.teleport(-8,-28);HOME3.camSet(.25,9,0)}"); W(3500); z = E("HOME3.camInfo()[0][2]")
             must(z < -25, '拉麵屋擋在鏡頭和人中間，鏡頭沒有拉近：%s' % z)
             if c.errors:
