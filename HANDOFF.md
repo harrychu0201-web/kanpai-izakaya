@@ -13,9 +13,15 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C67 · Claude 已上線，等 Harry 用手機和電腦試 · 我的島：第三人稱鏡頭不卡進房子和樹（Harry 2026/12/27「可以試試看」）。動 `dev/home3d/{camwall(新),island,env}.js`、`tools/check_game.py`。`preview/island-lean` 也動 `env.js`、`island.js`，後上線的那邊要合併重建。
+- 原因：舊寫法規定鏡頭最少離人 2.4 格，門口後面沒空間就塞進屋裡；樹完全沒算。
+- 房子用真模型切小方塊量距離（`walls.add`），新蓋房子要呼叫它。轉視角時才提早靠近。樹擋到的地方在材質裡挖透（`addSee`），不動鏡頭。
+- 每格多花約 0.016 毫秒（電腦模擬）。測過：proof、islandcam（每扇門八個方向）、islandmove、islanddoors、fishing。沒測：真機、樹變透的顯示卡負擔。
+
 Codex · 獲准上線 · 住宅分段預載與快取，preview/home-warm（併入 v1172）。src.js、homeCache.js、index.html、建置檔、sw.js，未動 C65 戶外原始碼。
 - Chromium SwiftShader 460×280 本機自宅單次對照，從按門到室內第二次 rAF，v1170 約 10.76 秒，等預載完成後約 0.55 秒。預載期間仍觀察到最長 2.25 秒長任務，新島走動暫停分段建立，直衝家門可能還沒預載完。
 - 新舊島自宅各進出兩次，沿用室內、戶外、第一人稱，走遠釋放。模擬存檔預載零寫入、進出仍有 20 件家具。check.sh --fast 通過。未測手機真機、雲端連線及多人。
+
 C65 · Claude 進行中，等 Harry 看圖和工作管理員截圖 · 我的島小鎮變輕、畫質只留一種（Harry 2026/12/26「可以不要做低畫質嗎 因為切低畫質還是很卡很當」→「做吧」）。預覽分支 `preview/island-lean`，還沒上線。動 `dev/home3d/` 的 `lean.js`（新）、`env.js`（拿掉高中低、後製、自動降畫質）、`island.js`（畫質按鈕、合併）、`fishing.js`、`build.sh`（多裝 meshoptimizer）、`tools/check_game.py`。
 - 街景共用重複的點、遠處換簡單版；門窗和燈暈併成一次畫；地面平的地方少切。自己的家不簡化。
 - 試過 `BatchedMesh`：Harry 的電腦上沒變快，有一條路線變慢，不要再用。

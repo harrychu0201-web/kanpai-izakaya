@@ -22,6 +22,7 @@ import { guestStyle, lookOf, lookLoader, lookUrl, sitOn2D, sitTick } from './gue
 import { makeWalkers, sayBub } from './walkers.js';
 import { makeGarden } from './garden.js';
 import { fkeys } from './fkey.js';
+import { camWalls } from './camwall.js';
 import { makeHop, jump, jumpTick } from './hop.js';
 import { makeTogether, TOGCSS } from './together.js';
 import { campPlace, makeCamp } from './camp.js';
@@ -409,7 +410,7 @@ export function island(o) {
   }
 
   /* ───────── 住家、店鋪 ───────── */
-  const houseObjs = [];
+  const houseObjs = [], walls = camWalls();   /* walls：鏡頭會被擋住的房子 */
   const r0 = mulberry(31);
   const npcName = id => { const d = NPCS.find(n => n.id === id || n.spr === id); return d ? d.name.split(' ')[0] : id; };
   function randEx(r) { const pick = a => a[Math.floor(r() * a.length)][0]; return { wall: pick(EXO.wall), roof: pick(EXO.roof), roofC: pick(EXO.roofC), door: pick(EXO.door), doorC: pick(EXO.doorC), win: pick(EXO.win), porch: r() < .75 ? 1 : 0, fence: pick(EXO.fence), garden: pick(EXO.garden) }; }
@@ -423,7 +424,7 @@ export function island(o) {
       else mergeStatic(h.g, ms, matKey); }
     { const pv = h.g.userData.doorPivot; if (pv) { const ms = []; collectStatic(pv, new Set(), ms); colorMerge(pv, ms.filter(isPlain), () => ''); mergeStatic(pv, ms.filter(m => !isPlain(m)), matKey); if (h.own) pv.traverse(m => { if (m.isMesh) m.userData.house = h; }); } }   /* 門會轉，所以門自己併自己的 */
     const d = h.g.userData.door.clone(); if (h.f === 2) { d.x = -d.x; d.z = -d.z; } h.door = { x: h.x + d.x, z: h.z + d.z };
-    const sg = h.f === 2 ? -1 : 1, fz = h.g.userData.doorZ + .6; h.face = { x: h.x, z: h.z + sg * fz }; h.inw = -sg; h.pivot = h.g.userData.doorPivot;
+    const sg = h.f === 2 ? -1 : 1, fz = h.g.userData.doorZ + .6; h.face = { x: h.x, z: h.z + sg * fz }; h.inw = -sg; h.pivot = h.g.userData.doorPivot; walls.add('h' + h.x + ',' + h.z, h.g);
   }
   HOUSES.forEach(h => { const hh = Object.assign({}, h); if (!hh.own) { hh.ex = randEx(r0); const d = NPCS.find(n => n.spr === h.npc || n.id === h.npc); hh.label = (d ? d.name.split(' ').pop() : '鄰居') + '的家'; } houseObjs.push(hh); placeHouse(hh); });
   const myHouse = houseObjs.find(h => h.own);
@@ -543,7 +544,7 @@ export function island(o) {
       doorC:'#6b3f1f',win:i%2?'shoji':'square',porch:0,fence:'none',
       garden:i%2?'flower':'pots'},name);
     g.position.set(x,y,z);
-    scene.add(g);
+    scene.add(g);walls.add('c'+i,g);
     KEEP.push([x,z+1,7.5]);
     solids.push([x-HW/2-.2,z-.8-HD/2,x+HW/2+.2,z-.4+HD/2]);
     const trim = '#ead4ab';
@@ -574,6 +575,7 @@ export function island(o) {
   }
   function pickProxy(g, ud) { g.updateMatrixWorld(true); const bb = new Box3().setFromObject(g), sz = bb.getSize(new Vector3()), c = bb.getCenter(new Vector3()); g.traverse(m => { delete m.userData.house; delete m.userData.shop; delete m.userData.stall; });
     if (!ud.house && !ud.shop && !ud.stall) return; const px = new Mesh(new BoxGeometry(sz.x, sz.y, sz.z), new MeshBasicMaterial()); px.visible = false; px.position.copy(c); px.userData = Object.assign({ keep: 1 }, ud); scene.add(px); PROXY.push(px); }
+  scene.children.forEach(c => { if (c.userData.shopG) walls.add('s' + c.position.x + ',' + c.position.z, c); });
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
   { const skip = new Set([boatG, notice, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
     const ms = []; for (const c of scene.children.slice()) collectStatic(c, skip, ms); const wp = new Vector3();
@@ -1128,6 +1130,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     seatIdx(k) { return SEATS.findIndex(q => q.k === k); },
     seatInfo(i) { const st = SEATS[i || 0]; return st ? { x: st.x, z: st.z, ax: st.ax, az: st.az, k: st.k } : null; },
     doors: () => DOORS.map(d => ({ x: d.face.x, z: d.face.z, inw: d.inw, label: d.label, name: d.name })),
+    /* 檢查用：從人到鏡頭拉一條線，用真的模型量中間有沒有東西擋住（不是用估的方塊；樹會變透，不算） */
+    camCost() { const n = 2000, t0 = performance.now(); for (let i = 0; i < n; i++) walls.reach(S.cam.x, S.cam.y, S.cam.z, Math.sin(i), .25, Math.cos(i), 9, 1.5); return +((performance.now() - t0) / n).toFixed(4); },
+    camHit() { const o = new Vector3(S.cam.x, S.cam.y + .4, S.cam.z), v = camera.position.clone().sub(o), L = v.length(), rc = new Raycaster(o, v.normalize(), .05, L); rc.camera = camera; const out = []; scene.traverseVisible(m => { if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || (m.material && m.material.transparent) || people.some(p => { for (let q = m; q; q = q.parent) if (q === p.grp || q === p.m) return true; return false; })) return; let h = []; try { m.raycast(rc, h); } catch (_) { } for (const q of h) { out.push([+q.distance.toFixed(2), m.type, m.name || m.parent?.name || '', m.geometry.type, m.material.color ? m.material.color.getHexString() : '']); break; } }); out.sort((a, b) => a[0] - b[0]); return { d: +S.camD.toFixed(2), L: +L.toFixed(2), p: camera.position.toArray().map(v => +v.toFixed(2)), hit: out.slice(0, 4) }; },
     probe() { const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; }; return { lf: life ? life.probe() : null, mode: S.mode, avEd: S.avEd ? S.avEd.probe() : null, avOk: people.filter(p => p.ch && p.ch.ok).length, meAv: !!(me.ch && me.ch.ok), activeLook: me.ch?.ok && me.ch.root.visible ? me.ch.av?.look || "custom" : null, myAv: D.av || null, fp: S.fp, fpK: +S.fpK.toFixed(2), me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2) } : null, nearSeat: !!nearSeat, seats: SEATS.length, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', calls: renderer.info.render.calls, glowNear: (() => { let mx = 0; for (const l of glows) { if (!l.userData.glow) continue; l.getWorldPosition(gwp); if (gwp.distanceTo(camera.position) < 3.5 && l.visible) mx = Math.max(mx, l.material.opacity); } return +mx.toFixed(3); })(), npcH: { me: +me.h.toFixed(2), npc: npcs.length ? +(npcs.reduce((a, p) => a + p.h, 0) / npcs.length).toFixed(2) : 0 }, tris: renderer.info.render.triangles, yaw: +S.yaw.toFixed(2), pitch: +S.pitch.toFixed(2), ex: Object.assign({}, D.ex), night: +(S.night || 0).toFixed(2), card: card.classList.contains('on') ? card.textContent : '', door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', doorXY: doorBtn.classList.contains('on') ? (() => { const b = doorBtn.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })() : null, ent: !!S.ent, myDoor: P(new Vector3(myHouse.door.x, 1.2, myHouse.door.z - 2.8 * (myHouse.f === 2 ? -1 : 1))), myHouse: P(new Vector3(myHouse.x, 2, myHouse.z)), npcs: npcs.map(p => Object.assign({ id: p.d.id, model3D:!!p.ch?.resident, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))), npcW: (() => { let mn = null; for (const p of people) { if (p === me || !p.grp.visible || p.ch) continue;   /* 3D 角色本來就有厚度，只量紙片人 */ const c = new Vector3(p.x, p.h * .5, p.z); if (c.distanceTo(camPos) > 30 || c.clone().project(camera).z > 1) continue; p.m.updateMatrixWorld(true); const a = proj(p.m.localToWorld(new Vector3(-.5, .5, 0))), b = proj(p.m.localToWorld(new Vector3(.5, .5, 0))); const ww = Math.hypot(a.x - b.x, a.y - b.y); mn = mn === null ? ww : Math.min(mn, ww); } return mn === null ? null : Math.round(mn); })() }; },
     px(x, y, z) { const f = proj(new Vector3(x, y, z)); return { x: Math.round(f.x), y: Math.round(f.y) }; },
     /* 檢查用（tools/check_game.py）：藏自己、換某個居民的圖、把居民定在某個走路姿勢 */
@@ -1183,8 +1188,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if ((tinyT -= dt) > 0) return; tinyT = .2; const k = 2 * ch / (2 * Math.tan(camera.fov * Math.PI / 360));
     for (const q of tinyL) { const b = q.geometry.boundingSphere; if (!b) continue; tinyV.copy(b.center).applyMatrix4(q.matrixWorld); const px = b.radius * q.matrixWorld.getMaxScaleOnAxis() * k / Math.max(1, tinyV.distanceTo(camera.position)), hid = px < (q._tiny ? 6 : 5); if (hid !== !!q._tiny) { q._tiny = hid; hid ? q.layers.disable(0) : q.layers.enable(0); } }
   }
-  const CAMBOX = [...houseObjs.map(h => [h.x - HW / 2 - .3, h.z - (h.f === 2 ? -.6 : .6) - HD / 2 - .3, h.x + HW / 2 + .3, h.z - (h.f === 2 ? -.6 : .6) + HD / 2 + .3, 4.6]), ...SHOPS.map(s => [s.x - 3.6, s.z - 3, s.x + 3.6, s.z + 2.6, 5]), [STALL.x - 2.7, STALL.z - 1.9, STALL.x + 2.7, STALL.z + 1.4, 3.4]];
-  const inWall = (x, y, z) => { for (const b of CAMBOX) if (!b[5] && y < b[4] && x > b[0] && x < b[2] && z > b[1] && z < b[3]) return true; return false; };
+  const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); pad.appendChild(jumpBtn); dock.appendChild(pad); }
   function frame(now) {
@@ -1258,11 +1262,14 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     let tx = me.x, tz = me.z; if (S.mode === 'edit') { tx = myHouse.x; tz = myHouse.z + (myHouse.f === 2 ? -1 : 1) * 3.2; }
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 8); S.cam.z += (tz - S.cam.z) * Math.min(1, dt * 8); S.cam.y += ((S.mode === 'edit' ? 1.8 : 1.1 + (S.seat ? H(me.x, me.z) : me.y)) - S.cam.y) * Math.min(1, dt * 4);
     const aspect = cw / ch, dd = S.dist * (aspect < 1.4 ? 1.4 / aspect : 1);
-    if (!S.fp) for (const b of CAMBOX) b[5] = S.cam.x > b[0] && S.cam.x < b[2] && S.cam.z > b[1] && S.cam.z < b[3];   /* 自己就站在屋簷下：那一棟不算擋住 */
     /* 鏡頭被地形（小丘）或房子擋住就平滑拉近，離開後慢慢退回 */
-    { const cpp = Math.cos(S.pitch), spp = Math.sin(S.pitch); let want = dd; for (let i = 1; i <= 24; i++) { const d = dd * i / 24, x = S.cam.x + sy * cpp * d, z = S.cam.z + cy * cpp * d, y = S.cam.y + spp * d, clr = Math.max(H(x, z), WL) + .6 - y; if (inWall(x, y, z)) { want = Math.max(2.4, d - .45); break; } if (clr > 0) { want = Math.max(2.5, d - clr / Math.max(.15, spp + .15)); break; } }
-      S.camD = S.camD == null ? want : S.camD + (want - S.camD) * Math.min(1, dt * (want < S.camD ? 14 : 2.5)); camPos.set(S.cam.x + sy * cpp * S.camD, S.cam.y + spp * S.camD, S.cam.z + cy * cpp * S.camD); const gy = Math.max(H(camPos.x, camPos.z), WL) + .5; if (camPos.y < gy) camPos.y = gy; }
+    { const dy0 = S.yaw - (S.yaw0 ?? S.yaw); S.yaw0 = S.yaw; S.yawW = (S.yawW || 0) + (clamp(dt > 0 ? dy0 / dt : 0, -4, 4) - (S.yawW || 0)) * Math.min(1, dt * 12);
+      const cpp = Math.cos(S.pitch), spp = Math.sin(S.pitch); let want = S.mode === 'edit' ? dd : walls.reach(S.cam.x, S.cam.y, S.cam.z, sy * cpp, spp, cy * cpp, dd, S.yawW); for (let i = 1; i <= 24; i++) { const d = dd * i / 24, x = S.cam.x + sy * cpp * d, z = S.cam.z + cy * cpp * d, y = S.cam.y + spp * d, clr = Math.max(H(x, z), WL) + .6 - y; if (d > want) break; if (clr > 0) { want = Math.min(want, Math.max(2.5, d - clr / Math.max(.15, spp + .15))); break; } }
+      S.camD = S.camD == null ? want : S.camD + (want - S.camD) * Math.min(1, dt * (want < S.camD ? 12 : 2.5)); camPos.set(S.cam.x + sy * cpp * S.camD, S.cam.y + spp * S.camD, S.cam.z + cy * cpp * S.camD);
+      S.camSd = (S.camSd || 0) + ((S.mode === 'edit' ? 0 : walls.side(camPos.x, camPos.y, camPos.z, rgt.x, rgt.z)) - (S.camSd || 0)) * Math.min(1, dt * 8); camPos.x += rgt.x * S.camSd; camPos.z += rgt.z * S.camSd; const gy = Math.max(H(camPos.x, camPos.z), WL) + .5; if (camPos.y < gy) camPos.y = gy; }
     /* 第一人稱：鏡頭放在角色眼睛高度，和第三人稱之間平滑過渡 */
+    /* 背後沒空間（站在門口往外看）：鏡頭停在牆前面，升到頭頂上方越過肩膀看出去，不會整片都是後腦勺 */
+    const nearK = S.mode === 'edit' ? 0 : smooth01((1.9 - S.camD) / 1.3), up = nearK * 1.05; camPos.y += up;
     S.fpK += ((S.fp && S.mode === 'walk' && !(G && G.busy) ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
     const fpK = S.fpK, cpf = Math.cos(S.fpP), spf = Math.sin(S.fpP);
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
@@ -1270,9 +1277,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .025 * S.bobA, bobX = Math.sin(stp) * .01 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
     eyeV.set(S.cam.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.64) + bobY, S.cam.z + rgt.z * bobX);  /* 戶外站姿：標準身高 2.05 的 80% */
     const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空），但抬多少要看鏡頭多遠，近的時候抬太多人會被擠出畫面 */
-    lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11), S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
+    lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11) + up * .8, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
-    const meV = fpK < .5 && !S.hideMe; me.grp.visible = meV; me.sh.visible = meV; if (me.tag) me.tag.visible = meV && !(S.seat && S.seat.camp);
+    const meV = fpK < .5 && !S.hideMe && (S.mode === 'edit' || S.camD > .75); me.grp.visible = meV; me.sh.visible = meV; if (me.tag) me.tag.visible = meV && S.camD > 3 && !(S.seat && S.seat.camp);   /* 鏡頭貼近時名字牌會大到擋住整個畫面 */
     camera.position.copy(camPos); camera.lookAt(lookV);
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     const fvOn = fishing && fishing.cam(dt, t); if (fvOn) { camPos.copy(camera.position); if (fishing.hideMe) { me.grp.visible = me.sh.visible = false; if (me.tag) me.tag.visible = false; } }
@@ -1308,7 +1315,9 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
    
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
     hideTiny(dt); lean.update(dt, ch); if (glowB) glowB.sync();
-    env.update(dt, me.x, me.z, S.camD || S.dist); env.render(dt);
+    env.see(S.cam.x, S.cam.y + .2, S.cam.z, S.mode === 'walk' && !pc && !fvOn ? 1 - fpK : 0);
+    env.update(dt, me.x, me.z, S.camD || S.dist); { const hid = []; if (fpK < .5 && !pc && !fvOn) for (const p of people) if (p !== me && p.grp && p.grp.visible && Math.hypot(p.x - camPos.x, p.z - camPos.z) < 1.2) { p.grp.visible = false; hid.push(p.grp); }   /* 鏡頭剛好退到別人身上：那個人這一格先不畫 */
+      env.render(dt); for (const g of hid) g.visible = true; }
     if (S.snap) { const f = S.snap, c = document.createElement('canvas'), w = cv.width, h = cv.height, r = 3 / 2, sw = Math.min(w, h * r), sh = sw / r; S.snap = null; c.width = 1080; c.height = 720; c.getContext('2d').drawImage(cv, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 1080, 720); f(c); }   /* 畫完同一格馬上抓，畫面才不會是空的 */
   }
   /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */
