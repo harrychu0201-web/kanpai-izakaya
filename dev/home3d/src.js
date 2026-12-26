@@ -619,7 +619,7 @@ export function start(o) {
   function npcWant(p) { for (const q of shuffle(freeSeats())) for (const c of besideSeat(q)) if (npcGo(p, c[0], c[1])) { p.want = q; return true; } return false; }
 
   /* ───────── 鏡頭、輸入、介面 ───────── */
-  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: SHOP ? 9.3 : NEW ? 8.6 : 11, distT: SHOP ? 9.3 : NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: 0, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
+  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: SHOP ? 9.3 : NEW ? 8.6 : 11, distT: SHOP ? 9.3 : NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: +FPPREF.v, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
   const eyeV = new Vector3(), lookV = new Vector3(), lookFP = new Vector3();
   /* 2026-11-26 使用者說視角太遠、點東西常沒反應：布置 13.5→11.5（畫面中心移到面板上方）、室內走路 10.5→8.5（雙指縮放範圍不變） */
   const BUILD_D = 11.5, IN_D = SHOP ? 9.3 : NEW ? 8.6 : 8.5;
