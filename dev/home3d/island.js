@@ -1123,7 +1123,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       S.last = performance.now();
       root.classList.add('czi'); runMark(!document.hidden);
       side.querySelector('[data-i3=fp]').setAttribute('aria-pressed', S.fp);
-      S.camD = null; env.taaReset(); joyRest();
+      S.camD = null; joyRest();
       return true;
     },
     /* 檢查用：這個點有沒有被東西佔住 */
