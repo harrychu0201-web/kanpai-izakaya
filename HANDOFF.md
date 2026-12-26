@@ -42,10 +42,15 @@ C58 · Claude 已上線，等 Harry 用手機試 · 我的家屋裡新樣子（H
 - 影子只在布置有變時重畫；沒有新增真的光源，兩盞暖光跟著立燈和檯燈。
 - 測過：proof（手機、電腦）、home3d、sit、homelife、擴建到最大。沒測：真機。
 
+C57 續 · Claude · 我的島載入畫面改成「小鎮蓋起來」（Harry 2026/12/26 不要線稿「感覺很像草稿」→「我想要的是整個小鎮」→ 看過進島錄影「做吧試試看」）。動 `index.html` 的 `islLoad`／`ISL_TOWN`、`img/isl-town*`、新增 `dev/townload/`（重拍工具，不進遊戲）。
+- 自己的島（含走出家門）＝小鎮從空地蓋起來，18 點到 6 點用夜景；別人的島仍是坐船。零件動畫只用 CSS transform／opacity，主執行緒卡住時照樣動。
+- 島上房子、店、路大改後要照 `dev/townload/README.md` 重拍。
+- 測過：手機／電腦尺寸、白天／晚上、進出家門、proof、h3load。沒測：真機、真的好友的島。
+
 C57 · Claude 已上線，等 Harry 用手機試 · 我的島載入畫面（Harry 2026/12/26「加載畫面好無聊」→ 看過影片和對照圖「可以做吧」）。動 `index.html` 的 `islLoad`／`homeOpen`、`dev/home3d/island.js` 的載入段、`img/isl-*`、`tools/check_game.py`。
 - 自己的島（含走出家門）＝線稿從廣場往外上色；別人的島、示範島＝坐船過去。18 點到 6 點換夜景。
 - 建島和第一次畫整座島會卡住主執行緒好幾秒，所以動畫只用 transform／opacity 的 CSS，並在卡住前先叫 `ld.set(到哪, 約幾秒)`。不要改回用 JS 更新數字，會停在 85%。
-- 圖是 v1152 的島實拍（含五棟林間住宅）。島的地形、房子位置大改後要重拍 `isl-day`、`isl-night`、`isl-line`、`isl-linen`、`isl-sea`、`isl-sean`。
+- 坐船的圖（`isl-sea`、`isl-sean`）是 v1152 實拍，島大改後要重拍；線稿那幾張已不用。
 - 測過：proof（手機、電腦）、h3load（加了載入畫面的檢查）、home3d、crowd；另外手動測再次進島、進出家門、示範島、模型下載失敗。沒測：真機、真的好友的島。暖簾街和家裡的載入沒動。
 
 C56 · Claude 已上線，等 Harry 用手機試 · 我的島人數改成浮動範圍（Harry 2026/12/26「人太多了」→ 看過對照圖「做吧」）。動 `dev/home3d/` 的 `crowd.js`（新，人數只看這張表）、`island.js`、`walkers.js`、`tools/check_game.py`。
