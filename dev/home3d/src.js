@@ -17,6 +17,7 @@ import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { legMat, legLoad, legTick } from './legs.js';
 import { AV_ON, makeAvatar } from './avatar.js';
 import { makeHomeLook, shadeWall, homeHud, HOMECSS } from './homelook.js';
+import { cozyBuild, cozyRoom } from './cozy.js';
 /* 家具模型解析完才算載入好（index.html 的 loadHome3D 會等它） */
 export const ready = kready;
 
@@ -241,13 +242,13 @@ export function start(o) {
       else if (type === 'red') { x.fillStyle = '#b8402e'; x.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { x.fillStyle = r() < .5 ? 'rgba(255,200,160,.05)' : 'rgba(60,10,0,.06)'; x.fillRect(r() * w, r() * h, 8, 8); } x.fillStyle = '#5a2a14'; for (let i = 0; i < w; i += PX * 2) x.fillRect(i, 0, 8, h); }
       else if (type === 'ai') { x.fillStyle = '#26365e'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(230,224,208,.5)'; x.lineWidth = 2; for (let j = 0; j < h; j += 24) for (let i = (j / 24 % 2) * 12; i < w; i += 24) { x.beginPath(); x.arc(i, j, 9, Math.PI, 0); x.stroke(); } }
       else if (type === 'sakura') { x.fillStyle = '#f6e6e4'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 900; i++) { const px = r() * w, py = r() * h; x.fillStyle = ['#f0b8c8', '#e898b0', '#f8d0dc'][i % 3]; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; x.beginPath(); x.ellipse(px + Math.cos(a) * 4, py + Math.sin(a) * 4, 3.5, 2, a, 0, 7); x.fill(); } } }
-      else if (type === 'cream') { x.fillStyle = '#fbf3e2'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 80; i++) { x.fillStyle = 'rgba(230,210,180,.18)'; x.fillRect(r() * w, r() * h, 2, 2); } }
+      else if (type === 'cream') { x.fillStyle = NEW ? '#fbe8c6' : '#fbf3e2'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 80; i++) { x.fillStyle = 'rgba(230,210,180,.18)'; x.fillRect(r() * w, r() * h, 2, 2); } }
       else if (type === 'stripe') { for (let i = 0; i < w; i += 24) { x.fillStyle = (i / 24) % 2 ? '#f6ecd8' : '#cfe6e0'; x.fillRect(i, 0, 24, h); } }
       else if (type === 'flower') { x.fillStyle = '#fff6ea'; x.fillRect(0, 0, w, h); for (let j = 12; j < h; j += 30) for (let i = (j / 30 % 2) * 16; i < w; i += 32) { x.fillStyle = ['#f29ab8', '#f6cf4a', '#8ac8e8'][(i + j) % 3]; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; x.beginPath(); x.arc(i + Math.cos(a) * 4, j + Math.sin(a) * 4, 3, 0, 7); x.fill(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(i, j, 2, 0, 7); x.fill(); } }
       else if (type === 'mint') { x.fillStyle = '#bfe6d8'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 70; i++) { x.fillStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(60,120,100,.06)'; x.fillRect(r() * w, r() * h, 3, 3); } }
       else { x.fillStyle = '#e8d4ae'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 60; i++) { x.fillStyle = r() < .5 ? 'rgba(160,120,70,.08)' : 'rgba(255,255,240,.1)'; x.fillRect(r() * w, r() * h, 3, 3); } x.fillStyle = '#6b3f1f'; for (let i = 0; i < w; i += PX * 2.5) x.fillRect(i, 0, 10, h); }
       /* 腰板 + 橫樑 */
-      const wy = h - .9 * PX; x.fillStyle = HOME ? '#f4efe2' : '#5a3218'; x.fillRect(0, wy, w, .9 * PX); x.fillStyle = HOME ? 'rgba(0,0,0,.08)' : 'rgba(0,0,0,.25)'; for (let i = 0; i < w; i += 28) x.fillRect(i, wy, 2, .9 * PX); x.fillStyle = HOME ? '#d8c8a8' : '#3a1e0c'; x.fillRect(0, wy - 6, w, 8); x.fillRect(0, 0, w, 10); if (NEW) shadeWall(x, w, h);
+      const wy = h - .9 * PX; x.fillStyle = NEW ? '#d5a76e' : HOME ? '#f4efe2' : '#5a3218'; x.fillRect(0, wy, w, .9 * PX); x.fillStyle = NEW ? 'rgba(120,70,34,.32)' : HOME ? 'rgba(0,0,0,.08)' : 'rgba(0,0,0,.25)'; for (let i = 0; i < w; i += 28) x.fillRect(i, wy, 2, .9 * PX); x.fillStyle = NEW ? '#a87a50' : HOME ? '#d8c8a8' : '#3a1e0c'; x.fillRect(0, wy - 6, w, 8); x.fillRect(0, 0, w, 10); if (NEW) shadeWall(x, w, h);
     });
   }
 
@@ -425,7 +426,7 @@ export function start(o) {
   }
   const footM = new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: .55 });
   function place(e, noSave) {
-    const I = IT[e.k]; e.I = I; e.g = build(e.k); scene.add(e.g); e.g.userData.e = e;
+    const I = IT[e.k]; e.I = I; e.g = (NEW && cozyBuild(e.k)) || build(e.k); scene.add(e.g); e.g.userData.e = e;
     if (I.L !== 'wall' && I.L !== 'rug' && I.L !== 'top') { const [w, d] = fp(I, 0); const sh = new Mesh(new PlaneGeometry(w * .95, d * .95), footM); sh.rotation.x = -Math.PI / 2; sh.position.y = .012; e.g.add(sh); sh.raycast = () => { }; }
     e.g.traverse(m => { if (m.isMesh) { m.userData.e = e; pick.push(m); } });
     placed.push(e); syncItem(e); if (!noSave) changed();
@@ -454,7 +455,7 @@ export function start(o) {
     homeDoor = piv;
   }
   function refreshPots() { potSakura = placed.filter(e => e.k === 'sakura').map(e => ({ x: e.g.position.x, z: e.g.position.z, y: 2, r: .5 })); }
-  if (look) look.sync(placed, IT);
+  if (look) { cozyRoom({ scene, RW, RD, DX, back: walls.back[0], night: look.night }); look.sync(placed, IT); }
   refreshPots(); for (let i = 0; i < NP; i++) petalReset(i, 1);
 
   /* ───────── 存檔 ───────── */
@@ -596,10 +597,10 @@ export function start(o) {
   function npcGo(p, tx, tz) { const path = findPath(p.x, p.z, tx, tz); if (path && path.length) { p.path = path; p.state = 'walk'; return true; } return false; }
 
   /* ───────── 鏡頭、輸入、介面 ───────── */
-  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: 11, distT: 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: 0, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
+  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: NEW ? 8.6 : 11, distT: NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: 0, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
   const eyeV = new Vector3(), lookV = new Vector3(), lookFP = new Vector3();
   /* 2026-11-26 使用者說視角太遠、點東西常沒反應：布置 13.5→11.5（畫面中心移到面板上方）、室內走路 10.5→8.5（雙指縮放範圍不變） */
-  const BUILD_D = 11.5, IN_D = 8.5;
+  const BUILD_D = 11.5, IN_D = NEW ? 8.6 : 8.5;
   const el = (tag, cls, html, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; (par || root).appendChild(e); return e; };
   const ui = [];
   const U = s => { ui.push(s); return s; };
@@ -620,7 +621,7 @@ export function start(o) {
   const seatRay = new Raycaster(), seatDown = new Vector3(0, -1, 0), seatO = new Vector3();
   function seatsOf(e) {
     const def = SEATDEF[e.k]; if (!def) return null; const key = e.x + ',' + e.z + ',' + e.r; if (e._st && e._st.key === key) return e._st.list;
-    e.g.updateMatrixWorld(true); const c = Math.cos(e.g.rotation.y), sn = Math.sin(e.g.rotation.y), gx = e.g.position.x, gz = e.g.position.z, ms = []; e.g.traverse(m => { if (m.isMesh && m.visible) ms.push(m); });
+    e.g.updateMatrixWorld(true); const c = Math.cos(e.g.rotation.y), sn = Math.sin(e.g.rotation.y), gx = e.g.position.x, gz = e.g.position.z, ms = []; e.g.traverse(m => { if (m.isMesh && m.visible && !m.userData.hit) ms.push(m); });
     const list = def.map(([lx, lz, k]) => { const wx = (x, z) => [gx + x * c + z * sn, gz - x * sn + z * c]; const [x, z] = wx(lx, lz), [mx, mz] = wx(lx, k === 'lie' ? 0 : lz); seatRay.set(seatO.set(mx, 3, mz), seatDown); const h = seatRay.intersectObjects(ms, false)[0]; return { x, z, y: h ? h.point.y : (k === 'lie' ? .6 : .46), hd: e.g.rotation.y, k: k || 'sit', e }; });
     e._st = { key, list }; return list;
   }
@@ -1063,7 +1064,7 @@ export function start(o) {
       }
     }
     if (o.island && !S.exited && me.z > RD + .5 && S.mode === 'walk') { S.exited = true; try { cb.exit && cb.exit(); } catch (_) { } return; }
-    if (ISL) { const nd = S.mode === 'walk' && !S.exited && me.z > RD - 2 && Math.abs(me.x - DX) < 2; exitBtn.classList.toggle('on', nd); if (nd) { const lowF = S.low && S.low.front, pp = proj(NEW && lowF ? new Vector3(DX, 0, RD + 1.5) : new Vector3(DX, lowF ? .5 : 2.7, RD - .15)), r = rect(); if (NEW) exitBtn.classList.toggle('low', !!lowF); exitBtn.style.left = (pp.x - r.left) + 'px'; exitBtn.style.top = (pp.y - r.top) + 'px'; } }
+    if (ISL) { const nd = S.mode === 'walk' && !S.exited && me.z > RD - 2 && Math.abs(me.x - DX) < 2; exitBtn.classList.toggle('on', nd); if (nd) { const lowF = S.low && S.low.front, pp = proj(NEW && lowF ? new Vector3(DX, 0, RD + 1.5) : new Vector3(DX, lowF ? .5 : 2.7, RD - .15)), r = rect(); if (NEW) exitBtn.classList.toggle('low', !!lowF); exitBtn.style.left = (pp.x - r.left) + 'px'; exitBtn.style.top = (NEW ? Math.min(pp.y - r.top, r.height - 12) : pp.y - r.top) + 'px'; } }
     nearSeat = null;
     if (S.mode === 'walk' && !S.seat) { let bd = 1.4; for (const e of placed) { if (!SEATDEF[e.k]) continue; if (Math.abs(e.g.position.x - me.x) > 3 || Math.abs(e.g.position.z - me.z) > 3) continue; for (const q of seatsOf(e) || []) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; nearSeat = q; } } } }
     if (S.seat || (nearSeat && !exitBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = NEW ? (S.seat ? '起來' : st.k === 'lie' ? '躺下' : '坐下') : S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }

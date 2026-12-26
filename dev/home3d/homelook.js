@@ -39,8 +39,8 @@ export function makeHomeLook(C) {
 
   /* ── 光 ── */
   scene.fog.color.set(night ? '#1d2a44' : dusk ? '#f0c3a0' : '#cfe6ea'); C.renderer.setClearColor(scene.fog.color, 1); scene.fog.near = 26; scene.fog.far = 70;
-  C.hemi.color.set(night ? '#e0bfb4' : dusk ? '#ffe4c8' : '#fff8ec'); C.hemi.groundColor.set(night ? '#7a5548' : '#c9a67c'); C.hemi.intensity = night ? 1.15 : dusk ? 1.7 : 2.2;
-  C.sun.color.set(night ? '#ffd9a8' : dusk ? '#ffb877' : '#fff0d2'); C.sun.intensity = night ? .8 : dusk ? 1.7 : 2;
+  C.hemi.color.set(night ? '#e4cfc8' : dusk ? '#ffe4c8' : '#fff8ec'); C.hemi.groundColor.set(night ? '#7a5548' : '#c9a67c'); C.hemi.intensity = night ? 1.15 : dusk ? 1.7 : 2.2;
+  C.sun.color.set(night ? '#ffe4c6' : dusk ? '#ffb877' : '#fff0d2'); C.sun.intensity = night ? .8 : dusk ? 1.7 : 2;
   C.sun.position.set(DX - 6, night ? 13 : 11, RD / 2 - 6); C.sun.target.position.set(DX, 0, RD / 2); scene.add(C.sun.target);
   const R = C.renderer; R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap; R.shadowMap.autoUpdate = false; C.sun.castShadow = true; const sc = C.sun.shadow; sc.mapSize.set(1024, 1024); sc.radius = 5; sc.bias = -.0006; sc.normalBias = .03; const ext = Math.max(RW, RD) * .78 + 1; Object.assign(sc.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 34 }); sc.camera.updateProjectionMatrix();
   C.doorL.intensity = night ? 5 : 0;
@@ -48,7 +48,7 @@ export function makeHomeLook(C) {
   /* ── 屋裡：牆腳和牆角的暗、窗光 ── */
   const ao = add(new PlaneGeometry(RW, RD), new MeshBasicMaterial({ map: tex(256, Math.round(256 * RD / RW), (x, w, h) => { const d = w / RW * 1.15; for (const [a, b, c, e, X, Y, W, H] of [[0, 0, d, 0, 0, 0, d, h], [w, 0, w - d, 0, w - d, 0, d, h], [0, 0, 0, d, 0, 0, w, d], [0, h, 0, h - d * .7, 0, h - d, w, d]]) { const g = x.createLinearGradient(a, b, c, e); g.addColorStop(0, 'rgba(82,44,22,.42)'); g.addColorStop(.35, 'rgba(82,44,22,.15)'); g.addColorStop(1, 'rgba(82,44,22,0)'); x.fillStyle = g; x.fillRect(X, Y, W, H); } }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), RW / 2, .024, RD / 2); ao.rotation.x = -Math.PI / 2;
   const beamT = tex(256, 256, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.filter = 'blur(7px)'; x.fillStyle = '#fff'; for (const [a, b] of [[34, 34], [134, 34], [34, 134], [134, 134]]) x.fillRect(a, b, 88, 88); x.filter = 'none'; const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-  const beamM = new MeshBasicMaterial({ map: beamT, color: night ? '#26365e' : dusk ? '#b06a34' : '#85683a', blending: AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+  const beamM = new MeshBasicMaterial({ map: beamT, color: night ? '#1c2742' : dusk ? '#8a5228' : '#5f4a28', blending: AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   const skyT = tex(256, 192, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h), c = night ? ['#16244c', '#2f4677'] : dusk ? ['#8fa5cf', '#f7b98c'] : ['#8cc8e6', '#dff1ee']; g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(0, 0, w, h);
     if (night) { x.fillStyle = '#fff6d8'; for (let i = 0; i < 22; i++) { x.globalAlpha = .5 + r() * .5; x.beginPath(); x.arc(r() * w, r() * h * .6, 1 + r() * 1.2, 0, 7); x.fill(); } x.globalAlpha = 1; x.beginPath(); x.arc(196, 44, 17, 0, 7); x.fill(); x.fillStyle = '#20315c'; x.beginPath(); x.arc(188, 39, 15, 0, 7); x.fill(); }
     else { x.fillStyle = dusk ? 'rgba(255,226,196,.8)' : 'rgba(255,255,255,.9)'; for (const [a, b, s] of [[58, 52, 1], [186, 34, .7]]) for (const [dx, dy, q] of [[0, 0, 15], [16, -7, 18], [34, 0, 14]]) { x.beginPath(); x.arc(a + dx * s, b + dy * s, q * s, 0, 7); x.fill(); } }
@@ -64,8 +64,8 @@ export function makeHomeLook(C) {
       const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('uv', new Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2)); g.setIndex([0, 2, 1, 1, 2, 3]); const b = new Mesh(g, beamM); b.renderOrder = 1; root.add(b); decor.push(b); }
     /* 兩盞暖光跟著真的檯燈、立燈 */
     const L = placed.filter(e => IT[e.k].lit && e.k !== 'tv').sort((a, b) => (b.k === 'flamp') - (a.k === 'flamp')).slice(0, 2);
-    C.warm.forEach((w, i) => { const e = L[i], k = night ? 1 : dusk ? .4 : .1; w.color.set('#ffb469'); w.decay = 1.05; if (e) { w.position.set(e.g.position.x, e.g.position.y + (e.k === 'flamp' ? 1.7 : .75), e.g.position.z); w.position.x += (RW / 2 - w.position.x) * .1; w.position.z += (RD / 2 - w.position.z) * .1; w.distance = 10; w.intensity = (e.k === 'flamp' ? 7.5 : 5) * k; } else { w.position.set(RW * (i ? .7 : .3), 2.6, RD * .5); w.distance = 10; w.intensity = 9 * k; } });
-    const gk = night ? .62 : dusk ? .4 : .16; for (const e of placed) for (const q of e.g.userData.glows || []) { const u = q.userData; if (u.o1 == null) u.o1 = u.o0 || q.material.opacity; u.o0 = u.o1 * gk; }
+    C.warm.forEach((w, i) => { const e = L[i], k = night ? 1 : dusk ? .4 : .1; w.color.set('#ffc07c'); w.decay = 1.05; if (e) { w.position.set(e.g.position.x, e.g.position.y + (e.k === 'flamp' ? 1.7 : .75), e.g.position.z); w.position.x += (RW / 2 - w.position.x) * .1; w.position.z += (RD / 2 - w.position.z) * .1; w.distance = 10; w.intensity = (e.k === 'flamp' ? 5.6 : 4) * k; } else { w.position.set(RW * (i ? .7 : .3), 2.6, RD * .5); w.distance = 10; w.intensity = 9 * k; } });
+    const gk = night ? .45 : dusk ? .4 : .16; for (const e of placed) for (const q of e.g.userData.glows || []) { const u = q.userData; if (u.o1 == null) u.o1 = u.o0 || q.material.opacity; u.o0 = u.o1 * gk; }
     for (const e of placed) e.g.traverse(m => { if (m.isMesh && m.material && m.material.isMeshLambertMaterial) { m.castShadow = IT[e.k].L !== 'wall' && IT[e.k].L !== 'rug'; m.receiveShadow = true; } });
     R.shadowMap.needsUpdate = true;
   }
