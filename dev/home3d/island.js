@@ -266,16 +266,16 @@ export function island(o) {
     }
   }
   const VCM = {}, isPlain = m => m.material.isMeshLambertMaterial && !m.material.map && !m.material.transparent && !m.material.vertexColors;
-  function colorMerge(root, meshes, bucketFn) {
+  function colorMerge(root, meshes, bucketFn, uni) {   /* uni：整座島的街景，會不會投影、是不是硬邊都併在一起，少畫好幾次 */
     root.updateMatrixWorld(true); _inv.copy(root.matrixWorld).invert(); const buckets = new Map();
-    for (const m of meshes) { _m4.multiplyMatrices(_inv, m.matrixWorld); if (_m4.determinant() <= 0) continue; const mt = m.material, k = (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '') + (mt.flatShading ? 'f' : '') + mt.side + '@' + bucketFn(m); let b = buckets.get(k); if (!b) buckets.set(k, b = []); b.push(m); }
+    for (const m of meshes) { _m4.multiplyMatrices(_inv, m.matrixWorld); if (_m4.determinant() <= 0) continue; const mt = m.material, k = (uni ? '' : (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '') + (mt.flatShading ? 'f' : '')) + mt.side + '@' + bucketFn(m); let b = buckets.get(k); if (!b) buckets.set(k, b = []); b.push(m); }
     for (const [k, list] of buckets) {
-      let n = 0; const gs = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); if (!g.attributes.normal) g.computeVertexNormals(); _m4.multiplyMatrices(_inv, m.matrixWorld); g.applyMatrix4(_m4); n += g.attributes.position.count; return [g, m.material.color]; });
+      let n = 0; const gs = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); if (!g.attributes.normal || uni && m.material.flatShading) g.computeVertexNormals(); _m4.multiplyMatrices(_inv, m.matrixWorld); g.applyMatrix4(_m4); n += g.attributes.position.count; return [g, m.material.color]; });
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o3 = 0;
       for (const [g, c] of gs) { const cnt = g.attributes.position.count; P.set(g.attributes.position.array, o3); N.set(g.attributes.normal.array, o3); for (let i = 0; i < cnt; i++) { C[o3 + i * 3] = c.r; C[o3 + i * 3 + 1] = c.g; C[o3 + i * 3 + 2] = c.b; } o3 += cnt * 3; g.dispose(); }
       const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new Float32BufferAttribute(N, 3)); geo.setAttribute('color', new Float32BufferAttribute(C, 3));
-      const f = list[0], mk = (f.material.flatShading ? 'f' : '') + f.material.side, mat = VCM[mk] || (VCM[mk] = new MeshLambertMaterial({ vertexColors: true, flatShading: f.material.flatShading, side: f.material.side }));
-      const mm = new Mesh(geo, mat); mm.castShadow = f.castShadow; mm.receiveShadow = f.receiveShadow; root.add(mm);
+      const f = list[0], fl = !uni && f.material.flatShading, mk = (fl ? 'f' : '') + f.material.side, mat = VCM[mk] || (VCM[mk] = new MeshLambertMaterial({ vertexColors: true, flatShading: fl, side: f.material.side }));
+      const mm = new Mesh(geo, mat); mm.castShadow = uni || f.castShadow; mm.receiveShadow = uni || f.receiveShadow; root.add(mm);
       for (const m of list) m.parent.remove(m);
     }
   }
@@ -590,9 +590,9 @@ export function island(o) {
   /* 其他不會動的零件（路緣、路燈、樹幹、長椅、花壇、海邊、碼頭、噴水池石台）：依材質＋區塊合併 */
   { const skip = new Set([boatG, notice, ...water, ...lamps, ...sway.map(q => q[0])]); houseObjs.forEach(h => { if (h.own) skip.add(h.g); else { if (h.pivot) skip.add(h.pivot); pickProxy(h.g, { house: h }); } }); scene.children.slice().forEach(c => { if (c.userData.shopG) { const u = {}; c.traverse(m => { if (m.userData.shop) u.shop = m.userData.shop; if (m.userData.stall) u.stall = 1; }); pickProxy(c, u); } });
     const ms = []; for (const c of scene.children.slice()) collectStatic(c, skip, ms); const wp = new Vector3();
-    const BLK = 24, BL2 = 128;   /* 素色的切小塊（lean.js 會再合成一次畫，只跳過看不到的）；有貼圖的三角形少，切大塊省次數 */ //   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
+    const BLK = 64, BL2 = 128;   /* 有貼圖的三角形少，切大塊省次數 */   /* 2026/12/26 原本 24 格一塊：鏡頭放低後一次看到十幾塊，每塊每種材質都要畫一次；放大後多畫的三角形很少 */
     const plain = ms.filter(isPlain), rest = ms.filter(m => !plain.includes(m));
-    colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); });
+    colorMerge(scene, plain, m => { m.getWorldPosition(wp); return Math.floor(wp.x / BLK) + ',' + Math.floor(wp.z / BLK); }, true);
     mergeStatic(scene, rest, m => { m.getWorldPosition(wp); return matKey(m) + '@' + Math.floor(wp.x / BL2) + ',' + Math.floor(wp.z / BL2); }); }
   /* 碼頭範圍可以走 */
   const PIER = [8.5, IZ + 4, 11.5, IZ + 19];
@@ -1305,7 +1305,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   }
   /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */
   let glowB = null; const lean = makeLean(scene, camera, { own: () => myHouse && myHouse.g, leaf: SOFTM.leaf });
-  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); glowB = glowBatch(scene, lamps, GLOW); await lean.ground(env.terrain, 120); return lean.run(L); }
+  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); glowB = glowBatch(scene, lamps, GLOW); await lean.ground(env.terrain, 200); return lean.run(L); }
   /* 由近畫到遠：被前面的房子擋住的地方，顯示卡就不用再算一次顏色。合併過的街景原點都在島中間，要用自己的範圍算遠近 */
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object._ld ?? a.z) - (b.object._ld ?? b.z) || a.id - b.id);
   /* 模型載入完才開始畫（御覽版：模型內嵌在頁面裡） */

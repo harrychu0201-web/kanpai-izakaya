@@ -3,8 +3,9 @@
    這裡在載入時處理一次：
    1. 共用重複的點，點的資料也壓小：畫出來一模一樣，顯示卡要算的點少很多。
    2. 每一塊街景另外做兩種簡單版（meshoptimizer），遠到差別在畫面上不到一兩點才換過去，走近就換回原本的。
-   3. 同一種材質的街景全部交給顯示卡一次畫（BatchedMesh），看不到的格子自動跳過。以前一格要畫近 300 次，電腦忙的時候光下指令就卡。 */
-import { AdditiveBlending, BatchedMesh, BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector3 } from 'three';
+   3. 門、窗、燈籠紙這些零碎的小東西真的併成一塊，一次畫完；會轉的門、晚上會變色的窗，變的時候才改那幾個點。
+      （試過 BatchedMesh：Windows 的 Chrome 會把它拆回一塊一塊畫，在 Harry 的電腦上量不出變快，格子切小還變慢，不要再用。） */
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector3 } from 'three';
 import { MeshoptSimplifier as MS } from 'meshoptimizer/simplifier';
 
 const ERR = [.02, .07], MINT = 240;   // 兩種簡單版允許差幾公尺；太小的零件不用做
@@ -30,8 +31,8 @@ export function makeLean(scene, camera, opt) {
   const big = m => m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && !Array.isArray(m.material) && !m.userData.lean && !m.userData.keep && m.geometry && m.geometry.attributes.normal && !Object.keys(m.geometry.morphAttributes || {}).length;
   /* 只處理不會動的街景：由島上把清單給進來 */
   async function run(list, onP) {
-    await MS.ready; const plain = list.filter(m => big(m) && m.parent === scene && m.material.isMeshLambertMaterial && m.material.vertexColors && !m.material.map); await batch(plain, onP); list = list.filter(m => !plain.includes(m));
-    const own = opt && opt.own, mine = m => { for (let q = m; q; q = q.parent) if (q === own()) return true; return false; }, bits = list.filter(m => big(m) && m.visible && m.layers.isEnabled(0) && !m.material.map && !m.material.transparent && !m.material.isShaderMaterial && (m.material.isMeshBasicMaterial || m.material.isMeshLambertMaterial && m.material.vertexColors) && m.material !== opt.leaf && m.matrixWorld.determinant() > 0 && !(own && mine(m)));
+    await MS.ready;
+    const own = opt && opt.own, mine = m => { for (let q = m; q; q = q.parent) if (q === own()) return true; return false; }, bits = list.filter(m => big(m) && !(m.parent === scene && m.material.vertexColors) && /* 整塊街景走 one()，才有遠近三種 */ m.visible && m.layers.isEnabled(0) && !m.material.map && !m.material.transparent && !m.material.isShaderMaterial && (m.material.isMeshBasicMaterial || m.material.isMeshLambertMaterial && m.material.vertexColors) && m.material !== opt.leaf && m.matrixWorld.determinant() > 0 && !(own && mine(m)));
     follow(bits); list = list.filter(m => !bits.includes(m) || m.layers.isEnabled(0)); let T = performance.now(); const uses = new Map(); for (const m of list) uses.set(m.geometry, (uses.get(m.geometry) || 0) + 1);
     const J = list.filter(m => big(m) && uses.get(m.geometry) === 1); let i = 0;
     for (const m of J) { one(m); i++; if (performance.now() - T > 40) { onP && onP(i / J.length); await tick(); T = performance.now(); } }
@@ -41,30 +42,21 @@ export function makeLean(scene, camera, opt) {
     /* 比較時把顏色、法線也算進去：窗框和牆不會糊在一起 */
     const A = new Float32Array(w.n * 6); for (let i = 0; i < w.n; i++) { A[i * 6] = w.N[i * 4] / 32767; A[i * 6 + 1] = w.N[i * 4 + 1] / 32767; A[i * 6 + 2] = w.N[i * 4 + 2] / 32767; if (w.C) { A[i * 6 + 3] = Math.sqrt(w.C[i * 4] / 65535); A[i * 6 + 4] = Math.sqrt(w.C[i * 4 + 1] / 65535); A[i * 6 + 5] = Math.sqrt(w.C[i * 4 + 2] / 65535); } else if (w.U) { A[i * 6 + 3] = w.U[i * 2]; A[i * 6 + 4] = w.U[i * 2 + 1]; } }
     const idx = [w.idx]; let src = w.idx; for (let q = 0; q < 2; q++) { const e = ERR[q]; const [r] = MS.simplifyWithAttributes(src, w.P, 3, A, 6, [e * .5, e * .5, e * .5, e * 3, e * 3, e * 3], null, 0, e, ['ErrorAbsolute', 'Prune', 'Permissive']); src = r.length < src.length * .85 ? r : src; idx.push(src); } return idx; }
-  function geoOf(w, ix) { const map = new Int32Array(w.n).fill(-1), I = new Uint32Array(ix.length); let c = 0; const back = []; for (let i = 0; i < ix.length; i++) { const v = ix[i]; if (map[v] < 0) { map[v] = c++; back.push(v); } I[i] = map[v]; }
-    const g = new BufferGeometry(), pick = (A, n) => { const B = new A.constructor(c * n); for (let q = 0; q < c; q++) for (let j = 0; j < n; j++) B[q * n + j] = A[back[q] * n + j]; return B; };
-    g.setIndex(new BufferAttribute(I, 1)); g.setAttribute('position', new BufferAttribute(pick(w.P, 3), 3)); g.setAttribute('normal', new BufferAttribute(pick(w.N, 4), 4, true)); if (w.C) g.setAttribute('color', new BufferAttribute(pick(w.C, 4), 4, true)); return g; }
-  /* 同材質的街景格子合成一個 BatchedMesh：一格一個、三種遠近各一份 */
-  const B = [];
-  async function batch(list, onP) {
-    const by = new Map(); for (const m of list) { const k = m.material.uuid + m.castShadow + m.receiveShadow; (by.get(k) || by.set(k, []).get(k)).push(m); } let T = performance.now(), done = 0;
-    for (const ms of by.values()) { const items = []; let nv = 0, ni = 0;
-      for (const m of ms) { m.updateWorldMatrix(true, false); const w = weld(m.geometry); done++; if (!w) continue; const tris = w.idx.length / 3, ix = tris < 60 ? [w.idx] : lods(w), gs = ix.map((x, i) => i && x === ix[i - 1] ? null : geoOf(w, x)); st.full += tris; st.verts0 += tris * 3; st.verts += w.n; st.t1 += (ix[1] || w.idx).length / 3; st.t2 += (ix[2] || w.idx).length / 3; for (const g of gs) if (g) { nv += g.attributes.position.count; ni += g.index.count; } m.geometry.computeBoundingBox(); items.push({ m, gs, box: m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld) }); if (performance.now() - T > 40) { onP && onP(done / list.length); await tick(); T = performance.now(); } }
-      if (!items.length) continue; const f = ms[0], bm = new BatchedMesh(items.length, nv, ni, f.material); bm.castShadow = f.castShadow; bm.receiveShadow = f.receiveShadow; bm.frustumCulled = false; bm.sortObjects = true; bm.userData.keep = 1; bm._ld = 5;
-      for (const q of items) { q.id = []; for (const g of q.gs) { q.id.push(g ? bm.addGeometry(g) : q.id[q.id.length - 1]); if (g) g.dispose(); } while (q.id.length < 3) q.id.push(q.id[q.id.length - 1]); const i = bm.addInstance(q.id[0]); bm.setMatrixAt(i, q.m.matrixWorld); B.push({ bm, i, id: q.id, box: q.box, k: 0 }); q.m.parent.remove(q.m); q.m.geometry.dispose(); }
-      scene.add(bm); }
-  }
   /* 門、窗、燈籠紙這些零碎的小東西：各自會轉、會變色（晚上開燈），但一樣可以一次畫。原本的物件留著管動作，只是不自己畫 */
-  const F = [];
+  const F = [], tv = new Vector3();
   function follow(list) {
-    const by = new Map(); for (const m of list) { const q = m.material, k = q.type + q.side + q.flatShading + q.vertexColors + q.toneMapped + m.castShadow + m.receiveShadow + m.renderOrder; (by.get(k) || by.set(k, []).get(k)).push(m); }
-    for (const ms of by.values()) { if (ms.length < 3) continue; const its = []; let nv = 0, ni = 0, col = ms[0].material.vertexColors; for (const m of ms) { const w = weld(m.geometry); if (!w) continue; w.U = null; if (!col) w.C = null; const g = geoOf(w, w.idx); nv += g.attributes.position.count; ni += g.index.count; its.push([m, g]); }
-      if (its.length < 3) continue; const f = ms[0], mt = col ? f.material : f.material.clone(); if (!col) { mt.color.set(1, 1, 1); mt.userData = {}; } const bm = new BatchedMesh(its.length, nv, ni, mt); bm.castShadow = f.castShadow; bm.receiveShadow = f.receiveShadow; bm.renderOrder = f.renderOrder; bm.frustumCulled = false; bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.userData.keep = 1; bm._ld = 6;
-      for (const [m, g] of its) { const i = bm.addInstance(bm.addGeometry(g)); g.dispose(); m.updateWorldMatrix(true, false); const q = { bm, i, m, mx: new Float32Array(16), c: -1, v: true, col }; F.push(q); m.layers.disable(0); m.layers.disable(31); m.castShadow = false; m.userData.lean = 1; } scene.add(bm); }
-    sync(true);
+    const by = new Map(); for (const m of list) { const q = m.material, k = q.type + q.side + q.flatShading + q.toneMapped + m.castShadow + m.receiveShadow + m.renderOrder; (by.get(k) || by.set(k, []).get(k)).push(m); }
+    for (const ms of by.values()) { if (ms.length < 3) continue; const its = []; let nv = 0, ni = 0; for (const m of ms) { const w = weld(m.geometry); if (!w) continue; its.push([m, w]); nv += w.n; ni += w.idx.length; }
+      if (its.length < 3) continue; const f = ms[0], P = new Float32Array(nv * 3), N = new Int16Array(nv * 4), C = new Uint16Array(nv * 4).fill(65535), I = new (nv < 65536 ? Uint16Array : Uint32Array)(ni), g = new BufferGeometry(); let v = 0, i = 0;
+      const pa = new BufferAttribute(P, 3), na = new BufferAttribute(N, 4, true), ca = new BufferAttribute(C, 4, true); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setAttribute('color', ca); g.setIndex(new BufferAttribute(I, 1));
+      const mt = f.material.clone(); mt.color.set(1, 1, 1); mt.userData = {}; mt.vertexColors = true; const mm = new Mesh(g, mt); mm.castShadow = f.castShadow; mm.receiveShadow = f.receiveShadow; mm.renderOrder = f.renderOrder; mm.frustumCulled = false; mm.userData.keep = 1; mm._ld = 6;
+      for (const [m, w] of its) { for (let k = 0; k < w.idx.length; k++) I[i++] = w.idx[k] + v; F.push({ m, w, v, pa, na, ca, mx: new Float32Array(16), c: -1, on: null }); v += w.n; m.layers.disable(0); m.layers.disable(31); m.castShadow = false; m.userData.lean = 1; } scene.add(mm); }
+    sync();
   }
   const shown = m => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; };
-  function sync(all) { for (const q of F) { const e = q.m.matrixWorld.elements; let d = all; if (!d) for (let i = 0; i < 16; i++) if (Math.abs(e[i] - q.mx[i]) > 1e-5) { d = true; break; } if (d) { q.mx.set(e); q.bm.setMatrixAt(q.i, q.m.matrixWorld); } if (!q.col) { const c = q.m.material.color, h = c.r + c.g * 7.13 + c.b * 57.7; if (h !== q.c) { q.c = h; q.bm.setColorAt(q.i, c); } } const v = shown(q.m); if (v !== q.v) { q.v = v; q.bm.setVisibleAt(q.i, v); } } }
+  function sync() { for (const q of F) { const e = q.m.matrixWorld.elements, on = shown(q.m); let d = on !== q.on; if (!d) for (let i = 0; i < 16; i++) if (Math.abs(e[i] - q.mx[i]) > 1e-5) { d = true; break; }
+      if (d) { q.on = on; q.mx.set(e); const w = q.w, P = q.pa.array, N = q.na.array; for (let i = 0; i < w.n; i++) { const o = (q.v + i) * 3, n = (q.v + i) * 4; if (!on) { P[o] = P[o + 1] = P[o + 2] = 0; continue; } tv.set(w.P[i * 3], w.P[i * 3 + 1], w.P[i * 3 + 2]).applyMatrix4(q.m.matrixWorld); P[o] = tv.x; P[o + 1] = tv.y; P[o + 2] = tv.z; tv.set(w.N[i * 4], w.N[i * 4 + 1], w.N[i * 4 + 2]).transformDirection(q.m.matrixWorld).multiplyScalar(32767); N[n] = tv.x; N[n + 1] = tv.y; N[n + 2] = tv.z; } q.pa.addUpdateRange(q.v * 3, w.n * 3); q.pa.needsUpdate = true; q.na.addUpdateRange(q.v * 4, w.n * 4); q.na.needsUpdate = true; }
+      const c = q.m.material.color, h = c.r + c.g * 7.13 + c.b * 57.7; if (h !== q.c) { q.c = h; const w = q.w, C = q.ca.array; for (let i = 0; i < w.n; i++) { const o = (q.v + i) * 4; C[o] = Math.min(1, c.r * (w.C ? w.C[i * 4] / 65535 : 1)) * 65535; C[o + 1] = Math.min(1, c.g * (w.C ? w.C[i * 4 + 1] / 65535 : 1)) * 65535; C[o + 2] = Math.min(1, c.b * (w.C ? w.C[i * 4 + 2] / 65535 : 1)) * 65535; } q.ca.addUpdateRange(q.v * 4, w.n * 4); q.ca.needsUpdate = true; } } }
   function one(m) {
     const g = m.geometry, tris = (g.index ? g.index.count : g.attributes.position.count) / 3; if (tris < MINT) return; const w = weld(g); if (!w) return;
     st.full += tris; st.verts0 += tris * 3; st.verts += w.n; const old = { ...g.attributes }; let idx = [w.idx], cnt = [w.idx.length];
@@ -90,9 +82,8 @@ export function makeLean(scene, camera, opt) {
   const pickK = (d, f, o) => { if (st.force !== undefined) return st.force; let k = 0; for (let i = 0; i < 2; i++) if (d > ERR[i] * f / px * (o > i ? .88 : 1)) k = i + 1; return k; };
   let t = 0; const px = opt && opt.px || 1.5;
   function update(dt, h, now) { if (F.length) sync(); if ((t -= dt) > 0 && !now) return; t = .15; const f = h / (2 * Math.tan(camera.fov * Math.PI / 360));
-    for (const q of L) { const d = q.box.distanceToPoint(camera.position); q.m._ld = d; const k = pickK(d, f, q.k); if (k !== q.k) { q.k = k; q.g.setDrawRange(q.r[k][0], q.r[k][1]); } }
-    for (const q of B) { const d = q.box.distanceToPoint(camera.position), k = pickK(d, f, q.k); if (k !== q.k) { q.k = k; q.bm.setGeometryIdAt(q.i, q.id[k]); } } }
-  return { run, ground, update, st, L, B };
+    for (const q of L) { const d = q.box.distanceToPoint(camera.position); q.m._ld = d; const k = pickK(d, f, q.k); if (k !== q.k) { q.k = k; q.g.setDrawRange(q.r[k][0], q.r[k][1]); } } }
+  return { run, ground, update, st, L, F };
 }
 
 /* 晚上的燈暈：以前一盞燈畫一次，晚上多畫三四十次。改成全部一次畫；位置、大小、亮度照原本每盞燈的設定 */

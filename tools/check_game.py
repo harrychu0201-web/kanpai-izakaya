@@ -2817,9 +2817,9 @@ def sc_h3smooth(b, base):
         if c.page.locator('.home3 [data-i3=qual]').count():
             raise AssertionError('選單裡還有畫質按鈕')
         c.click('.home3 [data-i3=menu]', wait=300)
-        n = c.page.evaluate("[HOME3.lean.B.length,HOME3.dbgR.info.render.calls]")
+        n = c.page.evaluate("[HOME3.lean.F.length,HOME3.dbgR.info.render.calls]")
         if n[0] < 20 or n[1] > 230:
-            raise AssertionError('街景沒有合在一起畫，一格畫了 %s 次（合併的格子 %s）' % (n[1], n[0]))
+            raise AssertionError('零碎的門窗沒有併在一起畫，一格畫了 %s 次（併了 %s 個）' % (n[1], n[0]))
         go, after = h3sm_walkoff(c, '我的島')
         if after > .1:
             raise AssertionError('我的島：視窗失去焦點後人物還在自己走（又走了 %s）' % after)
