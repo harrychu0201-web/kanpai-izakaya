@@ -825,7 +825,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   function drawMenu() { const b = (a, n, sub, on) => `<button type="button" data-i3="${a}" class="${on ? 'on' : ''}">${ico(a)}${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
     menu.innerHTML = `<div class="g" style="grid-template-columns:repeat(${Math.min(4, 1 + (cb.stats ? 1 : 0) + (own && AV_ON ? 1 : 0) + (cb.invite ? 1 : 0))},1fr)">${cb.invite ? b('invite', '邀朋友') : ''}${cb.stats ? b('stats', '店況') : ''}${own && AV_ON ? b('avatar', '角色') : ''}<button type="button" data-act="h3back">${ico('exit')}回首頁</button></div>`; }
   function setMenu(v) { S.menu = v; if (v) { closeCard(); drawMenu(); } menu.classList.toggle('on', v); const b = hud.querySelector('[data-i3=menu]'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-expanded', v); } }
-  function updInfo() { const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60), h12 = hh % 12 || 12, seg = h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; info.innerHTML = `<i class="${h < 5 || h >= 18.5 ? 'n' : ''}"></i><b>${esc(own ? (D.name ? D.name.replace(/的(居酒屋|小店|家)$/, '') + '的島' : '我的島') : ((o.owner && o.owner.name) || '好友') + '的島')}</b><span>${seg} ${h12}:${String(mm).padStart(2, '0')}</span>`; }
+  function updInfo() { const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60), h12 = hh % 12 || 12, seg = h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'; info.innerHTML = `<i class="${h < 5 || h >= 18.5 ? 'n' : ''}"></i><b>${esc(own ? (o.me && o.me.name ? o.me.name + '的島' : '我的島') : ((o.owner && o.owner.name) || '好友') + '的島')}</b><span>${seg} ${h12}:${String(mm).padStart(2, '0')}</span>`; }
   const stops=[
     ['泉心廣場',0,12,'從噴泉出發，往北找商店街。','泉'],
     ['櫻川小徑',-63,0,'櫻花樹下有長椅，北側是千代的家。','櫻'],
@@ -1260,7 +1260,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
     const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .025 * S.bobA, bobX = Math.sin(stp) * .01 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
-    eyeV.set(S.cam.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.9) + bobY, S.cam.z + rgt.z * bobX);  /* 2026/11/26 原本 1.55 太低（像小孩視角），調高 */
+    eyeV.set(S.cam.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.64) + bobY, S.cam.z + rgt.z * bobX);  /* 戶外站姿：標準身高 2.05 的 80% */
     const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空），但抬多少要看鏡頭多遠，近的時候抬太多人會被擠出畫面 */
     lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11), S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);

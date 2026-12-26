@@ -6,3 +6,5 @@
 2. `python3 hook.py`：在 island.js 的副本加上分階段顯示（木架、鷹架是這裡畫的）；`sh mkjs.sh` 打包。套件裝法同 `dev/home3d/build.sh`。
 3. `python3 ts.py 15 t_ all`（白天）、`python3 ts.py 20.5 u_ all`（晚上）：各拍 18 張。
 4. `python3 atlas.py`：拆成零件大圖寫進 `img/isl-town*`，座標在 `/tmp/w/town.json`，貼回 `index.html` 的 `ISL_TOWN`。
+
+拍完先看最後幾張有沒有路人走進畫面，有就用前面乾淨的張數補掉再跑 atlas.py。

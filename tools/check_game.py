@@ -2775,7 +2775,7 @@ def i3back(c, wait=600):
 def i3_enter(c, why, where='shopin'):
     """在島上按「🏮 我的店／他的店」（where='home' 是「🏠 回家」）→ 自己走到門口進去 → 等室內開起來"""
     i3m(c, where, wait=300)
-    return h3_wait(c, why, limit=40000)
+    return h3_wait(c, why, limit=90000)   # 電腦模擬很慢，走到門口要 25～40 秒以上（2026/12/26 線上版量到 40.5）
 
 
 def h3_tap(c, x, y):
@@ -2835,13 +2835,15 @@ def sc_h3smooth(b, base):
 
 
 def sc_shopname(b, base):
-    """店名（2026/12/26）：「XX的小店」一律顯示「XX的居酒屋」（舊存檔、好友的店都算）；玩家自己取的名字不能被改掉"""
+    """店名（2026/12/26）：「XX的小店」一律只顯示「居酒屋」（舊存檔、好友的店都算），左上角仍是「XX的島」；玩家自己取的名字不能被改掉"""
     c = Ctx(b, base).open()
     try:
         ev = c.page.evaluate
 
+        isl = []
+
         def shop(label):
-            i3_wait(c, label)
+            i3_wait(c, label); isl.append(ev("document.querySelector('.home3').innerText"))
             if c.page.locator('.avd [data-av=cancel]').count():
                 ev("document.querySelector('.avd [data-av=cancel]').click()"); c.page.wait_for_timeout(500)
             ev("window.__old=HOME3")
@@ -2852,7 +2854,9 @@ def sc_shopname(b, base):
         ev("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r)")
         ev("async()=>{await loadHome3D();const d=Home3D.freshHome('測試員的小店');d.at=Date.now();localStorage.setItem(HOME_KEY,JSON.stringify(d));homeOpen()}")
         t = shop('自己的島')
-        if '測試員的居酒屋' not in t or '的小店' in t:
+        if '測試員的島' not in isl[0]:
+            raise AssertionError('左上角不是「測試員的島」：%r' % isl[0][:80])
+        if '居酒屋' not in t or '的居酒屋' in t or '的小店' in t:
             raise AssertionError('舊存檔的店名沒有變成居酒屋：%r' % t[:120])
         c.click('.home3 [data-h3=rename]', wait=400); c.page.fill('#h3name', '老王的小店'); c.click('.home3 [data-h3=nameok]', wait=1500)
         ev("homeOpen()"); c.page.wait_for_timeout(1500); t = shop('改名後再進島')
@@ -2860,7 +2864,7 @@ def sc_shopname(b, base):
             raise AssertionError('玩家自己取的店名被改掉了：%r' % t[:120])
         ev("CL.api=Object.assign({},CL.api||{},{homeGet:()=>Promise.resolve({at:1,name:'Nabi的小店',v:JSON.stringify(Object.assign(Home3D.demoHome(),{name:'Nabi的小店'}))}),homeMsgs:()=>Promise.resolve([])});FR.data={fl:{u2:1},lbs:{u2:{name:'Nabi'}},gifts:{},pend:[],on:{}};FR.t=Date.now();homeOpen('u2')")
         c.page.wait_for_timeout(1500); t = shop('好友的島')
-        if 'Nabi的居酒屋' not in t:
+        if '居酒屋' not in t or '的居酒屋' in t or '的小店' in t:
             raise AssertionError('好友的店名沒有變成居酒屋：%r' % t[:120])
         c.expect_clean('店名')
     finally:
@@ -3770,6 +3774,10 @@ def sc_home3d(b, base):
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
         if [k for k, ok in acts if not ok] or {'invite', 'avatar', 'h3back'} != {k for k, _ in acts}:
             raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
+        # 好友很多時「邀朋友」視窗要整個在畫面裡、關得掉（2026/12/26 作者的視窗長出畫面，只能關遊戲）
+        bad = c.page.evaluate('''async()=>{const o=[FR.data,FR.t,CL.user];CL.user=CL.user||{uid:'u0'};FR.data={fl:{},lbs:{},on:{},gifts:{},pend:[]};for(let i=0;i<25;i++){FR.data.fl['f'+i]=1;FR.data.lbs['f'+i]={name:'好友'+i};FR.data.on['f'+i]={t:Date.now()}}FR.data.fl.off=1;FR.data.lbs.off={name:'不在'};FR.t=Date.now();
+          await tgAsk();const r=document.querySelector('.tgbox').getBoundingClientRect(),n=document.querySelectorAll('.tgls>div').length;tgClose();[FR.data,FR.t,CL.user]=o;return n===25&&r.top>=0&&r.bottom<=innerHeight?'':[n,r.top,r.bottom,innerHeight].join()}''')
+        if bad: raise AssertionError('邀朋友視窗超出畫面：%s' % bad)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
         # 拖曳畫面要轉鏡頭（不是走路）
