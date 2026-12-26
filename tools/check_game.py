@@ -17,7 +17,7 @@
   sit     我的島／家裡：長椅、躺椅、椅子、沙發、床可以坐下／躺下、起來
   islandnight 我的島晚上：draw call 不爆量、站在路燈旁光暈要淡掉、NPC 不比玩家小一截
   islandatlas 擴島地圖與八景
-  islandbig 新版大島：模型載入、⚙️ 畫質按鈕、自動找路走到沙灘／碼頭／小丘頂腳踩地面、?oldisland 退回舊版
+  islandbig 新版大島：模型載入、自動找路走到沙灘／碼頭／小丘頂腳踩地面、?oldisland 退回舊版
   home3d    我的島（3D，作者限定）：一般玩家看不到入口；島上拖曳轉鏡頭、改房子外觀並存檔、走回家進屋；布置買家具扣錢、拖曳、存檔；收銀台收錢；出門回島；重開還在；示範島、好友的島進屋留言送禮
   homelife  島上生活：小販部（限定、福袋、收購）、撿貝殼、走到碼頭釣魚、睡蓮池釣淡水魚、背包帶回家、鄰居在不在家與進屋坐坐、別人的島不做生意
   oko       大阪燒店（作者限定）：從麵糊開始真實點擊加料做完四道菜、順序錯加不進去、空手連點倒掉、放太久會焦、做好放保溫台、📖 做法暫停
@@ -2801,19 +2801,24 @@ def h3sm_walkoff(c, why, key='w'):
 
 
 def sc_h3smooth(b, base):
-    """我的島順不順（2026/12/23 作者錄影：很卡、畫面閃一下、人物自己一直走）：自動降畫質時畫面不能有一格空白、降到哪要記住；
+    """我的島順不順（2026/12/23 作者錄影：很卡、畫面閃一下、人物自己一直走）：只有一種畫質，再慢也不會自己變糊；街景要合在一起畫；
     按住方向鍵時視窗失去焦點，島上和家裡的人物都要停下"""
     c = Ctx(b, base); c.ctx.add_init_script(H3SM_HOOK); c.open()
     try:
         c.dismiss_modals()
         c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'Author Check',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
         c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
-        c.page.wait_for_function("__rs.length>0", timeout=120000)   # 測試機一定很慢，會自動降畫質、改畫布大小
-        rs = c.page.evaluate("__rs")
-        if min(rs) < 200:
-            raise AssertionError('自動降畫質時畫面空白了一格（不透明度 %s，應該是 255）' % rs)
-        if not c.page.evaluate("localStorage.getItem('h3q')"):
-            raise AssertionError('降過畫質但沒有記住，下次進來又會從最高畫質開始卡')
+        # 2026/12/26 Harry「可以不要做低畫質嗎」：只有一種畫質，再慢也不能自己變糊，選單裡沒有畫質按鈕
+        w0 = c.page.evaluate("document.querySelector('.home3 canvas.twcv').width"); c.page.wait_for_timeout(9000)
+        if c.page.evaluate("document.querySelector('.home3 canvas.twcv').width") != w0 or c.page.evaluate("__rs.length"):
+            raise AssertionError('跑得慢的時候解析度自己變了，畫面會變糊')
+        c.click('.home3 [data-i3=menu]', wait=300)
+        if c.page.locator('.home3 [data-i3=qual]').count():
+            raise AssertionError('選單裡還有畫質按鈕')
+        c.click('.home3 [data-i3=menu]', wait=300)
+        n = c.page.evaluate("[HOME3.lean.B.length,HOME3.dbgR.info.render.calls]")
+        if n[0] < 20 or n[1] > 230:
+            raise AssertionError('街景沒有合在一起畫，一格畫了 %s 次（合併的格子 %s）' % (n[1], n[0]))
         go, after = h3sm_walkoff(c, '我的島')
         if after > .1:
             raise AssertionError('我的島：視窗失去焦點後人物還在自己走（又走了 %s）' % after)
@@ -2863,7 +2868,7 @@ def sc_shopname(b, base):
 
 
 def sc_h3load(b, base):
-    """我的島（2026/12/23）：最花時間的準備要在載入畫面裡做完；自己選的畫質下次進島還在；晚上走路時路燈的光不能突然跳"""
+    """我的島（2026/12/23）：最花時間的準備要在載入畫面裡做完，再進一次也開得起來"""
     c = Ctx(b, base).open()
     try:
         c.dismiss_modals()
@@ -2874,20 +2879,10 @@ def sc_h3load(b, base):
         ps = [float(x[2].split('(')[1].split('%')[0]) for x in ld if '%' in x[2]]
         if not ld or not ld[-1][0] or ld[-1][1] < 20 or ps != sorted(ps) or c.page.evaluate("!!document.querySelector('.islld')"):
             raise AssertionError('島的載入畫面不對：%s 進度 %s' % (ld[-1:], sorted(set(ps))))
-        if c.page.evaluate("!(HOME3.env.QS.t0>0)"):
+        if c.page.evaluate("!(HOME3.env.QS.warm>0)"):
             raise AssertionError('載入畫面收掉時，整座島還沒先畫過一次（會在玩家看到島之後才頓）')
-        for _ in range(3):
-            i3m(c, 'qual', wait=1200)
-        if c.page.evaluate("HOME3.qLabel()") != '低':
-            raise AssertionError('畫質按三下應該是「低」：%s' % c.page.evaluate("HOME3.qLabel()"))
-        j = c.page.evaluate("""async()=>{const L=[];HOME3.env.sun.parent.traverse(l=>{if(l.isPointLight&&l.distance===13)L.push(l)});const at=()=>{const m={};L.forEach(l=>{const k=l.position.x.toFixed(1)+','+l.position.z.toFixed(1);m[k]=(m[k]||0)+l.intensity});return m};
-          let x=-20,p=null,w=0;while(x<8){x+=.4;HOME3.teleport(x,1);await new Promise(r=>requestAnimationFrame(r));const m=at();if(p)for(const k of new Set([...Object.keys(m),...Object.keys(p)]))w=Math.max(w,Math.abs((m[k]||0)-(p[k]||0)));p=m}return w}""")
-        if j > 5:
-            raise AssertionError('晚上走路時路燈的光突然跳（一格變了 %.1f，最亮是 9）' % j)
         i3back(c, 1200)
         c.page.evaluate("coopPanel()"); c.page.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '再進我的島')
-        if c.page.evaluate("HOME3.qLabel()") != '低':
-            raise AssertionError('自己選的畫質沒有記住：%s' % c.page.evaluate("HOME3.qLabel()"))
         if c.errors:
             raise AssertionError('程式錯誤：%s' % c.errors[:3])
     except Exception:
@@ -3475,7 +3470,7 @@ def sc_islandmove(b, base):
 
 
 def sc_islandcam(b, base):
-    """鏡頭放低看得到臉（2026/12/26 Harry「視角有點太高」）：進島的角度、壓到最低時整個人還在畫面裡、房子在中間不擋、站著會轉過來、視角按鈕在畫面上、電腦從「中」開始。"""
+    """鏡頭放低看得到臉（2026/12/26 Harry「視角有點太高」）：進島的角度、壓到最低時整個人還在畫面裡、房子在中間不擋、站著會轉過來、視角按鈕在畫面上。"""
     for prof in ({'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True, 'device_scale_factor': 1}, {'viewport': {'width': 1280, 'height': 640}}):
         c = Ctx(b, base, profile=prof); pg = c.page; E = pg.evaluate; W = pg.wait_for_timeout
 
@@ -3487,7 +3482,6 @@ def sc_islandcam(b, base):
             E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='Harry';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();localStorage.setItem('izakaya-home-guests',JSON.stringify({d:frDay(),a:[]}));coopPanel()")
             W(400); c.click('.modal [data-act=h3open]', wait=300); p = i3_wait(c, '鏡頭'); i3_hud(c)
             must(.15 < p['pitch'] < .35, '進島的鏡頭又變高了：%s' % p['pitch'])
-            must('高' not in E("HOME3.qLabel()"), '自動畫質不該從「高」開始')
             for a, d in ((.25, 9), (.04, 7), (.04, 14)):
                 E("([a,d])=>{HOME3.teleport(3,14);HOME3.camSet(a,d,.16)}", [a, d]); W(2500)
                 q = E("(()=>{const m=HOME3.probe().me,h=HOME3.heights().me;return [HOME3.px(m.x,.1,m.z).y,HOME3.px(m.x,h,m.z).y,innerHeight]})()")
@@ -3644,7 +3638,7 @@ def sc_islandquest(b, base):
 
 
 def sc_islandbig(b, base):
-    """新版大島（2026/12/10）：花草樹木模型載得進來、⚙️ 畫質按鈕真實點擊會切換、自動找路走到沙灘／碼頭／北邊小丘頂（腳踩在地上、碼頭站在木板上）、
+    """新版大島（2026/12/10）：花草樹木模型載得進來、自動找路走到沙灘／碼頭／北邊小丘頂（腳踩在地上、碼頭站在木板上）、
     網址加 ?oldisland 退回舊版島也開得起來。"""
     c = Ctx(b, base).open()
     try:
@@ -3655,12 +3649,6 @@ def sc_islandbig(b, base):
         i3_wait(c, '新版大島')
         if not c.page.evaluate("!!(HOME3.env&&HOME3.env.stats&&Object.keys(HOME3.env.stats).length>20)"):
             raise AssertionError('新版大島的花草樹木模型沒有載進來')
-        seen = set()
-        for _ in range(4):
-            i3m(c, 'qual', wait=500)
-            seen.add(c.page.evaluate("HOME3.qLabel()"))
-        if not {'高', '中', '低'} <= seen:
-            raise AssertionError('⚙️ 畫質按鈕沒有切到高／中／低：%s' % seen)
         c.page.evaluate("HOME3.setQ(0)")
         for name, x, z, floor in [('沙灘', -4, 34, None), ('碼頭', 10, 51, .3), ('小丘頂', -17, -124, None)]:
             c.page.evaluate("HOME3.walkTo(%s,%s)" % (x, z)); t0 = time.time(); worst = 0
@@ -3780,7 +3768,7 @@ def sc_home3d(b, base):
         i3_hud(c)
         c.click('.home3 [data-i3=menu]', wait=300)
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
-        if [k for k, ok in acts if not ok] or {'invite', 'avatar', 'qual', 'h3back'} != {k for k, _ in acts}:
+        if [k for k, ok in acts if not ok] or {'invite', 'avatar', 'h3back'} != {k for k, _ in acts}:
             raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')

@@ -109,9 +109,9 @@ export function makeFishing({ scene, camera, root, env, life, sound }) {
   document.addEventListener('keydown', kd, true); document.addEventListener('keyup', ku); window.addEventListener('blur', blur);
 
   /* a：{ eye 眼睛位置, dir 水平朝向（單位向量）, wy 水面高, pitch, pond } */
-  function start(a) { if (!G) build(); A = a; closing = false; K = 0; A.bird = rnd(2, 5); root.classList.add('lf-fv', 'lf-fishing'); el.classList.add('on'); G.rip.forEach(m => { m.userData.k = 1; }); G.D.forEach(d => { d.a = 0; }); F = {}; ready(); env && env.taaReset && env.taaReset(); }
+  function start(a) { if (!G) build(); A = a; closing = false; K = 0; A.bird = rnd(2, 5); root.classList.add('lf-fv', 'lf-fishing'); el.classList.add('on'); G.rip.forEach(m => { m.userData.k = 1; }); G.D.forEach(d => { d.a = 0; }); F = {}; ready(); }
   function stop() { closing = true; if (G.fish) drop(); F = null; ui(); say(''); }
-  function end() { A = null; closing = false; K = 0; root.classList.remove('lf-fv', 'lf-fishing'); el.classList.remove('on'); [G.rig, G.line, G.fl, G.dr, ...G.rip, ...G.birds].forEach(m => { m.visible = false; }); camera.fov = 38; camera.updateProjectionMatrix(); env && env.taaReset && env.taaReset(); }
+  function end() { A = null; closing = false; K = 0; root.classList.remove('lf-fv', 'lf-fishing'); el.classList.remove('on'); [G.rig, G.line, G.fl, G.dr, ...G.rip, ...G.birds].forEach(m => { m.visible = false; }); camera.fov = 38; camera.updateProjectionMatrix(); }
 
   /* ── 規則 ── */
   function step(dt) { F.t += dt; const s = F.st;

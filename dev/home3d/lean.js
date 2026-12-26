@@ -59,7 +59,7 @@ export function makeLean(scene, camera, opt) {
   function follow(list) {
     const by = new Map(); for (const m of list) { const q = m.material, k = q.type + q.side + q.flatShading + q.vertexColors + q.toneMapped + m.castShadow + m.receiveShadow + m.renderOrder; (by.get(k) || by.set(k, []).get(k)).push(m); }
     for (const ms of by.values()) { if (ms.length < 3) continue; const its = []; let nv = 0, ni = 0, col = ms[0].material.vertexColors; for (const m of ms) { const w = weld(m.geometry); if (!w) continue; w.U = null; if (!col) w.C = null; const g = geoOf(w, w.idx); nv += g.attributes.position.count; ni += g.index.count; its.push([m, g]); }
-      if (its.length < 3) continue; const f = ms[0], mt = col ? f.material : f.material.clone(); if (!col) { mt.color.set(1, 1, 1); mt.userData = {}; } const bm = new BatchedMesh(its.length, nv, ni, mt); bm.castShadow = f.castShadow; bm.receiveShadow = f.receiveShadow; bm.renderOrder = f.renderOrder; bm.frustumCulled = false; bm.userData.keep = 1; bm._ld = 6;
+      if (its.length < 3) continue; const f = ms[0], mt = col ? f.material : f.material.clone(); if (!col) { mt.color.set(1, 1, 1); mt.userData = {}; } const bm = new BatchedMesh(its.length, nv, ni, mt); bm.castShadow = f.castShadow; bm.receiveShadow = f.receiveShadow; bm.renderOrder = f.renderOrder; bm.frustumCulled = false; bm.sortObjects = false; bm.perObjectFrustumCulled = false; bm.userData.keep = 1; bm._ld = 6;
       for (const [m, g] of its) { const i = bm.addInstance(bm.addGeometry(g)); g.dispose(); m.updateWorldMatrix(true, false); const q = { bm, i, m, mx: new Float32Array(16), c: -1, v: true, col }; F.push(q); m.layers.disable(0); m.layers.disable(31); m.castShadow = false; m.userData.lean = 1; } scene.add(bm); }
     sync(true);
   }
