@@ -13,6 +13,12 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C64 · Claude 進行中，等 Harry 看圖 · 我的島「低」畫質變快（Harry 2026/12/26「為什麼這個那麼流暢」→「試試看吧」）。預覽分支 `preview/island-direct`，還沒上線。動 `dev/home3d/` 的 `env.js`、`island.js`（建立 WebGL、光圈）、`camp.js`、`campfun.js`。
+- 「低」直接畫到螢幕：調色寫進每個材質（`directChunks`），反鋸齒用顯示卡自己的。畫布要不要反鋸齒進島時就決定（`startQ`），玩到一半才降到「低」的維持舊做法，下次進島才換。
+- 路燈改查一張俯視光圖（`lampMap`），不逐盞算；兩支火把的真光在「低」關掉。中、高沒動。
+- 真電腦（內建顯示卡、1920×912）每格繪圖時間平均約 34 → 25 毫秒。植物減量量不出差別，沒放。真正每秒格數沒量到（視窗被蓋住）、手機沒量。
+- 走路時鏡頭拉遠只錄了影片，沒寫進分支，等 Harry 決定。跟 C63 都動到 `island.js`，合併時要一起重建。
+
 C63 · Claude 進行中，等 Harry 看影片 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。預覽分支 `preview/friends-walk`，還沒上線（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
 - 動 `dev/home3d/together.js`（新，畫朋友）、`island.js`、`avatar.js`／`islandLooks.js`／`residents.js`（揮手）、`index.html` 的 `TG`（連線）、`tools/tg_two.py`（新，開 2～4 個瀏覽器實測）。
 - 邀請和房間沿用多人模式的 `rooms`／`coopInv`，邀請名字前面加記號分辨；每位客人跟島主各一間兩人房，島主轉送，所以 4 人不用改 Firebase 規則。位置走 WebRTC 直接互傳，連不上才寫 `rooms/<code>/p/<uid>`（蓋同一格、有變才寫、一秒最多 3 次）。
