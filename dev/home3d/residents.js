@@ -235,7 +235,7 @@ export async function resident(spec,p){
  const carry=['cane','case','bag','bouquet'].some(has);
  const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
    kind:age===1?'old':''});
- return {root,mat,ok:true,resident:true,update(move,phase,t,pose){
+ return {root,mat,ok:true,resident:true,hipH:joints.leftUpperLeg.position.y*body.scale.y,update(move,phase,t,pose){
    const g=gait(move,pose?.d,t,p.sit,pose), breath=Math.sin(t*2.1+seed);
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));
    if(p.greeting&&t>cool){wave=t+1.15;cool=t+18}
@@ -244,7 +244,7 @@ export async function resident(spec,p){
      const arm=joints[side+'UpperArm'], a=g.arms[i], held=carry&&i===0, out=p.sit||p.fishing?0:held?.05:a.out*(s<0?1-lift:1);
      arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*(.07+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
      joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
-     joints[side+'LowerLeg'].rotation.x=p.sit?1.5:g.legs[i].knee;
+     joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
    }
    H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze;
    H.rotation.x=.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
