@@ -1,3 +1,32 @@
+# 打烊後的包廂｜雙人互動試玩版
+
+接續 `830fff7`，僅在 `after-hours-sample`。沒有接入遊戲、上線、讀取帳號或使用 Firebase。未改 main。操作與區網開房方式見 [README](after-hours/README.md)。直接從 repo 試單人可在電腦開啟 `after-hours/index.html`。
+
+## 本輪變更
+
+- `after-hours/index.html`、`scene.js`、`sound.js` 保留已選定的 1688 × 780 底圖和老伯，新增互動層。首次觸碰啟音，避免每次拿菜都把雨聲關掉。
+- `after-hours/play.js` 處理拖曳近看、拿取、剝豆、吃烤串、喝綠茶、放回、打招呼、老伯閒聊和接食物。朋友在場時可互遞食物。
+- `after-hours/friend.webp` 和 `skewer.webp` 分別沿用 repo 的 `img/sg-cat-happy-d060e65c.webp` 和 `img/art-negima-done-1.webp`。貓咪僅在另一位玩家入座時出現。
+- `after-hours/host.cjs`、`table.js` 在記憶體維護兩個座位和持有狀態，主機依序判定動作並用 SSE 通知兩人。單人版共用判定。另有 `table.test.cjs`、`README.md`、本報告及下方三張 `review/` 截圖。
+
+## 驗收紀錄
+
+- 兩個獨立 Chromium 瀏覽器環境連本機主機，確認甲拿串 → 遞給乙 → 乙給老伯 → 乙拿豆 → 回遞給甲 → 甲吃豆、喝茶。逐步比對甲端兩人的持有狀態。第三人看到滿座，乙離桌後可換另一人加入。沒有 JS 錯誤。
+- 手機橫向 844 × 390 和單檔 667 × 375 模擬。修正操作提示遮食物、朋友的手碰到桌上物件、老伯接烤串時竹籤靠眼睛太近。
+- 在 after-hours 下執行 `node --test table.test.cjs`，三項通過。涵蓋重複點擊、雙方手滿、朋友離開、同時分給老伯等情況。
+- 未實測兩支手機和 Wi-Fi、實體 Safari、長時間斷線重連及耗電。區網明文 HTTP，僅適合可信任的私人網路。尚無跨網配對、語音或帳號。關閉頁面可能遺失手持物，房間不保存。
+- 此版是兩位玩家和一位老伯。兩人視角都用同一張底圖，左右看是局部放大平移，沒有做 360 度房間。餐盤份量固定，手上持有物和分享事件同步，閒聊、雨聲和背景動畫由各端播放，沒有逐幀同步。喝茶與進食沿用原立繪的笑臉。
+
+| 拿起烤串 | 老伯接過烤串 |
+|---|---|
+|![同桌](after-hours/review/share.png)|![分享](after-hours/review/offer.png)|
+
+![單人橫向](after-hours/review/solo.png)
+
+---
+
+以下是之前版本的測試紀錄，最新操作以本輪 README 為準。
+
 # 打烊後的包廂｜獨立樣品
 
 分支 `after-hours-sample`，起點 `578669a`。供 Claude 驗收，未接入遊戲、未部署、未改 main。沒有任務、分數、倒數、存檔或外部請求。

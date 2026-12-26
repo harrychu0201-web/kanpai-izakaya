@@ -70,7 +70,7 @@ function heat(t){
 }
 const rim=document.querySelector('#rim')
 function guest(t){
-  const blink=Math.min(...[3.4,7.25,13.7,19.1,26.6,32.5,39.7].map(at=>t%46-at).filter(d=>d>=0))
+  const blink=Math.min(...[3.4,7.25,13.7,19.1,26.6,32.5,39.7].map(at=>(t+clockOffset)%46-at).filter(d=>d>=0))
   const lid=phase(blink,0,.102)-phase(blink,.139,.165)
   if(lid){
     ctx.save()
@@ -91,7 +91,10 @@ function guest(t){
     ctx.restore()
   }
   // Keep the cup rim near the lips as the wrist turns.
-  const s=t%46-(t%46>22?25:0)
+  const bite=t-mealAt
+  const eating=bite>=0&&bite<3.4
+  const s=eating?4.95+bite*1.9:teaTime(t)
+  mug.style.display=eating?"none":""
   const lift=phase(s,4.95,2.15)-phase(s,8.95,2.36)
   const tilt=phase(s,7.03,.83)-phase(s,8.26,.77)
   grip.setAttribute('visibility',lift?'visible':'hidden')
@@ -111,9 +114,9 @@ function draw(t){
   windowRain(t)
   heat(t)
   guest(t)
+  drawTable(t)
 }
 // Advance only while the scene is visible, so a sip can resume mid-motion.
-let last, elapsed=0
 document.addEventListener('visibilitychange',()=>{last=undefined})
 function frame(ms){
   if(last===undefined || ms-last>=32){

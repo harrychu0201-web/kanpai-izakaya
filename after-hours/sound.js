@@ -72,7 +72,7 @@ function updateSound(){
   timer=setTimeout(crackle,1500)
   drop()
 }
-surface.onclick=()=>{
+const toggleSound=()=>{
   if(!audio)rainBus=setup()
   enabled=!enabled
   surface.setAttribute('aria-pressed',String(enabled))
