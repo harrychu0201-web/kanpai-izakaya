@@ -2769,7 +2769,7 @@ def i3back(c, wait=600):
             c.click('.home3 [data-i3=menu]', wait=250)
         c.click('.home3 .czm [data-act=h3back]', wait=wait)
     else:
-        c.click('.home3 .twtop [data-act=h3back]', wait=wait)
+        c.click('.home3 [data-act=h3back]:visible', wait=wait)
 
 
 def i3_enter(c, why, where='shopin'):
@@ -4027,6 +4027,16 @@ def sc_home3d(b, base):
         if c.page.evaluate("load().coins") <= c1:
             raise AssertionError('點收銀台沒有收到錢\n%s' % c.diag())
         # 走出門回到島上
+        # 店裡的客人：都是立體的、有人坐著、沒有兩個人坐同一張（2026/12/26）
+        for _ in range(40):
+            np = c.page.evaluate("HOME3.probe().npcs.filter(p=>p.kind==='npc')")
+            if np and all(q['res'] for q in np) and any(q['seat'] for q in np): break
+            c.page.wait_for_timeout(1000)
+        seats = [q['seat'] for q in np if q['seat']]
+        if not np or not all(q['res'] for q in np): raise AssertionError('店裡的客人不是立體的：%s' % np)
+        if not seats or len(seats) != len(set(seats)): raise AssertionError('店裡沒有客人坐下，或兩個人坐同一張：%s' % np)
+        # 新樣子的店／家：右上角沒有「出門」，走到門口才浮出來
+        c.page.evaluate("HOME3.probe().inside&&HOME3.teleport(HOME3.probe().cam&&(HOME3.data().sz?6:5),(HOME3.data().sz?9:8)-1)"); c.page.wait_for_timeout(1200)
         c.click('.home3 [data-h3=exit]', wait=300)
         i3_wait(c, '從屋裡出門')
         # 關掉再打開：布置、外觀都還在

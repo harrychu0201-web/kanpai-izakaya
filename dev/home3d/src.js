@@ -18,6 +18,8 @@ import { legMat, legLoad, legTick } from './legs.js';
 import { AV_ON, makeAvatar } from './avatar.js';
 import { makeHomeLook, shadeWall, homeHud, HOMECSS } from './homelook.js';
 import { cozyBuild, cozyRoom, cozyCat } from './cozy.js';
+import { shopRoom } from './shopcozy.js';
+import { resident, styles, tall, TALL } from './residents.js';
 /* 家具模型解析完才算載入好（index.html 的 loadHome3D 會等它） */
 export const ready = kready;
 
@@ -184,7 +186,7 @@ export { NPCS as npcs } from '../town3d/npcs.js';
 export function start(o) {
   setDims(o.data && o.data.sz);
   const cv = o.cv, root = o.root, cb = o.cb || {};
-  const own = !!o.own, HOME = o.kind === 'home', ISL = !!o.island, NEW = HOME && ISL;   /* NEW＝新的屋裡樣子（homelook.js），店之後跟上 */
+  const own = !!o.own, HOME = o.kind === 'home', ISL = !!o.island, NEW = ISL, SHOP = NEW && !HOME;   /* NEW＝新的屋裡樣子（homelook.js＋cozy.js），SHOP＝店（深色木頭，shopcozy.js） */
   root.classList.toggle('hin', NEW);
   const D = o.data || freshHome();
   D.it = (D.it || []).filter(e => IT[e[0]]); D.inv = D.inv || {}; D.fo = D.fo || { wood: 1 }; D.wo = D.wo || { tsuchi: 1 }; D.gc = D.gc || {};
@@ -246,9 +248,10 @@ export function start(o) {
       else if (type === 'stripe') { for (let i = 0; i < w; i += 24) { x.fillStyle = (i / 24) % 2 ? '#f6ecd8' : '#cfe6e0'; x.fillRect(i, 0, 24, h); } }
       else if (type === 'flower') { x.fillStyle = '#fff6ea'; x.fillRect(0, 0, w, h); for (let j = 12; j < h; j += 30) for (let i = (j / 30 % 2) * 16; i < w; i += 32) { x.fillStyle = ['#f29ab8', '#f6cf4a', '#8ac8e8'][(i + j) % 3]; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; x.beginPath(); x.arc(i + Math.cos(a) * 4, j + Math.sin(a) * 4, 3, 0, 7); x.fill(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(i, j, 2, 0, 7); x.fill(); } }
       else if (type === 'mint') { x.fillStyle = '#bfe6d8'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 70; i++) { x.fillStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(60,120,100,.06)'; x.fillRect(r() * w, r() * h, 3, 3); } }
+      else if (SHOP && type === 'tsuchi') { x.fillStyle = '#e7c795'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 900; i++) { const px = r() * w, py = r() * h, R = 14 + r() * 40, g = x.createRadialGradient(px, py, 1, px, py, R), c = i % 2 ? '206,160,102' : '246,222,176'; g.addColorStop(0, `rgba(${c},.22)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2); } for (let i = 0; i < w * h / 420; i++) { x.save(); x.translate(r() * w, r() * h); x.rotate(r() * 3); x.fillStyle = i % 2 ? 'rgba(150,104,56,.3)' : 'rgba(255,240,204,.4)'; x.fillRect(0, 0, 5 + r() * 6, 1.300); x.restore(); } for (let i = 0; i < w; i += PX * 2.5) { x.fillStyle = '#6b452e'; x.fillRect(i, 0, 11, h); x.fillStyle = 'rgba(80,44,22,.18)'; x.fillRect(i + 11, 0, 5, h); } }
       else { x.fillStyle = '#e8d4ae'; x.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 60; i++) { x.fillStyle = r() < .5 ? 'rgba(160,120,70,.08)' : 'rgba(255,255,240,.1)'; x.fillRect(r() * w, r() * h, 3, 3); } x.fillStyle = '#6b3f1f'; for (let i = 0; i < w; i += PX * 2.5) x.fillRect(i, 0, 10, h); }
       /* 腰板 + 橫樑 */
-      const wy = h - .9 * PX; x.fillStyle = NEW ? '#d5a76e' : HOME ? '#f4efe2' : '#5a3218'; x.fillRect(0, wy, w, .9 * PX); x.fillStyle = NEW ? 'rgba(120,70,34,.32)' : HOME ? 'rgba(0,0,0,.08)' : 'rgba(0,0,0,.25)'; for (let i = 0; i < w; i += 28) x.fillRect(i, wy, 2, .9 * PX); x.fillStyle = NEW ? '#a87a50' : HOME ? '#d8c8a8' : '#3a1e0c'; x.fillRect(0, wy - 6, w, 8); x.fillRect(0, 0, w, 10); if (NEW) shadeWall(x, w, h);
+      const wy = h - .9 * PX; x.fillStyle = SHOP ? '#7d5235' : NEW ? '#d5a76e' : HOME ? '#f4efe2' : '#5a3218'; x.fillRect(0, wy, w, .9 * PX); x.fillStyle = SHOP ? 'rgba(50,26,14,.42)' : NEW ? 'rgba(120,70,34,.32)' : HOME ? 'rgba(0,0,0,.08)' : 'rgba(0,0,0,.25)'; for (let i = 0; i < w; i += 28) x.fillRect(i, wy, 2, .9 * PX); x.fillStyle = SHOP ? '#5f3c28' : NEW ? '#a87a50' : HOME ? '#d8c8a8' : '#3a1e0c'; x.fillRect(0, wy - 6, w, 8); x.fillRect(0, 0, w, 10); if (NEW) shadeWall(x, w, h, SHOP);
     });
   }
 
@@ -267,14 +270,16 @@ export function start(o) {
   /* 店內地板 */
   const floorM = new MeshLambertMaterial({ color: '#ffffff' });
   const floor = new Mesh(new PlaneGeometry(RW, RD), floorM); floor.rotation.x = -Math.PI / 2; floor.position.set(RW / 2, .02, RD / 2); scene.add(floor);
-  function setFloor(type) { if (floorM.map) floorM.map.dispose(); const t = (floorTex[type] || floorTex.wood)(); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(RW / 2, RD / 2); floorM.map = t; floorM.needsUpdate = true; }
+  /* 店的木地板：窄長的舊木板，走久了中間磨亮、縫很深（原本的橘色地板跟深色木頭不搭） */
+  const shopFloor = () => ctex(512, 512, (x, w, h) => { const r = mulberry(4); for (let j = 0; j < 8; j++) { let q = -r() * 300; while (q < w) { const L = 190 + r() * 220, v = r(); x.fillStyle = `hsl(${24 + v * 5},${28 + v * 6}%,${36 + v * 5}%)`; x.fillRect(q, j * 64, L, 64); const g = x.createLinearGradient(0, j * 64, 0, j * 64 + 64); g.addColorStop(0, 'rgba(30,14,6,.28)'); g.addColorStop(.2, 'rgba(255,220,170,.07)'); g.addColorStop(.85, 'rgba(255,220,170,.03)'); g.addColorStop(1, 'rgba(30,14,6,.3)'); x.fillStyle = g; x.fillRect(q, j * 64, L, 64); x.strokeStyle = 'rgba(48,24,12,.2)'; x.lineWidth = 1.500; for (let k = 0; k < 4; k++) { const y = j * 64 + 10 + r() * 44; x.beginPath(); x.moveTo(q + 8, y); x.quadraticCurveTo(q + L / 2, y + (r() - .5) * 14, q + L - 8, y + (r() - .5) * 6); x.stroke(); } x.fillStyle = 'rgba(34,16,8,.6)'; x.fillRect(q, j * 64, 3, 64); for (const n of [12, 52]) { x.beginPath(); x.arc(q + 11, j * 64 + n, 2.200, 0, 7); x.fill(); } q += L; } x.fillStyle = 'rgba(34,16,8,.55)'; x.fillRect(0, j * 64, w, 3); } });
+  function setFloor(type) { if (floorM.map) floorM.map.dispose(); const t = SHOP && (type === 'wood' || !floorTex[type]) ? shopFloor() : (floorTex[type] || floorTex.wood)(); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(RW / 2, RD / 2); floorM.map = t; floorM.needsUpdate = true; }
   box(RW + .4, .12, RD + .4, lam('#2a1810'), RW / 2, -.075, RD / 2);
 
   /* ───────── 牆（店內看得到時，擋住鏡頭的那面會降下來） ───────── */
   const wallIn = { back: new MeshLambertMaterial(), left: new MeshLambertMaterial(), right: new MeshLambertMaterial(), front: new MeshLambertMaterial() };
   const extWallT = ctex(256, 200, (x, w, h) => { x.fillStyle = '#5a3a24'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 16) { x.fillStyle = i % 32 ? '#4a2e1c' : '#6a4630'; x.fillRect(i, 0, 14, h); } x.fillStyle = '#2a1810'; x.fillRect(0, h - 40, w, 40); });
   const extM = new MeshLambertMaterial({ map: rep(extWallT, 3, 1) });
-  const edgeM = lam(NEW ? '#a87a50' : '#3a2214');
+  const edgeM = lam(SHOP ? '#6b452e' : NEW ? '#a87a50' : '#3a2214');
   const walls = {};
   function mkWall(name, w, d, x, z, mats) { const g = new Group(); g.position.set(x, 0, z); scene.add(g); const m = new Mesh(new BoxGeometry(w, WH, d), mats); m.position.y = WH / 2; g.add(m); walls[name] = walls[name] || []; walls[name].push(g); return g; }
   mkWall('back', RW + .4, .2, RW / 2, -.1, [edgeM, edgeM, edgeM, edgeM, wallIn.back, extM]);
@@ -290,14 +295,14 @@ export function start(o) {
   const frontMat = (u0, u1) => { const m = new MeshBasicMaterial({ map: facT.clone() }); m.map.needsUpdate = true; m.map.repeat.set(u1 - u0, 1); m.map.offset.set(u0, 0); return m; };
   mkWall('front', D0 + .2, .2, (D0 - .2) / 2, RD + .1, [edgeM, edgeM, edgeM, edgeM, frontMat(0, (D0 + .2) / (RW + .4)), wallIn.front]);
   mkWall('front', RW - D1 + .2, .2, (D1 + RW + .2) / 2, RD + .1, [edgeM, edgeM, edgeM, edgeM, frontMat((D1 + .2) / (RW + .4), 1), wallIn.front]);
-  { const g = new Group(); g.position.set(DX, 0, RD + .1); scene.add(g); box(D1 - D0, WH - 2.35, .2, lam(NEW ? '#a87a50' : '#4a2a14'), 0, 2.35 + (WH - 2.35) / 2, 0, g); walls.front.push(g); }
+  { const g = new Group(); g.position.set(DX, 0, RD + .1); scene.add(g); box(D1 - D0, WH - 2.35, .2, lam(SHOP ? '#6b452e' : NEW ? '#a87a50' : '#4a2a14'), 0, 2.35 + (WH - 2.35) / 2, 0, g); walls.front.push(g); }
   function setWall(type) {
     const sz = { back: RW + .4, left: RD, right: RD, front: RW + .4 };
     for (const k in wallIn) { const m = wallIn[k]; if (m.map) m.map.dispose(); m.map = wallTex(type, sz[k]); m.needsUpdate = true; }
   }
   /* 門框、暖簾、招牌、門口燈籠（屬於前牆，跟著前牆一起降） */
   const facade = new Group(); scene.add(facade); walls.front.push(facade);
-  const wood = lam(NEW ? '#8a6040' : '#3a2214');
+  const wood = lam(SHOP ? '#5f3c28' : NEW ? '#8a6040' : '#3a2214');
   box(.22, 2.45, .34, wood, D0 + .05, 1.22, RD + .14, facade); box(.22, 2.45, .34, wood, D1 - .05, 1.22, RD + .14, facade); box(D1 - D0 + .4, .24, .38, wood, DX, 2.42, RD + .14, facade);
   const nor = new Group(); nor.position.set(DX, 2.32, RD + .3); facade.add(nor);
   const norT = ctex(256, 140, (cx, w, h) => { for (let i = 0; i < 3; i++) { const px = 4 + i * 84; cx.fillStyle = '#23315c'; cx.fillRect(px, 0, 80, h - 6); cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(px, h - 16, 80, 10); } cx.fillStyle = '#f3e6c8'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `900 50px ${FONT}`; ['営', '業', '中'].forEach((c, i) => cx.fillText(c, 44 + i * 84, 56)); });
@@ -367,7 +372,7 @@ export function start(o) {
     const envB1 = scene.children.length;
     scene.children.slice(envB0, envB1).concat(scene.children.slice(envA0, envA1)).forEach(c => scene.remove(c));
     boardPick.length = 0; petalSrc.length = 0;
-    if (NEW) { sky.visible = false; look = makeHomeLook({ scene, renderer, RW, RD, WH, DX, hour: HR, NIGHT, hemi: hemiL, sun: dl, warm: [warm1, warm2], doorL, GLOW }); floor.receiveShadow = true; } else {
+    if (NEW) { sky.visible = false; look = makeHomeLook({ scene, renderer, RW, RD, WH, DX, hour: HR, NIGHT, hemi: hemiL, sun: dl, warm: [warm1, warm2], doorL, GLOW, shop: SHOP }); floor.receiveShadow = true; } else {
     const day = new Color('#8fd3f6'), nite = new Color('#16204a'), dusk = new Color('#f0a890');
     const skyC = day.clone().lerp(HR > 15 && HR < 20 ? dusk : nite, HR > 15 && HR < 20 && NIGHT < .5 ? Math.min(1, NIGHT * 2) : NIGHT).lerp(nite, NIGHT > .5 ? (NIGHT - .5) * 2 : 0);
     scene.fog.color.copy(skyC); scene.fog.near = 30; scene.fog.far = 90; renderer.setClearColor(skyC, 1); sky.visible = false;
@@ -422,11 +427,12 @@ export function start(o) {
   function posOf(e) {
     const I = IT[e.k];
     if (I.L === 'wall') { const [s, i] = wallCells(e)[0], c = i + I.w / 2; if (s === 'b') return [c, 0, .02]; if (s === 'f') return [c, 0, RD - .02]; if (s === 'l') return [.02, 0, c]; return [RW - .02, 0, c]; }
-    const [w, d] = fp(I, e.r); return [e.x + w / 2, itemY(e), e.z + d / 2];
+    const [w, d] = fp(I, e.r); if (NEW && I.L === 'top') { const q = surfaceAt(e.x, e.z); if (q && q.k === 'register') { const a = q.r * Math.PI / 2; return [e.x + .5 + Math.cos(a) * .25, itemY(e), e.z + .5 - Math.sin(a) * .25]; } }
+    return [e.x + w / 2, itemY(e), e.z + d / 2];
   }
   const footM = new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: .55 });
   function place(e, noSave) {
-    const I = IT[e.k]; e.I = I; e.g = (NEW && cozyBuild(e.k)) || build(e.k); scene.add(e.g); e.g.userData.e = e;
+    const I = IT[e.k]; e.I = I; e.g = (NEW && cozyBuild(e.k, SHOP)) || build(e.k); scene.add(e.g); e.g.userData.e = e;
     if (I.L !== 'wall' && I.L !== 'rug' && I.L !== 'top') { const [w, d] = fp(I, 0); const sh = new Mesh(new PlaneGeometry(w * .95, d * .95), footM); sh.rotation.x = -Math.PI / 2; sh.position.y = NEW ? .028 : .012; e.g.add(sh); sh.raycast = () => { }; }
     e.g.traverse(m => { if (m.isMesh) { m.userData.e = e; pick.push(m); } });
     placed.push(e); syncItem(e); if (!noSave) changed();
@@ -455,7 +461,7 @@ export function start(o) {
     homeDoor = piv;
   }
   function refreshPots() { potSakura = placed.filter(e => e.k === 'sakura').map(e => ({ x: e.g.position.x, z: e.g.position.z, y: 2, r: .5 })); }
-  if (look) { cozyRoom({ scene, RW, RD, DX, back: walls.back[0], night: look.night }); look.sync(placed, IT); }
+  if (look) { (SHOP ? shopRoom : cozyRoom)({ scene, RW, RD, DX, back: walls.back[0], night: look.night, dusk: look.dusk }); look.sync(placed, IT); }
   refreshPots(); for (let i = 0; i < NP; i++) petalReset(i, 1);
 
   /* ───────── 存檔 ───────── */
@@ -498,7 +504,8 @@ export function start(o) {
     if (look && look !== p) p.hd2 = Math.atan2(look.x - p.x, look.z - p.z);
     if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * 12); }
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sleep: p.state === 'sleep', sit: p.pose === 'sit', lie: p.pose === 'lie' });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9 * (p.res ? Math.max(.01, p.alpha == null ? 1 : p.alpha) : 1)); p.sit = p.pose === 'sit'; p.low = p.sit && (p.isMe ? S.seat && S.seat.y : p.seat && p.seat.y) < .3; p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sleep: p.state === 'sleep', sit: p.pose === 'sit', low: p.low, lie: p.pose === 'lie' });
+    if (p.res) return;
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
   function bill(p, src, tint) {
@@ -515,12 +522,15 @@ export function start(o) {
     if (AV_ON && 'av' in opt) {   /* 捏的 3D 角色（avatar.js），載入失敗退回立牌 */
       const A = makeAvatar(opt.av, { seed: opt.seed }); grp.add(A.root); Object.assign(p, { m: A.root, mat: A.mat, ch: A, ar: .5, w: h * PS * .5 });
       A.ready.catch(() => { if (p.ch === A) { grp.remove(A.root); bill(p, src, opt.tint); } });
+    } else if (NEW && opt.resident && styles[opt.resident]) {   /* 島上的立體居民；身高跟島上同比例（這裡玩家 1.725、島上 2.05） */
+      const spec = styles[opt.resident]; p.h = tall(spec) * 1.725 / TALL.me; p.w = p.h * .5; p.res = 1; p.m = new Group(); p.mat = { opacity: 1 }; grp.add(p.m);
+      resident(spec, p).then(c => { if (S.dead) { c.dispose(); return; } grp.remove(p.m); grp.add(c.root); Object.assign(p, { m: c.root, mat: c.mat, ch: c }); }).catch(() => { if (S.dead) return; grp.remove(p.m); p.res = 0; bill(p, src, opt.tint); });
     } else if (ck) {   /* 3D Q 版角色（chibi.js） */
       const ch = makeChibi(ck, { tint: opt.tint }); grp.add(ch.root); Object.assign(p, { m: ch.root, mat: ch.mat, ch, ar: .62, w: h * PS * .62 });
     } else bill(p, src, opt.tint);
     const sh = new Mesh(new CircleGeometry(.5, 16), new MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: .8 })); sh.rotation.x = -Math.PI / 2; scene.add(sh); p.sh = sh;
     if (opt.name) { const nt = new Sprite(new SpriteMaterial({ map: nameTex(opt.name, opt.nk), transparent: true, depthTest: false })); nt.renderOrder = 30; nt.scale.set(2.0, .44, 1); scene.add(nt); p.tag = nt; p.name = opt.name; }
-    if (opt.bubble) { const bs = new Sprite(new SpriteMaterial({ map: bubbleTex(opt.bubble), transparent: true, depthWrite: false })); bs.scale.set(.8, .7, 1); scene.add(bs); p.bub = bs; p.kind = opt.bubble; }
+    if (opt.bubble) { const bs = new Sprite(new SpriteMaterial({ map: bubbleTex(opt.bubble), transparent: true, depthWrite: false })); bs.scale.set(SHOP ? .62 : .8, SHOP ? .54 : .7, 1); scene.add(bs); p.bub = bs; p.kind = opt.bubble; }
     people.push(p); return p;
   }
   const me = mkPerson(o.me.src, 1.5, Object.assign({ me: 1, name: o.me.name || '我', nk: 'me' }, AV_ON ? { av: o.me.av || null, seed: 'me:' + (o.me.name || '') } : {}));
@@ -559,16 +569,16 @@ export function start(o) {
   /* ───────── NPC 客人、留言過的訪客、店長 ───────── */
   const npcs = [];
   const stars = () => starsOf(cozyOf(serialize()));
-  const pool = shuffle(NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot'));
+  const pool = shuffle(NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && (!NEW || (styles[d.spr] && d.spr !== 'mob4'))));   /* 島上沒有小孩 */
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  const NG = HOME ? 0 : clamp(2 + stars(), 2, 7);
-  pool.slice(0, NG).forEach((d, i) => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 'chat' })   /* NPC 維持 2D 立牌（2026/12/01 作者） */; p.d = d; p.sp = d.sp * .8; p.kind2 = 'npc'; p.state = 'out'; p.t = i * 2.2 + rnd(0, 1.5); p.x = EX0 + 1; p.z = RD + 4; p.hidden = true; npcs.push(p); });
-  function addVisitor(v) { const p = mkPerson(o.me.src, 1.5, { name: v.name, nk: 'vis', bubble: 'msg', tint: 0xffe8f0 }); p.d = { id: 'v' + v.id, name: v.name, role: '來過的客人' }; p.v = v; p.sp = 1.3; p.kind2 = 'vis'; p.state = 'out'; p.t = rnd(1, 6); p.x = EX1 - 1; p.z = RD + 4; p.hidden = true; npcs.push(p); }
+  const NG = HOME ? 0 : SHOP ? clamp(2 + Math.floor(stars() * .6), 2, 5) : clamp(2 + stars(), 2, 7);
+  pool.slice(0, NG).forEach((d, i) => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 'chat', resident: d.spr })   /* 島上的店用立體居民，跟島上一致（2026/12/26 作者同意）；舊版維持立牌 */; p.d = d; p.sp = d.sp * .8; p.kind2 = 'npc'; p.state = 'out'; p.t = i * 2.2 + rnd(0, 1.5); p.x = EX0 + 1; p.z = RD + 4; p.hidden = true; npcs.push(p); });
+  function addVisitor(v) { const p = mkPerson(o.me.src, 1.5, { name: v.name, nk: 'vis', bubble: 'msg', tint: 0xffe8f0, resident: 'w' + String([1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14][[...String(v.name)].reduce((a, c) => a + c.charCodeAt(0), 0) % 13]).padStart(2, '0') }); p.d = { id: 'v' + v.id, name: v.name, role: '來過的客人' }; p.v = v; p.sp = 1.3; p.kind2 = 'vis'; p.state = 'out'; p.t = rnd(1, 6); p.x = EX1 - 1; p.z = RD + 4; p.hidden = true; npcs.push(p); }
   let owner = null;
   /* 家裡的貓：在屋裡晃來晃去，點牠會喵 */
   let pet = null;
   const catHome = () => { const b = placed.find(e => e.k === 'catbed'); return { x: b ? b.g.position.x : 2.5, z: b ? b.g.position.z : 5.5, path: null, t: 2, ph: 0, sleep: !!b }; };
-  if (NEW) { const C2 = cozyCat(); scene.add(C2.g); C2.g.traverse(m => { if (m.isMesh) m.userData.pet = 1; }); const cs = new Mesh(new PlaneGeometry(.75, .5), footM); cs.rotation.x = -Math.PI / 2; cs.position.y = .03; C2.stand.add(cs); pet = Object.assign(C2, catHome()); }
+  if (NEW && HOME) { const C2 = cozyCat(); scene.add(C2.g); C2.g.traverse(m => { if (m.isMesh) m.userData.pet = 1; }); const cs = new Mesh(new PlaneGeometry(.75, .5), footM); cs.rotation.x = -Math.PI / 2; cs.position.y = .03; C2.stand.add(cs); pet = Object.assign(C2, catHome()); }
   else if (HOME) {
     const g = new Group(); scene.add(g); const c = '#e8a050', wl = '#fff3e0';
     const body = new Mesh(new SphereGeometry(.2, 14, 10), lam(c)); body.scale.set(1.5, .8, .9); body.position.y = .2; g.add(body);
@@ -583,11 +593,11 @@ export function start(o) {
   if (!own) {
     const rg = placed.find(e => e.k === 'register'); let ox = DX, oz = 2;
     if (rg) { const c = [[rg.x, rg.z - 1], [rg.x + 1, rg.z], [rg.x - 1, rg.z], [rg.x, rg.z + 1]].find(([x, z]) => zoneIn(x, z) && !blockedCell(x, z)); if (c) { ox = c[0] + .5; oz = c[1] + .5; } }
-    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, Object.assign({ name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 }, AV_ON && o.owner && o.owner.av ? { av: o.owner.av, seed: 'own:' + (o.owner.name || '') } : {}   /* 店長有捏過角色才用 3D，沒捏過維持立牌 */));
+    owner = mkPerson(o.owner && o.owner.src || o.me.src, 1.5, Object.assign({ name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), nk: 'owner', bubble: o.host ? 1 : 'zzz', tint: 0xfff0e0 }, AV_ON && o.owner && o.owner.av ? { av: o.owner.av, seed: 'own:' + (o.owner.name || '') } : { resident: Object.keys(o.walk || {}).find(k => o.owner && o.walk[k] === o.owner.src) }   /* 店長有捏過角色才用 3D，沒捏過維持立牌 */));
     owner.x = ox; owner.z = oz; owner.kind2 = 'owner'; owner.state = 'sleep'; owner.d = { name: (o.host ? '' : '店長 ') + ((o.owner && o.owner.name) || ''), role: o.host ? '鄰居' : D.name }; npcs.push(owner);
   }
   function npcTarget(p) {
-    const inside = p.kind2 === 'vis' ? Math.random() < .6 : Math.random() < .82;
+    const inside = SHOP ? true : p.kind2 === 'vis' ? Math.random() < .6 : Math.random() < .82;
     const keep = []; placed.forEach(e => { if (e.k === 'register') keep.push(...cellsOf(e)); }); keep.push([7, RD + 1]);   /* 收銀台、留言板前面不站人，玩家才點得到 */
     const cells = walkableCells(inside).filter(([x, z]) => !keep.some(c => Math.abs(c[0] - x) <= 1 && Math.abs(c[1] - z) <= 1) && !people.some(q => q !== p && !q.hidden && Math.floor(q.x) === x && Math.floor(q.z) === z));
     if (!cells.length) return null;
@@ -598,11 +608,18 @@ export function start(o) {
   }
   function npcGo(p, tx, tz) { const path = findPath(p.x, p.z, tx, tz); if (path && path.length) { p.path = path; p.state = 'walk'; return true; } return false; }
 
+  /* 客人會找空位坐下來（店）：走到椅子旁邊 → 坐 → 待一陣子 → 起來離開。椅子被移走就站起來 */
+  const freeSeats = () => { const a = []; for (const e of placed) if (SEATDEF[e.k] && zoneIn(e.x, e.z)) for (const q of seatsOf(e) || []) if (q.k === 'sit' && !taken(q) && !(S.seat && Math.hypot(S.seat.x - q.x, S.seat.z - q.z) < .1) && Math.hypot(q.x - me.x, q.z - me.z) > .9) a.push(q); return a; };
+  const besideSeat = q => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [Math.floor(q.x) + a, Math.floor(q.z) + b]).filter(([x, z]) => zoneIn(x, z) && !blockedCell(x, z));
+  function npcSit(p, q) { p.seat = q; p.sk = q.e.x + ',' + q.e.z + ',' + q.e.r; p.want = null; p.x = q.x; p.z = q.z; p.lx = p.x; p.lz = p.z; p.pose = 'sit'; p.hd = p.poseHd = q.hd; p.state = 'idle'; p.t = rnd(25, 60); p.path = null; }
+  function npcUp(p) { const q = p.seat; p.seat = null; p.pose = null; p.poseHd = undefined; p.y = 0; const c = besideSeat(q)[0]; if (c) { p.x = c[0] + .5; p.z = c[1] + .5; } p.lx = p.x; p.lz = p.z; }
+  function npcWant(p) { for (const q of shuffle(freeSeats())) for (const c of besideSeat(q)) if (npcGo(p, c[0], c[1])) { p.want = q; return true; } return false; }
+
   /* ───────── 鏡頭、輸入、介面 ───────── */
-  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: NEW ? 8.6 : 11, distT: NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: 0, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
+  const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: SHOP ? 9.3 : NEW ? 8.6 : 11, distT: SHOP ? 9.3 : NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: 0, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
   const eyeV = new Vector3(), lookV = new Vector3(), lookFP = new Vector3();
   /* 2026-11-26 使用者說視角太遠、點東西常沒反應：布置 13.5→11.5（畫面中心移到面板上方）、室內走路 10.5→8.5（雙指縮放範圍不變） */
-  const BUILD_D = 11.5, IN_D = NEW ? 8.6 : 8.5;
+  const BUILD_D = 11.5, IN_D = SHOP ? 9.3 : NEW ? 8.6 : 8.5;
   const el = (tag, cls, html, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; (par || root).appendChild(e); return e; };
   const ui = [];
   const U = s => { ui.push(s); return s; };
@@ -622,22 +639,25 @@ export function start(o) {
   const SEATDEF = { chair: [[0, .02]], stool: [[0, 0]], zabu: [[0, 0]], bench: [[-.5, 0], [.5, 0]], sofa: [[-.46, .1], [.46, .1]], armchair: [[0, .1]], bed: [[0, .85, 'lie']] };
   const seatRay = new Raycaster(), seatDown = new Vector3(0, -1, 0), seatO = new Vector3();
   function seatsOf(e) {
-    const def = SEATDEF[e.k]; if (!def) return null; const key = e.x + ',' + e.z + ',' + e.r; if (e._st && e._st.key === key) return e._st.list;
+    const def = SEATDEF[e.k]; if (!def) return null; const key = e.x + ',' + e.z + ',' + e.r + (NEW ? placed.map(f => IT[f.k].sf ? f.x + '.' + f.z : '').join() : ''); if (e._st && e._st.key === key) return e._st.list;
     e.g.updateMatrixWorld(true); const c = Math.cos(e.g.rotation.y), sn = Math.sin(e.g.rotation.y), gx = e.g.position.x, gz = e.g.position.z, ms = []; e.g.traverse(m => { if (m.isMesh && m.visible && !m.userData.hit) ms.push(m); });
     const list = def.map(([lx, lz, k]) => { const wx = (x, z) => [gx + x * c + z * sn, gz - x * sn + z * c]; const [x, z] = wx(lx, lz), [mx, mz] = wx(lx, k === 'lie' ? 0 : lz); seatRay.set(seatO.set(mx, 3, mz), seatDown); const h = seatRay.intersectObjects(ms, false)[0]; return { x, z, y: h ? h.point.y : (k === 'lie' ? .6 : .46), hd: e.g.rotation.y, k: k || 'sit', e }; });
+    /* 圓凳、座布團、長凳沒有正反面 → 面向旁邊的桌子或吧台 */
+    if (NEW && ['stool', 'zabu', 'bench'].includes(e.k)) for (const q of list) { let bd = 1.7; for (const f of placed) if (['table', 'chabu', 'counter', 'hibachi'].includes(f.k)) for (const [x, z] of cellsOf(f)) { const dx = x + .5 - q.x, dz = z + .5 - q.z, d = Math.hypot(dx, dz); if (d < bd && d > .3) { bd = d; const a = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * Math.PI / 2 : dz > 0 ? 0 : Math.PI; if (e.k !== 'bench' || Math.abs(Math.sin(a - e.g.rotation.y)) < .1) q.hd = a; } } }
     e._st = { key, list }; return list;
   }
   let nearSeat = null;
+  const taken = q => npcs.some(p => p.seat && Math.abs(p.seat.x - q.x) < .1 && Math.abs(p.seat.z - q.z) < .1);
   function sitOn(st) { if (!st || S.mode !== 'walk') return; closeCard(); S.tgt = null; S.seat = Object.assign({ ax: me.x, az: me.z }, st); me.x = st.x; me.z = st.z; me.moving = false; me.poseHd = st.hd; if (S.fp) { const tg = st.hd + Math.PI; S.yawT = S.yaw + Math.atan2(Math.sin(tg - S.yaw), Math.cos(tg - S.yaw)); S.fpP = st.k === 'lie' ? .9 : 0; } }
   function standUp() { const st = S.seat; if (!st) return; S.seat = null; me.x = st.ax; me.z = st.az; me.lx = me.x; me.lz = me.z; me.poseHd = undefined; me.pose = null; if (S.fpP > .5) S.fpP = 0; }
-  function goSit(e) { const ls = seatsOf(e); if (!ls || !ls.length) return false; let st = ls[0], bd = 1e9; for (const q of ls) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; st = q; } } closeCard(); if (S.seat) standUp(); if (bd < 1.6) { sitOn(st); return true; } const t = nearFree(st.x, st.z); if (!t) { sitOn(st); return true; } S.tgt = { x: t.x, z: t.z, fn: () => sitOn(seatsOf(e).find(q => Math.abs(q.x - st.x) < .01 && Math.abs(q.z - st.z) < .01) || st) }; return true; }
+  function goSit(e) { const ls = seatsOf(e); if (!ls || !ls.length) return false; let st = ls[0], bd = 1e9; for (const q of ls) { if (taken(q)) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; st = q; } } if (bd > 1e8) { toast('有人坐了～'); return true; } closeCard(); if (S.seat) standUp(); if (bd < 1.6) { sitOn(st); return true; } const t = nearFree(st.x, st.z); if (!t) { sitOn(st); return true; } S.tgt = { x: t.x, z: t.z, fn: () => sitOn(seatsOf(e).find(q => Math.abs(q.x - st.x) < .01 && Math.abs(q.z - st.z) < .01) || st) }; return true; }
   /* 👁 第一人稱／第三人稱：放在頂部「回首頁」左邊，只有圖示 */
   const topHead = root.querySelector('.twtop'), topBack = topHead && topHead.querySelector('.twlist');
   const fpTop = document.createElement('button'); fpTop.type = 'button'; fpTop.className = 'h3tb'; fpTop.dataset.h3 = 'fp'; fpTop.setAttribute('aria-label', '第一人稱／第三人稱'); fpTop.textContent = '👁';
   if (topHead && !NEW) topHead.insertBefore(fpTop, topBack || null); ui.push(fpTop);
   function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2200); }
   function hudBtns() {
-    if (NEW) { hud.innerHTML = homeHud(S.mode, own, o.host, S.fp); return; }
+    if (NEW) { hud.innerHTML = homeHud(S.mode, own, o.host, S.fp, SHOP); return; }
     fpTop.style.display = S.mode === 'build' ? 'none' : ''; fpTop.classList.toggle('on', !!S.fp);
     if (S.mode === 'build') { hud.innerHTML = `<button class="h3b hot" type="button" data-h3="done"><i>✓</i>完成</button>`; return; }
     hud.innerHTML = own && HOME ? `<button class="h3b" type="button" data-h3="exit"><i>🚪</i>出門</button><button class="h3b hot" type="button" data-h3="build"><i>🔨</i>布置</button><button class="h3b" type="button" data-h3="board"><i>📜</i>留言板</button>`
@@ -647,10 +667,11 @@ export function start(o) {
   }
   function updInfo() {
     const c = cozyOf(serialize()), s = starsOf(c);
-    if (NEW) { info.innerHTML = `<i class="${NIGHT > .5 ? 'n' : ''}"></i><b>${esc(o.title || '我的家')}</b><span>溫馨度 ${c}</span>`; return; }
-    if (HOME) { info.innerHTML = `<b>🏠 ${esc(o.title || '我的家')}</b><span class="h3st">${'★'.repeat(s)}${'☆'.repeat(5 - s)}</span> 溫馨度 ${c}<br><small>${own ? '按「🔨 布置」擺家具、換地板牆壁' : `${esc((o.owner && o.owner.name) || '')} 的家`}</small>`; return; }
+    if (NEW) { info.innerHTML = `<i class="${NIGHT > .5 ? 'n' : ''}"></i><b>${esc(SHOP ? D.name : o.title || '我的家')}</b><span>溫馨度 ${c}${SHOP ? own ? `・每天 ${yen(dailyIncome(c))}` : `・店長 ${esc((o.owner && o.owner.name) || '')}` : ''}</span>`; return; }
+    if (HOME) { info.innerHTML = `<b>🏠 ${esc(o.title || '我的家')}</b><span class="h3st">${'★'.repeat(s)}${'☆'.repeat(5 - s)}</span> 溫馨度 ${c}<br><small>${own ? '按「布置」擺家具、換地板牆壁' : `${esc((o.owner && o.owner.name) || '')} 的家`}</small>`; return; }
     info.innerHTML = `<b>🏮 ${esc(D.name)}</b><span class="h3st">${'★'.repeat(s)}${'☆'.repeat(5 - s)}</span> ${esc(STARS[s][1])}<br><small>溫馨度 ${c}${own ? `・每天收入 ${yen(dailyIncome(c))}` : `・店長 ${esc((o.owner && o.owner.name) || '')}`}</small>`;
   }
+  if (SHOP) npcs.filter(p => p.kind2 === 'npc').slice(0, 2).forEach(p => { const a = freeSeats(); if (!a.length) return; p.hidden = false; p.alpha = 1; npcSit(p, a[Math.floor(Math.random() * a.length)]); });
   hudBtns(); updInfo(); setTimeout(() => joyRest(), 50); const onRs = () => joyRest(); window.addEventListener('resize', onRs);
 
   /* 點擊 / 拖曳 */
@@ -671,7 +692,7 @@ export function start(o) {
   function isVis(m) { let o2 = m; while (o2) { if (!o2.visible) return false; o2 = o2.parent; } return true; }
   function personAt(cx, cy) {
     let best = null, bd = 1e9;
-    for (const p of npcs) { if (p.hidden) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .3, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .36, 30), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 14 && cy < f.y + 12) { const d = dx + Math.abs(cy - (f.y + t.y) / 2) * .3; if (d < bd) { bd = d; best = p; } } }
+    for (const p of npcs) { if (p.hidden) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .3 + (p.y || 0), p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .36, 30), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 14 && cy < f.y + 12) { const d = dx + Math.abs(cy - (f.y + t.y) / 2) * .3; if (d < bd) { bd = d; best = p; } } }
     return best;
   }
   function ringHit(cx, cy) { if (!ring.visible) return false; ray.setFromCamera(toNdc(cx, cy), camera); return ray.intersectObject(ring, false).length > 0; }
@@ -782,7 +803,7 @@ export function start(o) {
     card.innerHTML = `<div class="h3h"><div class="h3av" style="background-image:none;display:flex;align-items:center;justify-content:center;font-size:26px">${I.lit ? '🏮' : '✨'}</div><div class="h3nm"><b>${esc(I.n)}</b><small>溫馨度 +${I.c}</small></div><button class="h3x" type="button" data-h3="close">×</button></div><p class="h3t">${esc(REMARK[e.k] || '擺在這裡剛剛好。')}</p>`;
     card.classList.remove('r'); card.classList.add('on');
   }
-  function closeCard(keep) { card.classList.remove('on'); const p = S.talk; S.talk = null; if (p && p.kind2 === 'npc' && p.state === 'talk') { p.state = 'idle'; p.t = rnd(1, 2.5); } }
+  function closeCard(keep) { card.classList.remove('on'); const p = S.talk; S.talk = null; if (p && p.kind2 === 'npc' && p.state === 'talk') { p.state = 'idle'; p.t = p.seat ? rnd(6, 16) : rnd(1, 2.5); } }
 
   /* 收銀台：收今天的收入 */
   function pendingIncome() { if (!own || HOME) return 0; const day = cb.today ? cb.today() : Math.floor(Date.now() / 864e5); const n = D.cl ? clamp(day - D.cl, 0, 3) : 1; return n * dailyIncome(cozyOf(serialize())); }
@@ -831,7 +852,7 @@ export function start(o) {
     if (thumbs[k]) return thumbs[k];
     try {
       if (!thumbR) { thumbR = new WebGLRenderTarget(128, 128); thumbScene = new Scene(); thumbScene.add(new HemisphereLight(0xfff4e0, 0x806050, 2.2)); const l = new DirectionalLight(0xffffff, 1.4); l.position.set(2, 4, 3); thumbScene.add(l); thumbCam = new PerspectiveCamera(30, 1, .05, 50); }
-      const g = (NEW && cozyBuild(k)) || build(k); thumbScene.add(g); const I = IT[k];
+      const g = (NEW && cozyBuild(k, SHOP)) || build(k); thumbScene.add(g); const I = IT[k];
       const bb = new Box3().setFromObject(g); const c = bb.getCenter(new Vector3()), sz = bb.getSize(new Vector3()); const R = Math.max(sz.x, sz.y, sz.z) * .5 + .05;
       const dist = R / Math.sin(15 * Math.PI / 180) * 1.05; thumbCam.position.set(c.x + dist * .55, c.y + dist * .45, c.z + dist * .7); thumbCam.lookAt(c);
       if (I.L === 'wall') { thumbCam.position.set(c.x + dist * .25, c.y + dist * .1, c.z + dist * .96); thumbCam.lookAt(c); }
@@ -943,12 +964,12 @@ export function start(o) {
     giftBoxes.forEach(g => scene.remove(g)); giftBoxes.length = 0; giftPick.length = 0;
     if (!own || !msgs) return; const un = msgs.filter(m => m.gift && IT[m.gift] && !D.gc[m.id]);
     un.slice(0, 5).forEach((m, i) => { const g = new Group(); g.position.set(BOARD.x - 1.1 - (i % 3) * .55, 0, BOARD.z + .4 + Math.floor(i / 3) * .5); scene.add(g); const cs = ['#e2452f', '#3a7ad0', '#f2b630', '#4aa86a', '#c84a9a'][i % 5]; const b = box(.42, .36, .42, lam(cs), 0, .18, 0, g); box(.44, .38, .08, lam('#fff3d6'), 0, .18, 0, g); box(.08, .38, .44, lam('#fff3d6'), 0, .18, 0, g); const lid = box(.46, .08, .46, lam(cs), 0, .4, 0, g); const bw = new Mesh(new SphereGeometry(.08, 10, 8), lam('#fff3d6')); bw.position.y = .48; bw.scale.set(1.6, .8, 1); g.add(bw); g.traverse(x => { if (x.isMesh) giftPick.push(x); }); giftBoxes.push(g); g.userData.ph = i; });
-    if (un.length) toast(o.island ? `有 ${un.length} 份禮物，按「📜 留言板」領取！` : `門口有 ${un.length} 份禮物！`);
+    if (un.length) toast(o.island ? `有 ${un.length} 份禮物，按「留言板」領取！` : `門口有 ${un.length} 份禮物！`);
   }
   function claimGifts() {
     if (!own || !msgs) return; const un = msgs.filter(m => m.gift && IT[m.gift] && !D.gc[m.id]); if (!un.length) return;
     un.forEach(m => { D.inv[m.gift] = (D.inv[m.gift] || 0) + 1; D.gc[m.id] = 1; });
-    changed(); refreshGifts(); pan.innerHTML = `<h3>🎁 收到禮物了！</h3>${un.map(m => `<div class="msg"><b>${esc(m.name || '玩家')}</b> 送你「${esc(IT[m.gift].n)}」<br>${esc(m.msg || '')}</div>`).join('')}<p>都放進背包了，按「🔨 布置」就能擺出來。</p><div class="h3bt"><button class="h3n" type="button" data-h3="pclose">好</button></div>`; pan.classList.add('on');
+    changed(); refreshGifts(); pan.innerHTML = `<h3>🎁 收到禮物了！</h3>${un.map(m => `<div class="msg"><b>${esc(m.name || '玩家')}</b> 送你「${esc(IT[m.gift].n)}」<br>${esc(m.msg || '')}</div>`).join('')}<p>都放進背包了，按「布置」就能擺出來。</p><div class="h3bt"><button class="h3n" type="button" data-h3="pclose">好</button></div>`; pan.classList.add('on');
   }
   /* 改店名 */
   function openRename() { closeCard(); pan.innerHTML = `<h3>🪧 幫店取名字</h3><p>會寫在島上居酒屋的招牌上，好友來玩的時候也看得到（最多 12 個字）。</p><input id="h3name" maxlength="12" value="${esc(D.name)}" autocomplete="off"><div class="h3bt"><button class="h3n alt" type="button" data-h3="pclose">取消</button><button class="h3n" type="button" data-h3="nameok">決定</button></div>`; pan.classList.add('on'); }
@@ -994,7 +1015,7 @@ export function start(o) {
       const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; };
       return { seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2), sy: +S.seat.y.toFixed(2) } : null, nearSeat: !!nearSeat, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', mode: S.mode, fp: S.fp, fpK: +S.fpK.toFixed(2), inside: S.inside, ceil: ceil.visible, door: homeDoor ? +homeDoor.rotation.y.toFixed(2) : null, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, yaw: +S.yaw.toFixed(2), cam: { x: +S.cam.x.toFixed(2), z: +S.cam.z.toFixed(2) }, sel: S.sel ? { k: S.sel.k, x: S.sel.x, z: S.sel.z, r: S.sel.r, ok: S.sel.ok } : null,
         items: placed.map(e => Object.assign({ k: e.k, x: e.x, z: e.z, r: e.r, km: e.g.userData.km ? 1 : 0 }, P(new Vector3(e.g.position.x, e.g.position.y + .4, e.g.position.z)))),
-        npcs: npcs.filter(p => !p.hidden).map(p => Object.assign({ id: p.d.id || p.kind2, kind: p.kind2, state: p.state }, P(new Vector3(p.x, p.h * .5, p.z)))),
+        npcs: npcs.filter(p => !p.hidden).map(p => Object.assign({ id: p.d.id || p.kind2, kind: p.kind2, state: p.state, seat: p.seat ? p.seat.x.toFixed(2) + ',' + p.seat.z.toFixed(2) : '', res: !!(p.ch && p.ch.resident), wx: +p.x.toFixed(2), wz: +p.z.toFixed(2) }, P(new Vector3(p.x, p.h * .5, p.z)))),
         board: P(new Vector3(BOARD.x, 1.15, BOARD.z)), gifts: giftBoxes.length, card: card.classList.contains('on') ? card.textContent : '', pan: pan.classList.contains('on') ? pan.textContent : '',
         cozy: cozyOf(serialize()), inv: Object.assign({}, D.inv), name: D.name, fl: D.fl, wa: D.wa, tag: me.tag ? me.tag.visible : false,
         cellPx: (x, z) => P(new Vector3(x, 0, z)) };
@@ -1071,7 +1092,7 @@ export function start(o) {
     if (o.island && !S.exited && me.z > RD + .5 && S.mode === 'walk') { S.exited = true; try { cb.exit && cb.exit(); } catch (_) { } return; }
     if (ISL) { const nd = S.mode === 'walk' && !S.exited && me.z > RD - 2 && Math.abs(me.x - DX) < 2; exitBtn.classList.toggle('on', nd); if (nd) { const lowF = S.low && S.low.front, pp = proj(NEW && lowF ? new Vector3(DX, 0, RD + 1.5) : new Vector3(DX, lowF ? .5 : 2.7, RD - .15)), r = rect(); if (NEW) exitBtn.classList.toggle('low', !!lowF); exitBtn.style.left = (pp.x - r.left) + 'px'; exitBtn.style.top = (NEW ? Math.min(pp.y - r.top, r.height - 12) : pp.y - r.top) + 'px'; } }
     nearSeat = null;
-    if (S.mode === 'walk' && !S.seat) { let bd = 1.4; for (const e of placed) { if (!SEATDEF[e.k]) continue; if (Math.abs(e.g.position.x - me.x) > 3 || Math.abs(e.g.position.z - me.z) > 3) continue; for (const q of seatsOf(e) || []) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; nearSeat = q; } } } }
+    if (S.mode === 'walk' && !S.seat) { let bd = 1.4; for (const e of placed) { if (!SEATDEF[e.k]) continue; if (Math.abs(e.g.position.x - me.x) > 3 || Math.abs(e.g.position.z - me.z) > 3) continue; for (const q of seatsOf(e) || []) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd && !taken(q)) { bd = d; nearSeat = q; } } } }
     if (S.seat || (nearSeat && !exitBtn.classList.contains('on'))) { const st = S.seat || nearSeat; seatBtn.textContent = NEW ? (S.seat ? '起來' : st.k === 'lie' ? '躺下' : '坐下') : S.seat ? '🧍 起來' : st.k === 'lie' ? '🛏 躺下' : '🪑 坐下'; placeSeatBtn(seatBtn, root, !!S.seat || S.fpK > .5, () => { const p = proj(new Vector3(st.x, st.y + 1.1, st.z)), r = rect(); return { x: clamp(p.x - r.left, 70, r.width - 70), y: clamp(p.y - r.top, 70, r.height - 20) }; }); }
     else seatBtn.classList.remove('on');
     if (S.seat) { const st = S.seat; me.x = st.x; me.z = st.z; me.pose = st.k; me.y = st.k === 'lie' ? st.y + .06 : me.ch ? st.y - (me.ch.hipH || .5) * me.h * .9 + .05 : st.y - me.h * .42; } else { me.pose = null; me.y = 0; }
@@ -1082,11 +1103,13 @@ export function start(o) {
       p.moving = false;
       if (p.kind2 === 'owner') continue;
       if (p.state === 'talk') { p.face = (me.x - p.x) * rgt.x + (me.z - p.z) * rgt.z > 0 ? 1 : -1; continue; }
+      if (p.seat) { const q = p.seat, e = q.e; if (!placed.includes(e) || p.sk !== e.x + ',' + e.z + ',' + e.r) { npcUp(p); p.state = 'idle'; p.t = 1; } else { p.y = p.ch && p.ch.hipH ? q.y - p.ch.hipH * p.h * .9 + .05 : q.y - p.h * .45; p.t -= dt; p.alpha = 1; if (p.t <= 0 && S.mode === 'walk') { npcUp(p); p.stops = 0; p.state = 'idle'; p.t = .1; } } continue; }
+      if (SHOP && p.state === 'out') { p.t -= dt; if (p.t <= 0) { p.x = DX + (Math.random() < .5 ? -.5 : .5); p.z = RD + 6.5; p.lx = p.x; p.lz = p.z; p.hidden = false; p.alpha = 0; p.stops = 1 + Math.floor(Math.random() * 2); const tg = npcTarget(p); if (!npcWant(p) && !(tg && npcGo(p, tg[0], tg[1]))) { p.hidden = true; p.t = 5; } } continue; }
       if (p.state === 'out') { p.t -= dt; if (p.t <= 0) { const L = Math.random() < .5; p.x = L ? EX0 + 4 : EX1 - 4; p.z = RD + rnd(3.5, 5.5); p.hidden = false; p.alpha = 0; p.stops = 2 + Math.floor(Math.random() * 3); const tg = npcTarget(p); if (!tg || !npcGo(p, tg[0], tg[1])) { p.hidden = true; p.t = 3; } } continue; }
       p.alpha = Math.min(1, (p.alpha || 0) + dt * 2);
-      if (p.state === 'walk') { if (stepPerson(p, dt)) { p.state = 'idle'; p.t = rnd(3, 7); } }
-      else if (p.state === 'idle') { p.t -= dt; if (p.t <= 0) { p.stops--; if (p.stops <= 0) { const ex = Math.random() < .5 ? EX0 + 1 : EX1 - 2; if (npcGo(p, ex, RD + 4)) p.state = 'leave'; else p.t = 2; } else { const tg = npcTarget(p); if (!tg || !npcGo(p, tg[0], tg[1])) p.t = 2; } } }
-      else if (p.state === 'leave') { if (stepPerson(p, dt)) { p.hidden = true; p.state = 'out'; p.t = rnd(4, 12); } else if (p.x < EX0 + 3 || p.x > EX1 - 3) p.alpha = Math.max(0, Math.min(p.alpha, Math.min(p.x - EX0, EX1 - p.x) / 3)); }
+      if (p.state === 'walk') { if (stepPerson(p, dt)) { const q = p.want; p.want = null; if (q && !taken(q) && !(S.seat && Math.hypot(S.seat.x - q.x, S.seat.z - q.z) < .1)) npcSit(p, q); else { p.state = 'idle'; p.t = rnd(3, 7); } } }
+      else if (p.state === 'idle') { p.t -= dt; if (p.t <= 0) { p.stops--; if (p.stops <= 0) { const ex = SHOP ? Math.floor(DX - Math.random() * 1.900) : Math.random() < .5 ? EX0 + 1 : EX1 - 2; if (npcGo(p, SHOP ? clamp(ex, D0, D1 - 1) : ex, SHOP ? RD + 6 : RD + 4)) p.state = 'leave'; else p.t = 2; } else { if (SHOP && npcWant(p)) continue; const tg = npcTarget(p); if (!tg || !npcGo(p, tg[0], tg[1])) p.t = 2; } } }
+      else if (p.state === 'leave') { if (stepPerson(p, dt)) { p.hidden = true; p.state = 'out'; p.t = rnd(4, 12); } else if (SHOP) p.alpha = clamp((RD + 6.4 - p.z) * 1.6, .02, 1); else if (p.x < EX0 + 3 || p.x > EX1 - 3) p.alpha = Math.max(0, Math.min(p.alpha, Math.min(p.x - EX0, EX1 - p.x) / 3)); }
       /* 不要跟玩家疊在一起 */
       const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz), mind = .55; if (d < mind && d > .001 && p.state !== 'walk' && p.state !== 'leave') { const nx = p.x + dx / d * (mind - d), nz = p.z + dz / d * (mind - d); if (okAt(nx, nz, p.z)) { p.x = nx; p.z = nz; } }
     }
@@ -1097,7 +1120,7 @@ export function start(o) {
       const onBed = !mv && P.sleep && placed.some(e => e.k === 'catbed' && Math.hypot(e.g.position.x - P.x, e.g.position.z - P.z) < .4);
       P.g.position.set(P.x, onBed ? .1 : 0, P.z); if (P.curl) { P.curl.visible = !!onBed; P.stand.visible = !onBed; P.curl.scale.y = 1 + Math.sin(t * 1.5) * .025; P.tail.rotation.z = Math.sin(t * 1.6) * .16; P.tail.rotation.x = Math.sin(t * 1.1) * .22; } else P.g.scale.y = onBed ? .75 + Math.sin(t * 1.5) * .03 : 1; }
     /* 鏡頭 */
-    let tx = me.x, tz = me.z, ty = 1.1;
+    let tx = me.x, tz = me.z, ty = SHOP ? 1.35 : 1.1;
     if (S.mode === 'build') { edgePan(dt); if (S.bt) { tx = S.bt.x; tz = S.bt.z; } else { const b = panBase(); tx = b.x + S.pan.x; tz = b.z + S.pan.z; } ty = .4; }
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * (S.mode === 'build' && !(pd && (pd.pan0 || pd.dragItem)) ? 4 : 12)); S.cam.z += (tz - S.cam.z) * Math.min(1, dt * (S.mode === 'build' && !(pd && (pd.pan0 || pd.dragItem)) ? 4 : 12)); S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 4);
     const aspect = cw / ch, extra = aspect < 1.45 ? 1.45 / aspect : 1, dd = S.dist * extra * Math.max(RW / 10, RD / 8), pitch = S.mode === 'build' ? Math.max(.75, S.pitch) : S.pitch;
@@ -1121,6 +1144,7 @@ export function start(o) {
     roof.visible = !indoor; ceil.visible = indoor && S.fpK > .5;
     if (homeDoor) { const near = Math.hypot(me.x - DX, me.z - RD) < 1.9 || !S.inside; homeDoor.rotation.y += ((near ? 1.65 : 0) - homeDoor.rotation.y) * Math.min(1, dt * 6); }
     const low = S.low = { back: indoor && camPos.z < 0, front: indoor && camPos.z > RD, left: indoor && camPos.x < 0, right: indoor && camPos.x > RW };
+    if (SHOP && low.front !== S.lowF) { S.lowF = low.front; walls.front.forEach(g => g.traverse(m => { if (m.isMesh && Array.isArray(m.material) && m.material[4] && m.material[4].map || m.fmap) { m.fmap = m.fmap || m.material[4]; m.material[4] = low.front ? edgeM : m.fmap; } })); }
     for (const k in walls) { const lo = low[k]; for (const g of walls[k]) { const ty2 = lo ? .14 : 1; g.scale.y += (ty2 - g.scale.y) * Math.min(1, dt * 10); } }
     for (const e of placed) if (IT[e.k].L === 'wall') { const side = wallSide(e.r); e.g.visible = !low[side] || !indoor; }
     facade.visible = !low.front;
@@ -1138,8 +1162,8 @@ export function start(o) {
       p.grp.position.set(p.x, (p.y || 0) + bob, p.z); p.m.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), tilt * p.face + sleep);  /* 對每個人算轉向，第一人稱才不會看到側面一條線 */ p.m.scale.set(w * p.face * (2 - sq), h * sq, 1);
       p.mat.opacity = p.alpha == null ? 1 : p.alpha; p.sh.position.set(p.x, .025, p.z); p.sh.scale.set(w * .7, w * .4, 1);
       }
-      if (p.tag) { p.tag.position.set(p.x, h + .3, p.z); p.tag.material.opacity = p.alpha == null ? 1 : p.alpha; }
-      if (p.bub) { p.bub.position.set(p.x, h + (p.tag ? .82 : .45) + Math.sin(t * 2.3 + p.ph) * .06, p.z); }
+      if (p.tag) { p.tag.position.set(p.x, h + .3 + (p.isMe ? 0 : p.y || 0), p.z); p.tag.material.opacity = p.alpha == null ? 1 : p.alpha; }
+      if (p.bub) { p.bub.position.set(p.x, h + (p.isMe ? 0 : p.y || 0) + (p.tag ? .82 : .45) + Math.sin(t * 2.3 + p.ph) * .06, p.z); }
     }
     /* 動畫：燈籠、魚、招財貓、唱片、時鐘、禮物盒、暖簾、花瓣、金幣 */
     nor.rotation.x = Math.sin(t * 1.7) * .05;
@@ -1148,6 +1172,7 @@ export function start(o) {
     for (const e of placed) {
       const u = e.g.userData;
       if (u.glows) for (const g of u.glows) g.material.opacity = (g.userData.o0 || (g.userData.o0 = g.material.opacity)) * (.85 + .15 * Math.sin(t * 5 + e.x * 1.7));
+      if (u.steam) for (const m of u.steam) { const v = m.userData, k = (t * .32 + v.k + e.x * .13) % 1; m.position.set(v.x + Math.sin(k * 5 + v.k * 9) * .035 * v.s, v.y + k * .42 * v.s, v.z); m.scale.setScalar((.12 + k * .26) * v.s); m.material.opacity = Math.sin(k * Math.PI) * .42; }
       if (u.swing) u.swing.rotation.z = Math.sin(t * 1.5 + e.x) * .06;
       if (u.wave) u.wave.rotation.x = -.6 + Math.sin(t * 4) * .5;
       if (u.fish) u.fish.forEach((f, i) => { const a = t * (.6 + i * .2) + i * 2; f.position.x = Math.cos(a) * .2; f.position.z = Math.sin(a) * .12; f.rotation.y = -a + Math.PI / 2 * (i % 2 ? 1 : -1); });

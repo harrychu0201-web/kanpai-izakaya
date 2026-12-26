@@ -43,6 +43,8 @@ export function makeHomeLook(C) {
   C.sun.color.set(night ? '#ffe4c6' : dusk ? '#ffb877' : '#fff0d2'); C.sun.intensity = night ? .8 : dusk ? 1.7 : 2;
   C.sun.position.set(DX - 6, night ? 13 : 11, RD / 2 - 6); C.sun.target.position.set(DX, 0, RD / 2); scene.add(C.sun.target);
   const R = C.renderer; R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap; R.shadowMap.autoUpdate = false; C.sun.castShadow = true; const sc = C.sun.shadow; sc.mapSize.set(1024, 1024); sc.radius = 5; sc.bias = -.0006; sc.normalBias = .03; const ext = Math.max(RW, RD) * .78 + 1; Object.assign(sc.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 34 }); sc.camera.updateProjectionMatrix();
+  /* 店：燈一直開著，外面再亮，屋裡都是燈籠的暖色，牆角沉下去 */
+  if (C.shop) { C.hemi.color.set(night ? '#f0c8a4' : dusk ? '#ffdab4' : '#ffeacf'); C.hemi.groundColor.set(night ? '#6a4230' : '#9a6c48'); C.hemi.intensity = night ? 1.1 : dusk ? 1.45 : 1.75; C.sun.color.set(night ? '#ffd2a0' : dusk ? '#ffb877' : '#ffe6c2'); C.sun.intensity = night ? .85 : dusk ? 1.25 : 1.45; }
   C.doorL.intensity = night ? 5 : 0;
 
   /* ── 屋裡：牆腳和牆角的暗、窗光 ── */
@@ -64,21 +66,21 @@ export function makeHomeLook(C) {
       const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('uv', new Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2)); g.setIndex([0, 2, 1, 1, 2, 3]); const b = new Mesh(g, beamM); b.renderOrder = 1; root.add(b); decor.push(b); }
     /* 兩盞暖光跟著真的檯燈、立燈 */
     const L = placed.filter(e => IT[e.k].lit && e.k !== 'tv').sort((a, b) => (b.k === 'flamp') - (a.k === 'flamp')).slice(0, 2);
-    C.warm.forEach((w, i) => { const e = L[i], k = night ? 1 : dusk ? .4 : .1; w.color.set('#ffc07c'); w.decay = 1.05; if (e) { w.position.set(e.g.position.x, e.g.position.y + (e.k === 'flamp' ? 1.7 : .75), e.g.position.z); w.position.x += (RW / 2 - w.position.x) * .1; w.position.z += (RD / 2 - w.position.z) * .1; w.distance = 10; w.intensity = (e.k === 'flamp' ? 5.6 : 4) * k; } else { w.position.set(RW * (i ? .7 : .3), 2.6, RD * .5); w.distance = 10; w.intensity = 9 * k; } });
-    const gk = night ? .45 : dusk ? .4 : .16; for (const e of placed) for (const q of e.g.userData.glows || []) { const u = q.userData; if (u.o1 == null) u.o1 = u.o0 || q.material.opacity; u.o0 = u.o1 * gk; }
+    C.warm.forEach((w, i) => { const e = L[i], k = night ? 1 : dusk ? .4 : .1; w.color.set(C.shop ? '#ffc68c' : '#ffc07c'); w.decay = 1.05; if (C.shop) { const f = night ? 1 : dusk ? .8 : .5; if (i || !e) w.position.set(RW * (e || !i ? .5 : .75), 2.55, RD * .3); else w.position.set(e.g.position.x * .8 + RW * .1, e.g.position.y + 1.5, e.g.position.z * .8 + RD * .1); w.distance = 11; w.intensity = (i || !e ? 7.5 : 5) * f; return; } if (e) { w.position.set(e.g.position.x, e.g.position.y + (e.k === 'flamp' ? 1.7 : .75), e.g.position.z); w.position.x += (RW / 2 - w.position.x) * .1; w.position.z += (RD / 2 - w.position.z) * .1; w.distance = 10; w.intensity = (e.k === 'flamp' ? 5.6 : 4) * k; } else { w.position.set(RW * (i ? .7 : .3), 2.6, RD * .5); w.distance = 10; w.intensity = 9 * k; } });
+    const gk = C.shop ? (night ? .7 : dusk ? .6 : .38) : night ? .45 : dusk ? .4 : .16; for (const e of placed) for (const q of e.g.userData.glows || []) { const u = q.userData; if (u.o1 == null) u.o1 = u.o0 || q.material.opacity; u.o0 = u.o1 * gk; }
     for (const e of placed) e.g.traverse(m => { if (m.isMesh && m.material && m.material.isMeshLambertMaterial) { m.castShadow = IT[e.k].L !== 'wall' && IT[e.k].L !== 'rug'; m.receiveShadow = true; } });
     R.shadowMap.needsUpdate = true;
   }
   return { night, dusk, sync, root };
 }
 /* 牆：下面和兩端的牆角暗一點、上面收一條木邊；晚上整面沉下來 */
-export function shadeWall(x, w, h) { const e = Math.min(90, w * .12); for (const [a, b, X] of [[0, e, 0], [w, w - e, w - e]]) { const g = x.createLinearGradient(a, 0, b, 0); g.addColorStop(0, 'rgba(110,66,36,.30)'); g.addColorStop(1, 'rgba(110,66,36,0)'); x.fillStyle = g; x.fillRect(X, 0, e, h); } const g = x.createLinearGradient(0, h, 0, h - 60); g.addColorStop(0, 'rgba(110,66,36,.28)'); g.addColorStop(1, 'rgba(110,66,36,0)'); x.fillStyle = g; x.fillRect(0, h - 60, w, 60); x.fillStyle = '#a87a50'; x.fillRect(0, h - 9, w, 9); }
+export function shadeWall(x, w, h, shop) { const e = Math.min(90, w * .12); for (const [a, b, X] of [[0, e, 0], [w, w - e, w - e]]) { const g = x.createLinearGradient(a, 0, b, 0); g.addColorStop(0, 'rgba(110,66,36,.30)'); g.addColorStop(1, 'rgba(110,66,36,0)'); x.fillStyle = g; x.fillRect(X, 0, e, h); } const g = x.createLinearGradient(0, h, 0, h - 60); g.addColorStop(0, 'rgba(110,66,36,.28)'); g.addColorStop(1, 'rgba(110,66,36,0)'); x.fillStyle = g; x.fillRect(0, h - 60, w, 60); x.fillStyle = shop ? '#5f3c28' : '#a87a50'; x.fillRect(0, h - 9, w, 9); }
 
 /* ── 介面：跟戶外同一套米色圓鈕（docs/ISLAND_STYLE.md） ── */
-const P = { build: '<path d="M4.500 4h12a1.500 1.500 0 0 1 1.500 1.500v2A1.500 1.500 0 0 1 16.500 9h-12A1.500 1.500 0 0 1 3 7.500v-2A1.500 1.500 0 0 1 4.500 4z"/><path d="M18 6.500h2.500V12H11.500v3M10 15h3v6h-3z"/>', board: '<path d="M4 5.500h16v11H12l-4.500 4v-4H4z"/><path d="M8 9.500h8M8 12.500h5"/>', fp: '<path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', main: '<path d="M13.500 4H5.500v16h8M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>' };
+const P = { name: '<path d="M4 5.500h16v9H4z"/><path d="M8 10h8M9 14.500V20M15 14.500V20"/>', build: '<path d="M4.500 4h12a1.500 1.500 0 0 1 1.500 1.500v2A1.500 1.500 0 0 1 16.500 9h-12A1.500 1.500 0 0 1 3 7.500v-2A1.500 1.500 0 0 1 4.500 4z"/><path d="M18 6.500h2.500V12H11.500v3M10 15h3v6h-3z"/>', board: '<path d="M4 5.500h16v11H12l-4.500 4v-4H4z"/><path d="M8 9.500h8M8 12.500h5"/>', fp: '<path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', main: '<path d="M13.500 4H5.500v16h8M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>' };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
 const bt = (attr, k, n, on) => `<button class="hk${on ? ' on' : ''}" type="button" ${attr}><i>${ico(k)}</i>${n}</button>`;
-export const homeHud = (mode, own, host, fp) => mode === 'build' ? `<button class="hdone" type="button" data-h3="done">${ico('done')}完成</button>` : (own ? bt('data-h3="build"', 'build', '布置') : '') + (host ? '' : bt('data-h3="board"', 'board', own ? '留言板' : '留言')) + bt('data-h3="fp"', 'fp', '視角', fp) + bt('data-act="h3back"', 'main', '回首頁');
+export const homeHud = (mode, own, host, fp, shop) => mode === 'build' ? `<button class="hdone" type="button" data-h3="done">${ico('done')}完成</button>` : (own ? bt('data-h3="build"', 'build', '布置') + (shop ? bt('data-h3="rename"', 'name', '店名') : '') : '') + (host ? '' : bt('data-h3="board"', 'board', own ? '留言板' : '留言')) + bt('data-h3="fp"', 'fp', '視角', fp) + bt('data-act="h3back"', 'main', '回首頁');
 export const HOMECSS = `
 .home3.hin .twtop{display:none}
 .home3.hin .h3info{left:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));top:14px;display:flex;align-items:center;gap:10px;height:52px;box-sizing:border-box;max-width:46%;background:#fbf4e4f0;color:#4a4034;border:0;border-radius:999px;padding:0 20px 0 16px;box-shadow:0 2px 10px #5a402030;font-size:17px;line-height:1;white-space:nowrap}
@@ -96,5 +98,6 @@ export const HOMECSS = `
 .home3.hin :is(.h3top,.h3hint){background:#fbf4e4f0;color:#4a4034;border:0;box-shadow:0 2px 10px #5a402030}
 .home3.hin .h3sel .h3b{border:0;background:#fbf4e4;color:#4a4034;font-weight:700;box-shadow:0 3px 12px #5a402040}.home3.hin .h3sel .h3b.hot{background:#efc981}
 .home3.hin .h3pan{border:0;background:#fbf4e4;color:#4a4034;border-radius:26px;box-shadow:0 10px 36px #3a281860}
+.home3.hin .h3pan :is(input,textarea){border:2px solid #dcc79c;border-radius:14px;background:#fffaf0;color:#4a4034}
 @media (max-height:520px){.home3.hin .h3info{height:40px;top:12px;font-size:14px;padding:0 16px 0 13px;gap:8px}.home3.hin .h3info b{font-size:15.500px}.home3.hin .h3hud{gap:10px;top:10px}.hk,.hk i{width:50px}.hk i{height:50px}.hk{font-size:12.500px;gap:2px}.hk svg{width:26px;height:26px}.hdone{height:52px;font-size:17px;padding:0 20px 0 14px}}
 `;
