@@ -749,7 +749,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const RESIDENTS = HOUSES.filter(h => !h.own).map(h => h.npc);
   const crowd = makeCrowd(mobile), hourIn = new Date().getHours() + new Date().getMinutes() / 60;   /* 島上多少人：crowd.js */
   const pool = NPCS.filter(d => o.walk && o.walk[d.spr] && d.spr !== 'robot' && d.spr !== 'mob4' && !RESIDENTS.includes(d.spr)).sort(() => Math.random() - .5).slice(0, crowd.regulars(hourIn));
-  pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 1, resident:d.spr }); p.d = d; p.sp = d.sp * .9; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
+  pool.forEach(d => { const p = mkPerson(o.walk[d.spr], d.h, { bubble: 1, resident:d.spr }); p.d = d; p.sp = d.sp * .8; let ni; do { ni = Math.floor(Math.random() * NODES.length); } while (!NODES[ni].n.length); p.x = NODES[ni].x + rnd(-1, 1); p.z = NODES[ni].z + rnd(-1, 1); p.node = ni; p.state = 'idle'; p.t = rnd(0, 3); npcs.push(p); });
   /* 住戶：不在家的人真的站在他說的地方 */
   const today = () => String(cb.today ? cb.today() : Math.floor(Date.now() / 864e5));
   let G = null;
@@ -1199,7 +1199,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   }
   const CAMBOX = [...houseObjs.map(h => [h.x - HW / 2 - .3, h.z - (h.f === 2 ? -.6 : .6) - HD / 2 - .3, h.x + HW / 2 + .3, h.z - (h.f === 2 ? -.6 : .6) + HD / 2 + .3, 4.6]), ...SHOPS.map(s => [s.x - 3.6, s.z - 3, s.x + 3.6, s.z + 2.6, 5]), [STALL.x - 2.7, STALL.z - 1.9, STALL.x + 2.7, STALL.z + 1.4, 3.4]];
   const inWall = (x, y, z) => { for (const b of CAMBOX) if (!b[5] && y < b[4] && x > b[0] && x < b[2] && z > b[1] && z < b[3]) return true; return false; };
-  const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
+  const WALK = 1.5, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); pad.appendChild(jumpBtn); dock.appendChild(pad); }
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors) return; if (S.lost) return;

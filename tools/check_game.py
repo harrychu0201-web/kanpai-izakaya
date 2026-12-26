@@ -3186,7 +3186,7 @@ def sc_homelife(b, base):
         if not life().get('bag', {}).get(sh['k']):
             raise AssertionError('撿貝殼沒有進背包：%s' % life())
         # 用走的走到碼頭盡頭
-        tp(10, 40); pg.keyboard.down('s'); W(7000); pg.keyboard.up('s'); W(600)
+        tp(10, 40); pg.keyboard.down('Shift'); pg.keyboard.down('s'); W(9000); pg.keyboard.up('s'); pg.keyboard.up('Shift'); W(600)
         if not pg.is_visible('.lfact'):
             raise AssertionError('走到碼頭沒有出現釣魚按鈕：%s' % ev("HOME3.probe().me"))
         tp(10.4, 52.2); W(500)   # 走到底會剛好站進「看看壞掉的棧橋」那一小圈，往旁邊一步
@@ -3454,7 +3454,7 @@ def sc_islandmove(b, base):
         for x, y in ((500, 250), (640, 130), (430, 330), (420, 120), (700, 260)):
             T('touchStart', (x, y)); T('touchEnd'); W(500)
         q = ws(); must((p['x'], p['z']) == (q['x'], q['z']) and not q['tgt'], '點一下還是會自己走：%s → %s' % (p, q))
-        for dist, lo, hi in ((25, 1, 2), (60, 5.5, 6.5)):
+        for dist, lo, hi in ((25, .4, 1.1), (60, 5.5, 6.5)):
             E("HOME3.teleport(0,14)"); T('touchStart', (110, 280)); T('touchMove', (110, 280 + dist)); W(1300); s = st(); T('touchEnd'); W(500)
             must(lo < s['spd'] < hi and (s['fast'] > .5) == (dist == 60), '搖桿推 %d 的速度不對：%s' % (dist, s)); must(st()['spd'] == 0, '放開搖桿沒有停')
             if dist == 60: must(s['puffs'] > 0, '快走沒有灰塵')

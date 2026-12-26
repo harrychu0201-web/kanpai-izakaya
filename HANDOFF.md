@@ -13,10 +13,14 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
-C64 · Claude 等 Harry 看影片 · 我的島走路、跑步動作重做（Harry 2026/12/26「一頓一頓」→「還是有點不自然」→「看一下其他作品的走路方式」）。預覽分支 `preview/smooth-gait`，還沒上線。動 `dev/home3d/` 的 `gait.js`（重寫）、`residents.js`（多了腳踝、手肘）、`islandLooks.js`、`avatar.js`、`island.js`（轉彎傾斜、快走門檻）、`hop.js`（灰塵跟著腳步變慢）、新增 `tools/gait_test.mjs`。
-- 參考：KayKit Adventurers（CC0，只量數字，沒有放進遊戲）、Mixamo 的走跑、動森動圖。同速度下人家一秒 2～3 步，我們舊版 4～6 步。
-- 移動速度沒改（3／6）。新版平常約 2.4 步、快跑約 2.8 步，靠騰空；慢慢推搖桿和居民散步才是真的走。
-- 測過：gait_test、residents、islandmove、sit、avatar、islandcam、fishing。`home3d` 在「再進店」沒過，主分支同樣沒過，跟這次無關，原因未查。沒測：真機。
+C64 · Claude 等 Harry 看影片；**姿勢微調 Harry 打算請 GPT（Codex）接手** · 我的島走路、跑步，膝蓋和腰會彎（Harry 2026/12/26「沒有膝蓋的原因」「上半身不會移動」→「你先放，我想說叫 GPT 調姿勢的部分」）。預覽分支 `preview/smooth-gait`，還沒上線。
+- **原因**：褲管整條只跟大腿、背心整塊只跟胸口，關節有轉、衣服不會彎。`dev/home3d/bend.js`（新）把褲管和身體切成一圈圈，膝蓋、腰各加一個轉一半的關節；圍裙下半部跟著大腿。小夜、小美、所有居民都換了。新衣服併網格時要走這裡。
+- **要調樣子只改 `dev/home3d/gaitPoses.js`**（新）：`TUNE` 是整體倍率（先調這裡），`POSES` 是走、跑各 16 格的角度，每行都有中文說明。右手右腳自動左右相反。不要動 `gait.js`（公式：步數照腿長算、腳踩地、起步停下、轉彎、跳）。
+- 改完：`node tools/gait_test.mjs` → `dev/home3d/build.sh <node_modules>` → 更新 index.html 的 `img/home3d-<hash>.js` → 錄影片給 Harry 看。上線要 Harry 點頭。
+- 動作來源：Mesh2Motion（CC0）的 walk-happy、jog（Harry 看過的 3 號、6 號），走路的胸口動作另外加大。
+- 移動速度：平常走路 3 → 1.5，快跑 6 不變；居民慢一成（慢跑的人不變）。
+- 測過：gait_test、residents、islandmove、sit、avatar、islandcam、fishing；小夜、小美、捏的角色和 6 位居民的走、跑、坐、跳、揮手看過截圖。`home3d` 上次在「再進店」沒過（主分支也一樣），這次沒重跑。`homelife` 釣海魚、池魚都過，最後按門鈴的卡片關不掉那步沒過，主分支同樣沒過。沒測：真手機、真電腦。
+- 檢查跟著改：`islandmove` 走路速度的標準、`homelife` 走去碼頭改用跑的。
 - 變快的部分由別的對話處理，這裡不動。
 
 C63 · Claude 進行中，等 Harry 看影片 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。預覽分支 `preview/friends-walk`，還沒上線（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。

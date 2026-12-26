@@ -5,6 +5,7 @@ import { fitHead, chinLift } from './headProfile.js';
 import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Bone,Skeleton,SkinnedMesh,Sphere,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry,Matrix4,Box3} from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {makeGait} from './gait.js';
+import {rings,kneeCuts,waistCuts,kneeW,bodyW,kneeZ,pack} from './bend.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // 底模、頭髮、上衣、下身、配件
@@ -62,7 +63,7 @@ export async function resident(spec,p){
  const color=h=>new Color('#'+h);
  const model=base.scene; model.updateMatrixWorld(true);
  for(const name of ['hips','Head','leftUpperArm','rightUpperArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']){
-   const g=new Bone();g.name=name;g.position.copy(model.getObjectByName(name).getWorldPosition(new Vector3()));
+   const g=new Bone();g.name=name;g.position.copy(model.getObjectByName(name==='hips'?'spine':name).getWorldPosition(new Vector3()));   // 上半身以腰為中心轉
    joints[name]=g;body.add(g);batches.set(g,{P:[],N:[],C:[],I:[]});
  }
  const {Head:H,hips:B}=joints;
@@ -219,14 +220,25 @@ export async function resident(spec,p){
    const g=new Bone();g.name=side+to;g.position.copy(model.getObjectByName(side+to).getWorldPosition(new Vector3()));
    body.add(g);joints[side+to]=g;tips[side+from]={g,band,b:batches.size+Object.keys(tips).length};
  }
- for(const [g,{P,N,C,I}] of batches){
-   const at=all.P.length/3, b=bones.push(g)-1;
-   for(let i=0;i<P.length;i+=3){all.P.push(P[i]+g.position.x,P[i+1]+g.position.y,P[i+2]+g.position.z);const tip=tips[g.name],y=tip?P[i+1]+g.position.y-tip.g.position.y:1,w=tip?Math.round(255*Math.max(0,Math.min(1,.5-y/tip.band))):0;
-     all.S.push(b,tip?tip.b:0,0,0);all.W.push(255-w,w,0,0);}
-   for(const v of N)all.N.push(v);
-   for(const v of C)all.C.push(v);
-   for(const i of I)all.I.push(i+at);
+ // 膝蓋、腰（2026/12/26 Harry「沒有膝蓋」「上半身不會移動」）：褲管和身體切成一圈圈，跟著上下兩段一起彎，做法在 bend.js。
+ const J={}, extra=(name,at)=>{const g=new Bone();g.name=name;g.position.copy(at);body.add(g);return g};
+ { let i=0;for(const g of batches.keys())J[g.name]=i++; for(const q of Object.values(tips))J[q.g.name]=q.b; }
+ const spineY=B.position.y,hipY=joints.leftUpperLeg.position.y,kneeY=joints.leftLowerLeg.position.y,half=[];
+ for(const [n,j] of [['waist',B],['leftKnee',joints.leftLowerLeg],['rightKnee',joints.rightLowerLeg]]){const g=extra(n,j.position);half.push([g,j]);J[n]=Object.keys(J).length;}
+ const pelvis=extra('pelvis',new Vector3(0,hipY,0));J.pelvis=Object.keys(J).length;
+ for(const [g,b0] of batches){
+   const at=all.P.length/3, b=bones.push(g)-1, side=g.name.endsWith('UpperLeg')?g.name.slice(0,-8):'', torso=g===B;
+   let geo=new BufferGeometry();for(const [k,a] of [['position',b0.P],['normal',b0.N],['color',b0.C]])geo.setAttribute(k,new Float32BufferAttribute(a,3));geo.setIndex(b0.I);geo.translate(g.position.x,g.position.y,g.position.z);
+   if(side)geo=rings(geo,kneeCuts(kneeY));else if(torso)geo=rings(geo,waistCuts(spineY,hipY));
+   const P=geo.attributes.position.array,tip=tips[g.name],ids=side?[g.name,side+'Knee',side+'LowerLeg']:['hips','waist','pelvis','leftUpperLeg','rightUpperLeg'];
+   for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1];all.P.push(x,y,side?kneeZ(y,P[i+2],kneeY):P[i+2]);
+     if(side||torso)for(const [w,q] of pack(side?kneeW(y,kneeY):bodyW(x,y,spineY,hipY))){all.S.push(J[ids[q]]);all.W.push(w)}
+     else{const w=tip?Math.round(255*Math.max(0,Math.min(1,.5-(y-tip.g.position.y)/tip.band))):0;all.S.push(b,tip?tip.b:0,0,0);all.W.push(255-w,w,0,0)}}
+   for(const v of geo.attributes.normal.array)all.N.push(v);
+   for(const v of geo.attributes.color.array)all.C.push(v);
+   for(const i of geo.index.array)all.I.push(i+at);
  }
+ for(const g of [...half.map(h=>h[0]),pelvis])bones[J[g.name]]=g;
  for(const q of Object.values(tips))bones[q.b]=q.g;
  const geo=new BufferGeometry(), weight=new Uint8Array(all.W);
  for(const [key,a] of [['position',all.P],['normal',all.N],['color',all.C]])geo.setAttribute(key,new Float32BufferAttribute(a,3));
@@ -237,7 +249,8 @@ export async function resident(spec,p){
  fitHead(H, .032, .019);
  // 範圍寫死，免得每人進場時逐點計算；留寬一點，揮手、坐下、拿柺杖都在裡面。
  skin.boundingSphere=new Sphere(new Vector3(0,.85,0),1.35);
- for(const side of ['left','right']){joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);joints[side+'LowerLeg'].attach(joints[side+'Foot']);joints[side+'UpperArm'].attach(joints[side+'LowerArm']);}
+ half.slice(1).forEach(([g],i)=>joints[(i?'right':'left')+'UpperLeg'].attach(g));B.attach(H);
+ for(const side of ['left','right']){B.attach(joints[side+'UpperArm']);joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);joints[side+'LowerLeg'].attach(joints[side+'Foot']);joints[side+'UpperArm'].attach(joints[side+'LowerArm']);}
  const seed=p.ph;
  let wave=0,cool=0;
  const bb=new Box3().setFromArray(batches.get(joints.leftLowerLeg).P);   // 小腿到鞋底（以膝蓋為原點）的大小，走路要用
@@ -252,17 +265,18 @@ export async function resident(spec,p){
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
    for(const [i,side,s] of [[0,'left',1],[1,'right',-1]]){
      const arm=joints[side+'UpperArm'], a=g.arms[i], held=carry&&i===0, out=p.sit||p.fishing?0:held?.05:a.out*(s<0?1-lift:1);
-     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*(.07+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
-     joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
+     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),p.sit||p.fishing||held?0:s*a.tw*(s<0?1-lift:1),s*(.07*(1-g.k)+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
+     joints[side+'UpperLeg'].rotation.set(p.sit?-1.5:-g.legs[i].f,0,p.sit?0:s*g.legs[i].out);
      joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
      joints[side+'Foot'].rotation.x=p.sit?0:g.legs[i].foot;
      joints[side+'LowerArm'].rotation.x=p.sit||p.fishing?0:-a.el*(held?.4:1);
    }
-   H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze-g.pel;
+   H.rotation.y=p.greeting||p.nod>0?g.hturn:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze+g.hturn;
    H.rotation.x=-chinLift+.022*breath+g.head+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
    H.rotation.z=g.roll;
-   B.rotation.y=g.twist;
+   B.rotation.set(g.cl,g.twist,g.cr);
    body.rotation.set(g.lean,g.pel,g.sway);
    body.position.set(g.side,-.007+.003*breath-g.drop,g.fwd);
+   for(const [b,j] of half)b.quaternion.identity().slerp(j.quaternion,.5);
  },dispose(){skin.skeleton.dispose();root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }

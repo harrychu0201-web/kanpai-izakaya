@@ -483,6 +483,9 @@ function solveCons(A) {
 }
 /* 擺姿勢：w=走路程度、ph=步伐相位 */
 function setRot(r, x, y, z) { if (!r) return; E.set(x, y, z, 'XYZ'); Q.setFromEuler(E); /* local = rest * inv(restWorld) * Q * restWorld */ Q2.copy(r.iwq).multiply(Q).multiply(r.wq); r.b.quaternion.copy(r.lq).multiply(Q2); }
+/* gait.js 的手臂角度是「手垂著」算的，VRM 站姿是手平舉，先放下來再套 */
+const DOWN = [-1, 1].map(s => new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), s * Math.PI / 2));
+function setArm(r, x, y, z, i) { if (!r) return; E.set(x, y, z, 'ZXY'); Q.setFromEuler(E).multiply(DOWN[i]); Q2.copy(r.iwq).multiply(Q).multiply(r.wq); r.b.quaternion.copy(r.lq).multiply(Q2); }
 function pose(A, moving, t, o2) {
   const R = A.rig; if (!R) return; o2 = o2 || {};
   const br = Math.sin(t * 2.2) * .02, arm = 1.18;
@@ -491,7 +494,7 @@ function pose(A, moving, t, o2) {
   if (sit) { setRot(R.leftUpperLeg, -1.5, 0, .06); setRot(R.rightUpperLeg, -1.5, 0, -.06); setRot(R.leftLowerLeg, o2.low ? .12 : 1.45, 0, 0); setRot(R.rightLowerLeg, o2.low ? .12 : 1.45, 0, 0); }
   else if (lie) { setRot(R.leftUpperLeg, 0, 0, .04); setRot(R.rightUpperLeg, 0, 0, -.04); setRot(R.leftLowerLeg, 0, 0, 0); setRot(R.rightLowerLeg, 0, 0, 0); }
   else if (g) {   /* 走路動作一律看 gait.js */
-  setRot(R.leftUpperLeg, -g.legs[0].f, 0, 0); setRot(R.rightUpperLeg, -g.legs[1].f, 0, 0);
+  setRot(R.leftUpperLeg, -g.legs[0].f, 0, g.legs[0].out); setRot(R.rightUpperLeg, -g.legs[1].f, 0, -g.legs[1].out);
   setRot(R.leftLowerLeg, g.legs[0].knee, 0, 0); setRot(R.rightLowerLeg, g.legs[1].knee, 0, 0);
   }
   if (g) { setRot(R.leftFoot, g.legs[0].foot, 0, 0); setRot(R.rightFoot, g.legs[1].foot, 0, 0); }
@@ -499,13 +502,13 @@ function pose(A, moving, t, o2) {
   if (sit) { setRot(R.leftUpperArm, -.55, 0, -arm + .12); setRot(R.rightUpperArm, -.55, 0, arm - .12); setRot(R.leftLowerArm, 0, -1.1, 0); setRot(R.rightLowerArm, 0, 1.1, 0); }
   else {
   const a = g ? g.arms : [{ f: 0, out: 0 }, { f: 0, out: 0 }];
-  setRot(R.leftUpperArm, -a[0].f, 0, -arm + br + a[0].out * .8); setRot(R.rightUpperArm, -a[1].f, 0, arm - br - a[1].out * .8);
+const o0 = (Math.PI / 2 - arm + br) * (1 - w); setArm(R.leftUpperArm, -a[0].f, a[0].tw || 0, o0 + a[0].out, 0); setArm(R.rightUpperArm, -a[1].f, -(a[1].tw || 0), -o0 - a[1].out, 1);
   setRot(R.leftLowerArm, 0, -.05 - (g ? g.arms[0].el : .1), 0); setRot(R.rightLowerArm, 0, .05 + (g ? g.arms[1].el : .1), 0);
   }
   if (o2.hold) { setRot(R.rightUpperArm, -1.05, .35, arm - .35); setRot(R.rightLowerArm, 0, .75, 0); }   /* 拿著竹籤往前伸 */
   if (o2.wave > 0 && !lie) { const k = Math.min(1, (1.7 - o2.wave) * 6, o2.wave * 5); q = o2.waveL ? -1 : 1, N = o2.waveL ? 'left' : 'right'; setRot(R[N + 'UpperArm'], 0, 0, q * (arm - k * 1.95)); setRot(R[N + 'LowerArm'], 0, q * .15 * (1 - k), -q * k * (.75 + .38 * Math.sin(t * 13))); }   /* 揮手 */
-  setRot(R.spine, .03 * w + br * .5, g ? g.twist : 0, 0);
-  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -chinLift + (g ? g.head : 0) + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist + g.pel : 0), g ? g.roll : 0);
+  setRot(R.spine, (g ? g.cl : 0) + br * .5, g ? g.twist : 0, g ? g.cr : 0);
+  setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -chinLift + (g ? g.head : 0) + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) + (g ? g.hturn : 0), g ? g.roll : 0);
   if (g) { A.body.rotation.set(g.lean, g.pel, g.sway); A.body.position.set(g.side, A.bodyY - g.drop, g.fwd); }
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */
