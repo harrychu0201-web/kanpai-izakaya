@@ -48,8 +48,6 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 #guide img{display:block;width:100%;height:104px;object-fit:cover;border-radius:5px;margin-bottom:3px}
 #guide.shut button{width:auto;height:46px;padding:0 13px;font-size:15px}
 .chip.want,.ctlbtn.want{outline:3px solid #d2472b;outline-offset:-1px}
-#knifetag{position:absolute;left:0;top:0;min-width:64px;height:44px;padding:0 12px;border-radius:11px;font-size:15px;font-weight:800;background:#fff8e8;color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px var(--ink);pointer-events:auto}
-#knifetag.on{color:#fffaf1;background:linear-gradient(#cf4c34,#a72c20);border-color:#521e11}
 .stlab{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:20px;background:rgba(30,16,10,.66);border:1px solid rgba(255,200,140,.28);font-size:13px;white-space:nowrap;pointer-events:none}
 .stlab b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#7a4a26;color:#fff;font-size:13px;flex:none}
 .stlab .bar{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
@@ -249,7 +247,7 @@ body[data-view=over] .ctlbtn{background:#a83523;color:white}
   <div class="jcard"><h3>招牌菜工房</h3>
     <p><strong>小夜</strong>　今天換你掌廚！你想讓客人記住哪道菜？</p>
     <ol><li>帶著 <b>¥600</b> 去市場買菜，從冰箱拿到備料盤。</li>
-      <li>點一下刀子拿起來，手指劃到哪就切到哪。</li>
+      <li>點一下刀子拿起來，手指劃到哪就切到哪，再點一下放回去。</li>
       <li>沒拿刀時，<b>拖＝拿一塊，長按＝整份</b>。</li>
       <li>點旋鈕開火，在鍋裡拖來拖去就是翻炒，好了按「盛起」。</li>
       <li>到餐桌擺盤，拿調味料劃過盤子，讓三位客人試吃。</li></ol>
@@ -277,7 +275,7 @@ body[data-view=over] .ctlbtn{background:#a83523;color:white}
   var boy=document.getElementById('bootBoy'),seen=boy.complete?performance.now():0,STAY=1500;
   boy.addEventListener('load',function(){seen=seen||performance.now()});
   var active=true,url=new URL(location.href),compat=url.searchParams.get('compat')==='1';
-  var file='kitchen-cbfe552e.js';
+  var file='kitchen-c27b0a25.js';
   function restart(simple){
     if(simple)url.searchParams.set('compat','1');
     else url.searchParams.delete('compat');

@@ -107,7 +107,7 @@ export function release(s, fresh, opt = {}) {
     const { b, m, isNew } = o, g = m.geometry; b.g.updateMatrixWorld(true);
     if (!g.boundingBox) g.computeBoundingBox();
     const c = g.boundingBox.getCenter(new V()), home = b.g.localToWorld(c.clone()).sub(origin), k = b.size, q = b.g.quaternion;
-    const free = !b.loose && parts.length < MAX_MOVING && (!loose || loose.has(m));
+    const free = !b.loose && !b.mix && parts.length < MAX_MOVING && (!loose || loose.has(m));
     const list = shapes(world, g, c, k, opt.flat && opt.flat(b), b.meshes.length > 8);
     if (!list.length) continue;
     total++;
