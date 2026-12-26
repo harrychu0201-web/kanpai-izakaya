@@ -98,7 +98,7 @@ class Ctx:
         if style:
             ls['izakaya-style'] = style
         if not fsask:  # 第一次開店的全螢幕詢問（2026-12-11）只在 sc_fsask 測，其他情境當作已回答過
-            ls['izakaya-fsask'] = '1'
+            ls['izakaya-fs'] = '0'
         # 只在第一次載入時種入，之後重新整理不能蓋掉遊戲自己存的進度
         self.ctx.add_init_script(
             "if(!localStorage.getItem('__seeded')){const d=%s;for(const k in d)localStorage.setItem(k,d[k]);"
@@ -6504,12 +6504,13 @@ def sc_chatemo(b, base):
 
 def sc_fsask(b, base):
     """點一下就全螢幕（2026-12-18）：Android 觸控預設開，第一下點擊呼叫 requestFullscreen，不再跳詢問卡；
-    自己關掉過、或舊詢問卡選過「不用」的維持關閉；iPhone、桌機不呼叫。全部真實點擊。"""
+    只有設定裡自己關掉的維持關閉（舊詢問卡選過「不用」的也改回開，2026-12-26）；沒成功的話之後每一下點擊都再試；
+    iPhone、桌機不呼叫。全部真實點擊。"""
     A = PROFILES['Android 橫向 915x412']
     spy = ("window.__fsc=0;const o=Element.prototype.requestFullscreen;Element.prototype.requestFullscreen="
            "function(){__fsc++;return o?o.apply(this,arguments).catch(()=>{}):Promise.resolve()}")
     cases = [('Android 全新', A, {}, True), ('Android 自己關掉', A, {'izakaya-fs': '0'}, False),
-             ('Android 選過不用', A, {'izakaya-fsask': '1'}, False),
+             ('Android 舊詢問卡選過不用', A, {'izakaya-fsask': '1'}, True),
              ('iPhone', PROFILES['iPhone 橫向 844x390'], {}, False), ('桌機', PROFILES['桌機 1366x768'], {}, False)]
     for name, prof, ls, want in cases:
         c = Ctx(b, base, style='new', profile=prof, fsask=True)
@@ -6528,6 +6529,16 @@ def sc_fsask(b, base):
                 raise AssertionError('%s：requestFullscreen 次數不對 %s' % (name, c.page.evaluate('__fsc')))
             if not c.page.evaluate("typeof R!=='undefined'&&!!R&&!HOME"):
                 raise AssertionError('%s：沒有開店' % name)
+            # 一直沒進全螢幕（這裡讓它永遠失敗）時，之後每一下點擊都要再試
+            c.page.evaluate("Element.prototype.requestFullscreen=function(){__fsc++;return Promise.reject(new Error('no'))};"
+                            "document.exitFullscreen&&document.fullscreenElement&&document.exitFullscreen()")
+            c.page.wait_for_timeout(600)
+            n = c.page.evaluate('__fsc')
+            for _ in range(4):
+                c.page.mouse.click(5, 200); c.page.wait_for_timeout(150)
+            got = c.page.evaluate('__fsc') - n
+            if got != (4 if want else 0):
+                raise AssertionError('%s：點 4 下應該試 %d 次，實際 %d' % (name, 4 if want else 0, got))
             c.expect_clean('點一下全螢幕：' + name)
         finally:
             c.close()

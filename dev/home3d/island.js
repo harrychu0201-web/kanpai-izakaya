@@ -29,7 +29,7 @@ import { makeFishing } from './fishing.js';
 import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 
-import { makeEnv, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
+import { makeEnv, startQ, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
 import { cbox, lathe, latheL, pebble, hedge, tileG, dull, SOFTM } from './soft.js';
 
@@ -229,7 +229,7 @@ export function island(o) {
   /* 建立 WebGL：有些電腦/瀏覽器對 high-performance 或抗鋸齒設定會拒絕，逐一降級再試，全失敗才丟出最後一個錯 */
   let renderer = null, glErr = null;
   for (const pp of ['high-performance', 'default', 'low-power']) {
-    try { renderer = new WebGLRenderer({ canvas: cv, antialias: false, stencil: false, powerPreference: pp, preserveDrawingBuffer: !!o.test }); break; } catch (e) { glErr = e; }
+    try { renderer = new WebGLRenderer({ canvas: cv, antialias: startQ().tier === 0, stencil: false, powerPreference: pp, preserveDrawingBuffer: !!o.test }); break; } catch (e) { glErr = e; }
   }
   if (!renderer) throw glErr || new Error('WebGL context');
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -629,7 +629,7 @@ export function island(o) {
     if (p.lx !== undefined) { const dx = p.x - p.lx, dz = p.z - p.lz; if (dx * dx + dz * dz > 1e-6) p.hd2 = Math.atan2(dx, dz); p.gd = Math.hypot(dx, dz) / (p.h * .9); }
     p.lx = p.x; p.lz = p.z;
     if (look && look !== p) p.hd2 = Math.atan2(look.x - p.x, look.z - p.z);
-    if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * (p === me && S.lookMe ? 3.5 : 12)); }
+    if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); const q = d * Math.min(1, dt * (p === me && S.lookMe ? 3.5 : 12)); p.hd += q; p.tn = (p.tn || 0) + ((p.moving && dt ? Math.max(-1, Math.min(1, q / dt / 3)) : 0) - (p.tn || 0)) * Math.min(1, dt * 7); }
     if (p.ch.resident) {
       p.fishing = !!p.rod || !!(p.guest && p.stay && !p.sit && !p.camp);
       p.greeting = !p.moving && !p.sit && !p.fishing && Math.hypot(p.x-me.x,p.z-me.z)<2.4;
@@ -640,7 +640,7 @@ export function island(o) {
     if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
     if (!(p.wv > 0)) p.wL = null; else if (p.wL == null) p.wL = -Math.cos(p.hd) * (camPos.x - p.x) + Math.sin(p.hd) * (camPos.z - p.z) < 0;   /* 揮靠鏡頭的那隻手，才不會被頭擋住 */
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, turn: p.tn, air: p.air, wave: p.wv, waveL: p.wL });
     if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
@@ -1296,7 +1296,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const bt = boatG; if (bt) { bt.position.y = WL + .25 + Math.sin(t * 1.2) * .08; bt.rotation.z = Math.sin(t * .9) * .04; }
     WIND.value = t; for (const [c, ph] of sway) { c.rotation.z = Math.sin(t * 1.1 + ph) * .018; c.rotation.x = Math.cos(t * .9 + ph) * .012; }
     /* 路燈光暈（2026/12/01 閃爍）：鏡頭靠近 6 格內慢慢淡掉、太遠（55 格外）不畫，不會一大片忽然冒出來又消失 */
-    if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k; l.visible = k > .01; }
+    if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (env.direct && l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !(l.userData.pool && env.direct); }   /* 「低」：地上的光已經算進路燈光圖，不用再疊光圈 */
+   
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
     hideTiny(dt);
     env.update(dt, me.x, me.z, S.camD || S.dist); env.render(dt);

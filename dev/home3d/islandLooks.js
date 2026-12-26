@@ -1,3 +1,4 @@
+import { fitHead, chinLift } from './headProfile.js';
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
 import { Box3, Vector3, Matrix4, Sphere, Skeleton, SkinnedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import { makeGait } from './gait.js';
@@ -75,6 +76,7 @@ export async function dress(A, body, mats) {
   body.scale.setScalar(scale);
   body.position.y = -bounds.min.y * scale;
   body.add(model);
+  fitHead(head, .073, .042);
   A.mat.transparent = A.mat.transparent;
   A.mat.opacity = A.mat.opacity;
   const base = body.position.y, gait = makeGait({ ...legs, unit: scale });
@@ -93,7 +95,7 @@ export async function dress(A, body, mats) {
       foot.rotation.x = rest ? 0 : g.legs[i].foot;
     });
     spine.rotation.set(g.k * .03 + .008 * breath, g.twist, 0);
-    head.rotation.set(pose.sleep ? .16 : .012 * breath + g.head, -g.twist - g.pel, g.roll);
+    head.rotation.set(pose.sleep ? .16 : .012 * breath - chinLift + g.head, -g.twist - g.pel, g.roll);
     body.rotation.set(rest ? 0 : g.lean, rest ? 0 : g.pel, g.sway);
     body.position.set(g.side, base - g.drop, g.fwd);
   };

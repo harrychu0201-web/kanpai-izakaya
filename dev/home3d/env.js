@@ -93,11 +93,58 @@ export function H(x, z) {
 }
 export const land = (x, z) => H(x, z) > WL + .12;
 
+const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = 1;   /* 2026/12/26 Harry「還是有點卡」：電腦也從「中」開始（「高」畫一格約 1.6 倍時間），想要「高」自己在選單選 */
+/* 進島用哪一級畫質：建立 WebGL 之前就要知道（「低」直接畫到螢幕，靠顯示卡自己的反鋸齒） */
+export function startQ() {
+  const st = { mode: 'auto', rung: START, tier: 0, scale: 1 }, set = i => { st.rung = i; [st.tier, st.scale] = LADDER[i]; }; set(START);
+  try { const m = JSON.parse(localStorage.getItem('h3q') || 'null'); if (m && LADDER[m.i] && m.i > st.rung && Date.now() - m.t < 7 * 864e5) set(m.i); } catch (_) { }
+  /* 上次在這台裝置畫面記憶體爆掉（WebGL 被系統收回）：一週內直接從低畫質開始，不要再爆一次 */
+  try { if (st.rung < 3 && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) set(3); } catch (_) { }
+  /* 玩家自己用 ⚙️ 選的畫質記在這台裝置（自動的那一份是 h3q） */
+  try { const m = localStorage.getItem('h3qm'); if (m === '0' || m === '1' || m === '2') { st.mode = 'fixed'; st.tier = +m; st.scale = 1; } } catch (_) { }
+  const q = new URLSearchParams(location.search).get('isq'); if (q !== null) { st.mode = 'fixed'; st.tier = +q; st.scale = 1; }
+  return st;
+}
+
+/* ── 「低」畫質直接畫到螢幕（2026/12/26 Harry「試試看吧」）──
+   以前先畫到一張暫存圖，再整個畫面算兩次（調色、反鋸齒）才上螢幕；內建顯示卡最慢的就是這種「每個點都算」的事。
+   調色改成每個材質畫的時候順便算，順序跟原本的後製一樣：霧 → 對比 → 暖色 → 色調。 */
+const CH = THREE.ShaderChunk, CH0 = { t: CH.tonemapping_fragment, f: CH.fog_fragment, p: CH.tonemapping_pars_fragment, l: CH.lights_fragment_end, lp: CH.lights_pars_begin };
+const FOG_IN = CH0.f.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', 'gl_FragColor.rgb = mix( gl_FragColor.rgb, sRGBTransferEOTF( vec4( fogColor, 1. ) ).rgb, fogFactor );');   /* three 直接畫到螢幕時，霧的顏色給的是 sRGB */
+function directChunks(on) {
+  CH.tonemapping_fragment = on ? '#ifdef TONE_MAPPING\n' + FOG_IN + '\n#else\n' + CH0.f + '\n#endif\n#ifndef GLOWADD\n' + CH0.t + '\n#elif defined( TONE_MAPPING )\ngl_FragColor.rgb *= vec3( 1.6, 1.15, .72 );\n#endif\n' : CH0.t;   /* 光暈和火：直接畫到螢幕時疊加會偏白偏淡，補回橘色 */ CH.fog_fragment = on ? '' : CH0.f;
+  CH.tonemapping_pars_fragment = on ? CH0.p.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec4 sRGBTransferEOTF( in vec4 value ); vec4 sRGBTransferOETF( in vec4 value );
+  vec3 CustomToneMapping( vec3 color ) {
+    vec3 v = max(sRGBTransferEOTF(vec4((sRGBTransferOETF(vec4(max(color, 0.), 1.)).rgb - .5) * .97 + .5, 1.)).rgb, 0.); float l = dot(v, vec3(.3, .59, .11));
+    v = mix(vec3(l), v, 1.12); v *= vec3(1.13, 1.03, .84); v += vec3(.016, .009, 0.) * (1. - l); return ACESFilmicToneMapping(max(v, 0.)); }`) : CH0.p;
+  /* 路燈的光先算好、存成一張俯視的圖（方向＋強度），畫的時候每個點只查一次圖，不用逐盞算；整座島的路燈都有光，不限最近 4 盞 */
+  CH.lights_pars_begin = on ? CH0.lp + '\n#if defined( STANDARD ) || defined( LAMBERT )\nuniform sampler2D tLamp; uniform vec4 uLampB, uLampK;\n#endif\n' : CH0.lp;
+  CH.lights_fragment_end = on ? CH0.l + `
+#if defined( STANDARD ) || defined( LAMBERT )
+  if (uLampK.w > .01) { vec3 lW = cameraPosition - vViewPosition * mat3(viewMatrix); vec2 lU = (lW.xz - uLampB.xy) / uLampB.zw; vec4 lm = texture2D(tLamp, lU); float lY = lW.y - lm.w; lm.y *= clamp(1. - lY / 1.4, -1., 1.);   // 比燈高的面（燈罩頂）照不到
+    float lE = max(dot(normal * mat3(viewMatrix), lm.xyz), 0.) * (1. - smoothstep(2., 6.5, lY)); reflectedLight.directDiffuse += lE * uLampK.w * uLampK.rgb * diffuseColor.rgb * RECIPROCAL_PI; }
+#endif
+` : CH0.l;
+  for (const k of ['physical', 'standard', 'lambert']) { const u = THREE.ShaderLib[k].uniforms; if (on) Object.assign(u, { tLamp: { value: on.tex }, uLampB: { value: on.box }, uLampK: { value: on.k } }); else { delete u.tLamp; delete u.uLampB; delete u.uLampK; } }
+}
+/* 路燈的俯視光圖。clone 回傳自己：three 會替每個材質複製一份參數，這裡要全部共用同一份 */
+function lampMap(lamps) {
+  const N = 512, d = new Float32Array(N * N * 4), P = lamps.map(p => [p[0], p[1], p[2], p[3] || 1]), D = 13, xs = P.map(p => p[0]), zs = P.map(p => p[2]), x0 = Math.min(...xs, 0) - D, z0 = Math.min(...zs, 0) - D, w = Math.max(...xs, 1) + D - x0, h = Math.max(...zs, 1) + D - z0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) d[(j * N + i) * 4 + 3] = H(x0 + (i + .5) / N * w, z0 + (j + .5) / N * h);
+  for (const [lx, ly, lz, lk] of P) { const i0 = Math.max(1, Math.floor((lx - D - x0) / w * N)), i1 = Math.min(N - 2, Math.ceil((lx + D - x0) / w * N)), j0 = Math.max(1, Math.floor((lz - D - z0) / h * N)), j1 = Math.min(N - 2, Math.ceil((lz + D - z0) / h * N));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const o = (j * N + i) * 4, dx = lx - (x0 + (i + .5) / N * w), dz = lz - (z0 + (j + .5) / N * h), dy = ly - d[o + 3] - .25, q = Math.max(.6, Math.hypot(dx, dy, dz)); if (q > D) continue; const e = lk / Math.pow(q, 1.7) * Math.pow(1 - Math.pow(q / D, 4), 2) / q; d[o] += dx * e; d[o + 1] += dy * e; d[o + 2] += dz * e; } }
+  const hf = new Uint16Array(d.length); for (let i = 0; i < d.length; i++) hf[i] = THREE.DataUtils.toHalfFloat(d[i]);
+  const tex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const c = new THREE.Color('#ffbf70'), box = new THREE.Vector4(x0, z0, w, h), k = new THREE.Vector4(c.r, c.g, c.b, 0);
+  for (const q of [tex, box, k]) q.clone = () => q; return { tex, box, k };
+}
+
 /* ═════════ 環境 ═════════ */
 export function makeEnv(o) {
   const { renderer, scene, camera } = o, mobile = !!o.mobile, townFree = o.townFree || (() => true), keepOut = o.keepOut || [];
   const Q = new URLSearchParams(location.search), HIDE = new Set((Q.get('ishide') || '').split(',').filter(Boolean));
   renderer.info.autoReset = false; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const MSAA = !!renderer.getContext().getContextAttributes().antialias, direct = () => MSAA && QS.tier === 0;   /* 畫布沒有反鋸齒（中途才降到「低」）就維持原本的後製，下次進島才換 */
+  const lampM = MSAA ? lampMap(o.lampSpots || []) : null; if (MSAA) { directChunks(lampM); renderer.toneMapping = THREE.CustomToneMapping; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const UT = { value: 0 }, WIND = { value: 0 };
 
@@ -113,7 +160,10 @@ export function makeEnv(o) {
         float md = max(dot(d, normalize(uMoon)), 0.); c += vec3(.75,.82,1.) * (smoothstep(.99955, .99975, md) * 3.2 + pow(md, 300.) * .25 + pow(md, 12.) * .04) * uNight;
         if (uStars > .5 && uNight > .01 && y > .02) { vec3 p = d * 260.; vec3 ip = floor(p), fp = fract(p) - .5; float r = h3(ip);
           if (r > .985) { float b = (r - .985) / .015; float s = smoothstep(.42, 0., length(fp)) * (.35 + b * 1.6); c += vec3(.9,.92,1.) * s * uNight * smoothstep(.02, .2, y); } }
-        gl_FragColor = vec4(c * 1.15, 1.); }` });
+        gl_FragColor = vec4(c * 1.15, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
     const me = new THREE.Mesh(g, m); me.renderOrder = -1; me.frustumCulled = false; return me; }
   const sky = skyMesh(2000, true); scene.add(sky);
   const pm = new THREE.PMREMGenerator(renderer); const envSc = new THREE.Scene(); envSc.add(skyMesh(100, false)); let envRT = null;
@@ -285,7 +335,7 @@ export function makeEnv(o) {
           vec3 mapN = normalize(vec3((n1.xy + n2.xy) * .5 * (1. - foam * .8), 1.));
           mapN.xy *= normalScale * (1. - .65 * smoothstep(12., 80., length(vW - cameraPosition)));
           normal = normalize( tbn * mapN );`)
-        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  { float gz = 1. - max(dot(normalize(vViewPosition), normal), 0.); gl_FragColor.rgb += uDusk * mix(vec3(1., .30, .06), vec3(1., .46, .16), gz) * .62 * smoothstep(.62, .97, gz + mapN.x * .5 + mapN.y * .35); }\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.4));');
+        .replace(MSAA ? '#include <tonemapping_fragment>' : '#include <dithering_fragment>', (MSAA ? CH.tonemapping_fragment.replace(CH0.t, '') : '#include <dithering_fragment>') + '\n  { float gz = 1. - max(dot(normalize(vViewPosition), normal), 0.); gl_FragColor.rgb += uDusk * mix(vec3(1., .30, .06), vec3(1., .46, .16), gz) * .62 * smoothstep(.62, .97, gz + mapN.x * .5 + mapN.y * .35); }\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.4));' + (MSAA ? '\n' + CH0.t : ''));
     };
     m.customProgramCacheKey = () => 'waterH';
     const mL = m.clone(); mL.onBeforeCompile = m.onBeforeCompile; mL.customProgramCacheKey = () => 'waterL'; mL.defines = Object.assign({}, m.defines, { LOWQ: '' }); waterMats = [m, mL];
@@ -338,6 +388,7 @@ export function makeEnv(o) {
         #include <fog_pars_fragment>
         uniform vec3 uLight; varying float vH; varying vec3 vCol; varying float vShade;
         void main(){ vec3 c = vCol * vShade * 1.35; c += vec3(.07,.07,.01) * smoothstep(.7, 1., vH); gl_FragColor = vec4(c * uLight, 1.);
+          #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
         }` });
@@ -383,6 +434,7 @@ export function makeEnv(o) {
         #include <fog_pars_fragment>
         uniform sampler2D map; uniform vec3 uLight; varying vec2 vUv;
         void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb / max(c.a, .001) * uLight, 1.);
+          #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
         }` });
@@ -506,19 +558,13 @@ export function makeEnv(o) {
   ];
   /* 自動畫質的階梯（由好到省）：[畫質, 解析度]。2026/12/23 作者說很卡：以前每秒 25 格以上就不再降，會停在「有點卡」；
      現在低於 45 格就往下一階，太慢（低於 25）一次降兩階；最後一階會變糊，低於 26 格才用。這台裝置用到哪一階會記 7 天，下次直接從那裡開始 */
-  const LADDER = [[2, 1], [1, 1], [1, .85], [0, 1], [0, .8]], START = 1;   /* 2026/12/26 Harry「還是有點卡」：電腦也從「中」開始（「高」畫一格約 1.6 倍時間），想要「高」自己在選單選 */
   const QS = { mode: 'auto', rung: START, tier: LADDER[START][0], scale: 1, bad: 0, t0: 0, fps: 60, skip: 0, base: null, slow: false, hold: false };
   const setRung = i => { QS.rung = i; QS.tier = LADDER[i][0]; QS.scale = LADDER[i][1]; };
-  try { const m = JSON.parse(localStorage.getItem('h3q') || 'null'); if (m && LADDER[m.i] && m.i > QS.rung && Date.now() - m.t < 7 * 864e5) setRung(m.i); } catch (_) { }
-  /* 上次在這台裝置畫面記憶體爆掉（WebGL 被系統收回）：一週內直接從低畫質開始，不要再爆一次 */
-  try { if (QS.rung < 3 && Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5) setRung(3); } catch (_) { }
-  /* 玩家自己用 ⚙️ 選的畫質記在這台裝置（自動的那一份是 h3q） */
-  try { const m = localStorage.getItem('h3qm'); if (m === '0' || m === '1' || m === '2') { QS.mode = 'fixed'; QS.tier = +m; QS.scale = 1; } } catch (_) { }
-  if (Q.has('isq')) { QS.mode = 'fixed'; QS.tier = +Q.get('isq'); }
+  { const st = startQ(); QS.mode = st.mode; QS.rung = st.rung; QS.tier = st.tier; QS.scale = st.scale; }
   let W = 1, Hh = 1, fogNight = 0; const shrunk = [false, false, false];
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TIERS[QS.tier].cap) * QS.scale;
-  function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); COMPOSERS.forEach((c, i) => { if (i !== QS.tier && !shrunk[i]) { c.setSize(1, 1, false); shrunk[i] = true; } }); shrunk[QS.tier] = false; COMPOSERS[QS.tier].setSize(W, Hh, false);   /* 只有正在用的畫質佔全尺寸的畫面暫存，另外兩組縮到 1×1，手機少吃一大塊記憶體（composer.setSize 會連畫布一起改，所以正在用的那組最後設，畫布才是對的大小） */ camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
-  function applyTier() { taaReset(); PK.x = 1e9; const t = TIERS[QS.tier]; water.material = waterMats[QS.tier === 0 ? 1 : 0]; scene.fog.density = t.fog * (1 + fogNight * .6); if (grassField) { grassField.geometry.instanceCount = Math.round(grassField.userData.max * t.grass); grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(t.grass); } resize(); }
+  function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); const dr = direct(); COMPOSERS.forEach((c, i) => { if ((dr || i !== QS.tier) && !shrunk[i]) { c.setSize(1, 1, false); shrunk[i] = true; } }); if (dr) renderer.setSize(W, Hh, false); else { shrunk[QS.tier] = false; COMPOSERS[QS.tier].setSize(W, Hh, false); }   /* 只有正在用的畫質佔全尺寸的畫面暫存，另外兩組縮到 1×1，手機少吃一大塊記憶體（composer.setSize 會連畫布一起改，所以正在用的那組最後設，畫布才是對的大小） */ camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
+  function applyTier() { taaReset(); lampVis(); PK.x = 1e9; const t = TIERS[QS.tier]; water.material = waterMats[QS.tier === 0 ? 1 : 0]; scene.fog.density = t.fog * (1 + fogNight * .6); if (grassField) { grassField.geometry.instanceCount = Math.round(grassField.userData.max * t.grass); grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(t.grass); } resize(); }
   /* 換到還沒準備好的畫質：先在背景備好著色器，備好的下一格才換（這段時間維持原本的畫質） */
   let next = null;
   const whenReady = (t, fn) => { if (tierOK[t] || t === QS.tier) { fn(); return; } const id = QS.wait = {}; prepTier(t).then(() => { if (QS.wait === id) { QS.wait = null; next = fn; } }); };
@@ -560,8 +606,8 @@ export function makeEnv(o) {
   const emptySc = new THREE.Scene(), quadG = new THREE.PlaneGeometry(2, 2), triG = new THREE.BufferGeometry();   /* 後製濾鏡用沒有法線的三角形（有沒有法線會是不同的著色器） */
   triG.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); triG.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
   /* night：用「路燈有亮」還是「沒亮」的打光方式準備；screen：最後直接畫到螢幕的那一道 */
-  function compileOne(ob, target, night, screen) { if (dead) return Promise.resolve(); const prt = renderer.getRenderTarget(), kv = LAMPL.map(l => l.visible); if (night !== undefined) LAMPL.forEach(l => l.visible = night);
-    renderer.setRenderTarget(screen ? null : COMPOSERS[QS.tier].inputBuffer); let p; try { p = renderer.compileAsync(ob, camera, target); } catch (e) { p = Promise.resolve(); } LAMPL.forEach((l, i) => l.visible = kv[i]); renderer.setRenderTarget(prt); return within(p, 4000); }
+  function compileOne(ob, target, night, screen) { if (dead) return Promise.resolve(); const prt = renderer.getRenderTarget(), kv = LAMPL.map(l => l.visible); if (night !== undefined) LAMPL.forEach(l => l.visible = night && !direct());
+    renderer.setRenderTarget(screen || direct() ? null : COMPOSERS[QS.tier].inputBuffer); let p; try { p = renderer.compileAsync(ob, camera, target); } catch (e) { p = Promise.resolve(); } LAMPL.forEach((l, i) => l.visible = kv[i]); renderer.setRenderTarget(prt); return within(p, 4000); }
   /* 顏色不同但著色器相同的材質只準備一次 */
   const matKey = m => [m.type, m.onBeforeCompile.toString().length, m.customProgramCacheKey(), JSON.stringify(m.defines || 0), m.side, m.transparent, m.blending, m.alphaTest > 0, m.flatShading, m.vertexColors, m.fog, m.toneMapped, m.premultipliedAlpha, m.isShaderMaterial ? m.uuid : '', ...['map', 'alphaMap', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'envMap', 'gradientMap', 'matcap', 'lightMap', 'bumpMap'].map(k => m[k] ? 1 : 0), m.map ? m.map.channel + '/' + m.map.colorSpace : ''].join();
   function matJobs(root) { const seen = new Set(), out = []; root.traverse(ob => { if (!(ob.isMesh || ob.isPoints || ob.isLine || ob.isSprite) || !ob.material) return; const k = [].concat(ob.material).map(matKey).join('|') + (ob.isInstancedMesh ? 'i' + !!ob.instanceColor : '') + (ob.isSkinnedMesh ? 's' : '') + ob.type + Object.keys(ob.geometry.attributes).join() + Object.keys(ob.geometry.morphAttributes || {}).join(); if (seen.has(k)) return; seen.add(k);
@@ -572,9 +618,10 @@ export function makeEnv(o) {
       for (const x of (v instanceof Map ? v.values() : v instanceof Set || Array.isArray(v) ? v : Object.values(v))) walk(x, d + 1, scr && v.isMesh); };
     for (const p of c.passes) { if (!p.enabled) continue; if (p.fullscreenMaterial) { seen.add(p.fullscreenMaterial); out.set(p.fullscreenMaterial, p.renderToScreen); } if (p.copy && p.copy.isMaterial) { seen.add(p.copy); out.set(p.copy, p.renderToScreen); } walk(p, 0, false); } return out; }
   function prepTier(t) { return tierP[t] ||= (async () => { prepping++; try { const ps = []; const wq = new THREE.Mesh(water.geometry, waterMats[t === 0 ? 1 : 0]); wq.receiveShadow = water.receiveShadow; for (const n of [nightNow > .05, nightNow <= .05]) { ps.push(compileOne(wq, scene, n)); await pause(); }
-      for (const [m, scr] of passMats(COMPOSERS[t])) { if (dead) return; ps.push(compileOne(new THREE.Mesh(m === taaMid.mat || m === taaMid.copy || m === taaHi.mat || m === taaHi.copy ? quadG : triG, m), emptySc, undefined, scr)); await pause(); } await within(Promise.all(ps), 8000); tierOK[t] = true; } catch (e) { console.warn('prepTier', e); tierOK[t] = true; } finally { prepping--; } })(); }
+      for (const [m, scr] of MSAA && t === 0 ? [] : passMats(COMPOSERS[t])) { if (dead) return; ps.push(compileOne(new THREE.Mesh(m === taaMid.mat || m === taaMid.copy || m === taaHi.mat || m === taaHi.copy ? quadG : triG, m), emptySc, undefined, scr)); await pause(); } await within(Promise.all(ps), 8000); tierOK[t] = true; } catch (e) { console.warn('prepTier', e); tierOK[t] = true; } finally { prepping--; } })(); }
   /* 進島載入畫面還在的時候：只準備現在這一級、現在的時段 */
-  async function prepare(onP) { await prepMats(scene, nightNow > .05, 6, false, k => onP && onP(k * .85)); await prepTier(QS.tier); onP && onP(1); }
+  async function prepare(onP) { if (MSAA) scene.traverse(q => { const m = q.material; if (m && !Array.isArray(m) && m.blending === THREE.AdditiveBlending && !m.isShaderMaterial && !(m.defines && 'GLOWADD' in m.defines)) { m.defines = Object.assign({}, m.defines, { GLOWADD: '' }); m.needsUpdate = true; } });
+    await prepMats(scene, nightNow > .05, 6, false, k => onP && onP(k * .85)); await prepTier(QS.tier); onP && onP(1); }
   /* 進島後在背景：另一個時段的打光（傍晚亮燈不會頓）、自動調降會用到的下一級 */
   async function prepLater() { if (dead) return; if (QS.tier > 0) await prepTier(QS.tier - 1); await new Promise(r => setTimeout(r, 8500)); /* 先讓自動畫質看完頭幾秒，再準備另一個時段 */ await prepMats(scene, !(nightNow > .05), 1, true); if (QS.tier > 1) await prepTier(0); }
 
@@ -593,6 +640,8 @@ export function makeEnv(o) {
   const cA = new THREE.Color(), cB = new THREE.Color(), v3 = new THREE.Vector3();
   const sunDirOf = h => { const t = (h - 6) / 12.6; const el = Math.sin(clamp(t, -.2, 1.2) * Math.PI) * 1.05; const az = lerp(-1.25, 1.25, clamp(t, 0, 1)); return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.max(Math.sin(el), -.3), Math.cos(az) * Math.cos(el) * .9 + .25).normalize(); };
   const moonDirOf = h => { const hh = (h + 12) % 24; const d = sunDirOf(hh); d.x *= -1; d.y = Math.max(d.y, .25); return d.normalize(); };
+  /* 「低」：路燈只用地上畫好的光圈，不讓每個點都算 4 盞真的燈；營火只留最亮那一盞 */
+  function lampVis() { const on = !direct(); LAMPL.forEach(l => { l.visible = on && nightNow > .05; }); fireLights.forEach((f, i) => { f.visible = on || !MSAA || i === 0; }); if (lampM) lampM.k.w = on ? 0 : lampK; }
   let fireBoost = 1; let lightDir = new THREE.Vector3(), lampK = 0, lastShadowKey = '', nightNow = 0, shadowPending = true;
   function setTime(h) {
     let i = 0; while (i < KEY.length - 2 && h >= KEY[i + 1][0]) i++; const a = KEY[i], b = KEY[i + 1], t = clamp((h - a[0]) / (b[0] - a[0]), 0, 1);
@@ -610,7 +659,7 @@ export function makeEnv(o) {
     scene.environmentIntensity = lerp(.55, .2, night); waterMats.forEach(w => w.envMapIntensity = lerp(.55, .35, night)); WATERU.uDay.value = 1 - night * .7; WATERU.uDusk.value = smoothstep(16.4, 17.5, h) * (1 - smoothstep(18.2, 19.1, h));
     const gl = lerp(1, .32, night); if (grassField) grassField.material.uniforms.uLight.value.setRGB(gl * lerp(1, .8, night), gl * lerp(1, .88, night), gl); impMats.forEach(m => m.uniforms.uLight.value.setRGB(gl * .95, gl, gl * (1 + night * .25)));
     cloudMat.color.setRGB(lerp(2.3, .22, night), lerp(2.3, .25, night), lerp(2.35, .38, night));
-    LAMPL.forEach(l => { l.visible = night > .05; }); lampK = Math.max(0, (night - .05) / .95) * 9;
+    lampK = Math.max(0, (night - .05) / .95) * 9; lampVis();
     bH.luminanceMaterial.threshold = bM.luminanceMaterial.threshold = lerp(4, 1.6, night);
     return night;
   }
@@ -663,8 +712,11 @@ export function makeEnv(o) {
         l.intensity = lampK * sm(u.k) * ((LAMPS[u.at] || 0)[3] || 1); }
     } else lampSnap = true;
   }
+  function draw(dt) {
+    if (direct()) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera); return; }
+    const taa = AA.taa ? TAAS[QS.tier] : null; if (taa) taa.jitter(renderer); COMPOSERS[QS.tier].render(dt); if (taa) taa.unjitter(); }
   function render(dt) {
-    const taa = AA.taa ? TAAS[QS.tier] : null; if (taa) taa.jitter(renderer); COMPOSERS[QS.tier].render(dt); if (taa) taa.unjitter();
+    draw(dt);
   }
 
   /* ── 載入模型 ── */
@@ -693,10 +745,10 @@ export function makeEnv(o) {
   /* 載入畫面收掉之前：用現在的畫質把整座島真的畫一次（資料先送進顯示卡），玩家看到時就不會頓 */
   function warmup() {
     for (const G of groups) { compact(G, () => 1); if (G.imp) fill(G.imp, G.selM, G.n); }
-    const taa = AA.taa ? TAAS[QS.tier] : null; if (taa) taa.jitter(renderer); COMPOSERS[QS.tier].render(0); if (taa) taa.unjitter();
+    draw(0);
     taaReset(); QS.t0 = performance.now(); shadowPending = true; PK.x = 1e9;
   }
   function shadowDirty() { shadowPending = true; }
-  function dispose() { dead = true; COMPOSERS.forEach(c => c.dispose()); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { bloomSkip, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  function dispose() { dead = true; if (MSAA) { directChunks(null); lampM.tex.dispose(); } COMPOSERS.forEach(c => c.dispose()); if (envRT) envRT.dispose(); pm.dispose(); }
+  return { bloomSkip, get direct() { return direct(); }, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepLater, prepMats, get prepping() { return prepping; }, shadowDirty, taaReset, cycleQuality, setTier, qLabel, QS, TIERS, AA, applyAA, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }

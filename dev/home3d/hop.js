@@ -43,7 +43,7 @@ export function makeHop(C) {
     },
     tick(dt, fast) {
       const me = C.me;
-      if (fast && me.moving && !me.jy) { step -= dt; if (step <= 0) { step = .2; n2 = -n2; const h = me.hd || 0, bx = -Math.sin(h), bz = -Math.cos(h); puff(me.x + bx * .25 + bz * .13 * n2, me.z + bz * .25 - bx * .13 * n2, me.y || 0, bx * .7 + bz * .35 * n2, bz * .7 - bx * .35 * n2, .5); } } else step = 0;
+      if (fast && me.moving && !me.jy) { step -= dt; if (step <= 0) { step = .35; n2 = -n2; const h = me.hd || 0, bx = -Math.sin(h), bz = -Math.cos(h); puff(me.x + bx * .25 + bz * .13 * n2, me.z + bz * .25 - bx * .13 * n2, me.y || 0, bx * .7 + bz * .35 * n2, bz * .7 - bx * .35 * n2, .5); } } else step = 0;
       for (const s of puffs) { if (!s.visible) continue; const u = s.userData; u.t += dt; const k = u.t / u.life; if (k >= 1) { s.visible = false; continue; } const f = Math.max(0, 1 - dt * 4); u.vx *= f; u.vz *= f; s.position.x += u.vx * dt; s.position.z += u.vz * dt; s.position.y += dt * .35; s.scale.setScalar(u.size * (.55 + k * 1.1)); s.material.opacity = .95 * (1 - k) * Math.min(1, k * 8); }
       for (const s of bangs) { if (!s.visible) continue; const u = s.userData, p = u.p; u.t += dt; if (u.t > .95 || p.gone) { s.visible = false; continue; } const k = Math.min(1, u.t * 9) * Math.min(1, (.95 - u.t) * 7), o = u.t < .22 ? 1 + Math.sin(u.t / .22 * Math.PI) * .3 : 1; s.scale.set(.6 * k * o + .001, .7 * k * o + .001, 1); s.position.set(p.x, (p.y || 0) + (p.jy || 0) + p.h + .5, p.z); }
     },
