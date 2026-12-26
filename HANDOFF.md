@@ -19,6 +19,11 @@ C65 · Claude 進行中，等 Harry 看圖和工作管理員截圖 · 我的島�
 - 沒達標：最後這版還沒在 Harry 的電腦上量到。他的電腦當時很忙，空白網頁也只有約 26 格，內建排序慢 4～8 倍，新舊比不準。
 - 測過：h3smooth、h3load、islandnight、islandmove、islandcam、fishing、home3d、`tg_two.py`。`garden`、`islandkeys` 在線上版也沒過，不是這次造成的。沒測：手機。
 
+C66 · Claude 已上線，等 Harry 用手機和電腦試 · 我的島：門口和屋裡的按鈕全部改到右下功能鍵（Harry 2026/12/27「真的太小又太高會注意不到」）。動 `dev/home3d/{fkey(新),island,src,homelook}.js`、`tools/check_game.py`、`docs/ISLAND_STYLE.md`。
+- 共用一份 `fkey.js`：拾取 → 門 → 椅子，同時只亮一顆。電腦鈕 94px、整組離底部多 9vh；手機尺寸和高度不變。
+- 測過：proof（手機、電腦）、新的 `islanddoors`（每一扇門、兩種視角、兩種螢幕）、sit、homelife。`islandkeys` 在 667×375 日記蓋到地圖那項沒過，主分支同樣沒過。沒測：真機、別人島上的「拜訪」。
+- 看到但沒動：第三人稱面向路南邊的房子時，鏡頭會卡進對面的屋頂。
+
 Codex · 獲准上線 · 住宅第一人稱直接進出，保留戶外場景。預覽分支 preview/island-door-resume，動 index.html、dev/home3d/{island,island_old,src}.js、建置檔與 sw.js。
 - 第一人稱略過走門動畫、室內沿用視角，出門恢復原島並面向戶外。舊版島首幀關閉載入畫面。Chromium 示範島新版與舊版各連續進出住宅兩次，確認原控制器、畫布保留，已看室內外截圖。check.sh --fast 通過。未驗手機、鄰居屋、店面、多人、GPU 記憶體耗盡。正式版 v1170。
 

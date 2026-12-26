@@ -3169,7 +3169,7 @@ def sc_homelife(b, base):
         ev("if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'A',photo:''};ST=load()||ST||fresh();ST.coins=100000;save();coopPanel()")
         W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '去我的島')
         tp = lambda x, z: (ev("HOME3.teleport(%s,%s);HOME3.setYaw(0)" % (x, z)), W(1200))
-        door = lambda: (pg.click('.home3 .i3door', force=True), W(700))   # 門的按鈕會上下浮動
+        door = lambda: (pg.click('.home3 .i3key[data-i3=door]'), W(700))
         life = lambda: ev("JSON.parse(localStorage.getItem('izakaya-home-v1')).life||{}")
         coins = lambda: ev("load().coins")
         tp(15, -3.5); door()
@@ -3281,7 +3281,7 @@ def sc_sit(b, base):
         if '起來' not in p['seatBtn']:
             raise AssertionError('坐下後沒有「起來」：%s' % p['seatBtn'])
         q = c.page.evaluate(SEAT_POS)
-        if not q or not q['hit'] or q['cx'] < .75 or q['cy'] < .7:   # 2026/12/25 島上改到右手拇指旁；家裡、店裡照舊在下方中間
+        if not q or not q['hit'] or q['cx'] < .75 or q['cy'] < .55:   # 2026/12/25 島上改到右手拇指旁；2026/12/27 家裡、店裡也一樣
             raise AssertionError('島上坐著「起來」沒有在右下：%s' % q)
         c.page.keyboard.down('w'); c.page.wait_for_timeout(400); c.page.keyboard.up('w'); c.page.wait_for_timeout(300)
         if c.page.evaluate("HOME3.probe().seat"):
@@ -3312,7 +3312,7 @@ def sc_sit(b, base):
                 c.page.screenshot(path='/tmp/check-fail.png')
                 raise AssertionError('家裡點 %s 沒有%s：%s' % (k, '坐下' if kind == 'sit' else '躺下', p['seat']))
             c.page.wait_for_timeout(600); c.page.screenshot(path='/tmp/check-home-%s.png' % k)
-            # 2026/12/24 作者：第一人稱坐著躺著時「起來」跑到最上面找不到。兩種視角、轉來轉去都要在畫面下方中間
+            # 2026/12/24 作者：第一人稱坐著躺著時「起來」跑到最上面找不到。兩種視角、轉來轉去都要在右下功能鍵（2026/12/27 跟島上統一）
             for fp in (0, 1):
                 if fp:
                     c.page.click('[data-h3=fp]'); c.page.wait_for_timeout(1800)
@@ -3320,9 +3320,9 @@ def sc_sit(b, base):
                     if dx or dy:
                         c.page.mouse.move(420, 200); c.page.mouse.down(); c.page.mouse.move(420 + dx / 2, 200 + dy / 2, steps=3); c.page.mouse.move(420 + dx, 200 + dy, steps=3); c.page.mouse.up(); c.page.wait_for_timeout(500)
                     q = c.page.evaluate(SEAT_POS)
-                    if not q or not q['hit'] or abs(q['cx'] - .5) > .02 or q['cy'] < .75 or q['h'] < 44:
+                    if not q or not q['hit'] or q['cx'] < .75 or q['cy'] < .55 or q['h'] < 44:
                         c.page.screenshot(path='/tmp/check-fail.png')
-                        raise AssertionError('家裡%s（第一人稱=%s，視角 %s）「起來」沒有固定在下方中間：%s' % (k, fp, (dx, dy), q))
+                        raise AssertionError('家裡%s（第一人稱=%s，視角 %s）「起來」沒有固定在右下：%s' % (k, fp, (dx, dy), q))
                 c.page.screenshot(path='/tmp/check-home-%s-fp%d.png' % (k, fp))
             c.page.click('[data-h3=fp]'); c.page.wait_for_timeout(1500)
             c.page.locator('.home3 [data-h3=seat]').click(force=True); c.page.wait_for_timeout(500)
@@ -3566,7 +3566,7 @@ def sc_islandkeys(b, base):
                 pg.locator('.h3card .qopt, .h3card [data-k=next]').first.tap(); W(200)
             W(300)
         for kind, word in (('sit', '坐下'), ('lie', '躺下')):
-            q = E("HOME3.seatInfo(HOME3.seatIdx('%s'))" % kind); key(q['ax'], q['az'], word, kind); pg.screenshot(path='/tmp/check-keys-%s.png' % kind); must(not pg.is_visible('.i3door'), '頭上還有氣泡')
+            q = E("HOME3.seatInfo(HOME3.seatIdx('%s'))" % kind); key(q['ax'], q['az'], word, kind); pg.screenshot(path='/tmp/check-keys-%s.png' % kind); must(not pg.locator('.i3door').count(), '頭上還有氣泡')
             pg.locator('.i3key.on').tap(); W(700); must(E("HOME3.probe().seat.k") == kind and '起來' in pg.inner_text('.i3key.on'), '沒有%s或沒有「起來」' % word); pg.screenshot(path='/tmp/check-keys-%s2.png' % kind); pg.locator('.i3key.on').tap(); W(500); must(not E("!!HOME3.probe().seat"), '沒有起來')
         E("HOME3.teleport(0,14)"); W(900); must(not pg.locator('.i3key.on').count(), '走開後功能鍵還在')
         pg.locator('.home3 [data-i3=menu]').tap(); W(300); pg.locator('.czm [data-i3=avatar]').tap(); W(1500); must(c.has('.avd'), '選單的角色打不開'); pg.locator('.avd [data-av=cancel]').tap(); W(700)
@@ -3580,6 +3580,48 @@ def sc_islandkeys(b, base):
             raise AssertionError('程式錯誤：%s' % c.errors[:3])
     finally:
         c.close()
+
+
+def sc_islanddoors(b, base):
+    """門口的按鈕（2026/12/27 Harry「太小又太高會注意不到」）：島上每一扇門、每一家店、小販部，第三和第一人稱，手機和電腦，
+    按鈕都要在右下同一個位置、夠大、沒被蓋住；按下去有反應；屋裡的「出門」也一樣。最後掃一遍：不准再有貼在 3D 物件上的按鈕。"""
+    for prof in ({'viewport': {'width': 844, 'height': 390}, 'has_touch': True, 'is_mobile': True, 'device_scale_factor': 1}, {'viewport': {'width': 1371, 'height': 700}}):
+        phone = prof['viewport']['width'] == 844
+        c = Ctx(b, base, profile=prof); pg = c.page; E = pg.evaluate; W = pg.wait_for_timeout; seen = []
+
+        def must(ok, why):
+            if not ok:
+                pg.screenshot(path='/tmp/check-fail.png'); raise AssertionError('%s：%s' % ('手機' if phone else '電腦', why))
+
+        def key(sel, word, where):
+            for _ in range(60):
+                if pg.locator(sel + '.on').count(): break
+                W(150)
+            else:
+                must(False, '%s沒有浮出「%s」' % (where, word))
+            W(300); k = pg.locator(sel).bounding_box(); w, h = prof['viewport']['width'], prof['viewport']['height']
+            must(word in pg.inner_text(sel) and pg.locator('.home3 .i3key.on').count() == 1, '%s字不對或同時亮兩顆：%s' % (where, pg.inner_text(sel)))
+            must(k['width'] >= (60 if phone else 90), '%s太小：%s' % (where, k)); must(k['x'] + k['width'] <= w and k['x'] > w * .75 and k['y'] > h * .45 and k['y'] + k['height'] < h - (60 if phone else 120), '%s位置不對：%s' % (where, k))
+            must(E("([x,y])=>!!document.elementFromPoint(x,y).closest('.i3key')", [k['x'] + k['width'] / 2, k['y'] + k['height'] / 2]), '%s被蓋住' % where)
+            seen.append((round(k['x']), round(k['y'])))
+        try:
+            c.open(); c.dismiss_modals()
+            E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='Harry';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+            W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '門口按鈕'); E("HOME3.setHour(14)")
+            ds = E("HOME3.doors()"); must(len(ds) >= 12, '門太少：%d' % len(ds)); D = '.home3 .i3key[data-i3=door]'
+            for fp in (0, 1):
+                if fp: c.click('.home3 [data-i3=fp]', wait=1200)
+                for d in (ds if not fp else {q['label']: q for q in ds}.values()):   # 第一人稱每一種看一扇
+                    E("([x,z,y])=>{HOME3.teleport(x,z);HOME3.setYaw(y)}", [d['x'], d['z'] - d['inw'] * .4, 0 if d['inw'] < 0 else 3.1416]); key(D, d['label'], '%s（%s）' % (d['name'] or '家', '第一人稱' if fp else '第三人稱'))
+            bell = [d for d in ds if d['label'] == '按門鈴'][0]; E("([x,z])=>HOME3.teleport(x,z)", [bell['x'], bell['z']]); key(D, '按門鈴', '鄰居家'); pg.click(D); W(700); must(pg.is_visible('.home3 .h3card'), '按門鈴沒有反應'); c.click('.home3 .h3card [data-i3=close]')
+            c.click('.home3 [data-i3=fp]', wait=1000); E("HOME3.goHomeDoor()"); key(D, '開門', '自己家'); pg.click(D); h3_wait(c, '開門進家裡')
+            X = '.home3 .i3key[data-h3=exit]'; key(X, '出門', '家裡')
+            c.click('.home3 [data-h3=fp]', wait=1200); key(X, '出門', '家裡第一人稱')
+            must(max(a[0] for a in seen) - min(a[0] for a in seen) <= 4 and max(a[1] for a in seen) - min(a[1] for a in seen) <= 4, '每個地方的位置不一樣：%s' % sorted(set(seen)))
+            pg.click(X); i3_wait(c, '按出門回到島上')
+            c.expect_clean('門口按鈕')
+        finally:
+            c.close()
 
 
 def sc_islandquest(b, base):
@@ -7022,7 +7064,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('shopname', sc_shopname), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_stir', sc_kitchen_stir), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('shopname', sc_shopname), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islanddoors', sc_islanddoors), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_stir', sc_kitchen_stir), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():
