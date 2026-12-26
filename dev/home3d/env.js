@@ -551,9 +551,8 @@ export function makeEnv(o) {
   applyAA();
   const composerLow = mkComposer(); composerLow.addPass(new EffectPass(camera, new BrightnessContrastEffect({ contrast: -.03 }), new Warm(), toneFx())); composerLow.addPass(new EffectPass(camera, new FXAAEffect()));
   const COMPOSERS = [composerLow, composerMid, composerHi];
-  const LT = { near: +(Q.get('isnear') || 36), lod: +(Q.get('islod') || 26) };
   const TIERS = [
-    { name: '低', cap: 1.25, grass: .45, near: LT.near, far: 65, lod: LT.lod, fog: .0022 },
+    { name: '低', cap: 1.25, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 },
     { name: '中', cap: 1.75, grass: .8, near: 52, far: 85, lod: 38, fog: .0016 },
     { name: '高', cap: 2.25, grass: 1, near: 80, far: 125, lod: 60, fog: .0011 },
   ];
