@@ -103,6 +103,7 @@ class Ctx:
         self.ctx.add_init_script(
             "if(!localStorage.getItem('__seeded')){const d=%s;for(const k in d)localStorage.setItem(k,d[k]);"
             "localStorage.setItem('__seeded','1')}" % json.dumps(ls))
+        self.ctx.add_init_script('window.__h3scale=.6')   # 我的島只有一種畫質（2026/12/26），這裡沒有顯示卡，用小畫布跑才不會慢到超時
         self.page = self.ctx.new_page()
         self.page.on('pageerror', lambda e: self.errors.append('pageerror: %s' % e))
         self.page.on('console', self._console)

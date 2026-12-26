@@ -512,7 +512,7 @@ export function makeEnv(o) {
   layout();
 
   /* ── 畫質：只有一種 ── */
-  const TT = { cap: lowMem() ? 1.25 : mobile ? 1.75 : 1.5, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 }, QS = { scale: 1, fps: 60 };
+  const TT = { cap: lowMem() ? 1.25 : mobile ? 1.75 : 1.5, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 }, QS = { scale: window.__h3scale || 1, fps: 60 };   /* __h3scale：檢查工具沒有顯示卡，用小一點的畫布跑，遊戲裡不會有 */
   let W = 1, Hh = 1, fogNight = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TT.cap) * QS.scale;
   function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
