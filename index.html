@@ -8423,8 +8423,9 @@ function isPhone(){return TOUCH&&Math.min(screen.width,screen.height)<600}
 (function(){const x=document.getElementById('iaX');if(x)x.addEventListener('click',function(){const b=document.getElementById('iaBox');if(b)b.hidden=true;try{sessionStorage.setItem('izakaya-iabox','1')}catch(e){}})})();
 function lockLand(){try{if(TOUCH&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
 lockLand();addEventListener('pointerup',lockLand,{once:true});
-/* 2026-12-18 使用者要求改回「點一下就全螢幕」（接受 Chrome 的退出提示）：Android 觸控預設開，設定裡可關。自己關掉過（'0'）或在舊詢問卡選過「不用」的玩家維持關閉 */
-function FSPREF(){try{const v=localStorage.getItem('izakaya-fs');return v!==null?v==='1':localStorage.getItem('izakaya-fsask')!=='1'}catch(e){return true}}
+/* 2026-12-18 使用者要求改回「點一下就全螢幕」（接受 Chrome 的退出提示）：Android 觸控預設開，設定裡可關。
+   2026-12-26：只有在設定裡自己關掉（'0'）才算關。舊詢問卡（12/11~12/18）點空白處也會記成「不用」，很多人不知道自己關過，所以不再看 izakaya-fsask */
+function FSPREF(){try{return localStorage.getItem('izakaya-fs')!=='0'}catch(e){return true}}
 function startGo(){goFS();startDay();if(chOn())DAYLEN=159*24/8.5;playReset();refitBurst();let seen=false;try{seen=localStorage.getItem('izakaya-iostip')==='1'}catch(e){}if(IOS&&!STANDALONE&&!seen)setTimeout(()=>{if(R&&!TUT)iosTip()},400)}
 function goFS(){if(!TOUCH||IOS||!FSPREF()||document.fullscreenElement||document.webkitFullscreenElement)return;
   /* 安裝設定（manifest）的 display 一定要是 standalone，全螢幕只由這裡用 Fullscreen API 進。
@@ -8433,22 +8434,13 @@ function goFS(){if(!TOUCH||IOS||!FSPREF()||document.fullscreenElement||document.
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function iosTip(){const w=$('modalLayer');const was=R&&R.paused;if(R)R.paused=true;modal(`<h2>${T('iPhone 要這樣全螢幕')}</h2><p>${T('iPhone 的 Safari 不支援網頁全螢幕，但可以把遊戲加到主畫面，之後從桌面圖示打開就會是全螢幕，跟 App 一樣。')}</p><div class="how"><div class="how-row"><div><b>1.</b> ${T('點 Safari 下方（或上方）的<b>分享</b>按鈕（方框加向上箭頭）')}</div></div><div class="how-row"><div><b>2.</b> ${T('往下滑，選<b>「加入主畫面」</b>')}</div></div><div class="how-row"><div><b>3.</b> ${T('回到手機桌面，點「乾杯！居酒屋」圖示開始玩')}</div></div></div><div class="btns"><button class="btn" data-act="iostipok">${T('知道了')}</button></div>`);IOSTIPR=!was}
 let IOSTIPR=false;
-let fsArmed=false;
-function armFSRetry(){
-  /* 原本只在遊戲一開始嘗試 1~2 次重新全螢幕，之後就永久拔掉監聽；
-     玩家從螢幕邊緣滑出系統列/導覽列時，Android 會直接把全螢幕模式關掉，
-     之前完全沒有機制再把它叫回來，畫面就一直卡在被系統列擠壓的狀態。
-     現在只要偵測到全螢幕被關掉，就重新武裝這個監聽，玩家下一下點擊就會自動補叫一次全螢幕。 */
-  if(!TOUCH||IOS||fsArmed||!FSPREF())return;
-  fsArmed=true;let fsTry=0;
-  document.addEventListener('pointerup',function f(){
-    goFS();
-    if(document.fullscreenElement||document.webkitFullscreenElement||++fsTry>=2){document.removeEventListener('pointerup',f);fsArmed=false}
-  });
-}
-armFSRetry();
+/* 設定開著、目前不是全螢幕：每一下點擊都再試（2026-12-26）。以前只試 2 次就放棄，拖搖桿、滑畫面放開時瀏覽器不准進全螢幕，
+   兩次用掉就一直掛著系統列。全螢幕開關那顆按鈕除外，不然要關的那一下會先被叫進全螢幕。iframe 裡的店也要算 */
+function fsTap(e){const t=e&&e.target;if(t&&t.closest&&t.closest('[data-act="togfs"]'))return;goFS()}
+document.addEventListener('pointerup',fsTap,true);
+document.addEventListener('load',e=>{const f=e.target;if(f&&f.tagName==='IFRAME')try{f.contentWindow.addEventListener('pointerup',fsTap,true)}catch(x){}},true);
 if(TOUCH)document.body.classList.add('lite');
-['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{refitBurst();if(!document.fullscreenElement&&!document.webkitFullscreenElement)armFSRetry()}));window.addEventListener('orientationchange',()=>refitBurst());
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{refitBurst()}));window.addEventListener('orientationchange',()=>refitBurst());
 /* ===== 統一縮放閘門（抗網址列震盪）：window / visualViewport 的 resize 都走這裡 ===== */
 let gateRAF=null,settleTimeout=null,lastGateWidth=window.innerWidth,lastGateHeight=window.innerHeight;
 function fitGate(){
