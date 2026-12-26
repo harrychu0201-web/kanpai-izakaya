@@ -67,7 +67,7 @@ export function makeCamp(C, place) {
         float B = clamp((uH - 1.) * 2., 0., 1.), gap = n(vec2(p.x * 4.5 + 7., p.y * 2.2 * uH - t * 2.4)); f -= B * smoothstep(.45, .8, gap) * (.25 + p.y * .75);
         float a = smoothstep(.0, .22, f) * smoothstep(0., .07, p.y);
         vec3 c = mix(vec3(.85, .07, .0), vec3(1., .3, .02), smoothstep(.05, .4, f)); c = mix(c, vec3(1., .62, .12), smoothstep(.42, .72, f - p.y * .3)); c = mix(c, vec3(1., .85, .45), smoothstep(.75, 1., f - p.y * .6));
-        gl_FragColor = vec4(c * a * a * mix(.95, .92, uN) * (1. - B * .38), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
+        gl_FragColor = vec4(c * a * a * mix(.95, .92, uN) * (1. - B * .38), 1.);\n#ifdef TONE_MAPPING\ngl_FragColor.rgb *= vec3(.62, .42, .4);\n#endif\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
   flame.position.set(F.x, gy + .87, F.z); flame.renderOrder = 4; scene.add(flame);
   const SN = 26, sp = new Float32Array(SN * 3), sd = new Float32Array(SN * 2); for (let i = 0; i < SN; i++) { sp[i * 3] = (Math.random() - .5) * .5; sp[i * 3 + 2] = (Math.random() - .5) * .5; sd[i * 2] = Math.random(); sd[i * 2 + 1] = .16 + Math.random() * .2; }
   const sg = new BufferGeometry(); sg.setAttribute('position', new BufferAttribute(sp, 3)); sg.setAttribute('sd', new BufferAttribute(sd, 2));
