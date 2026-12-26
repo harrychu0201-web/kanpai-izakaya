@@ -238,6 +238,7 @@ export async function resident(spec,p){
  return {root,mat,ok:true,resident:true,hipH:joints.leftUpperLeg.position.y*body.scale.y,update(move,phase,t,pose){
    const g=gait(move,pose?.d,t,p.sit,pose), breath=Math.sin(t*2.1+seed);
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));
+   if(p.wv>0)wave=t+p.wv*.68;
    if(p.greeting&&t>cool){wave=t+1.15;cool=t+18}
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
    for(const [i,side,s] of [[0,'left',1],[1,'right',-1]]){

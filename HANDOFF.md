@@ -19,6 +19,13 @@ C64 · Claude 已做好等 Harry 看影片 · 我的島走路、跑步不要一�
 - 測過：gait_test（舊版不過、新版過）、residents、islandmove、sit、avatar。沒測：真機。
 
 C63 · Claude 進行中，等 Harry 看影片 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。預覽分支 `preview/friends-walk`，還沒上線（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
+C64 · Claude 進行中，等 Harry 看圖 · 我的島「低」畫質變快（Harry 2026/12/26「為什麼這個那麼流暢」→「試試看吧」）。預覽分支 `preview/island-direct`，還沒上線。動 `dev/home3d/` 的 `env.js`、`island.js`（建立 WebGL、光圈）、`camp.js`、`campfun.js`。
+- 「低」直接畫到螢幕：調色寫進每個材質（`directChunks`），反鋸齒用顯示卡自己的。畫布要不要反鋸齒進島時就決定（`startQ`），玩到一半才降到「低」的維持舊做法，下次進島才換。
+- 路燈改查一張俯視光圖（`lampMap`），不逐盞算；兩支火把的真光在「低」關掉。中、高沒動。
+- 真電腦（內建顯示卡、1920×912）每格繪圖時間平均約 34 → 25 毫秒。植物減量量不出差別，沒放。真正每秒格數沒量到（視窗被蓋住）、手機沒量。
+- 走路時鏡頭拉遠只錄了影片，沒寫進分支，等 Harry 決定。跟 C63 都動到 `island.js`，合併時要一起重建。
+
+C63 · Claude 已上線，等 Harry 和一位管理員用手機連一次 · 和朋友一起逛島，最多 4 人（Harry 2026/12/26「忘記要做可以和朋友一起逛」）。仍限作者／管理員。測過：兩人直連、兩人走備援（電腦上開兩個瀏覽器、假的資料庫）、`--only home3d`；四人直連是合併前測的。沒測：真手機、真的 Firebase 帳號與規則、四人在手機上順不順。還沒做：進屋看得到彼此、一起釣魚、營火、短句（`preview/island-together` 是 Codex 舊的光影試作，跟這個無關）。
 - 動 `dev/home3d/together.js`（新，畫朋友）、`island.js`、`avatar.js`／`islandLooks.js`／`residents.js`（揮手）、`index.html` 的 `TG`（連線）、`tools/tg_two.py`（新，開 2～4 個瀏覽器實測）。
 - 邀請和房間沿用多人模式的 `rooms`／`coopInv`，邀請名字前面加記號分辨；每位客人跟島主各一間兩人房，島主轉送，所以 4 人不用改 Firebase 規則。位置走 WebRTC 直接互傳，連不上才寫 `rooms/<code>/p/<uid>`（蓋同一格、有變才寫、一秒最多 3 次）。
 
@@ -50,6 +57,7 @@ C58 · Claude 已上線，等 Harry 用手機試 · 我的家屋裡新樣子（H
 C57 續 · Claude · 我的島載入畫面改成「小鎮蓋起來」（Harry 2026/12/26 不要線稿「感覺很像草稿」→「我想要的是整個小鎮」→ 看過進島錄影「做吧試試看」）。動 `index.html` 的 `islLoad`／`ISL_TOWN`、`img/isl-town*`、新增 `dev/townload/`（重拍工具，不進遊戲）。
 - 自己的島（含走出家門）＝小鎮從空地蓋起來，18 點到 6 點用夜景；別人的島仍是坐船。零件動畫只用 CSS transform／opacity，主執行緒卡住時照樣動。
 - 島上房子、店、路大改後要照 `dev/townload/README.md` 重拍。
+- 同日 Harry「順便把遊戲裡的 XXX 的小店改成居酒屋」：島上招牌、店裡標題的「XX的小店」一律顯示「XX的居酒屋」，舊存檔、好友的店都算；玩家自己用「店名」改過的不動（存檔欄位 `nc`）。檢查 `--only shopname`。載入圖的招牌也重拍了。
 - 測過：手機／電腦尺寸、白天／晚上、進出家門、proof、h3load。沒測：真機、真的好友的島。
 
 C57 · Claude 已上線，等 Harry 用手機試 · 我的島載入畫面（Harry 2026/12/26「加載畫面好無聊」→ 看過影片和對照圖「可以做吧」）。動 `index.html` 的 `islLoad`／`homeOpen`、`dev/home3d/island.js` 的載入段、`img/isl-*`、`tools/check_game.py`。
