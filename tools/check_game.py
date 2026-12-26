@@ -2775,7 +2775,7 @@ def i3back(c, wait=600):
 def i3_enter(c, why, where='shopin'):
     """在島上按「🏮 我的店／他的店」（where='home' 是「🏠 回家」）→ 自己走到門口進去 → 等室內開起來"""
     i3m(c, where, wait=300)
-    return h3_wait(c, why, limit=40000)
+    return h3_wait(c, why, limit=90000)   # 電腦模擬很慢，走到門口要 25～40 秒以上（2026/12/26 線上版量到 40.5）
 
 
 def h3_tap(c, x, y):
@@ -3786,6 +3786,10 @@ def sc_home3d(b, base):
         acts = c.page.evaluate("[...document.querySelectorAll('.czm button')].map(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [b.dataset.i3||b.dataset.act,r.height>=44&&r.width>=44&&r.bottom<=innerHeight&&r.right<=innerWidth&&b.contains(t)]})")
         if [k for k, ok in acts if not ok] or {'invite', 'avatar', 'qual', 'h3back'} != {k for k, _ in acts}:
             raise AssertionError('選單的功能不對或有按鈕按不到：%s' % acts)
+        # 好友很多時「邀朋友」視窗要整個在畫面裡、關得掉（2026/12/26 作者的視窗長出畫面，只能關遊戲）
+        bad = c.page.evaluate('''async()=>{const o=[FR.data,FR.t,CL.user];CL.user=CL.user||{uid:'u0'};FR.data={fl:{},lbs:{},on:{},gifts:{},pend:[]};for(let i=0;i<25;i++){FR.data.fl['f'+i]=1;FR.data.lbs['f'+i]={name:'好友'+i};FR.data.on['f'+i]={t:Date.now()}}FR.data.fl.off=1;FR.data.lbs.off={name:'不在'};FR.t=Date.now();
+          await tgAsk();const r=document.querySelector('.tgbox').getBoundingClientRect(),n=document.querySelectorAll('.tgls>div').length;tgClose();[FR.data,FR.t,CL.user]=o;return n===25&&r.top>=0&&r.bottom<=innerHeight?'':[n,r.top,r.bottom,innerHeight].join()}''')
+        if bad: raise AssertionError('邀朋友視窗超出畫面：%s' % bad)
         c.click('.home3 [data-i3=menu]', wait=200)
         c.page.screenshot(path='/tmp/check-island-hud.png')
         # 拖曳畫面要轉鏡頭（不是走路）
