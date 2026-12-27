@@ -22,9 +22,12 @@ Codex · 獲准上線 · 住宅分段預載與快取，preview/home-warm（併�
 - Chromium SwiftShader 460×280 本機自宅單次對照，從按門到室內第二次 rAF，v1170 約 10.76 秒，等預載完成後約 0.55 秒。預載期間仍觀察到最長 2.25 秒長任務，新島走動暫停分段建立，直衝家門可能還沒預載完。
 - 新舊島自宅各進出兩次，沿用室內、戶外、第一人稱，走遠釋放。模擬存檔預載零寫入、進出仍有 20 件家具。check.sh --fast 通過。未測手機真機、雲端連線及多人。
 
-C65 · Claude 進行中，等 Harry 看圖和工作管理員截圖 · 我的島小鎮變輕、畫質只留一種（Harry 2026/12/26「可以不要做低畫質嗎 因為切低畫質還是很卡很當」→「做吧」）。預覽分支 `preview/island-lean`，還沒上線。動 `dev/home3d/` 的 `lean.js`（新）、`env.js`（拿掉高中低、後製、自動降畫質）、`island.js`（畫質按鈕、合併）、`fishing.js`、`build.sh`（多裝 meshoptimizer）、`tools/check_game.py`。
+C65 · Claude 已上線（v1174），等 Harry 進島走一圈回報順不順 · 我的島小鎮變輕、畫質只留一種（Harry 2026/12/26「可以不要做低畫質嗎 因為切低畫質還是很卡很當」→「做吧」）。2026/12/27 看過對照圖後「上線吧」。動 `dev/home3d/` 的 `lean.js`（新）、`env.js`（拿掉高中低、後製、自動降畫質）、`island.js`（畫質按鈕、合併）、`fishing.js`、`build.sh`（多裝 meshoptimizer）、`tools/check_game.py`。
 - 街景共用重複的點、遠處換簡單版；門窗和燈暈併成一次畫；地面平的地方少切。自己的家不簡化。
 - 試過 `BatchedMesh`：Harry 的電腦上沒變快，有一條路線變慢，不要再用。
+- 每格要畫的次數：廣場白天 204→158、街邊 144→114、傍晚 244→163、廣場晚上 244→160。Harry 電腦上只量到一次完整對照，不能當結論。
+- 測過：proof、h3smooth、fishing、兩人一起逛（tg_two）。線上版也沒過的檢查：home3d、islandmove、homelife（多半是住宅預載多一間隱藏屋子，選擇器抓到兩個）、islandcam 在莉子的家 3.93 度（路燈擦到）。沒測：手機真機、進島時間。
+- 不順就退回：revert C65 的上線提交，會一起回到有「高中低」畫質的版本。C66、C67 不受影響。
 - 沒達標：最後這版還沒在 Harry 的電腦上量到。他的電腦當時很忙，空白網頁也只有約 26 格，內建排序慢 4～8 倍，新舊比不準。
 - 測過：h3smooth、h3load、islandnight、islandmove、islandcam、fishing、home3d、`tg_two.py`。`garden`、`islandkeys` 在線上版也沒過，不是這次造成的。沒測：手機。
 
