@@ -13,6 +13,7 @@
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+C68 · Codex 待審 · preview/palm-grove（基底 2e3bc6b），新版島南岸 42 棵、西岸 16 棵，補沙堡、野餐墊、刨冰攤造景。改 env.js、island.js、新增 beach.js，index 引用 home3d-f104a64e。Chromium 第一人稱夜景正反側向實拍，最小樹距 7.27，未驗手機真機、正式站。請 Claude 複查行走與效能。
 C67 · Claude 已上線，等 Harry 用手機和電腦試 · 我的島：第三人稱鏡頭不卡進房子和樹（Harry 2026/12/27「可以試試看」）。動 `dev/home3d/{camwall(新),island,env}.js`、`tools/check_game.py`。`preview/island-lean` 也動 `env.js`、`island.js`，後上線的那邊要合併重建。
 - 原因：舊寫法規定鏡頭最少離人 2.4 格，門口後面沒空間就塞進屋裡；樹完全沒算。
 - 房子用真模型切小方塊量距離（`walls.add`），新蓋房子要呼叫它。轉視角時才提早靠近。樹擋到的地方在材質裡挖透（`addSee`），不動鏡頭。
