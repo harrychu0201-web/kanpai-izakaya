@@ -1,3 +1,4 @@
+import { skinTint, tintPortrait } from './skinTone.js';
 import { fitHead, chinLift } from './headProfile.js';
 // 固定造型共用島上的身高與朝向規則。只在選用後載入，保留玩家自訂欄位。
 import { Box3, Vector3, Matrix4, Sphere, Skeleton, SkinnedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
@@ -24,10 +25,13 @@ function fuse(model, id) {
   const bones = JOINTS.map(k => model.getObjectByName(k)), parts = [];
   model.traverse(o => { if (o.isMesh && !o.material.map) parts.push(o); });
   if (!fused.has(id)) {
+    const tint = skinTint(id);
     const P = [], N = [], C = [], S = [], W = [], I = [], v = new Vector3();
     for (const o of parts) {
       let b = 0; for (let a = o; a; a = a.parent) { const i = bones.indexOf(a); if (i >= 0) { b = i; break; } }
-      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), { position: p, normal: n, color: k } = g.attributes, c = o.material.color, at = P.length / 3, flip = o.matrixWorld.determinant() < 0;
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), { position: p, normal: n, color: k } = g.attributes, c = o.material.color.clone(), at = P.length / 3, flip = o.matrixWorld.determinant() < 0;
+      const ear = /^part\d+$/.test(o.name) && c.r > .7 && c.b < .7 && bones[b].name === 'Head';
+      if (ear || o.material.name === 'Skin') c.multiply(tint);
       for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); v.fromBufferAttribute(n, i).normalize(); N.push(v.x, v.y, v.z); C.push(c.r * (k ? k.getX(i) : 1), c.g * (k ? k.getY(i) : 1), c.b * (k ? k.getZ(i) : 1)); S.push(b, 0, 0, 0); W.push(255, 0, 0, 0); }
       const x = g.index.array; for (let i = 0; i < x.length; i += 3) I.push(at + x[i], at + x[flip ? i + 2 : i + 1], at + x[flip ? i + 1 : i + 2]);
     }
@@ -54,6 +58,10 @@ export async function dress(A, body, mats) {
     const src = obj.material;
     if (!materials.has(src)) {
       const copy = src.clone();
+      if (copy.map) {
+        const tint = skinTint(A.av.look);
+        copy.onBeforeCompile = shader => tintPortrait(shader,tint);
+      }
       copy.userData.wasT = copy.transparent;
       copy.userData.dw = copy.depthWrite;
       mats.push(copy);

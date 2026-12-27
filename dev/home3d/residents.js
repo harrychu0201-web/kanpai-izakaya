@@ -1,8 +1,9 @@
+import { skinTint, tintPortrait } from "./skinTone.js";
 import { fitHead, chinLift } from './headProfile.js';
 /* 戶外人物：由小美、小夜原檔減面。保留臉部 UV，依肩、髖、頸拆成可動零件。
    帽沿外翻、帽帶壓住帽冠，鏡圈由細金屬線彎成，鼻樑與鏡腳分開。
    書包為圓角皮面，外袋較淺、扣環磨亮。髮束由髮根向下收細。 */
-import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Bone,Skeleton,SkinnedMesh,Sphere,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry,Matrix4,Box3} from 'three';
+import {Group,Mesh,MeshLambertMaterial,Color,Vector2,Vector3,BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Bone,Skeleton,SkinnedMesh,Sphere,LatheGeometry,TorusGeometry,TubeGeometry,CatmullRomCurve3,SphereGeometry,Matrix4,Box3} from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {makeGait} from './gait.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -53,7 +54,9 @@ const ELDER=()=>[styles.chiyo,styles.kazuo,styles.taizo,styles.soichiro,styles.m
 export const tall=spec=>ELDER().includes(spec)?TALL.old:TALL[spec[0]];
 const files={f:'img/av/res-mei-96d1b4d4.glb',m:'img/av/res-night-fc33d9e5.glb'};
 const cache={};
+const idsByStyle = new Map(Object.entries(styles).map(([id,style])=>[style,id]));
 export async function resident(spec,p){
+ const tint=skinTint(idsByStyle.get(spec),p.look?.toneSeed);
  const [sex,hair,shirt,pants,...tags]=spec.split(' '), f=sex==='f', has=k=>tags.includes(k);
  const base=await (cache[sex] ||= new GLTFLoader().loadAsync(files[sex]).catch(e=>{delete cache[sex];throw e}));
  const root=new Group(), body=new Group(), joints={}, batches=new Map();
@@ -90,9 +93,10 @@ export async function resident(spec,p){
    if(o.matrixWorld.determinant()<0){const a=geo.index.array;for(let j=0;j<a.length;j+=3)[a[j],a[j+1]]=[a[j+1],a[j]];}
    if(o.material.map){
      geo.translate(-H.position.x,-H.position.y,-H.position.z);
-     const face=new MeshBasicMaterial({map:o.material.map,side:2});
+     const face=new MeshLambertMaterial({map:o.material.map,side:2});
      // 眼皮沿臉部局部座標閉合，轉頭時仍貼著臉頰。
      face.onBeforeCompile=shader=>{
+       tintPortrait(shader,tint);
        shader.uniforms.blink=blink;
        shader.uniforms.ageLines={value:age};
        shader.vertexShader='varying vec3 cheek;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncheek=position;');
@@ -129,6 +133,7 @@ export async function resident(spec,p){
    if(!f&&i===37&&[42,48].includes(+k.split("_")[1])||!f&&i===39&&/_(41|47)$/.test(k)||!f&&i===38&&k.endsWith("_53"))return;
    if(g===H){
      const ear=f?(i>=12&&i<=14||i>=23&&i<=25):(i>=10&&i<=12||i>=18&&i<=20);
+     if(ear)c=c.clone().multiply(tint);
      if(!ear){
        if(f&&(i===11||i>=39&&i<=48))return;
        if(has('senior')&&i>=13)return;
@@ -139,6 +144,7 @@ export async function resident(spec,p){
    else if(/Knot|Obi|Sash/.test(k))c=color(has('gold')?'db992d':shirt).multiplyScalar(.73);
    else if(/Seal|Petal/.test(k))return;
    else if(/Wrap|Sleeve/.test(k)||i===4||i===38||i===5&&g!==B||!f&&/^Forearm/.test(k))c=color(shirt).multiplyScalar(i===38?.68:1);
+   if(g!==H && o.material.name==="Skin")c=c.clone().multiply(tint);
    append(g,geo,c);
  });
  function piece(g,geo,h,x,y,z,rz=0,rx=0){

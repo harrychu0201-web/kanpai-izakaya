@@ -8,7 +8,7 @@ const CLOTH = ['#8f3a34', '#2f6a66', '#c08a35', '#5a6f3a', '#7a4a7c', '#3b5f96',
 
 export function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; }
 /* avoid：這座島上已經用掉的組合，避免兩個人長一樣 */
-export function lookOf(id, used) { let h = hash(id); for (let k = 0; ; k++) { const L = { b: h % BASE.length, h: (h >>> 4) % HAIR.length, c: (h >>> 12) % CLOTH.length }, key = L.b + '-' + L.h + '-' + L.c; if (!used || !used.has(key) || k > 40) { used && used.add(key); return Object.assign(L, { key }); } h = hash(h); } }
+export function lookOf(id, used) { let h = hash(id); for (let k = 0; ; k++) { const L = { b: h % BASE.length, h: (h >>> 4) % HAIR.length, c: (h >>> 12) % CLOTH.length }, key = L.b + '-' + L.h + '-' + L.c; if (!used || !used.has(key) || k > 40) { used && used.add(key); return Object.assign(L, { key, toneSeed: hash(id) }); } h = hash(h); } }
 
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export function lookCanvas(img, L) {
