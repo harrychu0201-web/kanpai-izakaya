@@ -93,8 +93,10 @@ export async function dress(A, body, mats) {
       knee.rotation.x = pose.sit ? pose.low ? .12 : 1.48 : g.legs[i].knee;
       foot.rotation.x = 0;
     });
-    spine.rotation.set(g.k * .03 + .008 * breath, g.twist, 0);
-    head.rotation.set(pose.sleep ? .16 : .012 * breath - chinLift, -g.twist * .5, g.roll);
+    // 只轉脊椎，讓肩膀略微帶頭，保留原本的跑步和跳躍姿勢。
+    const walkTilt = .08 * g.k * (1 - g.run) * (1 - (pose.air || 0));
+    spine.rotation.set(walkTilt + g.k * .03 + .008 * breath, g.twist, 0);
+    head.rotation.set(pose.sleep ? .16 : .012 * breath - chinLift - walkTilt * .45, -g.twist * .5, g.roll);
     body.rotation.set(rest ? 0 : g.lean, 0, g.sway);
     body.position.set(g.side, base - g.drop, 0);
   };

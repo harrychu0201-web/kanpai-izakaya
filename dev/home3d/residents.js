@@ -231,6 +231,11 @@ export async function resident(spec,p){
  // 範圍寫死，免得每人進場時逐點計算；留寬一點，揮手、坐下、拿柺杖都在裡面。
  skin.boundingSphere=new Sphere(new Vector3(0,.85,0),1.35);
  for(const side of ['left','right'])joints[side+'UpperLeg'].attach(joints[side+'LowerLeg']);
+ // 居民的四個上身關節原本各自獨立。以兩腿中點為軸，不動腿和鞋。
+ const upper=new Group();
+ upper.position.lerpVectors(joints.leftUpperLeg.position,joints.rightUpperLeg.position,.5);
+ body.add(upper);
+ for(const joint of [B,H,joints.leftUpperArm,joints.rightUpperArm])upper.attach(joint);
  const seed=p.ph;
  let wave=0,cool=0;
  const bb=new Box3().setFromArray(batches.get(joints.leftLowerLeg).P);   // 小腿到鞋底（以膝蓋為原點）的大小，走路要用
@@ -250,10 +255,13 @@ export async function resident(spec,p){
      joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
    }
    H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze;
-   H.rotation.x=-chinLift+.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
+   upper.rotation.x=age===1?0:.067*g.k*(1-g.run)*(1-(pose?.air||0));
+   H.rotation.x=-chinLift-upper.rotation.x*.45+.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
    H.rotation.z=g.roll;
    B.rotation.y=g.twist;
    body.rotation.set(g.lean,0,g.sway);
-   body.position.set(g.side,-.007+.003*breath-g.drop,0);
+   // 走路時由步態決定高度，避免站姿的呼吸位移把鞋底壓進地面。
+   const base=(-.007+.003*breath)*(1-g.k)-.001*g.k;
+   body.position.set(g.side,base-g.drop,0);
  },dispose(){skin.skeleton.dispose();root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}};
 }
