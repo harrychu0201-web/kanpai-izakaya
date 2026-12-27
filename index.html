@@ -7749,7 +7749,7 @@ document.addEventListener('click',e=>{
   else if(act==='frsort'){FR.sort=a.dataset.id;frDraw()}
   else if(act==='frvisit'){if(homeDev())homeOpen(a.dataset.id);else showVisit(a.dataset.id)}
   else if(act==='frstats'){if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(a.dataset.id)}
-  else if(act==='h3bak'){const L=homeBakList();modal(`<h2>還原我的島備份</h2><p>選一份還原（會取代目前的布置，目前這份會先自動備份）</p><div class="btns">${L.map((x,i)=>`<button class="btn${i?' alt':''}" data-act="h3bakgo" data-i="${i}">${x.k}・${homeCount(x.d)} 件・${new Date(x.t).toLocaleString('zh-TW',{hour12:false})}</button>`).join('')}<button class="btn alt" data-act="closem">取消</button></div>`)}
+  else if(act==='h3bak'){const L=homeBakList();modal(`<h2>還原星燈鎮備份</h2><p>選一份還原（會取代目前的布置，目前這份會先自動備份）</p><div class="btns">${L.map((x,i)=>`<button class="btn${i?' alt':''}" data-act="h3bakgo" data-i="${i}">${x.k}・${homeCount(x.d)} 件・${new Date(x.t).toLocaleString('zh-TW',{hour12:false})}</button>`).join('')}<button class="btn alt" data-act="closem">取消</button></div>`)}
   else if(act==='h3bakgo'){const x=homeBakList()[+a.dataset.i];if(x){const cur=homeLocal();if(cur&&homeCount(cur)){try{const b=JSON.parse(localStorage.getItem(HOME_BAK)||'{}')||{};b.prev={t:Date.now(),d:cur};lsSet(HOME_BAK,JSON.stringify(b))}catch(e){}}
       lsSet(HOME_KEY,JSON.stringify(Object.assign({},x.d,{at:Date.now()})));toast('已還原');closeModal();showHome()}}
   else if(act==='h3open')homeOpen(null);else if(act==='h3demo')homeOpen('demo');else if(act==='h3visit')homeOpen(a.dataset.id);else if(act&&act.startsWith('tg'))tgAct(act.slice(2),a.dataset.id);else if(act==='h3back'){HOMEBACK=null;if(HOME3)HOME3.dead=1;HOME3=null;showHome()}
@@ -9732,17 +9732,17 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
   modal(`<h2>🏮 ${esc(T('{0} 的店',x.name||T('玩家')))}</h2><div class="lblist">
    ${row(T('營業天數'),T('第 {0} 天',x.day||'?'))}${row(T('單日淨利'),yen(x.best||0))}${row(T('累計營收'),yen(x.earned||0))}
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
-   <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的島</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
+   <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的星燈鎮</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-e2a57990.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-76017076.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
 let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
-function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>我的島</b>（3D・測試中，只有作者和管理員看得到）<br><small>在島上散步、設計自己房子的外觀、進屋布置；走進好友的島逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去我的島</button><button class="btn alt" data-act="h3demo">逛示範島</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
+function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>星燈鎮</b>（3D・測試中，只有作者和管理員看得到）<br><small>在星燈鎮散步、設計自己房子的外觀、進屋布置；走進好友的星燈鎮逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去星燈鎮</button><button class="btn alt" data-act="h3demo">逛示範小鎮</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-e2a57990.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-76017076.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -9771,7 +9771,7 @@ function homeLifeMerge(nw,old){
   if(b.sold&&(!a.sold||(a.sold.d===b.sold.d&&b.sold.v>a.sold.v)))a.sold=b.sold;return nw}
 async function homeSync(me){const loc=homeLocal();HOME_NOCLOUD=false;if(!me||!CL.api||!CL.api.homeGet)return loc;
   let cl=null;try{const v=await Promise.race([CL.api.homeGet(me.uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000))]);if(v&&v.v){cl=JSON.parse(v.v);cl.at=v.at||0}}
-  catch(e){console.warn('home sync',e);HOME_NOCLOUD=true;toast('讀不到雲端的島，這次的更動只存在這台裝置');return loc}
+  catch(e){console.warn('home sync',e);HOME_NOCLOUD=true;toast('讀不到雲端的星燈鎮，這次的更動只存在這台裝置');return loc}
   if(cl&&(!loc||(cl.at||0)>(loc.at||0))){if(loc&&homeBody(loc)!==homeBody(cl))homeKeepOther(loc);homeLifeMerge(cl,loc);lsSet(HOME_KEY,JSON.stringify(cl));return cl}
   if(loc&&cl)homeLifeMerge(loc,cl);
   if(loc&&CL.api.homePut&&(!cl||homeBody(loc)!==homeBody(cl))){if(cl)homeKeepOther(cl);homeUpload(loc)}
@@ -9799,10 +9799,10 @@ const ISL_TOWN={"town":{"b":"isl-town0-ea60b852.webp","a":"isl-townp-e6f547c6.we
 function islLoad(tw,draw){const h=new Date().getHours(),n=h>=18||h<6,m=k=>'img/'+ISL_IMG[k],el=document.createElement('div');el.className='tw3load islld'+(n?' n':'');
   const bar=t=>`<div class="ilbar" role="status">${T(t)}<i><b></b></i></div>`;let tiles=[];const cum=[];
   if(draw){const T0=n?ISL_TOWN.townn:ISL_TOWN.town,W=1440,H=734,f=v=>+v.toFixed(3);el.classList.add('tn');
-    el.innerHTML=`<div class="ilmap"><img src="img/${T0.b}" alt="">${T0.p.map(([k,x,y,w,h,ax,ay])=>`<i data-k="${k}"${k>2&&k<13&&w>70&&w<420&&h>40?' class="d"':''} style="left:${f(x/W*100)}%;top:${f(y/H*100)}%;width:${f(w/W*100)}%;height:${f(h/H*100)}%;background-image:url(img/${T0.a});background-size:${f(T0.w/w*100)}% ${f(T0.h/h*100)}%;background-position:${f(ax/(T0.w-w)*100)}% ${f(ay/(T0.h-h)*100)}%"></i>`).join('')}</div>${bar('正在建造你的島')}`;
+    el.innerHTML=`<div class="ilmap"><img src="img/${T0.b}" alt="">${T0.p.map(([k,x,y,w,h,ax,ay])=>`<i data-k="${k}"${k>2&&k<13&&w>70&&w<420&&h>40?' class="d"':''} style="left:${f(x/W*100)}%;top:${f(y/H*100)}%;width:${f(w/W*100)}%;height:${f(h/H*100)}%;background-image:url(img/${T0.a});background-size:${f(T0.w/w*100)}% ${f(T0.h/h*100)}%;background-position:${f(ax/(T0.w-w)*100)}% ${f(ay/(T0.h-h)*100)}%"></i>`).join('')}</div>${bar('正在建造星燈鎮')}`;
     tiles=[...el.querySelectorAll('.ilmap>i')];
     let c=0;const w=T0.p.map(([,,,a,b])=>c+=Math.sqrt(a*b));w.forEach((v,i)=>cum[i]=v/c)}   /* 大塊占的進度多、小雜物快速帶過，才不會蓋到一半就沒東西動 */
-  else el.innerHTML=`<div class="ilmap ilsea"><img src="${m(n?'sean':'sea')}" alt=""></div><div class="ilship"><div class="ilbob"><img class="ilcap" src="${m('xo')}" alt=""><img class="ilhull" src="${m('boat')}" alt=""><div class="illit"></div><div class="ilfoam">${[4,20,38,56,74,88].map((l,i)=>`<i style="left:${l}%;width:${22+i%3*6}%;bottom:${i*17%60}%;animation-delay:${-i*.33}s"></i>`).join('')}</div></div></div>${bar('正在開往島上')}`;
+  else el.innerHTML=`<div class="ilmap ilsea"><img src="${m(n?'sean':'sea')}" alt=""></div><div class="ilship"><div class="ilbob"><img class="ilcap" src="${m('xo')}" alt=""><img class="ilhull" src="${m('boat')}" alt=""><div class="illit"></div><div class="ilfoam">${[4,20,38,56,74,88].map((l,i)=>`<i style="left:${l}%;width:${22+i%3*6}%;bottom:${i*17%60}%;animation-delay:${-i*.33}s"></i>`).join('')}</div></div></div>${bar('正在開往星燈鎮')}`;
   tw.appendChild(el);const b=el.querySelector('.ilbar b'),ship=el.querySelector('.ilship'),sea=el.querySelector('.ilsea');let at=0,lit=0,over=0;
   const go=(e,t,s)=>{if(!e)return;e.style.transition=`transform ${s}s cubic-bezier(.2,.6,.4,1)`;e.style.transform=t};
   const set=(p,s)=>{if(over||p<=at)return;at=p;s=s||.4;void el.offsetWidth;   /* 先定住起點，不然第一段會直接跳到終點 */
@@ -9815,17 +9815,17 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   if(!own&&!demo&&!me){toast('登入後才能拜訪好友的店');return}
   HOMEBACK=document.getElementById('coopmark')?()=>coopPanel():(who&&!demo&&FR.data)?()=>showVisit(who):null;
   const back=`<button class="btn twlist" data-act="h3back" aria-label="回首頁" style="min-height:44px;padding:8px 14px">🏠 回首頁</button>`;
-  modal(`<div class="town home3"><canvas class="twcv"></canvas><div class="twtop"><b>🏝️ ${own?'我的島':demo?'示範島':'好友的島'}</b><span class="twhint"></span>${back}</div></div>`);
+  modal(`<div class="town home3"><canvas class="twcv"></canvas><div class="twtop"><b>🏝️ ${own?'星燈鎮':demo?'示範小鎮':'好友的星燈鎮'}</b><span class="twhint"></span>${back}</div></div>`);
   const tw=document.querySelector('.modal .town');if(!tw)return;tw.closest('.card').classList.add('towncard');tw.closest('.modal').classList.add('townm','h3m');
   let ld=islLoad(tw,own);ld.set(.25,4);
   const fail=m=>{if(ld)ld.remove();ld=null;const x=document.createElement('div');x.className='tw3load';x.style.cssText='flex-direction:column;gap:14px;text-align:center;padding:20px';x.innerHTML=`<div>${m}</div><div><button class="btn" data-act="h3back">返回</button></div>`;tw.appendChild(x)};
   try{await loadHome3D()}catch(e){fail('我的店載入失敗，請檢查網路後再試一次');return}
   let data=null,owner=null,msgs=null,post=null;const guestsP=homeGuests([me&&me.uid,who]);   /* 和存檔同時讀，不多等 */
-  if(own){data=await homeSync(me);if(!data&&HOME_NOCLOUD){fail('讀不到雲端的島，請檢查網路後再試一次');return}if(!data)data=Home3D.freshHome('居酒屋');
+  if(own){data=await homeSync(me);if(!data&&HOME_NOCLOUD){fail('讀不到雲端的星燈鎮，請檢查網路後再試一次');return}if(!data)data=Home3D.freshHome('居酒屋');
     if(me&&CL.api&&CL.api.homeMsgs)msgs=()=>CL.api.homeMsgs(me.uid)}
   else if(demo){data=Home3D.demoHome();owner={name:'千代',src:(SPR.chiyo&&SPR.chiyo.walk)||TOWN_ME};msgs=()=>Promise.resolve([{id:'d1',from:'x',name:'日向',msg:'奶奶的店好香，糖果我收下了！',t:Date.now()-5400e3},{id:'d2',from:'y',name:'大造',msg:'這間的榻榻米鋪得不錯。',t:Date.now()-86400e3}]);post=()=>Promise.reject(new Error('demo'))}
   else{const cl=await homeCloudGet(who);const x=(FR.data&&FR.data.lbs&&FR.data.lbs[who])||{};
-    if(!cl){fail(`${esc(x.name||'這位好友')} 還沒有布置自己的島（或雲端還沒開通）<br><small>可以先看他的店況，或去示範島逛逛</small><br><button class="btn" data-act="frstats" data-id="${esc(who)}" style="margin-top:10px">📋 看他的店況</button> <button class="btn alt" data-act="h3demo" style="margin-top:10px">逛示範島</button>`);return}
+    if(!cl){fail(`${esc(x.name||'這位好友')} 還沒有布置自己的星燈鎮（或雲端還沒開通）<br><small>可以先看他的店況，或去示範小鎮逛逛</small><br><button class="btn" data-act="frstats" data-id="${esc(who)}" style="margin-top:10px">📋 看他的店況</button> <button class="btn alt" data-act="h3demo" style="margin-top:10px">逛示範小鎮</button>`);return}
     data=cl;owner={name:x.name||(TG.role==='guest'&&(TG.links.get(who)||{}).name)||cl.name||'好友',src:TOWN_ME,av:cl.av||null};msgs=()=>CL.api.homeMsgs(who);
     post=m=>CL.api.homePost(who,{from:me.uid,name:String(homeNick()).slice(0,24),msg:m.msg,gift:m.gift||''}).then(()=>{if(m.gift)homeGiftMark(who)})}
   const guests=await guestsP;
@@ -9842,10 +9842,10 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
   let cache;
   const goIsland=async(spawn,again)=>{cache?.stop();cache=null;if(HOME3)HOME3.dead=1;HOME3=null;if(!ld)ld=islLoad(tw,own);ld.set(.5,7);await nextPaint();   /* 建島會卡住畫面，先讓載入畫面真的畫出來 */
     if(!document.contains(tw)||HOME3)return;let c=null,err=null;const L=ld;
-    try{c=Home3D.island({ld:{set:L.set,done(){L.done();if(ld===L)ld=null},fail},cv:mk(),root:tw,own,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,net:{peers:TG.peers},cb:{invite:own?tgAsk:null,save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
+    try{c=Home3D.island({ld:{set:L.set,done(){L.done();if(ld===L)ld=null},fail},cv:mk(),root:tw,own,demo,data,guests,me:me3,owner,walk:town3dWalk(),css:Home3D.H3CSS,spawn,houseName:hn,net:{peers:TG.peers},cb:{invite:own?tgAsk:null,save:cbs.save,coins:homeCoins,buy:homeSpend,collect:homeEarn,today:frDay,sound:()=>SND.ctx&&SND.sfxOn&&SND.ctx.state==='running'?{ctx:SND.ctx,out:SND.sfx}:null,visit:id=>setTimeout(()=>goVisit(id),0),enter:k=>setTimeout(()=>goIn(k),0),lost:()=>setTimeout(()=>goIsland(spawn),0),photo:campPhoto,stats:(!own&&!demo)?()=>{if(HOME3)HOME3.dead=1;HOME3=null;HOMEBACK=null;showVisit(who)}:null}})}catch(e){err=e;console.warn('island',e)}
     if(!c&&!again){setTimeout(()=>{if(document.contains(tw))goIsland(spawn,1)},500);return}   /* 第一次建立失敗：換一張新畫布再試一次（GPU 偶爾要第二次才給） */
-    if(!c){const em=String((err&&(err.message||err))||'').slice(0,160),gl=/webgl|context/i.test(em);fail((gl?'這台裝置現在無法建立 3D 畫面（WebGL）':'島在建立時出了錯')+`<br><small style="opacity:.75">${esc(em||'沒有錯誤訊息')}</small><br><small style="opacity:.75">${gl?'可以先關掉瀏覽器再開、或到瀏覽器設定確認「使用硬體加速」有開':'請把這行字截圖給作者'}</small>`);return}
-    if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';HOME3=c;tgBar();
+    if(!c){const em=String((err&&(err.message||err))||'').slice(0,160),gl=/webgl|context/i.test(em);fail((gl?'這台裝置現在無法建立 3D 畫面（WebGL）':'星燈鎮在建立時出了錯')+`<br><small style="opacity:.75">${esc(em||'沒有錯誤訊息')}</small><br><small style="opacity:.75">${gl?'可以先關掉瀏覽器再開、或到瀏覽器設定確認「使用硬體加速」有開':'請把這行字截圖給作者'}</small>`);return}
+    if(title)title.textContent=own?'🏝️ 星燈鎮':demo?'🏝️ 示範小鎮':'🏝️ '+owner.name+'的星燈鎮';HOME3=c;tgBar();
     cache=Home3D.homeCache(tw,c,()=>({own,demo,data:data.home,kind:'home',ex:data.ex,title:hn,island:true,me:me3,owner,walk:town3dWalk(),
       cb:{...cbs,save:own?(d,now)=>homeSave(data,now):null,reload:()=>setTimeout(()=>goIn('home'),0),exit:()=>setTimeout(()=>returnOutside('door'),0)}}),
       Home3D.buildRoom,()=>JSON.stringify([data.home,data.ex,me3.av,new Date().getHours()]),()=>HOME3===c)};
@@ -9873,7 +9873,7 @@ async function homeOpen(who){if(!homeDev()||!HOME)return;
     }
     hiddenNodes=[];HOME3=outside;outside=null;
     if(!HOME3.resumeOutside(spawn)){goIsland(spawn);return}
-    if(title)title.textContent=own?'🏝️ 我的島':demo?'🏝️ 示範島':'🏝️ 好友的島';
+    if(title)title.textContent=own?'🏝️ 星燈鎮':demo?'🏝️ 示範小鎮':'🏝️ '+owner.name+'的星燈鎮';
     tgBar();
   }
   const goIn=kind=>{const isHome=kind!=='shop';
@@ -9972,7 +9972,7 @@ const tgClose=()=>{const d=document.querySelector('.tgask');if(d)d.remove()};
 async function tgAct(k,id){const me=tgMe();
   if(k==='close'){tgClose();return}if(k==='wave'){if(HOME3&&HOME3.tgWave)HOME3.tgWave();return}if(k==='leave'){const g=TG.role==='guest';tgEnd();if(g)homeOpen(null);return}
   if(!me||!CL.api)return;
-  if(k==='invite'){if(TG.links.has(id))return;if(TG.role==='guest'){tgSay('你在別人的島上，先離開才能邀人');return}if(TG.links.size>=TG_MAX){tgSay('最多 4 個人一起逛');return}
+  if(k==='invite'){if(TG.links.has(id))return;if(TG.role==='guest'){tgSay('你在別人的星燈鎮，先離開才能邀人');return}if(TG.links.size>=TG_MAX){tgSay('最多 4 個人一起逛');return}
     const n=((FR.data&&FR.data.lbs[id])||{}).name||'朋友',code=coopCode();tgClose();TG.role='host';
     try{/* 島只存在這台裝置時先放上雲端，朋友才進得來。只在雲端確定是空的才放，讀不到就不動，免得蓋掉 */
       let none=false;try{none=await CL.api.homeGet(me)===null}catch(e){}if(none){const d=homeLocal()||(HOME3&&HOME3.data&&HOME3.data());if(d)await homeUpload(d)}
@@ -9981,8 +9981,8 @@ async function tgAct(k,id){const me=tgMe();
   if(k==='decline'){coopBye(id,'decline');CL.api.coopInvDel(me,id).catch(()=>{});return}
   if(k==='accept'){const rm=await CL.api.coopRoomGet(id).catch(()=>null);await CL.api.coopInvDel(me,id).catch(()=>{});
     if(!rm||rm.state==='ended'||rm.guest!==me){toast('這個邀請已經失效了');return}
-    if(!homeDev()){coopBye(id,'decline');toast('島還沒開放，之後再一起來玩～');return}
-    if(!HOME){toast('打烊後才能去島上');coopBye(id,'decline');return}
+    if(!homeDev()){coopBye(id,'decline');toast('星燈鎮還沒開放，之後再一起來玩～');return}
+    if(!HOME){toast('打烊後才能去星燈鎮');coopBye(id,'decline');return}
     if(TG.on)tgEnd();TG.role='guest';TG.join=Date.now();const L=tgLink(id,rm.host,tgNm(v.name));homeOpen(rm.host).then(()=>{TG.join=0;tgBar()});return L}}
 window.addEventListener('pagehide',()=>{if(TG.on)tgEnd()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.tgask')){e.preventDefault();e.stopPropagation();tgClose()}},true);
