@@ -1,4 +1,5 @@
-/* 我的島的生活玩法（2026/11/29）：釣魚（按住收線）、撿貝殼、背包／圖鑑、小販部（收購、今日限定、神祕福袋）、鄰居在不在家。
+import { gallery, galleryCSS, donate } from './gallery.js';
+/* 我的島的生活玩法（2026/11/29）：釣魚（按住收線）、撿貝殼、背包／圖鑑、小賣部（收購、今日限定、神祕福袋）、鄰居在不在家。
    資料放在島的存檔 D.life：bag 背包數量、dex 累計取得數、sold 今天賣了多少、sh 今天撿過哪些、buy 今天買過的限定品。
    帶回家布置的東西放進 D.home.inv。只在自己的島上可以用。 */
 
@@ -22,7 +23,7 @@ export const SHELLS = [
 const ALL = {}; FISH.concat(POND).forEach(f => ALL[f[0]] = { n: f[1], i: f[2], v: f[3], fish: 1 }); SHELLS.forEach(s => ALL[s[0]] = { n: s[1], i: s[2], v: s[3] });
 export const SELL_CAP = 20000;
 export const BAG_PRICE = 3000;
-/* 小販部限定家具 [代號, 名字, 圖, 價錢] */
+/* 小賣部限定家具 [代號, 名字, 圖, 價錢] */
 export const LIMITED = [['v_lamp', '貝殼燈', '🐚', 8000], ['v_flag', '大漁旗', '🚩', 9000], ['v_turtle', '海龜擺飾', '🐢', 12000], ['v_wheel', '船舵掛飾', '☸️', 10000], ['v_castle', '沙堡', '🏰', 7000]];
 const GOLD = ['v_gold', '金色招財魚', '🏆', 30000];
 /* 福袋內容與機率（畫面上照實寫出來） */
@@ -37,7 +38,7 @@ const yen = n => '¥' + Math.round(n).toLocaleString('en-US');
 export function lifeOf(D) { const L = D.life || (D.life = {}); L.bag = L.bag || {}; L.dex = L.dex || {}; return L; }
 
 /* ───── 鄰居在不在家：每天每兩小時決定一次（晚上大多在家） ───── */
-export const SPOTS = [['廣場', 5.2, 5.6], ['海邊', -4, 33], ['碼頭', 10, 36.5], ['小販部', 17.5, -2.6], ['店鋪街', 2.5, -20.5]];
+export const SPOTS = [['廣場', 5.2, 5.6], ['海邊', -4, 33], ['碼頭', 10, 36.5], ['小賣部', 17.5, -2.6], ['店鋪街', 2.5, -20.5]];
 export function neighborState(id, day, hour) {
   const slot = `${day}:${hour >> 1}:${id}`, night = hour >= 19 || hour < 8;
   const home = rand(slot) < (night ? .85 : .5);
@@ -55,7 +56,7 @@ export function limitedToday(day) {
   const out = [LIMITED[a], LIMITED[b]]; if (rand(`${day}:gold`) < .12) out.push(GOLD); return out;
 }
 
-const CSS = `
+const CSS = galleryCSS + `
 .lf{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:#0006;color:#3a2a1a}
 .lf.on{display:flex}
 .lfc{font-size:15px;line-height:1.4;background:#fff8ea;border:4px solid #3a2a1a;border-radius:20px;width:min(720px,94%);max-height:94%;display:flex;flex-direction:column;overflow:hidden}
@@ -112,14 +113,15 @@ export function lifeUI(ctx) {
   }
 
   /* ───── 面板 ───── */
-  let view = '', tab = 'sell', note = '';
-  function close() { view = ''; pan.classList.remove('on'); pan.innerHTML = ''; }
+  let pending = '', view = '', tab = 'sell', note = '';
+  function close() { pending = ''; view = ''; pan.classList.remove('on'); pan.innerHTML = ''; }
   const head = (title, extra) => `<div class="lfh"><b>${title}</b>${extra || ''}<button type="button" data-lf="close" aria-label="關閉">✕</button></div>`;
   function draw() {
     const l = L(), top = pan.querySelector('.lfb'), sc = top ? top.scrollTop : 0;
     const have = Object.keys(ALL).filter(k => l.bag[k] > 0);
     let h = '';
-    if (view === 'bag') {
+    if (view === 'museum') h = gallery(l,[FISH,POND,SHELLS],tab,pending,head,note);
+    else if (view === 'bag') {
       const rows = have.map(k => `<div class="lfr"><span class="ic">${ALL[k].i}</span><span class="nm">${ALL[k].n} ×${l.bag[k]}<small>收購價 ${yen(ALL[k].v)}</small></span><button type="button" data-lf="deco" data-k="${k}">🏠 帶回家布置</button></div>`).join('') || '<p>背包是空的～去碼頭釣魚，或到沙灘撿貝殼吧！</p>';
       const n = Object.keys(ALL).filter(k => l.dex[k]).length;
       const dt = ctx.diary ? `<div class="lfh tabs"><button type="button" class="${tab !== 'diary' ? 'on' : ''}" data-lf="tab" data-k="sell">🐚 收集</button><button type="button" class="${tab === 'diary' ? 'on' : ''}" data-lf="tab" data-k="diary">📖 島日記</button></div>` : '';
@@ -136,7 +138,7 @@ export function lifeUI(ctx) {
       } else {
         body = `<div class="lfr"><span class="ic">🎁</span><span class="nm">神祕福袋<small>一袋 ${yen(BAG_PRICE)}（用遊戲錢）</small></span><button type="button" data-lf="luck" ${coins() < BAG_PRICE ? 'disabled' : ''}>打開一袋</button></div><p>可能開到：<br>${BAG_ODDS.map(([n, p]) => `${n}　${p}%`).join('<br>')}</p>`;
       }
-      h = head('🛒 小販部', `<span>💰 ${yen(coins())}</span>`) + `<div class="lfh tabs">${tabs}</div><div class="lfb">${note}${body}</div>`;
+      h = head('🛒 小賣部', `<span>💰 ${yen(coins())}</span>`) + `<div class="lfh tabs">${tabs}</div><div class="lfb">${note}${body}</div>`;
     }
     pan.innerHTML = `<div class="lfc">${h}</div>`; pan.classList.add('on'); const nb = pan.querySelector('.lfb'); if (nb) nb.scrollTop = sc;
   }
@@ -170,6 +172,13 @@ export function lifeUI(ctx) {
   pan.addEventListener('click', e => {
     const b = e.target.closest('[data-lf]'); if (!b || b.disabled) return; const a = b.dataset.lf, k = b.dataset.k;
     if (a === 'close') return close();
+    if (view === 'museum') {
+      if (a === 'give' && pending === k && donate(L(),k,ALL)) {
+        commit(); say(ALL[k].n + ' 已入館，謝謝你！');
+      }
+      pending = a === 'ask' ? k : '';
+      if (a === 'tab' || a === 'give') pan.querySelector('.lfb').scrollTop = 0;
+    }
     if (a === 'tab') { tab = k; note = ''; } else if (a === 'sell') sell(k, +b.dataset.n); else if (a === 'buy') buy(k); else if (a === 'luck') luck(); else if (a === 'deco') deco(k);
     draw();
   });
