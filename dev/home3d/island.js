@@ -1078,7 +1078,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     else if (a === 'nin' && nb) { const h = nb.h; closeCard(); if (!S.entering) { S.entering = true; cb.visit(h.npc); } }
     else if (a === 'stats') { try { cb.stats && cb.stats(); } catch (_) { } }
     else if (a === 'invite') { setMenu(false); cb.invite(); }
-    else if (a === 'fp') { S.fp = !S.fp; FPPREF.v = S.fp; side.querySelector('[data-i3=fp]').setAttribute('aria-pressed', S.fp); toast(S.fp ? '第一人稱' : '第三人稱'); }
+    else if (a === 'fp') { S.fp = !S.fp; S.yv = S.pv = 0; FPPREF.v = S.fp; side.querySelector('[data-i3=fp]').setAttribute('aria-pressed', S.fp); toast(S.fp ? '第一人稱' : '第三人稱'); }
     else if (a === 'time') { phaseI = (phaseI + 1) % PHASES.length; updInfo(); hudBtns(); toast(phaseI ? `預覽：${PHASES[phaseI][1]}（再按回到現在時間）` : '回到現在時間'); }
   };
   root.addEventListener('click', onClick);
@@ -1134,7 +1134,14 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; S.distT = clamp(pinch.dist * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 7, 40); { let q = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang; q = Math.atan2(Math.sin(q), Math.cos(q)); pinch.ang += q; turn(-q, 0); } return; }
     if (!pd || pd.id !== e.pointerId) return; if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 8) pd.moved = 1;
     /* 手指到哪畫面就到哪（2026/12/25 Harry：轉頭好像會延遲）：直接加在 yaw 上，不等 yawT 慢慢追，也不用先滑 8 格 */
-    const dx = e.clientX - pd.lx, dy = e.clientY - pd.ly, dt = Math.max(4, e.timeStamp - pd.lt) / 1000; pd.lx = e.clientX; pd.ly = e.clientY; pd.lt = e.timeStamp; turn(-dx * .007, dy * .005);
+    const dx = e.clientX - pd.lx, dy = e.clientY - pd.ly, dt = Math.max(4, e.timeStamp - pd.lt) / 1000; pd.lx = e.clientX; pd.ly = e.clientY; pd.lt = e.timeStamp;
+    if (S.fp && S.mode === 'walk') {
+      S.yawT = S.yaw;
+      turn(-dx * .005, dy * .005);
+      S.yv = S.pv = 0;
+      return;
+    }
+    turn(-dx * .007, dy * .005);
     const q = Math.min(1, dt * 30); S.yv += (clamp(-dx * .007 / dt, -5, 5) - S.yv) * q; S.pv += (clamp(dy * .005 / dt, -3, 3) - S.pv) * q; });  /* 2026/11/26 下限 .22→.04：第三人稱可以把鏡頭壓低、抬頭看天空和遠方 */
   function turn(a, b) { S.yaw += a; S.yawT += a; if (S.fp) S.fpP = clamp(S.fpP - b, -1.2, 1.2); else { const p = clamp(S.pitchT + b, .04, 1.3); S.pitch = clamp(S.pitch + p - S.pitchT, .04, 1.3); S.pitchT = p; } }
   const up = e => { if (jd && e.pointerId === jd.id) { S.fast = false; jd = null; S.joy = null; joyRest(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!pd || pd.id !== e.pointerId) return; if (!pd.moved) { if (e.type === 'pointerup') tap(e.clientX, e.clientY); S.yv = S.pv = 0; } else if (e.timeStamp - pd.lt > 60) S.yv = S.pv = 0; pd = null; };
@@ -1283,9 +1290,31 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); pad.appendChild(jumpBtn); dock.appendChild(pad); }
+  // Only change the 3D buffer before drawing. Keep the HUD at native resolution.
+  let eyeScale = 1, sampleMs = 0, sampleFrames = 0, fastWindows = 0;
+  function eyeBudget(active, ms) {
+    if (!active || document.hidden || ms > 250 || ms <= 0) {
+      sampleFrames = sampleMs = fastWindows = 0;
+      if (!active) eyeScale = 1;
+    } else {
+      sampleMs += ms;
+      sampleFrames++;
+      if (sampleMs >= 1600) {
+        const fps = 1000 * sampleFrames / sampleMs;
+        fastWindows = fps > 56 ? fastWindows + 1 : 0;
+        if (fps < 42) eyeScale = Math.max(.72, eyeScale - .14);
+        if (fastWindows >= 5) { eyeScale = Math.min(1, eyeScale + .07); fastWindows = 0; }
+        sampleMs = sampleFrames = 0;
+      }
+    }
+    const base = env.pixelRatio() / env.QS.scale;
+    const target = active ? Math.min(base, 1.35, Math.sqrt(1500000 / (cw * ch))) / base * eyeScale : 1;
+    if (Math.abs(target - env.QS.scale) > .001) env.setScale(target);
+  }
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors) return; if (S.lost) return;
     if ((S.avEd && S.warmed) || !book.hidden) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
+    const frameMs = now - S.last;
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
     if(room){room.tick(dt,t);return}
     survey();
@@ -1356,19 +1385,26 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 8); S.cam.z += (tz - S.cam.z) * Math.min(1, dt * 8); S.cam.y += ((S.mode === 'edit' ? 1.8 : 1.1 + (S.seat ? H(me.x, me.z) : me.y)) - S.cam.y) * Math.min(1, dt * 4);
     const aspect = cw / ch, dd = S.dist * (aspect < 1.4 ? 1.4 / aspect : 1);
     /* 鏡頭被地形（小丘）或房子擋住就平滑拉近，離開後慢慢退回 */
-    { const dy0 = S.yaw - (S.yaw0 ?? S.yaw); S.yaw0 = S.yaw; S.yawW = (S.yawW || 0) + (clamp(dt > 0 ? dy0 / dt : 0, -4, 4) - (S.yawW || 0)) * Math.min(1, dt * 12);
+    const eyeMode = S.fp && S.mode === 'walk' && !(G && G.busy);
+    if (eyeMode && S.fpK > .999) {
+      S.fpK = 1;
+      S.yaw0 = S.yaw;
+      S.yawW = 0;
+      S.camD ??= dd;
+      camPos.copy(S.cam);
+    } else { const dy0 = S.yaw - (S.yaw0 ?? S.yaw); S.yaw0 = S.yaw; S.yawW = (S.yawW || 0) + (clamp(dt > 0 ? dy0 / dt : 0, -4, 4) - (S.yawW || 0)) * Math.min(1, dt * 12);
       const cpp = Math.cos(S.pitch), spp = Math.sin(S.pitch); let want = S.mode === 'edit' ? dd : walls.reach(S.cam.x, S.cam.y, S.cam.z, sy * cpp, spp, cy * cpp, dd, S.yawW); for (let i = 1; i <= 24; i++) { const d = dd * i / 24, x = S.cam.x + sy * cpp * d, z = S.cam.z + cy * cpp * d, y = S.cam.y + spp * d, clr = Math.max(H(x, z), WL) + .6 - y; if (d > want) break; if (clr > 0) { want = Math.min(want, Math.max(2.5, d - clr / Math.max(.15, spp + .15))); break; } }
       S.camD = S.camD == null ? want : S.camD + (want - S.camD) * Math.min(1, dt * (want < S.camD ? 12 : 2.5)); camPos.set(S.cam.x + sy * cpp * S.camD, S.cam.y + spp * S.camD, S.cam.z + cy * cpp * S.camD);
       S.camSd = (S.camSd || 0) + ((S.mode === 'edit' ? 0 : walls.side(camPos.x, camPos.y, camPos.z, rgt.x, rgt.z)) - (S.camSd || 0)) * Math.min(1, dt * 8); camPos.x += rgt.x * S.camSd; camPos.z += rgt.z * S.camSd; const gy = Math.max(H(camPos.x, camPos.z), WL) + .5; if (camPos.y < gy) camPos.y = gy; }
     /* 第一人稱：鏡頭放在角色眼睛高度，和第三人稱之間平滑過渡 */
     /* 背後沒空間（站在門口往外看）：鏡頭停在牆前面，升到頭頂上方越過肩膀看出去，不會整片都是後腦勺 */
     const nearK = S.mode === 'edit' ? 0 : smooth01((1.9 - S.camD) / 1.3), up = nearK * 1.05; camPos.y += up;
-    S.fpK += ((S.fp && S.mode === 'walk' && !(G && G.busy) ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
+    S.fpK += ((eyeMode ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
     const fpK = S.fpK, cpf = Math.cos(S.fpP), spf = Math.sin(S.fpP);
     /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
     S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
-    const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .025 * S.bobA, bobX = Math.sin(stp) * .01 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
-    eyeV.set(S.cam.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.64) + bobY, S.cam.z + rgt.z * bobX);  /* 戶外站姿：標準身高 2.05 的 80% */
+    const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .012 * S.bobA, bobX = Math.sin(stp) * .005 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
+    eyeV.set(me.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.64) + bobY, me.z + rgt.z * bobX);  /* 戶外站姿：標準身高 2.05 的 80% */
     const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空），但抬多少要看鏡頭多遠，近的時候抬太多人會被擠出畫面 */
     lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11) + up * .8, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
@@ -1376,7 +1412,12 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     camera.position.copy(camPos); camera.lookAt(lookV);
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     const fvOn = fishing && fishing.cam(dt, t); if (fvOn) { camPos.copy(camera.position); if (fishing.hideMe) { me.grp.visible = me.sh.visible = false; if (me.tag) me.tag.visible = false; } }
-    if (fpK > .01) { const k = S.bobA * fpK; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
+    if (!window.__h3scale) eyeBudget(eyeMode && !fvOn && !pc, frameMs);
+    if (!fvOn) {
+      const fov = 38 + 27 * (pc ? 0 : fpK > .999 ? 1 : fpK < .001 ? 0 : fpK);
+      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    }
+    if (fpK > .01) { const k = S.bobA * fpK * .4; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
     /* 人 */
     for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); jumpTick(p, dt, p === me ? hopper.ring : null); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && p.wd.id === 'w04' ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
       if (p.ch) { chibiStep(p, dt, t, p.state === 'talk' ? me : (p === me && S.talk ? S.talk : null)); const jy = p.jy || 0, js = 1 - Math.min(.35, jy * .35); p.grp.position.set(p.x, (p.y || 0) + jy, p.z); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(hh * .5 * js, hh * .34 * js, 1); }
