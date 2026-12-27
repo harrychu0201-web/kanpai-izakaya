@@ -1001,6 +1001,8 @@ export const DICT = {
 "🔇 音效關著": {"zh-Hans": "🔇 音效关着", "en": "🔇 Sound off", "ja": "🔇 効果音オフ", "ko": "🔇 효과음 꺼짐", "id": "🔇 Suara mati"},
 "畫質：高畫質": {"zh-Hans": "画质：高清", "en": "Graphics: high", "ja": "画質：高画質", "ko": "화질: 고화질", "id": "Grafis: tinggi"},
 "畫質：流暢": {"zh-Hans": "画质：流畅", "en": "Graphics: smooth", "ja": "画質：なめらか", "ko": "화질: 부드럽게", "id": "Grafis: lancar"},
+"選單": {"zh-Hans": "菜单", "en": "Menu", "ja": "メニュー", "ko": "메뉴", "id": "Menu"},
+"回選店（今天重來）": {"zh-Hans": "回选店（今天重来）", "en": "Shop list (restart today)", "ja": "お店選びへ（今日はやり直し）", "ko": "가게 선택 (오늘 다시 시작)", "id": "Pilih toko (ulang hari ini)"},
 "回選店": {"zh-Hans": "回选店", "en": "Shop list", "ja": "お店選びへ", "ko": "가게 선택", "id": "Pilih toko"},
 "離開": {"zh-Hans": "离开", "en": "Leave", "ja": "出る", "ko": "나가기", "id": "Keluar"},
 "繼續": {"zh-Hans": "继续", "en": "Continue", "ja": "続ける", "ko": "계속", "id": "Lanjut"},

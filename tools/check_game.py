@@ -6064,6 +6064,8 @@ def sc_yuya(b, base):
             pg.mouse.click(*f.evaluate('a=>__yu.proj(...a)', at)); fr.locator('#ov .card').wait_for(timeout=T); assert word in fr.locator('#ov').inner_text() or word == '圖鑑'; fr.locator('#ov [data-a=x]').click()
             f.wait_for_function("document.querySelector('#ov').classList.contains('lob')", timeout=T)
         fr.locator('#pz').click(); fr.locator('#ov [data-a=out]').wait_for(timeout=T); fr.locator('#ov [data-a=x]').click()
+        # 退出要看得到字（2026/12/27 作者：連自己都不知道怎麼退出）：首頁直接有「回選店」、☰ 旁邊有「選單」，不蓋到招牌以外的按鈕
+        assert fr.locator('#out').is_visible() and '回選店' in fr.locator('#out').inner_text() and '選單' in fr.locator('#pz').inner_text(), '湯屋：退出或選單按鈕沒有字'
         # 鞋子真的穿在腳上、走路時兩隻腳會動、進門脫掉變光腳
         fr.locator('[data-a=go]').click(); f.wait_for_function("(()=>{const l=__yu.guest.legs.legs;if(!__yu.guest.g.visible||!l[0].shoe||!l[1].shoe)return 0;const d=l[0].f.position.y-l[1].f.position.y;window.__up=Math.max(window.__up||0,d);window.__dn=Math.min(window.__dn||0,d);return __up>.045&&__dn<-.045})()", timeout=T, polling=30)
         assert f.evaluate('__yu.guest.id') == g0, '湯屋：門口站的和進來的不是同一位'
@@ -6129,7 +6131,7 @@ def sc_yuya(b, base):
         m.up()
         if f.evaluate('__yu.SCR.k') < .03: f.wait_for_function('__yu.SCR.k>.03', timeout=T)
         fr.locator('#go.on').click(); fr.locator('#ov .pay').wait_for(timeout=T); fr.locator('#ov [data-a=t]').click(timeout=T)
-        fr.locator('#pz').click(); fr.locator('[data-a=out]').click(); pg.wait_for_selector('#yu3', state='detached')
+        fr.locator('#out').click(); pg.wait_for_selector('#yu3', state='detached')
         new = json.loads(pg.evaluate("localStorage.getItem('%s')" % SAVE_KEY))
         assert new['coins'] > old['coins'], '湯屋：結算後錢沒有進錢包'
         bad = [k for k in old if k not in new or (k not in ('savedAt', 'coins') and old[k] != new[k])]

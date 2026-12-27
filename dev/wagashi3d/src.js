@@ -466,7 +466,7 @@ export function start(canvas, opt) {
   }
   const entry = new URLSearchParams(location.search);
   const ctl = el('div', 'wg-ctl', root);
-  ctl.innerHTML = '<button data-x="book">📖</button><button data-x="pause">⏸</button>';
+  ctl.innerHTML = `<button data-x="book">📖</button><button data-x="pause">⏸ ${L('暫停')}</button>`;
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
     if (x === 'go') { startE.style.display = 'none'; G.started = true; if (!SV.tut && (!opt.test || opt.tutauto)) startTut(false); }

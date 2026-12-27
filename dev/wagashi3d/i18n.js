@@ -1260,6 +1260,13 @@ export const DICT = {
 "ko": "다음 날",
 "id": "Hari berikutnya"
 },
+"暫停": {
+"zh-Hans": "暂停",
+"en": "Pause",
+"ja": "一時停止",
+"ko": "일시정지",
+"id": "Jeda"
+},
 "暫停中": {
 "zh-Hans": "暂停中",
 "en": "Paused",
