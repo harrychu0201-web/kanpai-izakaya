@@ -81,6 +81,12 @@ const PLAZA_R = 11;
 const HOUSES = [                        // 住家：x, z, 朝向（0 朝 +z、2 朝 -z）, 誰
   { x: -15, z: -7.6, f: 0, own: 1 }, { x: -63, z: -7.6, f: 0, npc: 'chiyo' }, { x: 74, z: -7.6, f: 0, npc: 'hinata' }, { x: -65, z: -42.6, f: 0, npc: 'taizo' },
   { x: -24, z: -42.6, f: 0, npc: 'misaki' }, { x: -48, z: 7.6, f: 2, npc: 'kazuo' }, { x: 23, z: 7.6, f: 2, npc: 'riko' }, { x: 48, z: -42.6, f: 0, npc: 'ren' },
+  // 一般住戶沿用島上的路人，門牌和庭院固定。
+  { x: -26, z: -7.6, f: 0, npc: 'mob0', label: '結衣的家', yard: ['#f29ab8','white','flower'] },
+  { x: 26, z: -7.6, f: 0, npc: 'mob2', label: '木村小姐的家', yard: ['#f4efe2','hedge','pots'] },
+  { x: 47, z: -7.6, f: 0, npc: 'mob3', label: '松本師傅的家', yard: ['#8a6a4a','wood','flower'] },
+  { x: -15, z: 7.6, f: 2, npc: 'mob5', label: '阿勇的家', yard: ['#6fd1c0','white','pots'] },
+  { x: -26, z: 7.6, f: 2, npc: 'mob7', label: '佐佐木爺爺的家', yard: ['#6fb6ea','hedge','flower'] },
 ];
 const SHOPS = [{ x: -22, z: -24, k: 'izakaya', n: '居酒屋' }, { x: -8, z: -24, k: 'ramen', n: '拉麵屋台' }, { x: 10, z: -24, k: 'sushi', n: '海風壽司' }, { x: 24, z: -24, k: 'bar', n: '月影酒吧' }];
 
@@ -427,7 +433,8 @@ export function island(o) {
     const d = h.g.userData.door.clone(); if (h.f === 2) { d.x = -d.x; d.z = -d.z; } h.door = { x: h.x + d.x, z: h.z + d.z };
     const sg = h.f === 2 ? -1 : 1, fz = h.g.userData.doorZ + .6; h.face = { x: h.x, z: h.z + sg * fz }; h.inw = -sg; h.pivot = h.g.userData.doorPivot; walls.add('h' + h.x + ',' + h.z, h.g);
   }
-  HOUSES.forEach(h => { const hh = Object.assign({}, h); if (!hh.own) { hh.ex = randEx(r0); const d = NPCS.find(n => n.spr === h.npc || n.id === h.npc); hh.label = (d ? d.name.split(' ').pop() : '鄰居') + '的家'; } houseObjs.push(hh); placeHouse(hh); });
+  HOUSES.forEach(h => { const hh = Object.assign({}, h); if (!hh.own) { hh.ex = randEx(r0); const d = NPCS.find(n => n.spr === h.npc || n.id === h.npc); if (h.yard) [hh.ex.wall, hh.ex.fence, hh.ex.garden] = h.yard;
+    else hh.label = (d ? d.name.split(' ').pop() : '鄰居') + '的家'; } houseObjs.push(hh); placeHouse(hh); });
   const myHouse = houseObjs.find(h => h.own);
   function shopBuild(s) {
     const g = new Group(); g.position.set(s.x, 0, s.z); scene.add(g); g.userData.shopG = 1;
@@ -525,9 +532,9 @@ export function island(o) {
   const notice = new Group(); notice.position.set(6.5, 0, -3.45); notice.rotation.y = -Math.PI / 4; scene.add(notice);
   { box(.12, 1.8, .12, '#6b3f1f', -.8, .9, 0, notice); box(.12, 1.8, .12, '#6b3f1f', .8, .9, 0, notice); const t = ctex(256, 160, (x, w, h) => { x.fillStyle = '#c4a47c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7d5a40'; x.lineWidth = 10; x.strokeRect(0, 0, w, h); x.fillStyle = '#fff8ea'; x.fillRect(20, 30, 100, 70); x.fillStyle = '#ffe0ea'; x.fillRect(135, 22, 100, 80); x.fillStyle = '#3a2a1a'; x.font = `900 26px ${FONT}`; x.textAlign = 'center'; x.fillText('島の掲示板', w / 2, h - 18); }); const b = new Mesh(new BoxGeometry(1.8, 1.1, .1), [lam('#6b3f1f'), lam('#6b3f1f'), lam('#6b3f1f'), lam('#6b3f1f'), new MeshBasicMaterial({ map: t }), lam('#6b3f1f')]); b.position.y = 1.4; b.castShadow = true; notice.add(b); solids.push([3.8, -5.4, 5.4, -3.8]); }
   // Cherry walk, hill lane and the east promenade.
-  for(const [x,z] of [[-68,-3],[-56,-3],[-49,-3],[-42,-3],[-68,3],[-56,3],[-42,3],[-57,-13],[-62,12],[-70,-30],[-58,-30],[-43,-30],[-31,-31],[-15,-31],[14,-31],[31,-31],[41,-31],[56,-31],[67,-31],[78,-31],[66,-12],[80,-12],[80,5],[70,12],[76,12],[-26,6],[27,-9],[-25,-9]]) tree(x,z,1.02,x<0?'pink':'green');
+  for(const [x,z] of [[-68,-3],[-56,-3],[-49,-3],[-42,-3],[-68,3],[-56,3],[-42,3],[-57,-13],[-62,12],[-70,-30],[-58,-30],[-43,-30],[-31,-31],[-15,-31],[14,-31],[31,-31],[41,-31],[56,-31],[67,-31],[78,-31],[66,-12],[80,-12],[80,5],[70,12],[76,12],[-31,6],[31,-8],[-31,-8]]) tree(x,z,1.02,x<0?'pink':'green');
   for(const [x,z] of [[-70,2.8],[-54,2.8],[-40,-2.8],[-60,-32],[-18,-32],[18,-32],[54,-32],[80,-3],[69,3]])lampPost(x,z);
-  for(const [x,z] of [[-61,3],[-45,-3],[-15,-38],[42,-38],[71,3],[78,3],[27,-3],[-26,-3]]){
+  for(const [x,z] of [[-61,3],[-45,-3],[-15,-38],[42,-38],[71,3],[78,3],[42,-13],[-53,-13]]){
     bench(x,z,z===3?Math.PI:0);flowerBed(x+2.2,z,0);solidC.push([x+2.2,z,.66]);
   }
   /* 海邊：遮陽傘、躺椅、碼頭、小船 */
@@ -901,7 +908,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 生活玩法（只有自己的島）：釣魚、貝殼、背包、小販部 */
   const life = own ? lifeUI({ root, D, cb, toast, diary: () => Q ? Q.diary() : '' }) : null;
   /* 家門口種朝顏（garden.js）；別人的島只看得到花 */
-  G = makeGarden({ own, D, scene, root, me, x: POT[0], z: POT[1], H, GLOW, ctex, ids: RESIDENTS, day: today, hour: hourNow, save, toast, closeCard, who: id => outP[id], taken: id => !!(Q && Q.uses(id)), carded: () => card.classList.contains('on'),
+  G = makeGarden({ own, D, scene, root, me, x: POT[0], z: POT[1], H, GLOW, ctex, ids: RESIDENTS.filter(id => !id.startsWith('mob')), day: today, hour: hourNow, save, toast, closeCard, who: id => outP[id], taken: id => !!(Q && Q.uses(id)), carded: () => card.classList.contains('on'),
     ready: () => ctl.loaded && S.mode === 'walk' && !S.ent && !S.seat, card: (a, b, c, d) => infoCard(a, b, c, d), changed: () => { nbSlot = ''; syncNeighbors(); }, bubble: t => sayBub({ ctex, rrect, FONT }, t),
     look: (y, p = CAM0.p, d = CAM0.d) => { if (y != null) { while (y - S.yaw > Math.PI) y -= Math.PI * 2; while (S.yaw - y > Math.PI) y += Math.PI * 2; S.yawT = y; } S.pitchT = p; S.distT = d; } });
   nbSlot = ''; syncNeighbors();

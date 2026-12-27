@@ -41,7 +41,7 @@ export const SPOTS = [['廣場', 5.2, 5.6], ['海邊', -4, 33], ['碼頭', 10, 3
 export function neighborState(id, day, hour) {
   const slot = `${day}:${hour >> 1}:${id}`, night = hour >= 19 || hour < 8;
   const home = rand(slot) < (night ? .85 : .5);
-  return { home, spot: home ? null : SPOTS[hash(slot + 's') % SPOTS.length], invite: rand(slot + 'i') < .6 };
+  return { home, spot: home ? null : SPOTS[hash(slot + 's') % SPOTS.length], invite: rand(slot + 'i') < (id.startsWith('mob') ? .2 : .6) };
 }
 
 /* ───── 今天沙灘上的貝殼 ───── */
