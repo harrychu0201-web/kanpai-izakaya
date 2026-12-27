@@ -490,9 +490,13 @@ export function makeEnv(o) {
       put('Crate', FX - 5, FZ - 1.2, { s: 3.4, rot: .5 }); put('Barrel', FX - 4.2, FZ - 2.2, { s: 4, rot: 0 });
       colliders.push([FX, FZ, 1.1], [FX - 7.5, FZ - 4.5, 2], [FX - 5, FZ - 1.2, .6], [FX - 4.2, FZ - 2.2, .5], [FX - 4.2, FZ - 6, .25], [FX + 4.5, FZ - 4.8, .25]);
       for (const [x, z, k] of [[FX, FZ, 1], [FX - 4.2, FZ - 6, .4], [FX + 4.5, FZ - 4.8, .4]]) fires.push({ x, z, k }); }
+    // 保留原有植栽的亂數序列與森林避讓位置，地形佈置完成後再移植。
+    const palmStart = colliders.length;
     /* 椰子樹：沿南岸、西岸沙灘 */
     for (let i = 0, n = 0; i < 900 && n < 34; i++) { const x = -104 + r() * 205; let z = shoreS(x) - (2 + r() * 12); const c = C(x, z); if (c.wE > .4 || Math.hypot(x - CAMP.x, z - CAMP.z) < 8 || Math.abs(x - 10) < 6 || !outOfKeep(x, z, 2.5) || !land(x, z) || z < 23) continue; put('PalmTree_' + (1 + (r() * 4 | 0)), x, z, { s: 1.6 + r() * .9, tilt: .12 }, r); colliders.push([x, z, .45]); n++; }
     for (let i = 0, n = 0; i < 600 && n < 16; i++) { const z = -180 + r() * 200, x = shoreW(z) + 3 + r() * 9; if (!land(x, z) || rectDist(x, z) < 10) continue; put('PalmTree_' + (1 + (r() * 4 | 0)), x, z, { s: 1.5 + r() * .8, tilt: .12 }, r); colliders.push([x, z, .45]); n++; }
+    const palmCount = colliders.length - palmStart;
+
     /* 沙灘小石頭、海草 */
     for (let i = 0; i < 140; i++) { const x = -104 + r() * 205, z = shoreS(x) - r() * 13; const c = C(x, z); if (c.wE > .4 || Math.abs(x - 10) < 3 || !outOfKeep(x, z, 1) || z < 24) continue; const k = r(); put(k < .4 ? 'Pebble_Round_1' : k < .7 ? 'Pebble_Round_3' : 'Pebble_Square_2', x, z, { s: .6 + r() * .7 }, r); }
     for (let i = 0; i < 90; i++) { const x = -104 + r() * 205, z = shoreS(x) - sandW(x, 0, 1) * (.55 + r() * .45); if (C(x, z).wE > .4 || !outOfKeep(x, z, 1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 6 || !townFree(x, z, .8)) continue; put(r() < .6 ? 'Grass_Wispy_Short' : 'Grass_Common_Short', x, z, { s: .5 + r() * .3 }, r); }
@@ -517,6 +521,61 @@ export function makeEnv(o) {
     for (let i = 0, n = 0; i < 160000 && n < NG; i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (!okGrass(x, z, -1) || r() > inTownK(x, z)) continue; if (r() > Math.pow(fbm(x * .09 + 2, z * .09 - 3, 3), 2.2) * 3.2) continue; const k = r();
       put(k < .3 ? 'Grass_Wispy_Short' : k < .55 ? 'Clover_1' : k < .7 ? 'Grass_Common_Short' : k < .85 ? 'Fern_1' : 'Plant_1_Big', x, z, { s: k > .84 ? .3 + r() * .2 : .38 + r() * .28, tilt: .15 }, r); n++; }
     for (let i = 0; i < 160; i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (!okGrass(x, z, 1) || rectDist(x, z) < 8) continue; const rock = r() < .5; put(rock ? 'Rock_Medium_' + (1 + (r() * 3 | 0)) : 'Mushroom_Common', x, z, { s: .35 + r() * .45, sink: .15, tilt: .3 }, r); }
+    const transplants = [];
+    for (const [name, matrices] of Object.entries(placements)) {
+      if (name.startsWith('PalmTree_')) transplants.push(...matrices.splice(0).map(m=>[name,m]));
+      if (/Grass|Pebble/.test(name)) placements[name] = matrices.filter(m =>
+        !o.beachSites?.some(([x,z,d])=>Math.hypot(x-m.elements[12],z-m.elements[14])<d));
+    }
+    colliders.splice(palmStart,palmCount);
+    // 使用獨立種子。落點從海灘各段選最大空隙。
+    const pr = mulberry(6801), palms = [];
+    const anchors = [[-17,22.8],[-8,32],[-6,22.8],[2,29],[-26,33]];
+    function grove(west, count, lo, hi) {
+      const sites = [];
+      for (let i = 0; i < count * 15; i++) {
+        const t = lo + (hi - lo) * (i + pr()) / (count * 15);
+        const x = west ? shoreW(t) + 2 + pr() * 6 : t;
+        const z = west ? t : 22.1 + pr() * (shoreS(x) - 25.6);
+        if (!land(x,z) || !outOfKeep(x,z,1.6) || !townFree(x,z,1.2)) continue;
+        if (west ? rectDist(x,z) < 10 : C(x,z).wE > .4 || Math.hypot(x-CAMP.x,z-CAMP.z) < 8 || Math.abs(x-10) < 5) continue;
+        if (!west && x > -30 && x < 4 && Math.abs(z-25.7)<1.5) continue;
+        if (colliders.some(([u,v,r]) => (x-u)**2+(z-v)**2 < (r+2.5)**2)) continue;
+        sites.push({x,z,d:1e6});
+      }
+      for (let i = 0; i < count && sites.length; i++) {
+        const anchor = west ? [0, lo + (i + .5) * (hi-lo) / count] : anchors[i];
+        let best = null, score = -Infinity;
+        for (const p of sites) {
+          if (p.d < 6.4 ** 2) continue;
+          const value = anchor ? -((west ? 0 : (p.x-anchor[0])**2) + (p.z-anchor[1])**2) : p.d;
+          if (value > score) { best = p; score = value; }
+        }
+        if (!best) break;
+        palms.push(best);
+        for (const p of sites) p.d = Math.min(p.d, (p.x-best.x)**2 + (p.z-best.z)**2);
+      }
+    }
+    grove(false, 42, -102, 99);
+    grove(true, 16, -180, 20);
+    function plant(x,z) {
+      const straight = z < 33 && z > 20 ? transplants.findIndex(([name]) => name === "PalmTree_4" || name === "PalmTree_1") : -1;
+      const tree = straight < 0 ? transplants.pop() : transplants.splice(straight,1)[0];
+      if(tree) {
+        const [name,m]=tree;
+        m.setPosition(x,H(x,z),z);
+        placements[name].push(m);
+      } else put('PalmTree_' + (1 + (pr()*4|0)), x,z,{s:1.55+pr()*.75, tilt:.12},pr);
+      colliders.push([x,z,.45]);
+      const a = pr()*6.283;
+      for (let j=0;j<4;j++) {
+        const t=a+j*1.58, u=x+.58*Math.cos(t), v=z+.58*Math.sin(t);
+        put(['Bush_Common_Flowers','Grass_Wispy_Short','Pebble_Round_3','Flower_7_Group'][j],u,v,
+          {s:[.53,.7,1.2,.74][j],sink:.025},pr);
+      }
+    }
+    palms.forEach(p=>plant(p.x,p.z));
+
   }
   layout();
 
