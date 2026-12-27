@@ -4353,10 +4353,11 @@ def sc_residents(b, base):
 
 
 def sc_avatar(b, base):
-    """捏角色（2026/11/29，我的島，作者／管理員限定）：第一次進島自動跳出捏角色畫面；真實點擊換髮色、上衣顏色、隨機、儲存；
+    """捏角色（2026/11/29，我的島，作者／管理員限定）：第一次進島自動跳出捏角色畫面；真實點擊換髮型、髮色、上衣、下身、儲存；
     存檔有 av、島上自己變成 3D 角色；按 👤 角色 再打開 → 取消不會改；重開島不會再自動跳出；
     按鈕實際大小至少 44px。"""
     c = Ctx(b, base).open()
+    c.page.set_default_timeout(120000)
     try:
         c.dismiss_modals()
         c.page.evaluate("CL.user={email:ADMIN_EMAIL,uid:'av-admin',name:'Author Check',photo:''};CL.isStaff=false;if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
@@ -4376,9 +4377,14 @@ def sc_avatar(b, base):
         av0 = c.page.evaluate("HOME3.probe().avEd.av")
         if av0.get('look') != 'night':   # 2026/12/24 作者：主角預設先用小夜
             raise AssertionError('沒選過造型的人應該預設是小夜：%s' % av0.get('look'))
-        c.page.click('.avd [data-av=look][data-v=custom]'); c.page.wait_for_timeout(1500); c.page.click('.avd [data-av=tab][data-k=hair]'); c.page.wait_for_timeout(200)
+        if c.has('.avd [data-av=look][data-v=custom]'): raise AssertionError('仍有自訂角色')
+        c.page.click('.avd [data-av=tab][data-k=hair]'); c.page.wait_for_timeout(200)
         c.page.click('.avd [data-av=c][data-k=hair][data-v="#f6a6c6"]'); c.page.wait_for_timeout(300)
-        c.page.click('.avd [data-av=hl][data-v=m]'); c.page.wait_for_timeout(300)   # 頭髮長度（2026/12/01）
+        if c.has('.avd [data-av=hl]'): raise AssertionError('不開放改髮長')
+        c.page.click('.avd [data-av=p][data-k=hair][data-v=mei]')
+        for k, v in [('face','mei'), ('bot','cargo'), ('top','hood')]:
+            c.page.click(f'.avd [data-av=tab][data-k={k}]')
+            c.page.click(f'.avd [data-av=p][data-v={v}]')
         # 捏臉、身材（2026/12/01）：五官分頁點眼睛大小 +2、眼角 -1，身材分頁點胖瘦 +2、身高 -2；按鈕實際大小至少 44px
         c.page.click('.avd [data-av=tab][data-k=fine]'); c.page.wait_for_timeout(200)
         c.page.click('.avd [data-av=f][data-k=es][data-v="2"]'); c.page.wait_for_timeout(200)
@@ -4395,13 +4401,16 @@ def sc_avatar(b, base):
         c.page.click('.avd [data-av=c][data-k=skin][data-v="#f0c8a6"]'); c.page.wait_for_timeout(2500)
         c.page.screenshot(path='/tmp/check-avatar-editor.png')
         st = c.page.evaluate("HOME3.probe().avEd")
-        if st['av']['c']['hair'] != '#f6a6c6' or st['av']['c']['top'] != '#5a9ad8' or st['av']['c']['skin'] != '#f0c8a6':
+        if st['av']['wear']['c']['hair'] != '#f6a6c6' or st['av']['wear']['c']['top'] != '#5a9ad8' or st['av']['wear']['c']['skin'] != '#f0c8a6':
             raise AssertionError('點了顏色沒有改到：%s' % st['av'])
         c.page.click('.avd [data-av=save]'); c.page.wait_for_timeout(500)
         if c.has('.avd'):
             raise AssertionError('按儲存後捏角色畫面沒有關掉')
         saved = c.page.evaluate("(JSON.parse(localStorage.getItem(HOME_KEY)||'{}').av)||null")
-        if not saved or saved['c']['hair'] != '#f6a6c6' or saved.get('hl') != 'm' or (saved.get('f') or {}).get('es') != 2 or saved['f'].get('ea') != -1 or saved['f'].get('bw') != 2 or saved['f'].get('ht') != -2 or saved.get('look') != 'custom':
+        w = (saved or {}).get('wear', {})
+        if (not saved or saved['look'] != 'night' or w['c']['hair'] != '#f6a6c6'
+                or w['p'] != dict(hair='mei', face='mei', bot='cargo', top='hood')
+                or any(w['f'][k] != n for k, n in dict(es=2, ea=-1, bw=2, ht=-2).items())):
             raise AssertionError('捏好的角色沒有存進本機存檔：%s' % saved)
         t0 = time.time()
         while time.time() - t0 < 30:
@@ -4416,12 +4425,13 @@ def sc_avatar(b, base):
         calls = min(c.page.evaluate("HOME3.probe().calls") for _ in range(12) if c.page.wait_for_timeout(90) or True)
         print('    avatar island draw calls:', calls, 'tris:', c.page.evaluate("HOME3.probe().tris"))
         # 再按 👤 角色打開，改了再取消 → 不能存
-        i3m(c, 'avatar', wait=600)
+        c.click('.home3 [data-i3=menu]', timeout=60000, wait=250)
+        c.click('.home3 .czm [data-i3=avatar]', timeout=60000, wait=600)
         if not c.has('.avd'):
             raise AssertionError('按「👤 角色」沒有打開捏角色畫面')
-        c.page.click('.avd [data-av=rnd]'); c.page.wait_for_timeout(300)
+        c.page.click('.avd [data-av=look][data-v=mei]'); c.page.wait_for_timeout(300)
         c.page.click('.avd [data-av=cancel]'); c.page.wait_for_timeout(400)
-        if c.has('.avd') or c.page.evaluate("HOME3.probe().myAv.c.hair") != '#f6a6c6':
+        if c.has('.avd') or c.page.evaluate("HOME3.probe().myAv.wear.c.hair") != '#f6a6c6':
             raise AssertionError('取消後角色被改掉了（或畫面沒關）')
         # 關掉重開：已經捏過就不會再自動跳出
         c.page.evaluate("closeModal&&closeModal()"); c.page.wait_for_timeout(500)

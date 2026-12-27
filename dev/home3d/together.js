@@ -22,7 +22,9 @@ export function makeTogether(C) {
       for (const id of [...on.keys()]) if (!net.peers.has(id)) T.drop(id);
       for (const [id, d] of net.peers) {
         let p = on.get(id); const L = d.buf; if (!L.length) continue;
-        if (!p) { const s = L[L.length - 1].s; p = C.mkPerson(me.src, 1.5, { name: d.n || '朋友', nk: 'pal', av: d.av || null, seed: 'pal:' + id }); p.net = 1; p.x = s[0]; p.z = s[1]; p.hd = p.hd2 = s[2]; p.jn = s[4]; p.wn = s[5]; p.wv = 0; p.sc = s[6]; on.set(id, p); }
+        // 只有新外觀才重建，保留原來的插值佇列及位置。
+        if (p && p.outfit !== d.av) { T.drop(id); p = null; }
+        if (!p) { const s = L[L.length - 1].s; p = C.mkPerson(me.src, 1.5, { name: d.n || '朋友', nk: 'pal', av: d.av || null, seed: 'pal:' + id }); p.outfit = d.av; p.net = 1; p.x = s[0]; p.z = s[1]; p.hd = p.hd2 = s[2]; p.jn = s[4]; p.wn = s[5]; p.wv = 0; p.sc = s[6]; on.set(id, p); }
         /* 找出 0.13 秒前夾在哪兩筆中間 */
         const t = now() - LAG; while (L.length > 2 && L[1].t <= t) L.shift();
         const a = L[0], b = L[1] || a, k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / Math.max(.001, b.t - a.t))), s = k >= 1 ? b.s : a.s, far = Math.hypot(b.s[0] - a.s[0], b.s[1] - a.s[1]) > 5;

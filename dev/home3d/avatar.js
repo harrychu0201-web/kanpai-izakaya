@@ -64,18 +64,26 @@ export function randomAv(seed) {
   const f = {}; for (const k of FD_KEYS) f[k] = 0; for (const k of ['bw', 'ht']) f[k] = Math.floor(r() * 3) - 1;   /* NPC 只隨機身材（臉的變化每個人要另外算一份網格，NPC 多會卡） */
   return { v: 1, p, c, hl: pick(HL_IDS), f };
 }
-/* 讀進來的存檔整理成合法格式（零件被移除時退回第一個；顏色格式不對就用隨機） */
-/* 沒選過造型的人預設穿小夜（2026/12/24 作者：主角先用新的人）；自己捏的資料都留著，選「自訂」（look:'custom'）就換回來 */
-const LOOK0 = 'night';
+// 舊款 p、c、f、hl 留在原位，換裝只寫 wear。兩個角色共用全部選項。
+const looks = [['mei','小美'],['night','小夜']];
+const choices = {
+  hair: looks, face: looks,
+  top: [...looks,['hood','連帽衫'],['cardigan','圓領開襟衫'],['sailor','水手領上衣'],['knit','高領毛衣']],
+  bot: [...looks,['denim','反摺牛仔褲'],['wide','九分寬褲'],['short','及膝短褲'],['cargo','束口工裝褲'],['jeanSkirt','牛仔裙'],['pleats','百褶裙'],['cuff','反摺短褲'],['aline','短版 A 字裙']]
+};
 export function fixAv(av, seed) {
-  const d = Object.assign(randomAv(seed), { look: LOOK0 }); if (!av || typeof av !== 'object') return d;
-  const ok = id => AVLIB.some(x => x.id === id), hex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
-  const p = Object.assign({}, d.p), c = Object.assign({}, d.c);
-  for (const k of ['body', ...SLOTS]) if (av.p && ok(av.p[k])) p[k] = av.p[k];
-  for (const k of Object.keys(PAL)) if (av.c && hex(av.c[k])) c[k] = av.c[k];
-  /* 頭髮長度（2026/12/01）：b 西瓜頭／s 短（到下巴）／m 中（到肩膀）／l 長（到胸口）。舊存檔沒有這欄 → 短（那時候的樣子） */
-  const f = {}; for (const k of FD_KEYS) { const x = av.f && Math.round(+av.f[k]); f[k] = Number.isFinite(x) ? Math.max(-2, Math.min(2, x)) : 0; }   /* 夾回 -2～+2，改存檔也不會變巨人 */
-  return { v: 1, p, c, look: isLook(av.look) || av.look === 'custom' ? av.look : LOOK0, hl: HL_IDS.includes(av.hl) ? av.hl : 's', f };
+  if (!av || typeof av !== 'object') av = randomAv(seed);
+  const look = isLook(av.look) ? av.look : 'night';
+  const w = av.wear || {}, p = {}, c = {}, f = {};
+  for (const [k, list] of Object.entries(choices))
+    p[k] = list.some(([id]) => id === w.p?.[k]) ? w.p[k] : look;
+  for (const k of Object.keys(PAL))
+    if (typeof w.c?.[k] === 'string' && /^#[0-9a-f]{6}$/i.test(w.c[k])) c[k] = w.c[k];
+  for (const k of FD_KEYS) {
+    const x = w.f?.[k];
+    f[k] = Number.isFinite(x) ? Math.max(-2, Math.min(2, Math.round(x))) : 0;
+  }
+  return { ...av, look, wear: { p, c, f } };
 }
 
 /* ───────── 載入零件庫 ───────── */
@@ -459,7 +467,7 @@ export function makeAvatar(avIn, opt) {
     return A;
   })().catch(e => { console.warn('avatar', e); A.fail = true; throw e; });
   A.update = (moving, ph, t, o2) => { if (!A.ok) return; pose(A, !!moving, t, o2); };
-  A.dispose = () => { A.disposed = true; for (const m of mats) m.dispose(); };
+  A.dispose = () => { A.disposed = true; A.release?.(); for (const m of mats) m.dispose(); };
   return A;
 }
 /* 約束骨（簡化版 VRMC_node_constraint）：aim＝某個軸一直指向目標骨；roll／rotation＝跟著目標骨轉（roll 只取繞某軸的部分） */
@@ -538,7 +546,7 @@ const ECSS = `.avd{position:absolute;inset:0;z-index:60;display:flex;background:
 export function avatarEditor(o) {
   /* o: { root, av, seed, first, onSave(av), onClose() } */
   if (!document.getElementById('avcss')) { const s = document.createElement('style'); s.id = 'avcss'; s.textContent = ECSS; document.head.appendChild(s); }
-  let av = fixAv(o.av, o.seed); const orig = JSON.stringify(av);
+  const av = fixAv(o.av, o.seed); const orig = JSON.stringify(av);
   const wrap = document.createElement('div'); wrap.className = 'avd'; o.root.appendChild(wrap);
   const cv = document.createElement('canvas'); wrap.appendChild(cv);
   const load = document.createElement('div'); load.className = 'avload'; load.textContent = '角色準備中…'; wrap.appendChild(load);
@@ -548,7 +556,7 @@ export function avatarEditor(o) {
   const scene = new Scene(); const cam = new PerspectiveCamera(30, 1, .05, 50);
   scene.add(new HemisphereLight(0xffffff, 0xffe0d0, 1.6)); const dl = new DirectionalLight(0xffffff, 1.6); dl.position.set(1.5, 3, 4); scene.add(dl);
   const gnd = new Mesh(new CircleGeometry(.62, 40), new MeshBasicMaterial({ color: 0xf4d2b8, transparent: true, opacity: .55 })); gnd.rotation.x = -Math.PI / 2; gnd.renderOrder = -1; gnd.material.depthWrite = false; scene.add(gnd);
-  let cur = null, yaw = .35, dead = false, gen = 0, tab = isLook(av.look) ? 'look' : 'hair', zoom = 0, pending = false;
+  let cur = null, yaw = .35, dead = false, gen = 0, tab = 'look', zoom = 0, pending = false;
   function rebuild() {
     const my = ++gen;
     pending = true;
@@ -560,39 +568,42 @@ export function avatarEditor(o) {
       if (dead || my !== gen) return;
       load.textContent = '載入失敗，請重選造型'; });
   }
-  const sw = (k, v) => `<button class="avc ${av.c[k] === v ? 'on' : ''}" type="button" data-av="c" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${PAL_NAMES[k]}"></button>`;
-  const part = (s) => AVLIB.map(x => `<button class="avo ${av.p[s] === x.id ? 'on' : ''}" type="button" data-av="p" data-k="${s}" data-v="${x.id}">${x.name}</button>`).join('') + (AVLIB.length < 3 ? `<button class="avo soon" type="button" disabled>更多樣式<br>製作中</button>` : '');
+  const sw = (k, v) => `<button class="avc ${av.wear.c[k] === v ? 'on' : ''}" type="button" data-av="c" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${PAL_NAMES[k]}"></button>`;
+  const part = s => choices[s].map(([id, name]) => `<button type="button" class="avo ${av.wear.p[s] === id ? 'on' : ''}" data-av="p" data-k="${s}" data-v="${id}">${name}</button>`).join('');
+  const colors = k => `<button type="button" class="avo ${av.wear.c[k] ? '' : 'on'}" data-av="c" data-k="${k}" data-v="">原色</button>` + PAL[k].map(v => sw(k,v)).join('');
   const TABS = [['look', '造型'], ['hair', '髮型'], ['face', '臉・眼睛'], ['fine', '五官'], ['body', '身材'], ['skin', '膚色'], ['top', '上衣'], ['bot', '下身'], ['shoe', '鞋子']];
   /* 一項一列：名稱＋5 顆按鈕（兩端寫字、中間是點，點越大越接近兩端） */
-  const row = ([k, nm, lo, hi]) => `<div class="avrow"><i>${nm}</i>${[-2, -1, 0, 1, 2].map(v => `<button class="avs ${av.f[k] === v ? 'on' : ''}" type="button" data-av="f" data-k="${k}" data-v="${v}" aria-label="${nm} ${v}">${v === -2 ? lo : v === 2 ? hi : v === 0 ? '標準' : '•'}</button>`).join('')}</div>`;
+  const row = ([k, nm, lo, hi]) => `<div class="avrow"><i>${nm}</i>${[-2, -1, 0, 1, 2].map(v => `<button class="avs ${av.wear.f[k] === v ? 'on' : ''}" type="button" data-av="f" data-k="${k}" data-v="${v}" aria-label="${nm} ${v}">${v === -2 ? lo : v === 2 ? hi : v === 0 ? '標準' : '•'}</button>`).join('')}</div>`;
   const rows = (grp, ks) => FD.filter(x => x[4] === grp && (!ks || ks.includes(x[0]))).map(row).join('');
   function ui() {
+    const scroll = pan.querySelector(".avtabs")?.scrollLeft || 0;
     let b = '';
-    if (tab === 'look') b = `<div class="avsec">選擇角色造型</div><div class="avopts">${[['custom','自訂'],['mei','小美'],['night','小夜']].map(([id,label]) => {
-      const on = (av.look || 'custom') === id;
+    if (tab === 'look') b = `<div class="avsec">選擇角色造型</div><div class="avopts">${looks.map(([id,label]) => {
+      const on = av.look === id;
       return `<button type="button" data-av="look" data-v="${id}" class="avo ${on?'on':''}" aria-pressed="${on}">${label}</button>`;
-    }).join('')}</div><div class="avsec">小美和小夜是整套造型。選「自訂」可回到原本的捏臉和穿搭。</div>`;
-    else if (tab === 'hair') b = `<div class="avsec">髮型</div><div class="avopts">${part('hair')}</div><div class="avsec">長度</div><div class="avopts">${HL_IDS.map(v => `<button class="avo ${av.hl === v ? 'on' : ''}" type="button" data-av="hl" data-v="${v}">${HL_NAMES[v]}</button>`).join('')}</div><div class="avsec">髮色</div><div class="avopts">${PAL.hair.map(v => sw('hair', v)).join('')}</div>`;
-    else if (tab === 'face') b = `<div class="avsec">臉型和眼型</div><div class="avopts">${part('face')}</div><div class="avsec">眼睛顏色</div><div class="avopts">${PAL.eye.map(v => sw('eye', v)).join('')}</div>`;
+    }).join('')}</div><div class="avsec">兩人都能自由搭配所有髮型和服裝。</div>`;
+    else if (tab === 'hair') b = `<div class="avsec">髮型</div><div class="avopts">${part('hair')}</div><div class="avsec">髮色</div><div class="avopts">${colors('hair')}</div>`;
+    else if (tab === 'face') b = `<div class="avsec">眼型</div><div class="avopts">${part('face')}</div><div class="avsec">眼睛顏色</div><div class="avopts">${colors('eye')}</div>`;
     else if (tab === 'fine') b = `<div class="avsec">眼睛</div>${rows('face', ['es', 'ed', 'eh', 'ea'])}<div class="avsec">眉毛</div>${rows('face', ['bs', 'bt', 'bh', 'ba'])}<div class="avsec">嘴巴</div>${rows('face', ['ms', 'mh'])}<div class="avsec">臉型</div>${rows('face', ['ch', 'fw'])}`;
     else if (tab === 'body') b = `<div class="avsec">身材（範圍有限制，大家都是 Q 版）</div>${rows('body')}`;
-    else if (tab === 'skin') b = `<div class="avsec">膚色</div><div class="avopts">${PAL.skin.map(v => sw('skin', v)).join('')}</div>`;
-    else b = `<div class="avsec">${SLOT_NAMES[tab]}樣式</div><div class="avopts">${part(tab)}</div><div class="avsec">${PAL_NAMES[tab]}</div><div class="avopts">${PAL[tab].map(v => sw(tab, v)).join('')}</div>`;
-    pan.innerHTML = `<div class="avh"><b>👤 ${o.first ? '捏一個自己的角色吧！' : '捏角色'}</b></div><div class="avtabs">${(isLook(av.look) ? TABS.slice(0,1) : TABS).map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avrnd" ${isLook(av.look) ? 'style="display:none"' : ''} type="button" data-av="rnd" aria-label="隨機">🎲</button><button class="avcancel" type="button" data-av="cancel">${o.first ? '先用這樣' : '取消'}</button><button class="avsave" ${pending ? 'disabled' : ''} type="button" data-av="save">✓ 儲存</button></div>`;
+    else if (tab === 'skin') b = `<div class="avsec">膚色</div><div class="avopts">${colors('skin')}</div>`;
+    else if (tab === 'shoe') b = `<div class="avsec">鞋子顏色</div><div class="avopts">${colors(tab)}</div>`;
+    else b = `<div class="avsec">${SLOT_NAMES[tab]}樣式</div><div class="avopts">${part(tab)}</div><div class="avsec">${PAL_NAMES[tab]}</div><div class="avopts">${colors(tab)}</div>`;
+    pan.innerHTML = `<div class="avh"><b>👤 ${o.first ? '捏一個自己的角色吧！' : '捏角色'}</b></div><div class="avtabs">${TABS.map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avcancel" type="button" data-av="cancel">${o.first ? '先用這樣' : '取消'}</button><button class="avsave" ${pending ? 'disabled' : ''} type="button" data-av="save">✓ 儲存</button></div>`;
+    pan.querySelector(".avtabs").scrollLeft = scroll;
   }
   pan.addEventListener('click', e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'look') {
-      if (isLook(b.dataset.v)) av.look = b.dataset.v;
-      else av.look = 'custom';
+      if (!isLook(b.dataset.v)) return;
+      for (const k in choices) if (av.wear.p[k] === av.look) av.wear.p[k] = b.dataset.v;
+      av.look = b.dataset.v;
       ui(); rebuild(); return;
     }
     if (a === 'tab') { tab = b.dataset.k; ui(); return; }
-    if (a === 'c') { av.c[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
-    if (a === 'p') { av.p[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
-    if (a === 'hl') { av.hl = b.dataset.v; ui(); rebuild(); return; }
-    if (a === 'f') { av.f[b.dataset.k] = +b.dataset.v; const st = pan.querySelector('.avbody').scrollTop; ui(); pan.querySelector('.avbody').scrollTop = st; rebuild(); return; }
-    if (a === 'rnd') { av = Object.assign(randomAv(), { look: 'custom' }); ui(); rebuild(); return; }
+    if (a === 'c') { if (b.dataset.v) av.wear.c[b.dataset.k] = b.dataset.v; else delete av.wear.c[b.dataset.k]; ui(); rebuild(); return; }
+    if (a === 'p') { av.wear.p[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
+    if (a === 'f') { av.wear.f[b.dataset.k] = +b.dataset.v; const st = pan.querySelector('.avbody').scrollTop; ui(); pan.querySelector('.avbody').scrollTop = st; rebuild(); return; }
     if (a === 'save') { close(); o.onSave && o.onSave(av); return; }
     if (a === 'cancel') { close(); if (o.first) o.onSave && o.onSave(JSON.parse(orig)); else o.onClose && o.onClose(); }
   });

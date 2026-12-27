@@ -729,7 +729,7 @@ export function island(o) {
   function setAv(p, av, seed) {
     const rev = p.lookRev = (p.lookRev || 0) + 1;
     const A = makeAvatar(av, { seed }); const old = p.ch && p.ch.dispose ? p.ch : null;
-    const put = () => { if (S0dead() || rev !== p.lookRev) { A.dispose(); return; } if (old) { p.grp.remove(old.root); old.dispose(); } else if (p.m && p.m !== A.root) { p.grp.remove(p.m); } p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; p.ar = .5; p.w = p.h * .5; };
+    const put = () => { if (p.gone || S0dead() || rev !== p.lookRev) { A.dispose(); return; } if (old) { p.grp.remove(old.root); old.dispose(); } else if (p.m && p.m !== A.root) { p.grp.remove(p.m); } p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; p.ar = .5; p.w = p.h * .5; };
     if (!p.m) { p.grp.add(A.root); p.m = A.root; p.mat = A.mat; p.ch = A; }
     A.root.visible = false; A.ready.then(() => env.prepMats(A.root, 1, false)).catch(e => { if (!A.ok) throw e; }).then(() => { A.root.visible = true; if (p.ch !== A) put(); }).catch(() => { if (p.ch === A) { p.grp.remove(A.root); bill(p, p.src); } });
     return A;
@@ -1029,7 +1029,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   function openAv(first) {
     if (S.avEd || !own || !AV_ON) return; closeCard && closeCard();
     S.avEd = avatarEditor({ root, av: D.av, seed: 'me:' + (o.me.name || ''), first, test: !!o.test,
-      onSave: av => { S.avEd = null; D.av = av; try { cb.save && cb.save(D, true); } catch (_) { } setAv(me, av); toast && toast(first ? '角色捏好了！之後可以到右上選單的「角色」再改' : '角色已儲存'); },
+      onSave: av => { S.avEd = null; D.av = av; try { cb.save && cb.save(D, true); cb.avatarChanged?.(); } catch (_) { } setAv(me, av); toast && toast(first ? '角色捏好了！之後可以到右上選單的「角色」再改' : '角色已儲存'); },
       onClose: () => { S.avEd = null; } });
   }
   if (own && AV_ON && !D.av) setTimeout(() => { if (!S.dead) openAv(true); }, 700);   /* 第一次來島上：先捏角色 */
