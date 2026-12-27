@@ -697,6 +697,7 @@ export function island(o) {
 
   /* ───────── 人 ───────── */
   /* 3D 角色：面向走路的方向（停下來保持原本方向；聊天時面向對方），身高跟原本立牌一樣 */
+  const stride = { phase: 0, time: -1 };
   function chibiStep(p, dt, t, look) {
     if (p.lx !== undefined) { const dx = p.x - p.lx, dz = p.z - p.lz; if (dx * dx + dz * dz > 1e-6) p.hd2 = Math.atan2(dx, dz); p.gd = Math.hypot(dx, dz) / (p.h * .9); }
     p.lx = p.x; p.lz = p.z;
@@ -712,7 +713,7 @@ export function island(o) {
     if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
     if (!(p.wv > 0)) p.wL = null; else if (p.wL == null) p.wL = -Math.cos(p.hd) * (camPos.x - p.x) + Math.sin(p.hd) * (camPos.z - p.z) < 0;   /* 揮靠鏡頭的那隻手，才不會被頭擋住 */
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, stride: p === me ? stride : null, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
     if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
@@ -1325,6 +1326,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     S.yaw += (S.yawT - S.yaw) * Math.min(1, dt * 9); S.pitch += (S.pitchT - S.pitch) * Math.min(1, dt * 9); S.dist += (S.distT - S.dist) * Math.min(1, dt * 6);
     const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw); fwd.set(-sy, 0, -cy); rgt.set(cy, 0, -sy);
     /* 玩家移動 */
+    const stepX = me.x, stepZ = me.z;
     me.moving = false;
     if (S.mode === 'walk' && !S.ent && !(life && life.busy)) {
       let vx = 0, vz = 0, lim = 1e9, left = 1e9, fast = false; const ix = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0), iy = (K.arrowup || K.w ? 1 : 0) - (K.arrowdown || K.s ? 1 : 0);
@@ -1401,9 +1403,16 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const nearK = S.mode === 'edit' ? 0 : smooth01((1.9 - S.camD) / 1.3), up = nearK * 1.05; camPos.y += up;
     S.fpK += ((eyeMode ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
     const fpK = S.fpK, cpf = Math.cos(S.fpP), spf = Math.sin(S.fpP);
-    /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
-    S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
-    const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .012 * S.bobA, bobX = Math.sin(stp) * .005 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
+    // 腳步以走過的距離推進。無骨架或模型尚未載入時，慢走縮短步幅。
+    const distance = Math.hypot(me.x - stepX, me.z - stepZ);
+    const grounded = me.moving && !S.seat && !me.air && !me.jy && !S.ent;
+    const weight = grounded ? Math.min(1, distance / Math.max(.001, dt * WALK)) : 0;
+    S.bobA = lerp(S.bobA || 0, weight, 1 - Math.exp(-dt * (grounded ? 13 : 16)));
+    if (grounded && stride.time < t - dt - .0001)
+      stride.phase = (stride.phase + Math.min(distance * Math.PI / (1.05 + .40 * S.fastK), dt * 14)) % (Math.PI * 2);
+    const stp = stride.phase, stepAmp = S.bobA * (1 - (me.air || 0));
+    const bobY = -Math.cos(2 * stp) * (.017 + .006 * S.fastK) * stepAmp;
+    const bobX = Math.sin(stp) * .011 * stepAmp;
     eyeV.set(me.x + rgt.x * bobX, (me.jy || 0) + (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .42 : .82) : me.y + 1.64) + bobY, me.z + rgt.z * bobX);  /* 戶外站姿：標準身高 2.05 的 80% */
     const upK = clamp((.3 - S.pitch) / .26, 0, 1);  /* 鏡頭壓得越低，看的點越往上抬（看得到天空），但抬多少要看鏡頭多遠，近的時候抬太多人會被擠出畫面 */
     lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11) + up * .8, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
@@ -1417,7 +1426,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       const fov = 38 + 27 * (pc ? 0 : fpK > .999 ? 1 : fpK < .001 ? 0 : fpK);
       if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
-    if (fpK > .01) { const k = S.bobA * fpK * .4; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
+    if (fpK > .01) { const k = stepAmp * fpK * .4; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
     /* 人 */
     for (const p of people) { if (p.gone) { p.grp.visible = p.sh.visible = false; if (p.bub) p.bub.visible = false; continue; } if (p !== me) p.grp.visible = p.sh.visible = true; legTick(p, p.moving); jumpTick(p, dt, p === me ? hopper.ring : null); const w = p.w, hh = p.h, walk = p.moving, s = Math.sin(p.ph), bob = walk ? Math.abs(s) * .06 : 0, tilt = (walk ? s * .06 : Math.sin(t * 1.6 + p.ph) * .01) - (p.nod > 0 ? Math.sin(clamp(p.nod / .9, 0, 1) * Math.PI) * .2 : 0) - (p.wk && walk && p.wd.id === 'w04' ? .1 : 0), sq = walk ? 1 + Math.cos(p.ph * 2) * .025 : 1 + Math.sin(t * 1.6 + p.ph) * .008;
       if (p.ch) { chibiStep(p, dt, t, p.state === 'talk' ? me : (p === me && S.talk ? S.talk : null)); const jy = p.jy || 0, js = 1 - Math.min(.35, jy * .35); p.grp.position.set(p.x, (p.y || 0) + jy, p.z); p.sh.position.set(p.x, (p.y || 0) + .07, p.z); p.sh.scale.set(hh * .5 * js, hh * .34 * js, 1); }

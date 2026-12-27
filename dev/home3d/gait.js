@@ -22,6 +22,9 @@ export function makeGait({ seed = 0, thigh, sole, toe = 0, heel = 0, unit = 1, k
     const big = clamp1((v - 1.05) / .55), run = g.run = pose.run != null ? pose.run : big, air = still ? 0 : pose.air || 0, gr = 1 - air;
     const A = (old ? .25 : kid ? .36 : .31) * pace + .32 * big + .04 * Math.min(1, v) + .12 * clamp1(v - 1.6), DUTY = .56 - .06 * big - .12 * run;   /* 快走時有一小段兩腳都離地 */
     if (walk) u = (u + Math.min(d * DUTY / (2 * LEG * Math.sin(A) * unit), dt * 2.8)) % 1;   /* 跑很快時腳步密度封頂，不然會像縫紉機 */
+    // 玩家鏡頭取用同一個支撐期，居民和室內動作保持原樣。
+    const player = pose.stride;
+    if (player) { player.phase = TAU * u; player.time = t; }
     const c = Math.cos(TAU * u), s = Math.sin(TAU * (u + .02));
     let low = 9;
     for (let i = 0; i < 2; i++) {
@@ -35,7 +38,7 @@ export function makeGait({ seed = 0, thigh, sole, toe = 0, heel = 0, unit = 1, k
         f = Math.asin(.91 * Math.sin(A)) * (2 * ease(q) - 1);
         // 抬腿略早於半步，起落兩端的彎膝速度都為零。
         const lift = Math.sin(Math.PI * (q + .20 * q * (1 - q)));
-        bend = lift * lift * (old ? .80 : kid ? 1.1 : .90 + .30 * run);
+        bend = lift * lift * (player ? .62 + .42 * run : old ? .80 : kid ? 1.1 : .90 + .30 * run);
       }
       const L = g.legs[i]; L.f = (f + bend * .46) * k * gr + air * (i ? -.12 : .62); L.knee = (bend + .05) * k * gr + air * (i ? .95 : 1.05);
       const a = L.knee - L.f, y0 = -thigh * Math.cos(L.f) - sole * Math.cos(a); low = Math.min(low, y0 - toe * Math.sin(a), y0 - heel * Math.sin(a));
@@ -45,7 +48,7 @@ export function makeGait({ seed = 0, thigh, sole, toe = 0, heel = 0, unit = 1, k
     // 把換腳時的尖峰壓平，保留腳跟地面的高度關係。
     const ground = (LEG + low) * unit;
     const bounce = Math.sin(TAU * (u - DUTY * .5));
-    g.drop = k > .001 ? (ground * (.55 + .20 * run) + k * (.012 * bounce * bounce - .010 + .004 * big - .008 * run)) * gr : 0;
+    g.drop = k > .001 ? (ground * (.55 + .20 * run) + k * ((player ? .006 + .004 * run : .012) * bounce * bounce - .010 + .004 * big - .008 * run)) * gr : 0;
     g.twist = -.12 * c * k; g.sway = -(old ? .025 : .022) * s * k * gr; g.side = .02 * s * k; g.lean = (old ? .05 : .02 + .09 * run) * k;
     g.roll = (old ? .01 : .015) * Math.sin(TAU * (u - .07)) * k;
     { const q = t * .23 + seed * 3, n = Math.floor(q); g.gaze = (at(n - 1) + (at(n) - at(n - 1)) * ease(Math.min(1, (q - n) * 5))) * (1 - .55 * run) + .04 * c * k; }   /* 邊走邊看旁邊，不要一直盯正前方 */
