@@ -3611,6 +3611,16 @@ def sc_islanddoors(b, base):
             c.open(); c.dismiss_modals()
             E("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='Harry';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
             W(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, '門口按鈕'); E("HOME3.setHour(14)")
+            E("HOME3.teleport(5.4,-2)")
+            pg.click('.home3 [data-i3=board].on')
+            pg.fill('.townNotes input','廣場見！')
+            pg.click('.townNotes [type=submit]')
+            note = pg.locator('.townNotes .bulletin', has_text='廣場見！')
+            must(note.count()==1, '便條沒有貼上')
+            note.locator('button').click()
+            note.locator('button').click()
+            must(note.count()==0, '便條沒有撤下')
+            pg.click('.townNotes [aria-label=關閉]')
             ds = E("HOME3.doors()"); must(len(ds) >= 12, '門太少：%d' % len(ds)); D = '.home3 .i3key[data-i3=door]'
             for fp in (0, 1):
                 if fp: c.click('.home3 [data-i3=fp]', wait=1200)
