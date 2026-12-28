@@ -2,7 +2,7 @@
    大頭小身體照真人的步伐走會很怪，所以腳跟往後翹、身體微微搖。
    2026/12/25 Harry：手張得開開的、自己走路像企鵝 → 手垂在身邊前後擺、少搖；步伐隨速度變大；run 只在快走時才有（玩家由 pose.run 指定）。
    要守住的三件事：
-   1. 踩在地上那隻腳跟著地面往後退，抬起來往前那隻才彎膝（以前寫反，看起來像倒著走）。
+   1. 踩在地上那隻腳跟著地面往後退，落地微屈、推蹬後收腿（以前寫反，看起來像倒著走）。
    2. 步伐用實際走的距離 d 推進，不用時間，腳才不會在地上滑。
    3. 起步、停下用 k 過渡，不能一格就彈回站姿。
    長度都用角色自己的單位；unit 是換成 root（chibiStep 乘 p.h*.9 之前）的倍率。 */
@@ -39,6 +39,14 @@ export function makeGait({ seed = 0, thigh, sole, toe = 0, heel = 0, unit = 1, k
         // 抬腿略早於半步，起落兩端的彎膝速度都為零。
         const lift = Math.sin(Math.PI * (q + .20 * q * (1 - q)));
         bend = lift * lift * (player ? .62 + .42 * run : old ? .80 : kid ? 1.1 : .90 + .30 * run);
+      }
+      // 落地承重時微屈再伸直，後腳離地前就開始收腿。跑步沿用原曲線。
+      if (run < 1) {
+        const load = Math.sin(Math.PI * Math.min(1, w / (.50 * DUTY)));
+        const start = .78 * DUTY, peak = DUTY + .34 * (1 - DUTY);
+        const swing = w < peak ? clamp1((w - start) / (peak - start)) : (1 - w) / (1 - peak);
+        const flex = .19 * load * load + ease(swing) * (old ? .80 : kid ? 1.1 : .98);
+        bend += (flex - bend) * (1 - run);
       }
       const L = g.legs[i]; L.f = (f + bend * .46) * k * gr + air * (i ? -.12 : .62); L.knee = (bend + .05) * k * gr + air * (i ? .95 : 1.05);
       const a = L.knee - L.f, y0 = -thigh * Math.cos(L.f) - sole * Math.cos(a); low = Math.min(low, y0 - toe * Math.sin(a), y0 - heel * Math.sin(a));
