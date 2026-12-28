@@ -1,3 +1,4 @@
+import { EYE_FOV, TURN, roomSteps } from './indoorCamera.js';
 /* 我的店（3D、可以走進去逛、可以自己布置）— Three.js。
    像動森那樣：自己的店可以擺家具、換地板牆壁；好友（或示範店）可以來逛、留言、送小禮物。
    角色沿用遊戲的動漫立牌（billboard）；家具、房子、街道、食物全部用 three.js 幾何體畫（models.js）。
@@ -641,6 +642,7 @@ export function* buildRoom(o) {
   function npcWant(p) { for (const q of shuffle(freeSeats())) for (const c of besideSeat(q)) if (npcGo(p, c[0], c[1])) { p.want = q; return true; } return false; }
 
   /* ───────── 鏡頭、輸入、介面 ───────── */
+  const steps = roomSteps();
   const S = { dead: false, mode: 'walk', yaw: 0, yawT: 0, dist: SHOP ? 9.3 : NEW ? 8.6 : 11, distT: SHOP ? 9.3 : NEW ? 8.6 : 11, tgt: null, joy: null, keys: {}, t: 0, talk: null, sel: null, drag: null, last: performance.now(), inside: me.z < RD, cam: new Vector3(me.x, 1, me.z), low: {}, fp: FPPREF.v, fpK: +FPPREF.v, fpP: 0, pitch: .7, pitchT: .7, pan: { x: 0, z: 0 } };
   const eyeV = new Vector3(), lookV = new Vector3(), lookFP = new Vector3();
   /* 2026-11-26 使用者說視角太遠、點東西常沒反應：布置 13.5→11.5（畫面中心移到面板上方）、室內走路 10.5→8.5（雙指縮放範圍不變） */
@@ -736,7 +738,7 @@ export function* buildRoom(o) {
     if (e.pointerType === 'touch' && !jd && S.mode === 'walk' && !pan.classList.contains('on')) { const r = rect(); if (e.clientX - r.left < r.width * .45) { jd = { id: e.pointerId, sx: l.x, sy: l.y }; S.tgt = null; joyEl.style.display = 'block'; joyEl.style.opacity = 1; joyEl.style.left = l.x + 'px'; joyEl.style.top = l.y + 'px'; joyEl.firstChild.style.transform = ''; return; } }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: S.distT, ang: Math.atan2(b.y - a.y, b.x - a.x), yaw: S.yawT }; if (pd) clearTimeout(pd.lpT); pd = null; endDrag(); return; }
-    pd = { id: e.pointerId, t0: e.timeStamp, sx: l.x, sy: l.y, cx: e.clientX, cy: e.clientY, moved: 0, btn: e.button, yaw0: S.yawT, pit0: S.pitchT, fp0: S.fpP, mx: e.clientX, my: e.clientY };
+    pd = { id: e.pointerId, t0: e.timeStamp, sx: l.x, sy: l.y, cx: e.clientX, cy: e.clientY, moved: 0, btn: e.button, yaw0: S.yawT, pit0: S.pitchT, mx: e.clientX, my: e.clientY };
     /* 2026-11-26 使用者要求：家具要「長按」才拖得動（之前一碰就拖，轉鏡頭時常不小心移到）。短按＝選取，按住不動 0.35 秒＝拿起來拖 */
     /* 已經選取（綠框）的家具：按住它或綠框直接拖，不用再長按（2026/11/26 管理員回報「東西拖不動」） */
     if (S.mode === 'build' && e.button !== 2) { const it = itemHit(e.clientX, e.clientY), s = S.sel; if (s && !s.I.fixed2 && (it === s || (ringHit(e.clientX, e.clientY) && (!it || s.I.L === 'top')))) { pd.dragItem = s; return; } if (it && !it.I.fixed2) { const me2 = pd; pd.lpT = setTimeout(() => { if (pd !== me2 || me2.moved || S.dead || S.mode !== 'build') return; if (S.sel !== it) select(it); me2.dragItem = it; me2.lp = 1; S.bt = null; liftFx(it); }, 350); } }
@@ -745,9 +747,16 @@ export function* buildRoom(o) {
   cv.addEventListener('pointermove', e => {
     if (jd && e.pointerId === jd.id) { const l = local(e.clientX, e.clientY), dx = l.x - jd.sx, dy = l.y - jd.sy, d = Math.hypot(dx, dy), R0 = 50, m = Math.min(1, d / R0) / Math.max(d, 1e-6); S.joy = { x: dx * m, y: dy * m }; joyEl.firstChild.style.transform = `translate(${S.joy.x * R0}px,${S.joy.y * R0}px)`; return; }
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); S.distT = clamp(pinch.dist * pinch.d / Math.max(20, d), 6, 20); const da = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang; S.yawT = pinch.yaw + Math.atan2(Math.sin(da), Math.cos(da)); return; }
+    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); S.distT = clamp(pinch.dist * pinch.d / Math.max(20, d), 6, 20); const da = Math.atan2(b.y - a.y, b.x - a.x) - pinch.ang; S.yawT = pinch.yaw + Math.atan2(Math.sin(da), Math.cos(da)); if (S.fp && S.mode === "walk") S.yaw = S.yawT; return; }
     if (!pd || pd.id !== e.pointerId) return;
     const l = local(e.clientX, e.clientY), dx = l.x - pd.sx, dy = l.y - pd.sy, d = Math.hypot(dx, dy);
+    if (S.fp && S.mode === 'walk') {
+      S.yaw = S.yawT = S.yaw - (e.clientX - pd.mx) * TURN;
+      S.fpP = clamp(S.fpP - (e.clientY - pd.my) * TURN, -1.2, 1.2);
+      pd.mx = e.clientX; pd.my = e.clientY;
+      if (Math.hypot(e.clientX - pd.cx, e.clientY - pd.cy) > 8) pd.moved = 1;
+      return;
+    }
     pd.mx = e.clientX; pd.my = e.clientY;
     /* 畫面很忙時（手機慢、3D 角色多），長按計時可能比手指移動的事件先跑：用事件本身的時間判斷，0.33 秒內就拖開的是快速拖，不算長按（2026/11/29） */
     if (pd.lp && !pd.moved && d > 10 && e.timeStamp - pd.t0 < 330) { pd.lp = 0; pd.dragItem = null; }
@@ -759,7 +768,7 @@ export function* buildRoom(o) {
       const k = 2 * camDist() * Math.tan(20 * Math.PI / 180) / Math.max(1, cv.clientHeight), sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), fy = dy * k / Math.sin(Math.max(.75, S.pitch));
       setPan(pd.pan0.x - cy * dx * k - sy * fy, pd.pan0.z + sy * dx * k - cy * fy); return;
     }
-    if (pd.btn === 2 || S.mode === 'walk') { S.yawT = pd.yaw0 - dx * .008; if (S.fp && S.mode === 'walk') S.fpP = clamp(pd.fp0 - dy * .005, -1.2, 1.2); else S.pitchT = clamp(pd.pit0 + dy * .005, .3, 1.25); return; }
+    if (pd.btn === 2 || S.mode === 'walk') { S.yawT = pd.yaw0 - dx * .008; S.pitchT = clamp(pd.pit0 + dy * .005, .3, 1.25); return; }
     if (S.mode === 'build' && pd.dragItem) { dragTo(pd.dragItem, e.clientX, e.clientY); return; }
     if (S.mode === 'walk') { const R = 55, m = Math.min(1, d / R) / Math.max(d, 1e-6); S.joy = { x: dx * m, y: dy * m }; S.tgt = null; joyEl.style.display = 'block'; joyEl.style.left = pd.sx + 'px'; joyEl.style.top = pd.sy + 'px'; joyEl.firstChild.style.transform = `translate(${S.joy.x * 55}px,${S.joy.y * 55}px)`; }
   });
@@ -1047,7 +1056,7 @@ export function* buildRoom(o) {
       closeCard();
       me.x = me.lx = DX; me.z = me.lz = RD - 1.6;
       S.cam.set(me.x, 1, me.z); S.inside = true;
-      S.yaw = S.yawT = S.fpP = S.bobA = 0;
+      S.yaw = S.yawT = S.fpP = 0;
       S.pitch = S.pitchT = .7; S.dist = S.distT = 8.6;
     },
     wake() {
@@ -1062,7 +1071,7 @@ export function* buildRoom(o) {
     data: () => JSON.parse(JSON.stringify(serialize())),
     probe() {
       const P = v => { const f = proj(v); return { x: Math.round(f.x), y: Math.round(f.y) }; };
-      return { seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2), sy: +S.seat.y.toFixed(2) } : null, nearSeat: !!nearSeat, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', mode: S.mode, fp: S.fp, fpK: +S.fpK.toFixed(2), inside: S.inside, ceil: ceil.visible, door: homeDoor ? +homeDoor.rotation.y.toFixed(2) : null, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, yaw: +S.yaw.toFixed(2), cam: { x: +S.cam.x.toFixed(2), z: +S.cam.z.toFixed(2) }, sel: S.sel ? { k: S.sel.k, x: S.sel.x, z: S.sel.z, r: S.sel.r, ok: S.sel.ok } : null,
+      return { seat: S.seat ? { k: S.seat.k, y: +me.y.toFixed(2), sy: +S.seat.y.toFixed(2) } : null, nearSeat: !!nearSeat, seatBtn: seatBtn.classList.contains('on') ? seatBtn.textContent : '', mode: S.mode, fp: S.fp, fpK: +S.fpK.toFixed(2), inside: S.inside, ceil: ceil.visible, door: homeDoor ? +homeDoor.rotation.y.toFixed(2) : null, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, me: { x: +me.x.toFixed(2), z: +me.z.toFixed(2) }, yaw: +S.yaw.toFixed(2), fov: camera.fov, eyePitch: S.fpP, cam: { x: +S.cam.x.toFixed(2), z: +S.cam.z.toFixed(2) }, sel: S.sel ? { k: S.sel.k, x: S.sel.x, z: S.sel.z, r: S.sel.r, ok: S.sel.ok } : null,
         items: placed.map(e => Object.assign({ k: e.k, x: e.x, z: e.z, r: e.r, km: e.g.userData.km ? 1 : 0 }, P(new Vector3(e.g.position.x, e.g.position.y + .4, e.g.position.z)))),
         npcs: npcs.filter(p => !p.hidden).map(p => Object.assign({ id: p.d.id || p.kind2, kind: p.kind2, state: p.state, seat: p.seat ? p.seat.x.toFixed(2) + ',' + p.seat.z.toFixed(2) : '', res: !!(p.ch && p.ch.resident), wx: +p.x.toFixed(2), wz: +p.z.toFixed(2) }, P(new Vector3(p.x, p.h * .5, p.z)))),
         board: P(new Vector3(BOARD.x, 1.15, BOARD.z)), gifts: giftBoxes.length, card: card.classList.contains('on') ? card.textContent : '', pan: pan.classList.contains('on') ? pan.textContent : '',
@@ -1118,6 +1127,7 @@ export function* buildRoom(o) {
     S.yaw += (S.yawT - S.yaw) * Math.min(1, dt * 8); S.pitch += (S.pitchT - S.pitch) * Math.min(1, dt * 8); S.dist += (S.distT - S.dist) * Math.min(1, dt * 5);
     const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw); fwd.set(-sy, 0, -cy); rgt.set(cy, 0, -sy);
     /* 玩家 */
+    const wasX = me.x, wasZ = me.z;
     me.moving = false;
     if (S.seat) { const ix0 = K.arrowright || K.d || K.arrowleft || K.a || K.arrowup || K.w || K.arrowdown || K.s; if ((S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) || ix0 || (S.tgt && !S.tgt.fn) || S.mode !== 'walk') standUp(); }
     if (S.mode === 'walk' && !pan.classList.contains('on') && !S.seat) {
@@ -1182,16 +1192,15 @@ export function* buildRoom(o) {
     /* 第一人稱：鏡頭移到角色眼睛高度，和第三人稱之間平滑過渡；之後的牆判斷用過渡後的鏡頭位置 */
     S.fpK += ((S.fp && S.mode === 'walk' ? 1 : 0) - S.fpK) * Math.min(1, dt * 5);
     const fpK = S.fpK, cpf = Math.cos(S.fpP), spf = Math.sin(S.fpP);
-    /* 第一人稱走路的晃動：跟著腳步上下點、左右微晃（沒有這個會像用飄的） */
-    S.bobA = (S.bobA || 0) + ((me.moving ? 1 : 0) - (S.bobA || 0)) * Math.min(1, dt * 8);
-    const stp = me.ph * .9, bobY = (Math.abs(Math.sin(stp)) - .6) * .018 * S.bobA, bobX = Math.sin(stp) * .008 * S.bobA;  /* 麥塊式：一秒約 2.6～2.9 步，左右一步一邊 */
+    const fov = 40 + (EYE_FOV - 40) * (fpK < .001 ? 0 : fpK > .999 ? 1 : fpK);
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const { up: bobY, side: bobX } = steps(me.moving && !S.seat ? Math.hypot(me.x - wasX, me.z - wasZ) : 0, dt);
     // 住宅內略高於居民站立眼高，不跟著待機動作變動。
     const standingEye = HOME ? (owner?.res ? owner.h : 1.725) * .74 : 1.5;
-    eyeV.set(S.cam.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .4 : .75) : standingEye) + bobY, S.cam.z + rgt.z * bobX); lookV.set(S.cam.x, S.cam.y + .5, S.cam.z);
+    eyeV.set(me.x + rgt.x * bobX, (S.seat ? S.seat.y + (S.seat.k === 'lie' ? .4 : .75) : standingEye) + bobY, me.z + rgt.z * bobX); lookV.set(S.cam.x, S.cam.y + .5, S.cam.z);
     lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
     camera.position.copy(camPos); camera.lookAt(lookV); sky.position.copy(camPos);
-    if (fpK > .01) { const k = S.bobA * fpK; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
     /* 布置模式下方有家具面板蓋住約一半畫面：把畫面中心往上移到面板上方的可見區域 */
     { const vt = S.mode === 'build' ? Math.max(0, ((bp.offsetHeight || 0) - 60) / 2) : 0; S.vo = (S.vo || 0) + (vt - (S.vo || 0)) * Math.min(1, dt * 6); if (Math.abs(S.vo) > .5) camera.setViewOffset(cw, ch, 0, S.vo * ch / Math.max(1, cv.clientHeight || ch), cw, ch); else if (camera.view && camera.view.enabled) { S.vo = 0; camera.clearViewOffset(); } }
     for (const q of placed) { if (!q.pop) continue; const k = (S.t - q.pop.t) / (q.pop.k === 'spawn' ? .45 : .25); if (k >= 1) { q.g.scale.setScalar(1); q.pop = null; continue; } q.g.scale.setScalar(q.pop.k === 'spawn' ? .35 + .65 * (1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)) : 1 + Math.sin(k * Math.PI) * .12); }

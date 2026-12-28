@@ -1,7 +1,8 @@
+import { EYE_FOV, TURN, roomSteps } from './indoorCamera.js';
 import * as T from 'three';
 
 export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}) {
-  const sea=kind==='museum', scene=new T.Scene(), camera=new T.PerspectiveCamera(65,1,.035,40);
+  const sea=kind==='museum', scene=new T.Scene(), camera=new T.PerspectiveCamera(EYE_FOV,1,.035,40);
   const hud=document.createElement('div');
   hud.className='isleRoom';
   hud.innerHTML=`<style>
@@ -134,6 +135,7 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
     }
     ball(0x923f2c,0,1.68,-2.23,.115,.052,.05);
   }
+  const steps = roomSteps();
   let x=0,z=3.78,yaw=0,pitch=-.06,dx=0,dz=0,joy=null,look=null,px,py,action=null;
   const keys=new Set();
   function reset(){keys.clear();dx=dz=0;joy=look=null;knob.style.transform='';}
@@ -158,7 +160,7 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
       const r=stick.getBoundingClientRect(),u=e.clientX-r.left-r.width/2,v=e.clientY-r.top-r.height/2,l=Math.max(34,Math.hypot(u,v));
       dx=u/l;dz=v/l;knob.style.transform='translate('+dx*30+'px,'+dz*30+'px)';
     }else if(e.pointerId===look){
-      yaw-=(e.clientX-px)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-py)*.004,-1,.75);px=e.clientX;py=e.clientY;
+      yaw-=(e.clientX-px)*TURN;pitch=T.MathUtils.clamp(pitch-(e.clientY-py)*TURN,-1.2,1.2);px=e.clientX;py=e.clientY;
     }
   };
   hud.onpointerup=hud.onpointercancel=hud.onlostpointercapture=e=>{
@@ -172,6 +174,7 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
     yaw+=(held('KeyQ','ArrowLeft')-held('KeyR','ArrowRight'))*dt*2;
     const u=dx+held('KeyD')-held('KeyA'),v=dz+held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
     const d=dt*3.35/Math.max(1,Math.hypot(u,v)),a=x+d*(u*Math.cos(yaw)+v*Math.sin(yaw)),b=z+d*(v*Math.cos(yaw)-u*Math.sin(yaw));
+    const wasX=x,wasZ=z;
     if(free(a,z))x=a;if(free(x,b))z=b;
     action=null;
     if(sea){
@@ -188,7 +191,8 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
     use.hidden=!action;if(action&&use.textContent!==action.name)use.textContent=action.name;
     const cv=renderer.domElement;
     camera.aspect=cv.clientWidth/Math.max(1,cv.clientHeight);camera.updateProjectionMatrix();
-    camera.position.set(x,1.57,z);camera.rotation.set(pitch,yaw,0,'YXZ');
+    const {side,up}=steps(Math.hypot(x-wasX,z-wasZ),dt);
+    camera.position.set(x+side*Math.cos(yaw),1.57+up,z-side*Math.sin(yaw));camera.rotation.set(pitch,yaw,0,'YXZ');
     renderer.setRenderTarget(null);renderer.render(scene,camera);
   }
   return {tick,dispose(){
