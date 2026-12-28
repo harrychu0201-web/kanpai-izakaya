@@ -38,7 +38,7 @@ export function makeQuests(C) {
   const flag = k => { if (f(k)) return; q.f[k] = 1; dirty = true; C.save(); };
   const night = () => { const h = C.hour(); return h >= 18.9 || h < 4.6; }, late = () => { const h = C.hour(); return h >= 20.9 || h < 4.6; }, dusk = () => { const h = C.hour(); return h >= 16.4 && h < 19.3; }, evening = () => { const h = C.hour(); return h >= 17 && h < 23; };
   const dMe = (x, z) => Math.hypot(me.x - x, me.z - z);
-  /* 站的位置跟著房子、告示板走，不寫死座標：房子搬家（2026/12/26 擴島）後人還站在舊家門口過 */
+  /* 站的位置跟著房子、布告欄走，不寫死座標：房子搬家（2026/12/26 擴島）後人還站在舊家門口過 */
   const byHome = (id, x, z) => { const d = C.doors && C.doors().find(q => q.h && q.h.npc === id); return d ? [d.h.x + 2.4, d.h.z + (d.h.f === 2 ? -5.5 : 5.5)] : [x, z]; };
   const byBoard = (dx, dz) => { const p = C.notice && C.notice.position; return [(p ? p.x : 4.6) + dx, (p ? p.z : -4.6) + dz]; };
   const give = (k, n) => { try { const h = D.home; if (!h) return; h.inv = h.inv || {}; h.inv[k] = (h.inv[k] || 0) + 1; C.save(); C.toast(`收到「${n}」，可以擺在家裡`); } catch (_) { } };
@@ -61,12 +61,12 @@ export function makeQuests(C) {
       if (p === 4) return [[I, '阿勇。'], ['yong', '……是棧橋的事，對不對。'], ['yong', '我只是看到有一塊鬆鬆的，想偷偷鎖緊，給大家一個驚喜。'], ['yong', '鎖緊一塊，隔壁就翹起來。我鎖隔壁，然後整排都……'], ['yong', '三天了，我每天睡覺前都會聽到「啪」那一聲。'], '（你把工具箱還給他）', ['yong', '大造先生一定會罵死我。'], [I, '一起去跟他說？'], () => set('pier', 5), ['yong', '你、你先去。你講完，我再出現。']];
       if (p === 5) return [['yong', '你去了嗎？他有沒有很兇？'], ['yong', '……不要告訴我。先不要。']];
       if (p === 6) return [['yong', '（深呼吸）好。這次先敲敲看聲音，再鎖。'], ['taizo', '嗯。學得滿快。']];
-      if (s('board') === 0) return [['yong', '廣場的告示板歪了，大造先生叫我修。'], ['yong', '我說「馬上好」，然後在這裡站了一個小時。'], { c: [
+      if (s('board') === 0) return [['yong', '廣場的布告欄歪了，大造先生叫我修。'], ['yong', '我說「馬上好」，然後在這裡站了一個小時。'], { c: [
         ['最後那根釘子是直的', [['yong', '……欸？'], ['yong', '對欸。棧橋最後那一根，是我釘的，是直的！'], () => set('board', 1), ['yong', '好。你幫我扶著。']]],
         ['弄壞了也沒關係啦', [['yong', '你這樣說我更緊張了！'], '（他吸了一口氣，把袖子捲起來）', () => set('board', 1), ['yong', '……不過謝啦。你幫我扶著。']]],
         ['那我來修好了', [['yong', '不行！'], ['yong', '……欸。我剛剛是不是很自然就說不行了？'], () => set('board', 1), ['yong', '那、那就我來。你幫我扶著。']]]] }];
       if (s('board') === 1) return [['yong', '扶好喔。……你有扶好嗎？']];
-      return [['yong', '告示板不會掉啦。'], ['yong', '……這次沒有「大概」。']];
+      return [['yong', '布告欄不會掉啦。'], ['yong', '……這次沒有「大概」。']];
     },
     chiyo() {
       if (s('pier') < 7) return [['chiyo', '哎呀，口袋空了。奶奶的口袋，好多年沒空過了。'], ['chiyo', '我訂了一箱檸檬糖，在船上。船呢，在海上。'], () => set('pier', 1), ['chiyo', '沒關係，糖不會跑，慢慢等。']];
@@ -196,7 +196,7 @@ export function makeQuests(C) {
     if (s('fish') >= 1) add('🐟 這～～麼大', s('fish') >= 3 ? '我也看過了。真的，這～～～麼大。' : s('fish') === 2 ? '看到了！！要去跟釣客大叔說。' : '釣客大叔說，傍晚時大魚會從棧橋最前面游過去。', '', s('fish') >= 3);
     if (s('photo') >= 1) add('📷 三張老照片', s('photo') >= 2 ? '旅行的小姐替阿嬤來過了。' : '是在島上的哪裡拍的呢？', photoRow(), s('photo') >= 2);
     if (s('parcel') >= 1) add('📦 名字糊掉的包裹', s('parcel') >= 2 ? '三箱都送到了。' : BOX.filter((b, i) => !f('k' + i)).map(b => `【${b[0]}】${b[1]}`).join('<br>') || '都送到了，跟送貨員說一聲。', '', s('parcel') >= 2);
-    if (s('board') >= 1) add('🔨 阿勇再試一次', s('board') >= 2 ? '告示板修好了，沒有「大概」。' : '幫阿勇扶著廣場的告示板。', '', s('board') >= 2);
+    if (s('board') >= 1) add('🔨 阿勇再試一次', s('board') >= 2 ? '布告欄修好了，沒有「大概」。' : '幫阿勇扶著廣場的布告欄。', '', s('board') >= 2);
     if (s('song') >= 1) add('🎵 海邊的歌', '麗子晚上會一個人在南邊沙灘唱歌。', '', true);
     if (s('feast') >= 1) add('🍢 地圖上沒有的地方', '樹林走到底的那片海邊。傍晚去，大家常常都在。', '', true);
     return e;
@@ -257,7 +257,7 @@ export function makeQuests(C) {
     tw(1.2, () => { }, () => { say(act.yong, [['yong', '……直的。這根是直的！！'], ['taizo', '嗯。你看，斜著下、直著收。'], ['taizo', '下次鬆了，先來敲我的門。'], '（遠遠的，貨船鳴了一聲笛）'], 'yong'); set('pier', 7); C.regrid(); sail(); give('v_wheel', '船舵掛飾'); });
   }
   function sail() { const a = Object.assign({}, boatP); tw(11, k => { const e = ease(k); boatP.x = a.x + (DOCK[0] - a.x) * e; boatP.z = a.z + (DOCK[1] - a.z) * Math.pow(e, .8); boatP.ry = a.ry * (1 - Math.pow(e, 3)); }, () => { berth(); burst(DOCK[0] - 2, 1, DOCK[1] - 1.4, ['#ffffff', '#cfe8f2'], 14, 1.5, 2); }, 1.2); }
-  /* ── 告示板 ── */
+  /* ── 布告欄 ── */
   /* 只動板面，柱子不動。stage() 每半秒會重擺一次，所以開始扶（bt>0）之後就不能再碰它 */
   const NP = C.notice && C.notice.children[2], NB0 = NP ? { y: NP.position.y } : null; let bt = 0;
   function boardPose() { if (!NP || bt) return; const off = s('pier') >= 7 && s('board') < 2; NP.rotation.z = off ? .24 : 0; NP.position.y = NB0.y - (off ? .1 : 0); }

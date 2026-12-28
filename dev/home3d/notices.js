@@ -10,7 +10,7 @@ const notes = [
 export function townBoard(root, cb, own, demo, data={}) {
   const d = document.createElement('dialog');
   d.className = 'townNotes';
-  d.setAttribute('aria-label','廣場便條板');
+  d.setAttribute('aria-label','布告欄');
   d.innerHTML = `<style>
   .townNotes{box-sizing:border-box;width:min(940px,96vw);height:min(680px,94dvh);max-width:96vw;max-height:94dvh;margin:auto;border:7px solid #794128;border-radius:18px;padding:14px;color:#492f22;background:repeating-linear-gradient(0deg,#d59960 0 35px,#ca8952 36px 38px);font:bold 16px/1.5 sans-serif;touch-action:pan-y}
   .townNotes[open]{display:flex;flex-direction:column;gap:10px;animation:pinZoom .35s cubic-bezier(.18,.8,.25,1)}
@@ -32,7 +32,7 @@ export function townBoard(root, cb, own, demo, data={}) {
   .townNotes output{font-size:14px}
   @media(max-height:480px){.townNotes{padding:7px 12px}.townNotes[open]{gap:4px}.townNotes button,.townNotes input{padding:6px 9px}.townNotes section{gap:9px}}
   @media(prefers-reduced-motion:reduce){.townNotes[open]{animation:none}}
-  </style><header>✦ 廣場便條板<button aria-label="關閉">×</button></header><section></section><output aria-live="polite"></output><form><input maxlength="60" aria-label="留言" placeholder="留張便條（60 字內）"><button type="submit">貼上</button></form>`;
+  </style><header>✦ 布告欄<button aria-label="關閉">×</button></header><section></section><output aria-live="polite"></output><form><input maxlength="60" aria-label="留言" placeholder="留張便條（60 字內）"><button type="submit">貼上</button></form>`;
   root.append(d);
   const list=d.querySelector('section'), status=d.querySelector('output'), form=d.querySelector('form'), input=form.querySelector('input');
   const editor=own && !demo && !!cb.save;

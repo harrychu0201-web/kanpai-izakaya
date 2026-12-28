@@ -291,7 +291,7 @@ export function island(o) {
   const roadT = ctex(256, 256, (x, w, h) => { x.fillStyle = '#c9b796'; x.fillRect(0, 0, w, h); const r = mulberry(8);
     for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) { const v = (r() * 18 | 0) - 9, sx = i * 64 + (j % 2 ? 32 : 0) + 3, sy = j * 64 + 3; x.fillStyle = `rgb(${236 + v},${222 + v},${196 + v})`; rrect(x, sx, sy, 58, 58, 14); x.fill(); x.fillStyle = 'rgba(255,255,255,.18)'; rrect(x, sx + 4, sy + 4, 50, 22, 10); x.fill(); x.fillStyle = 'rgba(120,90,50,.08)'; rrect(x, sx + 4, sy + 36, 50, 18, 8); x.fill(); } });
   const curbM = lam('#efe2c6');
-  /* 廣場：彩色地磚、噴水池、花壇、長椅、告示板 */
+  /* 廣場：彩色地磚、噴水池、花壇、長椅、布告欄 */
   const plazaT = ctex(512, 512, (x, w, h) => { x.fillStyle = '#e9b98a'; x.fillRect(0, 0, w, h); x.translate(256, 256); for (let r = 250; r > 40; r -= 26) { x.strokeStyle = r % 52 ? '#f4d2a6' : '#d99a6a'; x.lineWidth = 10; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); } for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.strokeStyle = '#f7e2c0'; x.lineWidth = 4; x.beginPath(); x.moveTo(50, 0); x.lineTo(250, 0); x.stroke(); } });
   { const r = mulberry(5), cols = ['#e6cfa6', '#dcc194', '#eed9b4', '#d2b586'];
     const cob = (x, cx, cy, w, h, rot, q) => { const c = q() , L = 69 + q() * 8, hu = 33 + q() * 8; x.save(); x.translate(cx, cy); x.rotate(rot); const path = k => { x.beginPath(); const n = 10; for (let i = 0; i <= n; i++) { const a = i / n * 6.283, sx = Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), .55), sy = Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), .55), jt = 1 + Math.sin(i % n * 2.4 + c * 9) * .015; x[i ? 'lineTo' : 'moveTo'](sx * w / 2 * k * jt, sy * h / 2 * k * jt); } x.closePath(); }; x.lineJoin = 'round';
@@ -601,14 +601,14 @@ export function island(o) {
   for (const [x, z] of [[-6.2, 6.2], [6.2, 6.2], [-6.2, -6.2], [6.2, -6.2], [-20, 2.6], [20, 2.6], [-20, -2.6], [20, -2.6], [-31, 2.6], [31, -2.6], [-12, -15.4], [12, -15.4], [-12, 18.6], [12, 18.6], [2.6, -12], [-2.6, 11], [44, 2.6], [55, -2.6], [48, -15.4], [48, 18.6]]) lampPost(x, z);
   function bench(x, z, ry, y = 0) { const g = new Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); for (let i = 0; i < 3; i++) box(2.1, .1, .17, i % 2 ? '#c0905f' : '#b5834f', 0, .5, -.19 + i * .2, g); for (let i = 0; i < 2; i++) box(2.1, .19, .08, i ? '#c0905f' : '#b5834f', 0, .8 + i * .24, -.3, g); for (const sx of [-.85, .85]) { box(.14, .46, .5, '#8a6040', sx, .23, 0, g); box(.12, .66, .12, '#8a6040', sx, .82, -.34, g); } const rot = Math.abs(Math.sin(ry)) > .7, hx = rot ? .4 : 1, hz = rot ? 1 : .4; solids.push([x - hx, z - hz, x + hx, z + hz]); seatAt(g, -.5, .02, .56, 'sit', -.5, .85); seatAt(g, .5, .02, .56, 'sit', .5, .85); return g; }
   bench(0, 6.9, Math.PI); bench(0, -6.9, 0); bench(-6.9, 0, Math.PI / 2); bench(6.9, 0, -Math.PI / 2);
-  /* 告示板 */
+  /* 布告欄 */
   const notice = new Group(); notice.position.set(6.5, 0, -3.45); notice.rotation.y = -Math.PI / 4; scene.add(notice);
   {
     for(const u of [-1.16,1.16]) box(.16,2.38,.16,'#69412d',u,1.19,0,notice);
     const t=ctex(768,448,(x,w,h)=>{
       x.fillStyle='#81472a'; x.fillRect(0,0,w,h);
       x.fillStyle='#e0ab70'; x.fillRect(15,15,w-30,h-30);
-      x.fillStyle='#56301e';x.font='900 58px '+FONT;x.textAlign='center';x.fillText('✦ 廣場便條板 ✦',384,90);
+      x.fillStyle='#56301e';x.font='900 58px '+FONT;x.textAlign='center';x.fillText('✦ 布告欄 ✦',384,90);
       ['#fff2b5','#ffd8cf','#daf3df'].forEach((color,i)=>{
         x.save();x.translate(159+i*225,248);x.rotate([-.09,.05,-.04][i]);
         x.fillStyle='#a56942';x.fillRect(-91,-111,190,244);
@@ -798,7 +798,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const BK = 8, bucket = new Map(), bkey = (i, j) => i * 10007 + j;
   for (const c of solidC) { const r = c[2] + 1; for (let i = Math.floor((c[0] - r) / BK); i <= Math.floor((c[0] + r) / BK); i++) for (let j = Math.floor((c[1] - r) / BK); j <= Math.floor((c[1] + r) / BK); j++) { const k = bkey(i, j); if (!bucket.has(k)) bucket.set(k, []); bucket.get(k).push(c); } }
   /* 走路撞到東西就沿著邊滑過去（2026/12/24 作者：搖桿走的時候會卡住）。
-     圓的（花圃、樹、噴水池）順著外圍繞；小東西（路燈、告示板、長椅）看哪一側近就從哪一側繞；整面牆才停下來，斜著推會沿牆滑。
+     圓的（花圃、樹、噴水池）順著外圍繞；小東西（路燈、布告欄、長椅）看哪一側近就從哪一側繞；整面牆才停下來，斜著推會沿牆滑。
      選了哪一側會記 0.4 秒，才不會左右抖。 */
   function slide(mx, mz) {
     const L = Math.hypot(mx, mz); if (L < 1e-6) return false; const ux = mx / L, uz = mz / L, R = .3, free = (x, z) => !blocked(x, z, R), go = (x, z) => { me.x = x; me.z = z; return true; };
@@ -1378,7 +1378,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     nearSeat = null;
     if (S.mode === 'walk' && !S.ent && !S.seat && !(life && life.busy)) { let bd = 1.5; for (const st of SEATS) { if (st.guest || st.feast || (tog && tog.taken(st))) continue; const dd = Math.min(Math.hypot(me.x - st.x, me.z - st.z), Math.hypot(me.x - st.ax, me.z - st.az)); if (dd < bd) { bd = dd; nearSeat = st; } } if (nearDoor && Math.hypot(me.x - nearDoor.face.x, me.z - nearDoor.face.z) < bd) nearSeat = null; }
     { const st = S.seat || nearSeat, on = st && !(S.seat && S.seat.camp) && !doorBtn._s && !pickBtn._s; seatBtn.set(!on ? '' : S.seat ? 'up' : st.k === 'lie' ? 'lie' : 'sit', S.seat ? '起來' : st && st.k === 'lie' ? '躺下' : '坐下'); }
-    boardBtn.set(atBoard() && !pickBtn._s && !doorBtn._s && !seatBtn._s ? 'board' : '', '便條板');
+    boardBtn.set(atBoard() && !pickBtn._s && !doorBtn._s && !seatBtn._s ? 'board' : '', '布告欄');
     if (S.ent) { const E = S.ent, d = E.d; E.t += dt;
       if (d.pivot) d.pivot.rotation.y = Math.min(1, E.t / .45) * 1.6;
       const k = clamp((E.t - .2) / .75, 0, 1), tx2 = d.face.x, tz2 = d.face.z + d.inw * 1.1; me.x = lerp(E.x0, tx2, k); me.z = lerp(E.z0, tz2, k); me.moving = k > 0 && k < 1; if (me.moving) me.ph += dt * 10;
