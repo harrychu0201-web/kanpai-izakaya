@@ -2,6 +2,12 @@
 
 > 32 KiB 上限（超過的部分 Codex 讀不到，加規則前先看 `wc -c`）。與 `CLAUDE.md` 衝突時，以本檔「溝通與做事方式」為準。
 
+## 開工、收檔與交接（優先執行）
+1. 開工先讀 GitHub 預設分支 `main` 根目錄的 `AGENTS.md` 全文（超過 32 KiB，請主動讀到「離開按鈕」及檔尾）和交接筆記 [HANDOFF.md](HANDOFF.md)。
+2. 缺檔先列出 GitHub 所有遠端分支，查遍各分支的檔名、路徑、內容及相關提交，包含所有預覽分支。不要直接叫作者重貼或重傳。仍找不到時，說明查過的範圍和限制，只問缺少的線索。
+3. 作者傳來的專案檔案當次就提交並推送到對應的 GitHub 預覽分支，沒有就建立 `preview/<任務名>`。核對遠端檔案，禁止直接放進 `main` 或上線。
+4. 每次結束前更新 `main` 根目錄的 `HANDOFF.md`，寫清楚已完成、尚未完成，以及每個相關檔案的分支和完整 repo 相對路徑。
+
 ## 先查專案記憶
 - 《乾杯！居酒屋》與「我的島」都在 GitHub `harrychu0201-web/kanpai-izakaya`。先讀最新版 AGENTS.md、MEMORY.md、HANDOFF.md、CLAUDE.md 相關段落，再查 TASKS.md、CHANGELOG.md。
 - 用功能名、任務編號和路徑查原始碼、提交紀錄及相關遠端分支（含預覽）。例如擴島查 C05、dev/home3d、preview/island-c05。核對進度，區分本機、預覽和已上線版本再接續。
