@@ -828,6 +828,21 @@ body:has(#fcRoot) #achBar .ab-tx em{font-size:11px}
 #fcRoot .fc-coinrow b{overflow-wrap:anywhere}
 @media(max-height:480px) and (min-width:601px){#fcRoot .fc-h{margin:0;font-size:12px}#fcRoot .fc-it{padding:3px 6px}#fcRoot .fc-list{gap:4px}}
 </style>
+<style>
+.townDM{position:absolute;z-index:12;left:max(10px,env(safe-area-inset-left));bottom:calc(78px + env(safe-area-inset-bottom));color:#513b2c;font:600 14px system-ui;text-align:left}
+.townDM [hidden],.home3.i3shot .townDM,.home3.lf-fishing .townDM{display:none!important}
+.townDM section,.townDM .dmToggle{background:#fff7e6fa;box-shadow:0 4px 18px #56351838;border-radius:22px;padding:10px}
+.townDM section{width:min(310px,calc(100vw - 44px));max-height:calc(100dvh - 116px);overflow:auto;touch-action:pan-y}
+.townDM :is(header,form,footer){display:flex;gap:4px;align-items:center}
+.townDM :is(button,input,select){font:inherit;border:none;border-radius:16px;background:#f4e5c8;color:inherit;padding:6px 9px;min-height:40px;cursor:pointer}
+.townDM :is(input,select){min-width:0;flex:1;background:white;font-size:16px;box-sizing:border-box}
+.townDM form button,.townDM .dmToggle{background:#ffda88;padding:8px 14px}
+.townDM footer{margin:6px 0}.townDM footer button{flex:1;padding:4px}
+.townDM button:disabled{opacity:.55}
+.townDM .dmLog{height:clamp(56px,20dvh,152px);overflow:auto;overscroll-behavior:contain;margin:6px 0;touch-action:pan-y}
+.dmLog div{width:fit-content;max-width:80%;overflow-wrap:anywhere;background:white;border-radius:14px;padding:7px 11px;margin:4px 0}
+.dmLog .out{margin-left:auto;background:#dceac6}
+</style>
 </head>
 <body>
 <noscript><div style="padding:16px;font:16px/1.6 sans-serif;color:#f3dfb4;background:#24140c">乾杯！居酒屋 Kanpai Izakaya — 請開啟 JavaScript 來玩 / Please enable JavaScript to play.<br>客服信箱 Email: <a href="mailto:kanpaiizakaya.game@gmail.com" style="color:#f3dfb4">kanpaiizakaya.game@gmail.com</a> ・ <a href="privacy.html" style="color:#f3dfb4">隱私權政策 Privacy</a></div></noscript>
@@ -9927,10 +9942,10 @@ function tgHiAll(){TG.links.forEach(L=>{if(tgLive(L))tgRaw(L,{h:tgHis(L)});else 
 function tgSig(L){return CL.api.coopRtcSet(L.code,tgMe(),{d:JSON.stringify({sdp:L.sdp,h:TG.role==='host'?tgHis(L):[tgHi()]}),n:L.n}).catch(e=>console.warn('tg sig',e))}
 function tgPc(L){if(L.pc)try{L.pc.close()}catch(e){}const pc=L.pc=new RTCPeerConnection({iceServers:VO_ICE});L.dc=null;
   pc.onconnectionstatechange=()=>{if(L.pc===pc&&pc.connectionState==='failed')L.slow=1};return pc}
-function tgDc(L,dc){L.dc=dc;dc.onopen=()=>{L.slow=0;L.up=1;tgRaw(L,{h:TG.role==='host'?tgHis(L):[tgHi()]});TG.last=''};dc.onmessage=e=>{if(L.dc!==dc||String(e.data).length>20000)return;let m;try{m=JSON.parse(e.data)}catch(x){return}L.seen=Date.now();tgMsg(L,m)};dc.onclose=()=>{if(L.dc===dc)L.slow=1}}
+function tgDc(L,dc){L.dc=dc;L.chat.ready=false;dc.onopen=()=>{if(L.dead||L.dc!==dc)return;tgChatHello(L);L.slow=0;L.up=1;tgRaw(L,{h:TG.role==='host'?tgHis(L):[tgHi()]});TG.last=''};dc.onmessage=e=>{if(L.dead||L.dc!==dc||String(e.data).length>20000)return;let m;try{m=JSON.parse(e.data)}catch(x){return}L.seen=Date.now();tgChatReceive(L,m);tgMsg(L,m)};dc.onclose=()=>{if(L.dc===dc){L.slow=1;L.chat.ready=false;tgChatUI()}}}
 async function tgOffer(L){L.n=Date.now();L.t0=Date.now();const pc=tgPc(L);tgDc(L,pc.createDataChannel('isle',{ordered:true}));await pc.setLocalDescription(await pc.createOffer());await voWaitIce(pc);if(L.pc!==pc)return;L.sdp=pc.localDescription;await tgSig(L)}
 async function tgAnswer(L,d,n){L.n=n;L.t0=Date.now();const pc=tgPc(L);pc.ondatachannel=e=>tgDc(L,e.channel);await pc.setRemoteDescription(d.sdp);await pc.setLocalDescription(await pc.createAnswer());await voWaitIce(pc);if(L.pc!==pc)return;L.sdp=pc.localDescription;await tgSig(L)}
-function tgLink(code,uid,name){const L={code,uid,name,n:0,slow:0,t0:Date.now(),here:false};TG.links.set(uid,L);const host=TG.role==='host';
+function tgLink(code,uid,name){const L={code,uid,name,n:0,slow:0,t0:Date.now(),here:false};TG.links.set(uid,L);tgChatInit(L);const host=TG.role==='host';
   L.off=CL.api.coopWatch(code,(k,v)=>{if(TG.links.get(uid)!==L)return;
     if(k==='room'){if(v)L.ok=1;else if(!L.ok&&Date.now()-L.t0<8000)return;   /* 剛連上時房間狀態可能還沒讀到，不是房間沒了 */
       if(!v||v.state==='ended'){tgCut(L,0,'room');return}const p=(v.p||{})[uid];
@@ -9948,7 +9963,7 @@ function tgCut(L,bye,why){if(L.dead)return;L.dead=1;console.info('tg cut',L.uid,
   const A=CL.api,me=tgMe();if(me&&A)(async()=>{try{if(bye)await A.coopSend(L.code,me,'bye',0,'leave')}catch(e){}try{if(TG.role==='host'||L.wasHost){await A.coopInvDel(L.uid,L.code).catch(()=>{});await A.coopEnd(L.code)}else await A.coopPresenceOff(L.code,me)}catch(e){}})();
   const i=L.uid;if(TG.role==='host'){tgDrop(i);TG.links.forEach(o=>{if(tgLive(o))tgRaw(o,{x:[i]})})}else[...TG.peers.keys()].forEach(tgDrop);
   if(!TG.links.size)tgOff();else tgBar()}
-function tgOff(){clearInterval(TG.T);TG.T=null;TG.on=false;TG.role='';TG.peers.clear();TG.his={};TG.last=TG.db='';tgBar();if(CL.api&&CL.api.idle)CL.api.idle()}
+function tgOff(){TG.dialog=null;clearInterval(TG.T);TG.T=null;TG.on=false;TG.role='';TG.peers.clear();TG.his={};TG.last=TG.db='';tgBar();if(CL.api&&CL.api.idle)CL.api.idle()}
 function tgEnd(){[...TG.links.values()].forEach(L=>tgCut(L,1,'end'))}
 /* 每 0.1 秒：送自己的位置；順便看有沒有人斷線、連不上、放著沒動 */
 function tgTick(){if(!TG.on)return;const now=Date.now();if(now-(TG.tk||0)>1500)TG.links.forEach(L=>{if(L.seen)L.seen=now;if(L.gone)L.gone=now});TG.tk=now;   /* 自己剛卡住或從背景回來：先收信再判斷別人斷線 */
@@ -9962,7 +9977,88 @@ function tgTick(){if(!TG.on)return;const now=Date.now();if(now-(TG.tk||0)>1500)T
   TG.links.forEach(L=>{if(L.gone&&now-L.gone>15000||tgLive(L)&&L.seen&&now-L.seen>(((TG.peers.get(L.uid)||{}).buf||'').length?45000:120000)&&!document.hidden){tgSay(L.name+' 斷線了');tgCut(L,0,'lost '+(L.gone||0))}else if(!L.here&&now-L.t0>COOP_INV_TTL)tgCut(L,0,'invite')});
   if(now-TG.act>TG_IDLE){tgSay('太久沒動，先中斷連線了～');tgEnd()}}
 /* 畫面下方：跟誰一起、揮手、離開 */
-function tgBar(){const tw=document.querySelector('.modal .home3');let b=document.querySelector('.tgbar');if(!tw||!TG.on){if(b)b.remove();return}
+/* 星燈鎮好友私訊。只走各自的直連，絕不轉送或寫入房間狀態。 */
+function tgChatInit(L){
+  const me=tgMe(),key='townDM:'+me+':'+L.uid;
+  let pref={};
+  try{pref=JSON.parse(localStorage.getItem(key))||{}}catch{}
+  L.chat={key,me,log:[],mute:!!pref.mute,block:!!pref.block,draft:'',last:0};
+  CL.api.frList(me).then(ids=>{
+    if(TG.links.get(L.uid)!==L||tgMe()!==me||!Object.hasOwn(ids,L.uid))return;
+    L.chat.friend=true;tgChatHello(L);tgChatUI()
+  }).catch(()=>{})
+}
+function tgChatHello(L){
+  if(L.chat?.friend&&tgLive(L))tgRaw(L,{dmReady:true})
+}
+function tgChatReceive(L,m){
+  const c=L.chat;
+  if(!c||TG.links.get(L.uid)!==L||c.me!==tgMe())return;
+  if(m?.dmReady===true){if(!c.ready){c.ready=true;tgChatUI()}return}
+  if(!c.friend||!c.ready||c.block||typeof m?.dm!=='string'||m.dm.length>120||!m.dm.trim())return;
+  if(Date.now()-c.last<400)return;
+  c.last=Date.now();tgChatLine(L,false,m.dm.trim())
+}
+function tgChatLine(L,mine,msg){
+  const c=L.chat;c.log.push({mine,msg});if(c.log.length>40)c.log.shift();
+  if(!mine&&!c.mute&&TG.dialog!==L)c.unread=true;
+  TG.act=Date.now();tgChatUI()
+}
+function tgChatUI(){
+  const tw=document.querySelector('.modal .home3');
+  if(!tw)return;
+  let box=tw.querySelector('.townDM');
+  const links=[...TG.links.values()].filter(l=>l.chat?.friend&&l.chat.me===tgMe());
+  if(!TG.on||!links.length){box?.remove();TG.dialog=null;return}
+  if(!links.includes(TG.dialog))TG.dialog=null;
+  if(!box){
+    box=document.createElement('div');box.className='townDM';
+    box.innerHTML=`<button class="dmToggle"></button><section hidden>
+      <header><select aria-label="私訊好友"></select><button class="mute"></button><button class="block"></button><button class="closeDM" aria-label="收合">×</button></header>
+      <div class="dmLog" role="log"></div><small role="status"></small>
+      <footer><button>跟我來！</button><button>等等我</button><button>一起玩嗎？</button></footer>
+      <form><input maxlength="120" aria-label="私訊內容" placeholder="說點什麼…" autocomplete="off"><button>傳送</button></form></section>`;
+    tw.append(box);
+    for(const k of ['pointerdown','pointerup','touchstart','click','keyup','keydown','wheel'])box.addEventListener(k,e=>{
+      e.stopPropagation();if(k==='keydown'&&e.key==='Escape'&&!e.isComposing)box.querySelector('.closeDM').click()
+    })
+  }
+  const q=s=>box.querySelector(s),panel=q('section'),toggle=q('.dmToggle'),input=q('input'),sel=q('select'),status=q('small');
+  const open=l=>{TG.dialog=l;if(l)l.chat.unread=false;tgChatUI()};
+  const L=TG.dialog;
+  toggle.hidden=!!L;panel.hidden=!L;
+  toggle.textContent=links.some(l=>l.chat.unread)?'⭐ 新私訊':'💬 私訊';
+  toggle.onclick=()=>open(links.find(l=>l.chat.unread)||links[0]);
+  if(!L)return;
+  const c=L.chat,ok=tgLive(L)&&c.ready&&!c.block;
+  if(box.current!==L){box.current=L;input.value=c.draft}
+  input.oninput=()=>c.draft=input.value;
+  q('.closeDM').onclick=()=>open(null);
+  sel.replaceChildren(...links.map(l=>new Option((l.chat.unread?'⭐ ':'')+l.name,l.uid,false,l===L)));
+  sel.onchange=()=>open(TG.links.get(sel.value));
+  for(const k of ['mute','block']){
+    const btn=q('.'+k);btn.textContent=k==='mute'?(c.mute?'開提醒':'靜音'):(c.block?'解除':'封鎖');
+    btn.onclick=()=>{
+      c[k]=!c[k];if(c.block){c.log=[];input.value=c.draft=''}
+      tgChatUI();try{localStorage.setItem(c.key,JSON.stringify({mute:c.mute,block:c.block}))}catch{status.textContent='設定只在本次有效'}
+    }
+  }
+  const log=q('.dmLog');
+  log.replaceChildren(...c.log.map(({mine,msg})=>{const p=document.createElement('div');p.className=mine?'out':'in';p.textContent=msg;return p}));
+  log.scrollTop=log.scrollHeight;
+  status.textContent=c.block?'已封鎖此好友的私訊':ok?'僅限本次一起逛，離開後清空':'尚未建立私訊直連，暫時無法傳送';
+  box.querySelectorAll('input,form button,footer button').forEach(b=>b.disabled=!ok);
+  function send(value){
+    const dm=value.trim();if(!dm||dm.length>120)return false;
+    if(Date.now()-(c.sent||0)<600){status.textContent='稍等一下再傳';return false}
+    if(!ok||!tgLive(L)||L.dc.bufferedAmount>=60000||TG.links.get(L.uid)!==L||c.me!==tgMe()){status.textContent='連線忙碌，未送出';return false}
+    try{L.dc.send(JSON.stringify({dm}))}catch{status.textContent='未送出，請再試一次';return false}
+    c.sent=Date.now();tgChatLine(L,true,dm);return true
+  }
+  q('form').onsubmit=e=>{e.preventDefault();if(send(input.value))input.value=c.draft=''};
+  box.querySelectorAll('footer button').forEach(b=>b.onclick=()=>send(b.textContent))
+}
+function tgBar(){tgChatUI();const tw=document.querySelector('.modal .home3');let b=document.querySelector('.tgbar');if(!tw||!TG.on){if(b)b.remove();return}
   if(!b||b.parentNode!==tw){if(b)b.remove();b=document.createElement('div');b.className='tgbar on';tw.appendChild(b)}
   const ns=[...TG.peers.values()].map(p=>p.n),w=[...TG.links.values()].filter(L=>!TG.peers.has(L.uid)).map(L=>L.name),t=ns.length?'和 '+ns.join('、')+' 一起':TG.role==='host'?'等 '+w.join('、')+' 過來…':'正在找 '+w.join('、')+'…',h=`<span>${esc(t)}</span>${ns.length?'<button type="button" data-act="tgwave">揮手</button>':''}<button type="button" class="q" data-act="tgleave">${ns.length?'離開':'取消'}</button>`;
   if(b._h!==h){b._h=h;b.innerHTML=h}}

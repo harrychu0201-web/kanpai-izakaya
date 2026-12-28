@@ -1,5 +1,8 @@
 # 共用記憶
 
+
+## 星燈鎮（原名「我的島」，v1182 改名）
+Harry 指定記住專案位置。GitHub 為 harrychu0201-web/kanpai-izakaya，與《乾杯！居酒屋》共用。入口和一起逛連線在 index.html（homeOpen、tgLink、tgDc），場景在 dev/home3d/island.js，多人介面在 dev/home3d/together.js。先查 main 和 preview 分支。
 只記經 Harry 確認、適合公開且會影響後續工作的決定。保留來源與日期，改變決定時註明取代哪一條。不貼私人對話、個資或憑證。
 
 ## 已確認
