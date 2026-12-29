@@ -3,6 +3,8 @@
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
 
+**Codex · C05 星燈鎮擴島 · 粗稿待 Harry 看圖**　preview/starlight-ridge（a00fedc），dev/home3d/env.js、dev/home3d/island.js、dev/home3d/lean.js、dev/home3d/highlands.js、index.html、img/home3d-2e620e52.js。尚未上線。地形格點面積約 3.05 倍，原鎮地面解析高度一致。Chromium 844×390 測試包確認 19 個門口、8 個景點與 10 個新增目的地可找路。固定鏡頭測試版廣場三角形 658778 → 664045，繪圖呼叫 151 → 163。未驗整段實走、手機幀率與遠近過渡。等作者確認格局才細做，實機驗收再決定是否發布。
+
 **Codex · C76 博物館魚群及小賣部店長 · v1191 獲准發布**　main 的 dev/home3d/interiors.js、img/home3d-43e539ea.js、index.html、sw.js 採用 af4bd4c 美術。魚缸依捐贈展示，店長沿用居民骨架。以測試存檔驗證金魚捐贈、重入及滿缸動作。請複查實體手機滿缸效能與角色造型，未測長時間幀率。
 
 **Codex · C75 星燈鎮出門按鈕 · v1190 獲准發布**　main 的 dev/home3d/interiors.js、tools/check_game.py、index.html、img/home3d-50cd909c.js、sw.js。博物館與小賣部共用住宅出門鍵。四處獨立試玩點按通過，新增兩處另測六種尺寸。未測實體手機，未跑整套 islanddoors。
