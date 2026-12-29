@@ -3,7 +3,7 @@
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
 
-**Codex · C76 博物館魚群及小賣部店長 · 美術預覽待審**　preview/aquarium-shop-art（af4bd4c）的 dev/home3d/interiors.js、index.html、img/home3d-43e539ea.js。沿用釣魚模型與居民骨架，魚缸加水草、石子及背光，店長可轉身揮手。獨立預覽測過滿缸與櫃台近照，未驗實體手機、真實捐贈存檔與長時間幀率。請複查滿缸效能及角色造型。此版未上線。
+**Codex · C76 博物館魚群及小賣部店長 · v1191 獲准發布**　main 的 dev/home3d/interiors.js、img/home3d-43e539ea.js、index.html、sw.js 採用 af4bd4c 美術。魚缸依捐贈展示，店長沿用居民骨架。以測試存檔驗證金魚捐贈、重入及滿缸動作。請複查實體手機滿缸效能與角色造型，未測長時間幀率。
 
 **Codex · C75 星燈鎮出門按鈕 · v1190 獲准發布**　main 的 dev/home3d/interiors.js、tools/check_game.py、index.html、img/home3d-50cd909c.js、sw.js。博物館與小賣部共用住宅出門鍵。四處獨立試玩點按通過，新增兩處另測六種尺寸。未測實體手機，未跑整套 islanddoors。
 
