@@ -1,4 +1,4 @@
-import { trails, upland, scenery, clearings } from './highlands.js';
+import { trails, upland, softenTrails, scenery, clearings } from './highlands.js';
 /* 新環境（御覽版）：整座大島的地形、海、天空、日夜、光影、植物、後製畫質。
    從「南沙灘樣品」搬過來，改成可以被 island2.js 呼叫的模組。
    座標沿用舊島：小鎮在 x -82～91、z -50～20，海在南邊（+z），碼頭在 x≈10、z 38～54。 */
@@ -80,8 +80,9 @@ function naturalHeight(x, z) {
   let h = td * .045 * smoothstep(0, 30, td) + (fbm(x * .02 + 1, z * .02, 4) - .42) * 9 * smoothstep(8, 60, td);
   const hd = Math.hypot((x - HILL.x) / HILL.rx, (z - HILL.z) / HILL.rz); if (hd < 1) { const k = 1 - hd * hd; h += k * k * HILL.h; }
   h += wE * smoothstep(3, 12, c) * 2.2 * smoothstep(4, 20, td);     // 東岸北段是小斷崖
-  h = upland(x,z,h,fbm);
-  const pd = pathD(x, z); if (pd < 3.2 && td > 0 && z > -163 && Math.abs(x)<97) h = lerp(h, h * .9 + .05, (1 - smoothstep(1.2, 3.2, pd))*smoothstep(-163,-153,z)*smoothstep(97,92,Math.abs(x)));
+  const pd = pathD(x,z);
+  h = upland(x,z,h,fbm,pd);
+  if (pd < 3.2 && td > 0 && z > -163 && Math.abs(x)<97) h = lerp(h, h * .9 + .05, (1 - smoothstep(1.2, 3.2, pd))*smoothstep(-163,-153,z)*smoothstep(97,92,Math.abs(x)));
   return Math.min(h, ramp);
 }
 // 林道住戶共用同一批座標，門朝南，避開原有八景與主路。
@@ -230,6 +231,7 @@ export function makeEnv(o) {
     GN = N; GSTEP = SIZE / N; GX0 = CX - SIZE / 2; GZ0 = CZ - SIZE / 2;
     const p = g.attributes.position, hv = new Float32Array(p.count);
     for (let i = 0; i < p.count; i++) { const y = Hraw(p.getX(i), p.getZ(i)); p.setY(i, y); hv[i] = y; }
+    softenTrails(hv,p,N,GSTEP,pathD);
     GH = hv;   // 之後 H() 都照網格三角形算
     g.computeVertexNormals(); const nn = g.attributes.normal, spl = new Float32Array(p.count * 3);
     const townD = (x, z) => { let d = Math.hypot(x, z) - 6.4; for (const q of (o.roads || [])) d = Math.min(d, segDist(x, z, q[0], q[1], q[2], q[3])); return d; };
@@ -269,6 +271,8 @@ export function makeEnv(o) {
           vec3 gg = mix(gA, gB, .5); float gl = dot(gg, vec3(.3,.59,.11));
           float pt = smoothstep(.42, .62, mac.r * .5 + mac2.r * .5);
           vec3 grass = mix(vec3(0.1525,0.2975,0.045), vec3(0.215,0.375,0.0675), pt) * mix(1., gl / .26, .35);
+          float north = max(smoothstep(100.,148.,abs(wuv.x)),smoothstep(175.,225.,-wuv.y));
+          grass *= mix(vec3(1.),mix(vec3(.62,.83,.9),vec3(1.36,1.08,.74),smoothstep(.26,.7,mac.g)),north);
           vec3 sand = mix(texture2D(tS, wuv / 4.5).rgb, texture2D(tS, wuv / 13.).rgb, .4) * (.92 + mac.g * .16) * vec3(1.14,1.0,.82);
           float wet = 1. - smoothstep(uWL - .25, uWL + .55, vWp.y); sand *= mix(1., .68, wet); sand = mix(sand, sand * vec3(.9,.95,1.05), wet);
           vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.62,.46,.28), .78) * 1.1 * (.92 + mac.r * .16);
@@ -603,7 +607,7 @@ export function makeEnv(o) {
 
   }
   layout();
-  scenery(terrain,H,mulberry(319),pathD,colliders);
+  const updateSlopes = scenery(terrain,H,mulberry(319),pathD,colliders,put);
 
   /* ── 畫質：只有一種 ── */
   const TT = { cap: lowMem() ? 1.25 : mobile ? 1.75 : 1.5, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 }, QS = { scale: window.__h3scale || 1, fps: 60 };   /* __h3scale：檢查工具沒有顯示卡，用小一點的畫布跑，遊戲裡不會有 */
@@ -671,6 +675,7 @@ export function makeEnv(o) {
   let shadowDone = false;
   function update(dt, fx, fz, camD) {
     renderer.info.reset(); pace();
+    updateSlopes(camera.position.x,camera.position.z);
     if (!window.FREEZE) { UT.value += dt; WIND.value += dt; }
     if (envDirty && !(shadowDone && shadowPending)) updateEnvMap();   /* 影子和反光錯開一幀重算 */
     const camFar = Math.max(0, camD - 15), lodD = TT.lod + camFar * .5, farT = TT.far * 1.6 + camFar;

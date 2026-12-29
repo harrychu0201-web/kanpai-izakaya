@@ -1,3 +1,4 @@
+import { villages, clearings } from './highlands.js';
 import { townBoard } from './notices.js';
 import { beach } from './beach.js';
 /* 我的島（3D 開放地圖）— 像《朋友收集 夢想生活》／動森那樣的明亮小島小鎮。
@@ -947,6 +948,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       toast(size()===8?'八景集滿 · 島嶼漫遊家':n+' · 收到紀念章 '+size()+'/8');
     });
   }
+  const trailNames=['牧場村','山間村','田園村','漁村','山頂'];
+  const trailStops=[...villages,[clearings[5][0],clearings[5][1]+11]];  // 走到看得見小鎮的南緣
   const paper=()=>`<svg class="chart" viewBox="-246 -403 492 470" aria-label="島嶼沿岸與實際路線">
     <defs><pattern id="seaLine" patternUnits="userSpaceOnUse" width="23" height="13"><path d="M0 6q6 -5 11 0t12 0" fill="none" stroke="#ffffff35"/></pattern></defs>
     <rect x="-246" y="-403" width="492" height="470" fill="url(#seaLine)"/>
@@ -958,6 +961,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     ${ROADS.map(([x,z,u,v])=>'<path stroke="#fff2cf" stroke-width="3" d="M'+x+' '+z+'L'+u+' '+v+'"/>').join('')}
     ${[...HOUSES,...SHOPS].map(h=>'<path fill="'+(h.own?'#c4694c':'#a87a50')+'" d="M'+h.x+' '+(h.z-4)+'l4 4v4h-8v-4Z"/>').join('')}
     <circle r="5" fill="#7dbdb8" stroke="#fffaf0"/><path d="M10 38v17" stroke="#805338" stroke-width="4"/>
+    ${trailStops.map(([x,z],i)=>`<g transform="translate(${x} ${z})" data-trail="${i}" style="cursor:pointer"><title>步行到${trailNames[i]}</title><rect x="-32" y="-15" width="64" height="25" rx="9" fill="#385b48" stroke="#fff7de"/><text fill="#fff7de" font-size="16" font-weight="bold" text-anchor="middle" y="3">${trailNames[i]}</text></g>`).join('')}
     ${CABINS.map((h,i)=>`<g transform="translate(${h.x} ${h.z})" data-cabin="${i}" style="cursor:pointer"><title>步行到${h.name}</title><circle r="11" fill="transparent"/><path fill="#905031" stroke="#fff2cf" stroke-width="1.3" d="M-5 0L0 -5L5 0V5H-5Z"/></g>`).join('')}
     ${stops.map(([n,x,z],i)=>`<g transform="translate(${x} ${z})" data-dest="${i}" style="cursor:pointer"><circle r="13" fill="transparent"/><circle r="8.3" stroke="white" stroke-width="1.4" fill="${marks&1<<i?'#c4694c':'#8a6040'}"/><text y="3.8" text-anchor="middle" font-size="11" font-weight="900" fill="white">${i+1}</text></g>`).join('')}
     <circle cx="${me.x}" cy="${me.z}" r="4.5" fill="#ffbd31" stroke="#702b15" stroke-width="1.8" pointer-events="none"/>
@@ -976,12 +980,18 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     book.querySelector('.route').innerHTML='<div>'+stops[i][3]+(i===1||i===0?'<button class="nbTrip" data-counter="'+(i?'museum':'stall')+'">'+(i?'海洋博物館':'小賣部')+'</button>':'')+(homes.length?' · '+homes.map(h=>'<button class="nbTrip" data-house="'+houseObjs.indexOf(h)+'">'+esc(h.label)+'</button>').join(' '):'')+'</div><button data-walk>帶路</button><button data-jump>快速前往</button>';
   }
   book.onclick=e=>{
-    const b=e.target.closest('[data-dest],[data-cabin],button');
+    const b=e.target.closest('[data-dest],[data-cabin],[data-trail],button');
     if(!b){if(e.target===book)book.hidden=true;return}
     if(b.hasAttribute('data-dest')){pick(+b.dataset.dest);return}
     book.hidden=true;if(b.hasAttribute('data-x'))return;
     const [n,x,z]=stops[selected];
     if(S.seat)standUp();
+    if(b.hasAttribute('data-trail')){
+      const i=Number(b.dataset.trail);
+      goal=-1;
+      goTo(...trailStops[i],()=>toast('抵達 '+trailNames[i]));
+      return;
+    }
     if(b.hasAttribute('data-cabin')){
       const h=CABINS[Number(b.dataset.cabin)];
       goal=-1;
