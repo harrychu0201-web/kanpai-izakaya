@@ -947,12 +947,12 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       toast(size()===8?'八景集滿 · 島嶼漫遊家':n+' · 收到紀念章 '+size()+'/8');
     });
   }
-  const paper=()=>`<svg class="chart" viewBox="-135 -242 270 310" aria-label="島嶼沿岸與實際路線">
+  const paper=()=>`<svg class="chart" viewBox="-246 -403 492 470" aria-label="島嶼沿岸與實際路線">
     <defs><pattern id="seaLine" patternUnits="userSpaceOnUse" width="23" height="13"><path d="M0 6q6 -5 11 0t12 0" fill="none" stroke="#ffffff35"/></pattern></defs>
-    <rect x="-135" y="-242" width="270" height="310" fill="url(#seaLine)"/>
-    <path d="M-98 36Q-110 12 -103 -46T-113 -161Q-122 -226 -69 -215L-17 -223Q18 -211 50 -214Q111 -227 108 -178L113 -105L104 -64Q114 -21 105 15Q103 43 78 42L-24 44Z" fill="#b3c988" stroke="#f5e2b0" stroke-width="6"/>
+    <rect x="-246" y="-403" width="492" height="470" fill="url(#seaLine)"/>
+    <path d="M-175 42Q-230 -90 -210 -218Q-199 -369 -80 -364T121 -354Q223 -282 218 -175L203 4Q201 45 170 42Z" fill="#b3c988" stroke="#f5e2b0" stroke-width="6"/>
     <path d="M-94 -177Q-72 -199 -43 -160T6 -144Q44 -174 71 -197T87 -100Q68 -43 26 -72L-27 -67Q-97 -58 -94 -177" fill="#8fae74"/>
-    <path d="M-63 -114l27 -39 12 16 10 -31 32 54Z" fill="#dccb9c" stroke="#efe3bf" stroke-width="2"/>
+    <path d="M-106 -265l49 -64 18 24 39 -58 38 54 23 -23 46 67Z" fill="#dccb9c" stroke="#efe3bf" stroke-width="2"/>
     <path d="M-74 -35V16H84V-35Z" fill="#e6d8a6"/>
     ${PATHS.map(p=>'<polyline points="'+p.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#fce5ab" stroke-width="2.2" stroke-dasharray="4 2"/>').join('')}
     ${ROADS.map(([x,z,u,v])=>'<path stroke="#fff2cf" stroke-width="3" d="M'+x+' '+z+'L'+u+' '+v+'"/>').join('')}
@@ -961,7 +961,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     ${CABINS.map((h,i)=>`<g transform="translate(${h.x} ${h.z})" data-cabin="${i}" style="cursor:pointer"><title>步行到${h.name}</title><circle r="11" fill="transparent"/><path fill="#905031" stroke="#fff2cf" stroke-width="1.3" d="M-5 0L0 -5L5 0V5H-5Z"/></g>`).join('')}
     ${stops.map(([n,x,z],i)=>`<g transform="translate(${x} ${z})" data-dest="${i}" style="cursor:pointer"><circle r="13" fill="transparent"/><circle r="8.3" stroke="white" stroke-width="1.4" fill="${marks&1<<i?'#c4694c':'#8a6040'}"/><text y="3.8" text-anchor="middle" font-size="11" font-weight="900" fill="white">${i+1}</text></g>`).join('')}
     <circle cx="${me.x}" cy="${me.z}" r="4.5" fill="#ffbd31" stroke="#702b15" stroke-width="1.8" pointer-events="none"/>
-    <text x="-120" y="-219" font-weight="bold" fill="#fff">↑ N</text></svg>`;
+    <text x="-222" y="-366" font-weight="bold" fill="#fff">↑ N</text></svg>`;
   function openAtlas(){
     if(S.ent||S.avEd||Q?.talking||S.mode!=='walk'||life?.busy)return;
     closeCard();letGo();book.hidden=false;
@@ -1492,7 +1492,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   }
   /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */
   let glowB = null; const lean = makeLean(scene, camera, { own: () => myHouse && myHouse.g, leaf: SOFTM.leaf });
-  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); glowB = glowBatch(scene, lamps, GLOW); await lean.ground(env.terrain, 200); return lean.run(L); }
+  async function leanTown() { const no = new Set([...people.map(p => p.grp), env.terrain, env.water, env.sky, env.clouds, env.grass()]), L = []; const go = q => { if (no.has(q)) return; if (q.isMesh) L.push(q); for (const c of q.children) go(c); }; go(scene); glowB = glowBatch(scene, lamps, GLOW); await lean.ground(env.terrain, 128); return lean.run(L); }
   /* 由近畫到遠：被前面的房子擋住的地方，顯示卡就不用再算一次顏色。合併過的街景原點都在島中間，要用自己的範圍算遠近 */
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object._ld ?? a.z) - (b.object._ld ?? b.z) || a.id - b.id);
   /* 模型載入完才開始畫（御覽版：模型內嵌在頁面裡） */

@@ -71,19 +71,38 @@ export function makeLean(scene, camera, opt) {
     m.userData = Object.assign({}, m.userData, { lean: 1 }); L.push({ m, g, box: g.boundingBox.clone().applyMatrix4(m.matrixWorld), r: [[0, cnt[0]], [cnt[0], cnt[1]], [cnt[0] + cnt[1], cnt[2]]], k: 0 });
   }
   /* 地面：平的地方不用切那麼細（整座島一次算，不會有裂縫），再切成一塊塊，看不到的那幾塊不畫 */
+  const groundTiles = [];
   async function ground(tm, size) {
     await MS.ready; const g = tm.geometry, w = weld((() => { const q = new BufferGeometry(); q.setAttribute('position', g.attributes.position); q.setAttribute('normal', g.attributes.normal); q.setIndex(g.index); return q; })()); if (!w) return;
     const A = new Float32Array(w.n * 3); for (let i = 0; i < w.n * 3; i++) A[i] = w.N[(i / 3 | 0) * 4 + i % 3] / 32767;
     const [ix] = MS.simplifyWithAttributes(w.idx, w.P, 3, A, 3, [.12, .12, .12], null, 0, .02, ['ErrorAbsolute', 'LockBorder']); st.g0 = w.idx.length / 3; st.g1 = ix.length / 3;
     const cell = new Map(); for (let i = 0; i < ix.length; i += 3) { const x = (w.P[ix[i] * 3] + w.P[ix[i + 1] * 3] + w.P[ix[i + 2] * 3]) / 3, z = (w.P[ix[i] * 3 + 2] + w.P[ix[i + 1] * 3 + 2] + w.P[ix[i + 2] * 3 + 2]) / 3, k = Math.floor(x / size) + ',' + Math.floor(z / size); let c = cell.get(k); if (!c) cell.set(k, c = []); c.push(ix[i], ix[i + 1], ix[i + 2]); }
     for (const c of cell.values()) { const map = new Map(), I = new Uint32Array(c.length); c.forEach((v, i) => { let q = map.get(v); if (q === undefined) map.set(v, q = map.size); I[i] = q; }); const P = new Float32Array(map.size * 3), N = new Int16Array(map.size * 4); for (const [v, q] of map) { for (let j = 0; j < 3; j++) { P[q * 3 + j] = w.P[v * 3 + j]; N[q * 4 + j] = w.N[v * 4 + j]; } }
-      const e = new BufferGeometry(); e.setAttribute('position', new BufferAttribute(P, 3)); e.setAttribute('normal', new BufferAttribute(N, 4, true)); e.setIndex(new BufferAttribute(map.size < 65536 ? new Uint16Array(I) : I, 1)); const m = new Mesh(e, tm.material); m.receiveShadow = tm.receiveShadow; m.castShadow = tm.castShadow; m.renderOrder = tm.renderOrder; m.userData.keep = 1; tm.add(m); }
+      const e = new BufferGeometry(); e.setAttribute('position', new BufferAttribute(P, 3)); e.setAttribute('normal', new BufferAttribute(N, 4, true));
+      // 分區邊界固定，隔壁區換精度時不會露出水面。遠近版本共用頂點。
+      const [far] = MS.simplify(I, P, 3, 0, .12, ['ErrorAbsolute','LockBorder']);
+      const Index = map.size < 65536 ? Uint16Array : Uint32Array;
+      const indices = new Index(I.length + far.length);
+      indices.set(I); indices.set(far,I.length);
+      e.setIndex(new BufferAttribute(indices,1));
+      e.setDrawRange(0,I.length);
+      e.computeBoundingBox();
+      const m = new Mesh(e, tm.material); m.receiveShadow = tm.receiveShadow; m.castShadow = tm.castShadow; m.renderOrder = tm.renderOrder; m.userData.keep = 1; tm.add(m);
+      groundTiles.push({e,near:I.length,far:far.length,reduced:false});
+    }
     const e0 = new BufferGeometry(); e0.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)); e0.setAttribute('normal', new BufferAttribute(new Float32Array(9), 3)); e0.setDrawRange(0, 0); tm.geometry = e0; g.dispose();
   }
   /* 換簡單版：差別在畫面上小於 px 點才換；換回來的距離近一點，站在交界不會一直換 */
   const pickK = (d, f, o) => { if (st.force !== undefined) return st.force; let k = 0; for (let i = 0; i < 2; i++) if (d > ERR[i] * f / px * (o > i ? .88 : 1)) k = i + 1; return k; };
   let t = 0; const px = opt && opt.px || 1.1;
   function update(dt, h, now) { if (F.length) sync(); if ((t -= dt) > 0 && !now) return; t = .15; const f = h / (2 * Math.tan(camera.fov * Math.PI / 360));
+    for (const tile of groundTiles) {
+      const d = tile.e.boundingBox.distanceToPoint(camera.position);
+      const reduced = d > Math.max(75,.12*f/px)*(tile.reduced ? .86 : 1);
+      if (reduced === tile.reduced) continue;
+      tile.reduced = reduced;
+      tile.e.setDrawRange(reduced ? tile.near : 0, reduced ? tile.far : tile.near);
+    }
     for (const q of L) { const d = q.box.distanceToPoint(camera.position); q.m._ld = d; const k = pickK(d, f, q.k); if (k !== q.k) { q.k = k; q.g.setDrawRange(q.r[k][0], q.r[k][1]); } } }
   return { run, ground, update, st, L, F };
 }

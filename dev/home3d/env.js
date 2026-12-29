@@ -1,3 +1,4 @@
+import { trails, upland, scenery, clearings } from './highlands.js';
 /* 新環境（御覽版）：整座大島的地形、海、天空、日夜、光影、植物、後製畫質。
    從「南沙灘樣品」搬過來，改成可以被 island2.js 呼叫的模組。
    座標沿用舊島：小鎮在 x -82～91、z -50～20，海在南邊（+z），碼頭在 x≈10、z 38～54。 */
@@ -21,8 +22,9 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 /* ── 地形配置 ── */
 export const WL = -.5;                                         // 海面高度（小鎮地面是 0）
 export const TOWN = { x0: -82, x1: 91, z0: -50, z1: 20 };      // 小鎮平地
-const SIZE = 330, CX = -2, CZ = -80;                           // 地形網格範圍：x -167～163、z -245～85
-export const BOUNDS = { x0: -124, x1: 120, z0: -233, z1: 56 };   // 可以走的範圍（找路格子用）
+const SIZE = 528, CX = -2, CZ = -179;                           // 地形網格範圍：x -266～262、z -443～85
+export const BOUNDS = { x0:-247, x1:247, z0:-400, z1:56 };
+const originalBounds = { x0: -124, x1: 120, z0: -233, z1: 56 };   // 可以走的範圍（找路格子用）
 const shoreS = x => 43 + 1.4 * Math.sin(x * .05 + 1) + (fbm(x * .03 + 4, 2.1, 3) - .5) * 3;        // 南岸（沙灘）
 const shoreE = z => 106 + 3 * Math.sin(z * .045) + (fbm(z * .035, 8.1, 3) - .5) * 9 + smoothstep(-40, -120, z) * 4;   // 東岸（岩岸）
 const shoreW = z => -108 + 5 * Math.sin(z * .035 + 2) + (fbm(z * .03, 3.3, 3) - .5) * 10;           // 西岸
@@ -30,7 +32,7 @@ const shoreN = x => -217 + 6 * Math.sin(x * .03) + (fbm(x * .03, 5.5, 3) - .5) *
 const rectDist = (x, z) => Math.hypot(Math.max(TOWN.x0 - x, 0, x - TOWN.x1), Math.max(TOWN.z0 - z, 0, z - TOWN.z1));
 export const HILL = { x: -18, z: -128, rx: 52, rz: 44, h: 17 };
 /* 小路：鎮北路口 → 草原 → 小丘頂；草原 → 東邊森林；小丘 → 西邊繞回小鎮；東路口 → 東岸 → 森林 */
-export const PATHS = [
+const townPaths = [
   [[-74,-35],[-86,-65],[-94,-102],[-62,-126],[-17,-124]],
   [[84,-18],[91,-54],[84,-90],[60,-68]],
   [[46,-168],[12,-187],[-24,-198],[-60,-179],[-62,-126]],
@@ -39,10 +41,31 @@ export const PATHS = [
   [[-12, -100], [-40, -92], [-58, -66], [-50, -44], [-50, -35]],
   [[60, -35], [68, -42], [60, -68], [42, -108]],
 ];
-export function pathD(x, z) { let d = 1e9; for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) d = Math.min(d, segDist(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1])); return d; }
+export const PATHS = [...townPaths,...trails];
+// 只查鄰近路段，避免每個地形頂點都掃整張路網。
+const bins = new Map(), cell = v => Math.floor(v/32);
+for(const line of PATHS) for(let i=1;i<line.length;i++){
+  const [a,b]=line[i-1], [c,d]=line[i];
+  for(let x=cell(Math.min(a,c)-12);x<=cell(Math.max(a,c)+12);x++)
+    for(let z=cell(Math.min(b,d)-12);z<=cell(Math.max(b,d)+12);z++){
+      const key=x*1024+z;
+      if(!bins.has(key)) bins.set(key,[]);
+      bins.get(key).push([a,b,c,d]);
+    }
+}
+const empty=[];
+export function pathD(x,z){
+  let best=1e9;
+  for(const [a,b,c,d] of bins.get(cell(x)*1024+cell(z))||empty)
+    best=Math.min(best,segDist(x,z,a,b,c,d));
+  return best;
+}
 /* 離岸距離與「哪一邊的岸」：c>0 是陸地 */
 export function coast(x, z) {
-  const sS = shoreS(x) - z, sE = shoreE(z) - x, sW = x - shoreW(z), sN = z - shoreN(x);
+  const sS = shoreS(x) - z, bend = smoothstep(-210,-385,z), bay = smoothstep(-75,45,z),
+    sE = shoreE(z) - x + 113 - 95*bend - 26*bay + 7*Math.sin(z*.06),
+    sW = x - shoreW(z) + 108 - 91*bend - 29*bay + 9*Math.sin(z*.043),
+    sN = z - shoreN(x) + 181 - .0017*x*x;
   const c = smin(smin(sS, sE, 12), smin(sW, sN, 12), 12);
   const wE = smoothstep(8, -8, sE - Math.min(sS, sW, sN)), wS = smoothstep(8, -8, sS - Math.min(sE, sW, sN)) * (1 - wE);
   return { c, wE, wS, sS, sE };
@@ -57,7 +80,8 @@ function naturalHeight(x, z) {
   let h = td * .045 * smoothstep(0, 30, td) + (fbm(x * .02 + 1, z * .02, 4) - .42) * 9 * smoothstep(8, 60, td);
   const hd = Math.hypot((x - HILL.x) / HILL.rx, (z - HILL.z) / HILL.rz); if (hd < 1) { const k = 1 - hd * hd; h += k * k * HILL.h; }
   h += wE * smoothstep(3, 12, c) * 2.2 * smoothstep(4, 20, td);     // 東岸北段是小斷崖
-  const pd = pathD(x, z); if (pd < 3.2 && td > 0) h = lerp(h, h * .9 + .05, 1 - smoothstep(1.2, 3.2, pd));
+  h = upland(x,z,h,fbm);
+  const pd = pathD(x, z); if (pd < 3.2 && td > 0 && z > -163 && Math.abs(x)<97) h = lerp(h, h * .9 + .05, (1 - smoothstep(1.2, 3.2, pd))*smoothstep(-163,-153,z)*smoothstep(97,92,Math.abs(x)));
   return Math.min(h, ramp);
 }
 // 林道住戶共用同一批座標，門朝南，避開原有八景與主路。
@@ -202,7 +226,7 @@ export function makeEnv(o) {
   const BOX = new THREE.Vector4(CX - SIZE / 2, CZ - SIZE / 2, SIZE, SIZE);
   let terrain, HT, depthT;
   {
-    const N = mobile ? 200 : 264; const g = new THREE.PlaneGeometry(SIZE, SIZE, N, N); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ);
+    const N = mobile ? 320 : 420; const g = new THREE.PlaneGeometry(SIZE, SIZE, N, N); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ);
     GN = N; GSTEP = SIZE / N; GX0 = CX - SIZE / 2; GZ0 = CZ - SIZE / 2;
     const p = g.attributes.position, hv = new Float32Array(p.count);
     for (let i = 0; i < p.count; i++) { const y = Hraw(p.getX(i), p.getZ(i)); p.setY(i, y); hv[i] = y; }
@@ -211,7 +235,7 @@ export function makeEnv(o) {
     const townD = (x, z) => { let d = Math.hypot(x, z) - 6.4; for (const q of (o.roads || [])) d = Math.min(d, segDist(x, z, q[0], q[1], q[2], q[3])); return d; };
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i), C = coast(x, z);
       let sand = 1 - smoothstep(sandW(x, z, C.wS) - 2, sandW(x, z, C.wS) + 2, C.c); sand = Math.max(sand, 1 - smoothstep(WL + .05, WL + .3, y)); sand *= 1 - C.wE * .85;
-      const pd = pathD(x, z); const dirt = C.c > 6 && rectDist(x, z) > .5 ? 1 - smoothstep(1.2, 2.6, pd + (fbm(x * .4, z * .4, 2) - .5) * 1.2) : 1 - smoothstep(.8, 1.5, townD(x, z) + (fbm(x * .35, z * .35, 2) - .5) * .5);
+      const pd = pathD(x, z); const dirt = C.c > 6 && rectDist(x, z) > .5 ? 1 - smoothstep(z < -175 || Math.abs(x)>100 ? 1.9 : 1.2, z < -175 || Math.abs(x)>100 ? 3.6 : 2.6, pd + (fbm(x * .4, z * .4, 2) - .5) * 1.2) : 1 - smoothstep(.8, 1.5, townD(x, z) + (fbm(x * .35, z * .35, 2) - .5) * .5);
       const rock = Math.max(smoothstep(.74, .56, nn.getY(i)), C.wE * (1 - smoothstep(4, 10, C.sE)) * smoothstep(WL, WL + 1.2, y) * smoothstep(3, 10, rectDist(x, z) + 6));
       spl[i * 3] = sand; spl[i * 3 + 1] = dirt; spl[i * 3 + 2] = rock; }
     /* 草地遮罩＋高度：給草葉著色器、水的深淺用（512×512，一格約 0.65 公尺） */
@@ -477,9 +501,10 @@ export function makeEnv(o) {
   const CAMP = { x: -60, z: 33 };
   const outOfKeep = (x, z, m) => { for (const k of keepOut) if (Math.hypot(x - k[0], z - k[1]) < k[2] + m) return false; return true; };
   function layout() {
+    const BOUNDS=originalBounds;
     const r = mulberry(7);
     const C = (x, z) => coast(x, z);
-    const okGrass = (x, z, m = 0) => { const c = C(x, z); if (c.c < sandW(x, z, c.wS) + 1.5 + m) return false; if (c.wE > .5 && c.sE < 10) return false; if (pathD(x, z) < 2.6 + m * .3) return false; if (x < BOUNDS.x0 + 2 || x > BOUNDS.x1 - 2 || z < BOUNDS.z0 + 2 || z > BOUNDS.z1 - 2) return false; if (rectDist(x, z) < 6 + m && !townFree(x, z, .6 + m)) return false; return outOfKeep(x, z, .5 + m * .3); };
+    const okGrass = (x, z, m = 0) => { if(z < -199 || clearings.some(([a,b])=>(x-a)**2+(z-b)**2<225)) return false; const c = C(x, z); if (c.c < sandW(x, z, c.wS) + 1.5 + m) return false; if (c.wE > .5 && c.sE < 10) return false; if (pathD(x, z) < 2.6 + m * .3) return false; if (x < BOUNDS.x0 + 2 || x > BOUNDS.x1 - 2 || z < BOUNDS.z0 + 2 || z > BOUNDS.z1 - 2) return false; if (rectDist(x, z) < 6 + m && !townFree(x, z, .6 + m)) return false; return outOfKeep(x, z, .5 + m * .3); };
     const steep = (x, z) => { const e = 1; return Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / 2 > .7; };
     /* 鎮上原本的行道樹（island2 給位置）換成真模型 */
     for (const t of (o.streetTrees || [])) { put(t.kind === 'pink' ? (t.i % 2 ? 'CherryBlossom_1' : 'CherryBlossom_4') : ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5'][t.i % 4], t.x, t.z, { s: t.kind === 'pink' ? .38 * t.s : .72 * t.s, sink: .1, rot: t.i * 1.7 }, r); }
@@ -504,7 +529,7 @@ export function makeEnv(o) {
     for (let i = 0; i < (mobile ? 130 : 170); i++) { const z = -192 + r() * 236, x = shoreE(z) + (r() - .65) * 9; const hz = H(x, z); if (hz < WL - 2.5) continue; const big = r() < .5; const s = (big ? .9 : .7) + r() * 1.1; put(big ? 'Rock_Big_' + (1 + (r() * 2 | 0)) : 'Rock_Medium_' + (1 + (r() * 3 | 0)), x, z, { s, sink: .6, tilt: .4 }, r); if (hz > WL) colliders.push([x, z, big ? 1.3 * s : .8 * s]); }
     for (let i = 0; i < 26; i++) { const x = 58 + r() * 26, z = shoreS(x) + 1 + r() * 9; if (z > 52) continue; put('Rock_Medium_' + (1 + (r() * 3 | 0)), x, z, { s: .5 + r() * .8, sink: .5, tilt: .5 }, r); }
     /* 小路鋪石（只在鎮外） */
-    for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1]; const L = Math.hypot(bx - ax, bz - az); for (let t = 0; t < L; t += 1.6) { const x = lerp(ax, bx, t / L) + (r() - .5) * .6, z = lerp(az, bz, t / L) + (r() - .5) * .6; if (rectDist(x, z) < 2) continue; if (r() < .55) put('RockPath_Round_Small_' + (1 + (r() * 3 | 0)), x, z, { s: 1.05, sink: .04 }, r); } }
+    for (const P of townPaths) for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1]; const L = Math.hypot(bx - ax, bz - az); for (let t = 0; t < L; t += 1.6) { const x = lerp(ax, bx, t / L) + (r() - .5) * .6, z = lerp(az, bz, t / L) + (r() - .5) * .6; if (rectDist(x, z) < 2) continue; if (r() < .55) put('RockPath_Round_Small_' + (1 + (r() * 3 | 0)), x, z, { s: 1.05, sink: .04 }, r); } }
     /* 森林：小丘外圍、北邊、東北，鎮附近稀疏 */
     const trees = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5'], NT = mobile ? 230 : 330;
     for (let i = 0, n = 0; i < 20000 && n < NT; i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (!okGrass(x, z, 3) || steep(x, z)) continue; const td = rectDist(x, z); if (td < 8) continue;
@@ -578,6 +603,7 @@ export function makeEnv(o) {
 
   }
   layout();
+  scenery(terrain,H,mulberry(319),pathD,colliders);
 
   /* ── 畫質：只有一種 ── */
   const TT = { cap: lowMem() ? 1.25 : mobile ? 1.75 : 1.5, grass: .45, near: 36, far: 65, lod: 26, fog: .0022 }, QS = { scale: window.__h3scale || 1, fps: 60 };   /* __h3scale：檢查工具沒有顯示卡，用小一點的畫布跑，遊戲裡不會有 */
