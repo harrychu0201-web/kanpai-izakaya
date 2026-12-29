@@ -1,4 +1,5 @@
 import { EYE_FOV, TURN, roomSteps } from './indoorCamera.js';
+import { fkeys } from './fkey.js';
 import * as T from 'three';
 
 export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}) {
@@ -8,16 +9,23 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
   hud.innerHTML=`<style>
   .home3:has(>.isleRoom)>:not(canvas,.isleRoom,.lf,.h3toast){visibility:hidden!important}
   .isleRoom{position:absolute;inset:0;z-index:6;pointer-events:auto;touch-action:none;user-select:none;color:#fff;font:bold 15px system-ui}
-  .isleRoom button,.isleRoom aside{position:absolute;border-radius:30px;border:2px solid #fff9;padding:10px 17px;background:#283632db;color:white;font:inherit;box-shadow:0 3px 12px #1224}
-  .isleRoom aside{top:12px;left:14px}.isleRoom button{cursor:pointer;right:14px;top:12px}
-  .isleRoom .use{top:auto;bottom:22px;background:#ffe6a6;color:#52391d;border-color:#6d4726;min-height:50px}
+  .isleRoom aside{position:absolute;border-radius:30px;border:2px solid #fff9;padding:10px 17px;background:#283632db;color:white;font:inherit;box-shadow:0 3px 12px #1224}
+  .isleRoom aside{top:12px;left:14px}
+  @media(min-width:561px){.isleRoom .i3key.use{translate:-118% 0}}
+  @media(max-width:560px){.isleRoom .i3key.use{translate:0 -118%}}
   .isleRoom .stick{position:absolute;left:24px;bottom:20px;width:100px;height:100px;border-radius:50%;border:2px solid #fff9;background:#132f3d44;display:grid;place-items:center}
-  .isleRoom i{width:43px;height:43px;border-radius:50%;background:#fff9;border:2px solid white}
+  .isleRoom .stick i{width:43px;height:43px;border-radius:50%;background:#fff9;border:2px solid white}
   .isleRoom small{color:white;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#182933a8;padding:6px 13px;border-radius:20px;white-space:nowrap}
   @media(max-width:560px){.isleRoom small{display:none}}
-  </style><aside>${sea?'海洋博物館':'小賣部'}</aside><button class="leave">出門</button><div class="stick"><i></i></div><small>搖桿或 WASD 移動 · 拖曳環視</small><button hidden class="use"></button>`;
+  </style><aside>${sea?'海洋博物館':'小賣部'}</aside><div class="fkdock"><div class="i3pad"></div></div><div class="stick"><i></i></div><small>搖桿或 WASD 移動 · 拖曳環視</small>`;
   root.append(hud);
-  const use=hud.querySelector('.use'),stick=hud.querySelector('.stick'),knob=stick.firstElementChild;
+  const heading=hud.querySelector('aside'), title=heading.textContent;
+  const fk=fkeys(hud.querySelector('.i3pad'),'h3');
+  const exit=fk('exit'),use=fk('use');
+  exit.classList.add('leave');
+  exit.set('door','出門');
+  use.classList.add('use');
+  const stick=hud.querySelector('.stick'),knob=stick.firstElementChild;
   const mats=new Map(),cube=new T.BoxGeometry(),orb=new T.SphereGeometry(.5,14,10),round=new T.CylinderGeometry(.5,.5,1,18);
   function obj(geom,c,x,y,z,w,h,d,parent=scene){
     if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.77}));
@@ -140,7 +148,7 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
   const keys=new Set();
   function reset(){keys.clear();dx=dz=0;joy=look=null;knob.style.transform='';}
   function interact(){if(action&&!busy()){reset();open(kind,action.tab);}}
-  use.onclick=interact;hud.querySelector('.leave').onclick=leave;
+  use.onclick=interact;exit.onclick=leave;
   function key(e){
     if(e.type==='keyup'){keys.delete(e.code);return}
     if(busy()||e.repeat)return;
@@ -188,7 +196,13 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
       }
       bubbles.forEach((m,i)=>m.position.y=.88+(i*.47+t*.28)%1.93);
     }else if(z<.94&&Math.abs(x)<2.6)action={name:'和店員說話',tab:'sell'};
-    use.hidden=!action;if(action&&use.textContent!==action.name)use.textContent=action.name;
+    use.set(action ? (sea ? 'sign' : 'cart') : '', sea ? '捐贈' : '交談');
+    const label=sea && action ? action.name : title;
+    if(heading.textContent!==label)heading.textContent=label;
+    if(action && use.getAttribute('aria-label')!==action.name) {
+      use.setAttribute('aria-label',action.name);
+      use.title=action.name;
+    }
     const cv=renderer.domElement;
     camera.aspect=cv.clientWidth/Math.max(1,cv.clientHeight);camera.updateProjectionMatrix();
     const {side,up}=steps(Math.hypot(x-wasX,z-wasZ),dt);
