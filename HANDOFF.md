@@ -3,7 +3,7 @@
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
 
-**Codex · C05 星燈鎮擴島 · 粗稿待 Harry 看圖**　preview/starlight-ridge（a00fedc），dev/home3d/env.js、dev/home3d/island.js、dev/home3d/lean.js、dev/home3d/highlands.js、index.html、img/home3d-2e620e52.js。尚未上線。地形格點面積約 3.05 倍，原鎮地面解析高度一致。Chromium 844×390 測試包確認 19 個門口、8 個景點與 10 個新增目的地可找路。固定鏡頭測試版廣場三角形 658778 → 664045，繪圖呼叫 151 → 163。未驗整段實走、手機幀率與遠近過渡。等作者確認格局才細做，實機驗收再決定是否發布。
+**Codex · C05 星燈鎮擴島 · 山路細做待 Harry 手機試走**　preview/starlight-ridge 的 bb0d0be，dev/home3d/highlands.js、dev/home3d/env.js、dev/home3d/island.js、dev/home3d/lean.js（沿用粗稿分區）、index.html、img/home3d-16611dba.js。未上線。三輪依序修緩彎與植被、坡度和木欄、牧場擋路與路標及村屋。六處設施只留空地。兩種網格取樣，十處找路及新增碰撞物沿路中心檢查通過，844×390 示範版測過地圖五個步行按鈕。固定鏡頭測試版廣場三角形 658778 → 667937，繪圖呼叫 151 → 162。未驗全程實走、手機幀率和遠景過渡。作者允許先細做，格局待試走調整。保留權限，正式發布仍需批准。
 
 **Codex · C76 博物館魚群及小賣部店長 · v1191 獲准發布**　main 的 dev/home3d/interiors.js、img/home3d-43e539ea.js、index.html、sw.js 採用 af4bd4c 美術。魚缸依捐贈展示，店長沿用居民骨架。以測試存檔驗證金魚捐贈、重入及滿缸動作。請複查實體手機滿缸效能與角色造型，未測長時間幀率。
 
