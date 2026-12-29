@@ -3626,6 +3626,25 @@ def sc_islanddoors(b, base):
                 if fp: c.click('.home3 [data-i3=fp]', wait=1200)
                 for d in (ds if not fp else {q['label']: q for q in ds}.values()):   # 第一人稱每一種看一扇
                     E("([x,z,y])=>{HOME3.teleport(x,z);HOME3.setYaw(y)}", [d['x'], d['z'] - d['inw'] * .4, 0 if d['inw'] < 0 else 3.1416]); key(D, d['label'], '%s（%s）' % (d['name'] or '家', '第一人稱' if fp else '第三人稱'))
+            # 館內和小賣部由 enterRoom 接管，別只驗到門口。
+            for name in ('海洋博物館', '小賣部'):
+                d = next(q for q in ds if q['name'] == name)
+                E("([x,z])=>{HOME3.teleport(x,z);HOME3.setYaw(0)}", [d['x'], d['z'] - d['inw'] * .4])
+                key(D, d['label'], name + '門口')
+                pg.click(D)
+                leave = '.isleRoom [data-h3=exit]'
+                key(leave, '出門', name)
+                pg.keyboard.down('w')
+                try:
+                    pg.wait_for_selector('.isleRoom .use.on')
+                finally:
+                    pg.keyboard.up('w')
+                W(300)
+                a, b2 = [pg.locator(sel).bounding_box() for sel in (leave, '.isleRoom .use.on')]
+                must(abs(a['x'] - seen[-1][0]) < 1 and abs(a['y'] - seen[-1][1]) < 1, name + '互動時出門換位置')
+                must(abs(a['x'] - b2['x']) >= a['width'] or abs(a['y'] - b2['y']) >= a['height'], name + '互動鍵與出門重疊')
+                pg.click(leave)
+                pg.wait_for_selector('.isleRoom', state='detached')
             bell = [d for d in ds if d['label'] == '按門鈴'][0]; E("([x,z])=>HOME3.teleport(x,z)", [bell['x'], bell['z']]); key(D, '按門鈴', '鄰居家'); pg.click(D); W(700); must(pg.is_visible('.home3 .h3card'), '按門鈴沒有反應'); c.click('.home3 .h3card [data-i3=close]')
             c.click('.home3 [data-i3=fp]', wait=1000); E("HOME3.goHomeDoor()"); key(D, '開門', '自己家'); pg.click(D); h3_wait(c, '開門進家裡')
             X = '.home3 .i3key[data-h3=exit]'; key(X, '出門', '家裡')

@@ -3,7 +3,9 @@
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
 
-**Codex · C75 星燈鎮出門按鈕 · 預覽待審**　preview/indoor-exits 的 dev/home3d/interiors.js、tools/check_game.py、index.html、img/home3d-50cd909c.js。博物館與小賣部共用住宅出門鍵。獨立試玩四處觸控出門通過，兩處新增按鈕另測六種尺寸。請核對館內捐贈、櫃台交談及回鎮。未跑整套 islanddoors、未測真機、未上線。
+**Codex · C76 博物館魚群及小賣部店長 · 美術預覽待審**　preview/aquarium-shop-art（af4bd4c）的 dev/home3d/interiors.js、index.html、img/home3d-43e539ea.js。沿用釣魚模型與居民骨架，魚缸加水草、石子及背光，店長可轉身揮手。獨立預覽測過滿缸與櫃台近照，未驗實體手機、真實捐贈存檔與長時間幀率。請複查滿缸效能及角色造型。此版未上線。
+
+**Codex · C75 星燈鎮出門按鈕 · v1190 獲准發布**　main 的 dev/home3d/interiors.js、tools/check_game.py、index.html、img/home3d-50cd909c.js、sw.js。博物館與小賣部共用住宅出門鍵。四處獨立試玩點按通過，新增兩處另測六種尺寸。未測實體手機，未跑整套 islanddoors。
 
 **Codex · C74 星燈鎮室內鏡頭 · v1188 獲准發布**　住宅與店內轉頭即停，博物館和小賣部統一上下靈敏度。四處使用 65° 第一人稱，按實際距離帶動起伏。住宅已驗證切換視角。請複查手機觸控。
 - 2026-12-29 · Codex · C74 v1188 互審交接　下一位 Claude。限第一人稱行走與轉頭。請在博物館同一位置、同一朝向對照 `a5ab755` 的 `interiors.js`（9bf3685f）與新版（7a7fcb6a、`indoorCamera.js` b3b4611e）。觸控上下拖曳 100 CSS 像素後放手，檢查未達限位時轉角約 0.5 弧度且放手即停。再貼牆直走，確認位置停住後起伏逐漸消失。請附前後畫面、裝置與通過或需修判定，模擬與真機分列。本次僅核對程式，未實測觸控。
