@@ -1,3 +1,5 @@
+import { resident } from './residents.js';
+import { makeFish } from './fishmodels.js';
 import { EYE_FOV, TURN, roomSteps } from './indoorCamera.js';
 import { fkeys } from './fkey.js';
 import * as T from 'three';
@@ -64,23 +66,69 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
     }
   }
   const obstacles=[],fish=[],bubbles=[],seen=new Set();
+  let owner,closed=false;
+  const host={ph:.4,greeting:false};
   function tank(x,i){
-    const c=[0x137796,0x227d78,0x408ca1][i];
-    box(wood,x,1.78,-3.12,4,3.56,1.48);
-    box(c,x,1.82,-3.03,3.74,2.35,1.38);
+
+    box(wood,x,1.78,-3.55,4,3.56,.55);
+    const water=document.createElement('canvas'); water.width=512;water.height=320;
+    const ctx=water.getContext('2d'), grad=ctx.createLinearGradient(0,0,0,320);
+    grad.addColorStop(0,i===1?'#81d8bc':'#71def2');grad.addColorStop(.43,i===1?'#269a8e':'#1781ae');grad.addColorStop(1,'#073b56');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,512,320);
+    for(let n=0;n<23;n++){
+      const q=(n*73)%620;ctx.fillStyle='rgba(228,255,250,.055)';ctx.beginPath();
+      ctx.moveTo(q,0);ctx.lineTo(q+12+n%4*8,0);ctx.lineTo(q-96,300);ctx.fill();
+    }
+    for(let n=0;n<95;n++){
+      const q=n*97%512,r=n*n%55+20;
+      ctx.fillStyle=n%2?'#0c505979':'#07455769';ctx.beginPath();
+      ctx.moveTo(q,320);ctx.quadraticCurveTo(q-18,320-r,q+10,296-r);ctx.quadraticCurveTo(q,312-r,q+6,320);ctx.fill();
+    }
+    const tex=new T.CanvasTexture(water);tex.colorSpace=T.SRGBColorSpace;
+    const back=new T.Mesh(new T.PlaneGeometry(3.86,2.34),new T.MeshBasicMaterial({map:tex}));
+    back.position.set(x,1.82,-3.25);scene.add(back);
     box(0xe8ce91,x,.68,-2.12,3.75,.13,.91);
-    for(const s of [-1,1])box(wood,x+s*1.91,1.78,-2.05,.18,3.56,.87);
+    for(const s of [-1,1])box(wood,x+s*1.91,1.78,-2.44,.18,3.56,1.67);
     for(const y of [.39,3.22]){
-      box(wood,x,y,-2.06,4,.71,1);box(trim,x,y+.29,-1.54,3.96,.06,.07);
+      box(wood,x,y,-2.44,4,.71,1.76);box(trim,x,y+.29,-1.54,3.96,.06,.07);
     }
     label(['海水展區','淡水展區','潮間帶'][i],x,3.19,-1.53,2.24,.46,'#174957');
     const glass=box(0x73ebff,x,1.8,-1.64,3.7,2.2,.02);
-    glass.material.color.setHex(0x73ebff);glass.material.transparent=true;glass.material.opacity=.12;glass.material.depthWrite=false;
-    for(let j=0;j<14;j++){
-      const a=x+(j%2?1:-1)*(1.65-(j%7)*.135);
-      ball(j%2?0x478578:0x93a380,a,.79,-2.14,.32,.21+j%4*.09,.29);
-      ball(j%3?0x6bb571:0xe48368,a,.92,-2.23,.12,.45+j%5*.15,.09).rotation.z=Math.sin(j)*.42;
+    glass.material.color.setHex(0x73ebff);glass.material.transparent=true;glass.material.opacity=.065;glass.material.depthWrite=false;
+    // One mesh per planted bed. Curved ribbons with a central fold and lighter tips.
+    const pos=[],colors=[],indices=[];
+    for(let n=0;n<48;n++){
+      const side=n%2?1:-1, baseX=x+side*(.92+.82*((n*37)%47)/47);
+      const z=-2.96+(n*7%13)*.031, h=.26+.86*Math.pow(.5+.5*Math.sin(13*n+i),2);
+      const tone=new T.Color([0x92cd73,0x23ae87,0x389e7b,0xf59272,0x3ec6a5][n%5]);
+      for(let j=0;j<=10;j++){
+        const u=j/10, w=.046*Math.pow(Math.sin(Math.PI*u),.64);
+        const cx=baseX+.11*Math.sin(6*u+n)*u+.17*Math.sin(n)*u;
+        const m=pos.length/3;
+        for(const edge of [-1,0,1]){
+          pos.push(cx+w*edge,.744+u*h,z+.06*Math.sin(u*4+n)+(edge===0?w*.6:0));
+          const v=(.2+.85*u)*(edge<0?.66:1);
+          colors.push(tone.r*v,tone.g*v,tone.b*v);
+        }
+        if(j)indices.push(m-3,m-2,m,m,m-2,m+1,m-2,m-1,m+1,m+1,m-1,m+2);
+      }
     }
+    const bed=new T.BufferGeometry();
+    bed.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    bed.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    bed.setIndex(indices);bed.computeVertexNormals();
+    scene.add(new T.Mesh(bed,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
+    const pebbles=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:1}),110);
+    const stone=new T.Object3D();
+    for(let j=0;j<110;j++){
+      const a=Math.sin(j*13.543+i*31)*1.72, r=.025+.14*(a/1.8)**4;
+      stone.position.set(x+a,.746,-2.44+.59*Math.sin(j*7.4));
+      stone.rotation.set(.2,j,.28*Math.sin(j));
+      stone.scale.set(1.44*r,r*(.55+.4*Math.sin(j)),r);
+      stone.updateMatrix();pebbles.setMatrixAt(j,stone.matrix);
+      pebbles.setColorAt(j,new T.Color([0x637b72,0x578785,0xbcae86,0x9d9786,0xf5ce95][j%5]));
+    }
+    scene.add(pebbles);
     for(let j=0;j<7;j++)bubbles.push(ball(0xa6eff3,x-1.5+j*.47,1,-2.19,.045,.045,.045));
   }
   function populate(){
@@ -94,20 +142,27 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
         for(let k=-2;k<=2;k++)ball([0xffadb2,0xffdf98,0xf18e59,0xffdd76,0xff8e65,0xfff8df][j],a+k*.058,1.13,-1.87,.13,.31,.13).rotation.z=-k*.32;
         cyl(trim,a,.89,-1.88,.36,.29,.36);return;
       }
-      const g=new T.Group();scene.add(g);
-      const col=[0x9edbff,0xcee9ff,0x5bb9d9,0xf2c668,0xff8777,0xf68967,0x709add,0xffd044][j];
-      ball(col,0,0,0,.56,key==='fugu'?.46:.29,.23,g);
-      const tail=ball(col,-.31,0,0,.16,.28,.1,g);
-      ball(0x16324c,.165,.035,.095,.05,.05,.05,g);
-      ball(0x16324c,.165,.035,-.095,.05,.05,.05,g);
-      fish.push({g,tail,x,j});
+      const g=makeFish(key);
+      // These textures were authored for one full-screen catch.
+      g.traverse(part=>{
+        const tex=part.material?.map, image=tex?.image;
+        if(!image || image.width<=512)return;
+        const c=document.createElement('canvas');c.width=512;c.height=Math.round(image.height*512/image.width);
+        c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+        tex.image=c;tex.anisotropy=1;tex.needsUpdate=true;
+      });
+      const size=new T.Box3().setFromObject(g).getSize(new T.Vector3());
+      const length=({maguro:1.02,kingyo:.63,iwashi:.5,fugu:.57,unagi:1.15,tako:.56})[key]||.82;
+      g.scale.setScalar(length/Math.max(size.x,size.y,size.z));
+      scene.add(g);
+      fish.push({g,x,j,key,phase:j*2.4,speed:.38+(j%3)*.07});
     }));
   }
   if(sea){
     [-4,0,4].forEach(tank);populate();
     for(let i=0;i<3;i++)box(wood,(i-1)*4,.01,-.67,2.45,.025,.84);
   }else{
-    label('小 島 商 店',0,3.16,-3.77,4,.82,'#a94931');
+    label('小 島 商 店',0,3.37,-3.77,4,.82,'#a94931');
     for(const x of [-4.35,4.35]){
       box(wood,x,1.45,-3.65,3.5,2.9,.25);
       for(let j=0;j<4;j++){
@@ -132,16 +187,29 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
         ball(0x558045,a+.04,1.35,z,.15,.06,.07);
       }
     }
-    ball(0x40856c,0,1.05,-2.74,.86,1.22,.6);
-    ball(0x633825,0,1.91,-2.79,.97,.98,.82);
-    ball(0xffc992,0,1.83,-2.62,.88,.88,.82);
-    ball(0xf2ae48,0,2.17,-2.75,1.04,.45,.98);
-    for(const s of [-1,1]){
-      ball(0x46261d,s*.16,1.86,-2.23,.075,.12,.07);
-      ball(0xff936e,s*.25,1.75,-2.28,.14,.075,.08);
-      ball(0xffc998,s*.4,1.26,-2.26,.26,.27,.32);
+    // 木紋櫃面、桌鈴與小盆栽
+    for(let i=0;i<5;i++)box(0xb2734b,0,1.163,-1.385-i*.25,5.55,.012,.242);
+    for(const x of [-2.52,-1.65,1.65,2.52])box(0x633d29,x,.53,-1.325,.064,.98,.044);
+    cyl(0x392928,.9,1.204,-1.69,.39,.07,.39);
+    ball(0xe6ad42,.9,1.25,-1.69,.33,.24,.33);
+    cyl(0x704629,.9,1.38,-1.69,.04,.08,.04);cyl(0xe6ad42,.9,1.43,-1.69,.1,.033,.1);
+    cyl(0xede4bf,-1.45,1.34,-1.87,.36,.34,.36);
+    cyl(0x427973,-1.45,1.48,-1.87,.38,.057,.38);
+    cyl(0x554639,-1.45,1.51,-1.87,.33,.03,.33);
+    for(let i=0;i<12;i++){
+      const a=i*2.4,h=.3+.14*Math.sin(a*3);
+      const leaf=ball(i%2?0x478143:0x7caa55,-1.45+Math.cos(a)*.13,1.52+h*.32,-1.87+Math.sin(a)*.13,.18,h,.075);
+      leaf.rotation.set(0,-a,-.85,'YXZ');
     }
-    ball(0x923f2c,0,1.68,-2.23,.115,.052,.05);
+    for(let i=0;i<3;i++){
+      box(i===1?0xe1ad56:0x256059,1.84,1.223+i*.11,-1.91,.64,.105,.42);
+      box(0xffeecb,1.84,1.223+i*.11,-1.894,.59,.063,.41);
+    }
+    resident('m 593633 267963 224e49 yellow glasses apron gold',host).then(model=>{
+      if(closed){model.dispose();return}
+      owner=model;owner.root.scale.setScalar(2.28);
+      owner.root.position.set(0,0,-2.68);scene.add(owner.root);
+    }).catch(()=>label('店長暫離',0,1.47,-1.88,1.15,.39,'#39634f'));
   }
   const steps = roomSteps();
   let x=0,z=3.78,yaw=0,pitch=-.06,dx=0,dz=0,joy=null,look=null,px,py,action=null;
@@ -189,13 +257,24 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
       populate();
       const i=Math.round(x/4)+1;
       if(z<1.04&&Math.abs(x-(i-1)*4)<1.9)action={name:['海水展區','淡水展區','潮間帶'][i]+' · 捐贈',tab:String(i)};
-      for(const {g,tail,x:cx,j} of fish){
-        const p=t*(.47+j*.034)+j*2.1;
-        g.position.set(cx+1.26*Math.sin(p),1.25+j%4*.37+.11*Math.sin(t+j),-1.87-.09*Math.cos(p));
-        g.rotation.y=Math.atan2(.12*Math.sin(p),Math.cos(p));tail.rotation.y=Math.sin(t*9+j)*.65;
+      for(const {g,x:cx,j,key,phase,speed} of fish){
+        const p=t*speed+phase, drift=Math.sin(p);
+        g.position.set(cx+1.22*drift,1.23+(j%4)*.407+.065*Math.sin(2*p),-2.44+.39*Math.cos(p));
+        g.rotation.y=Math.atan2(-.39*drift,-1.22*Math.cos(p));
+        g.rotation.z=.055*Math.sin(p*2);
+        if(key==='tako')g.rotation.y=.42*Math.sin(p);
+        if(t-(g.userData.lastWag??-1) >= 1/30){
+          g.userData.wag?.(t*.67+phase);
+          g.userData.lastWag=t;
+        }
       }
       bubbles.forEach((m,i)=>m.position.y=.88+(i*.47+t*.28)%1.93);
     }else if(z<.94&&Math.abs(x)<2.6)action={name:'和店員說話',tab:'sell'};
+    if(owner){
+      host.greeting=Math.hypot(x,z+2.68)<4.5;
+      owner.root.rotation.y=T.MathUtils.clamp(Math.atan2(x,z+2.68),-.8,.8);
+      owner.update(false,0,t,{});
+    }
     use.set(action ? (sea ? 'sign' : 'cart') : '', sea ? '捐贈' : '交談');
     const label=sea && action ? action.name : title;
     if(heading.textContent!==label)heading.textContent=label;
@@ -211,8 +290,11 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
   }
   return {tick,dispose(){
     window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',reset);hud.remove();
+    closed=true;
+    if(owner){scene.remove(owner.root);owner.dispose()}
+    for(const {g} of fish){scene.remove(g);g.userData.free()}
     const geo=new Set(),materials=new Set();
-    scene.traverse(m=>{if(m.isMesh){geo.add(m.geometry);materials.add(m.material)}});
+    scene.traverse(m=>{if(m.isMesh){if(m.isInstancedMesh)m.dispose();geo.add(m.geometry);materials.add(m.material)}});
     geo.forEach(g=>g.dispose());materials.forEach(m=>{m.map?.dispose();m.dispose()});
   }};
 }
