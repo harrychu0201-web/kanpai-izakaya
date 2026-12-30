@@ -1,3 +1,4 @@
+import {slots, goods, item, stock, checkout} from './fashion.js';
 import { fitHead, chinLift } from './headProfile.js';
 /* 捏角色（2026/11/29）：我的島的人物改用 VRoid 格式的 3D Q 版角色，玩家可以自己捏。
    零件庫 AVLIB：每一個 .vrm 是作者在 VRoid 捏好的一個角色，拆成「髮型、臉、上衣、下身、鞋子」五種零件；
@@ -77,6 +78,7 @@ export function fixAv(av, seed) {
   const w = av.wear || {}, p = {}, c = {}, f = {};
   for (const [k, list] of Object.entries(choices))
     p[k] = list.some(([id]) => id === w.p?.[k]) ? w.p[k] : look;
+  for(const [k,id] of Object.entries(w.p||{}))if(item(id)?.slot===k)p[k]=id;
   for (const k of Object.keys(PAL))
     if (typeof w.c?.[k] === 'string' && /^#[0-9a-f]{6}$/i.test(w.c[k])) c[k] = w.c[k];
   for (const k of FD_KEYS) {
@@ -542,11 +544,18 @@ const ECSS = `.avd{position:absolute;inset:0;z-index:60;display:flex;background:
 .avd .avrow{display:flex;align-items:center;gap:4px;margin:2px 0 6px}.avd .avrow i{flex:0 0 64px;font-style:normal;font-size:13px;font-weight:800;color:#7a4a2a}
 .avd .avs{flex:1;min-width:0;height:44px;border-radius:12px;border:2px solid #f0d2b4;background:#fff;font:inherit;font-size:12px;font-weight:800;color:#8a5a3a;padding:0}
 .avd .avs.on{background:#ff9a5a;border-color:#ff9a5a;color:#fff}
+.avd .rack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.avd .rack .avo{padding:7px 2px;line-height:1.3;font-size:15px}
+.avd .rack small{display:block;color:#806143;margin-top:3px}
+.avd .bill{font-size:14px;text-align:center;color:#694d39;padding:4px}
+.avd .avsave:disabled{opacity:.55}
 .avd .avtip{position:absolute;left:10px;bottom:10px;font-size:12px;color:#a0806a;pointer-events:none}`;
 export function avatarEditor(o) {
   /* o: { root, av, seed, first, onSave(av), onClose() } */
   if (!document.getElementById('avcss')) { const s = document.createElement('style'); s.id = 'avcss'; s.textContent = ECSS; document.head.appendChild(s); }
   const av = fixAv(o.av, o.seed); const orig = JSON.stringify(av);
+  const store=o.store, closet=!!o.closet;
+  const owned=goods.filter(g=>Array.isArray(av.owned)&&av.owned.includes(g.id));
   const wrap = document.createElement('div'); wrap.className = 'avd'; o.root.appendChild(wrap);
   const cv = document.createElement('canvas'); wrap.appendChild(cv);
   const load = document.createElement('div'); load.className = 'avload'; load.textContent = '角色準備中…'; wrap.appendChild(load);
@@ -556,26 +565,44 @@ export function avatarEditor(o) {
   const scene = new Scene(); const cam = new PerspectiveCamera(30, 1, .05, 50);
   scene.add(new HemisphereLight(0xffffff, 0xffe0d0, 1.6)); const dl = new DirectionalLight(0xffffff, 1.6); dl.position.set(1.5, 3, 4); scene.add(dl);
   const gnd = new Mesh(new CircleGeometry(.62, 40), new MeshBasicMaterial({ color: 0xf4d2b8, transparent: true, opacity: .55 })); gnd.rotation.x = -Math.PI / 2; gnd.renderOrder = -1; gnd.material.depthWrite = false; scene.add(gnd);
-  let cur = null, yaw = .35, dead = false, gen = 0, tab = 'look', zoom = 0, pending = false;
+  let cur = null, yaw = .35, dead = false, gen = 0, tab = store?'clothes':closet?'top':'look', zoom = 0, pending = false;
   function rebuild() {
     const my = ++gen;
     pending = true;
     load.style.display = '';
     load.textContent = '角色準備中…';
     pan.querySelector('.avsave').disabled = true; const A = makeAvatar(av); A.root.scale.setScalar(1.5); A.root.rotation.y = yaw;
-    A.ready.then(() => { if (dead || my !== gen) { A.dispose(); return; } if (cur) { scene.remove(cur.root); cur.dispose(); } cur = A; scene.add(A.root); pending = false; pan.querySelector('.avsave').disabled = false; load.style.display = 'none'; }).catch(() => {
+    A.ready.then(() => { if (dead || my !== gen) { A.dispose(); return; } if (cur) { scene.remove(cur.root); cur.dispose(); } cur = A; scene.add(A.root); pending = false; if(store)ui();else pan.querySelector('.avsave').disabled = false; load.style.display = 'none'; }).catch(() => {
       A.dispose();
       if (dead || my !== gen) return;
       load.textContent = '載入失敗，請重選造型'; });
   }
   const sw = (k, v) => `<button class="avc ${av.wear.c[k] === v ? 'on' : ''}" type="button" data-av="c" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${PAL_NAMES[k]}"></button>`;
-  const part = s => choices[s].map(([id, name]) => `<button type="button" class="avo ${av.wear.p[s] === id ? 'on' : ''}" data-av="p" data-k="${s}" data-v="${id}">${name}</button>`).join('');
+  const part = s => [...(choices[s]||[['',s==='shoe'?'原款':'取下']]),...owned.filter(g=>g.slot===s).map(g=>[g.id,g.name])].map(([id, name]) => `<button type="button" class="avo ${(av.wear.p[s]||'') === id ? 'on' : ''}" data-av="p" data-k="${s}" data-v="${id}">${name}</button>`).join('');
   const colors = k => `<button type="button" class="avo ${av.wear.c[k] ? '' : 'on'}" data-av="c" data-k="${k}" data-v="">原色</button>` + PAL[k].map(v => sw(k,v)).join('');
-  const TABS = [['look', '造型'], ['hair', '髮型'], ['face', '臉・眼睛'], ['fine', '五官'], ['body', '身材'], ['skin', '膚色'], ['top', '上衣'], ['bot', '下身'], ['shoe', '鞋子']];
+  const basics = [['look', '造型'], ['hair', '髮型'], ['face', '臉・眼睛'], ['fine', '五官'], ['body', '身材'], ['skin', '膚色'], ['top', '上衣'], ['bot', '下身'], ['shoe', '鞋子']];
+  const TABS=store?[['clothes','服裝'],['extras','配飾'],['bags','包包']]:[...(closet?basics.slice(6):basics),['extras','配飾'],['bag','包包']];
+  let trial=null,notice='';
+  const yen=n=>'¥'+Number(n).toLocaleString('en-US');
+  const section=k=>['top','bot','shoe'].includes(k)?'clothes':k==='bag'?'bags':'extras';
+  function rack(scroll){
+    const day=store.today();
+    const items=stock(day).filter(g=>section(g.slot)===tab);
+    const bought=g=>owned.includes(g);
+    pan.innerHTML=`<div class="avh"><b>服飾店</b><span>持有 ${yen(store.coins())}</span></div>
+      <div class="avtabs">${TABS.map(([k,n])=>`<button type="button" class="avtab ${tab===k?'on':''}" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div>
+      <div class="avbody"><div class="avsec">今日上架　點選試穿・每天換新款</div>
+      <div class="rack">${items.map(g=>`<button class="avo ${trial===g?'on':''}" type="button" data-av="try" data-v="${g.id}">${g.name}<small>${bought(g)?'已在衣櫃':yen(g.price)}</small></button>`).join('')}</div></div>
+      <div class="bill" role="status">${notice||(trial?trial.name+' · '+(bought(trial)?'已購買':'購買後立即穿上'):'試穿不會扣款')}</div>
+      <div class="avft"><button class="avcancel" type="button" data-av="cancel">離店</button>
+      <button class="avsave" type="button" data-av="purchase" ${pending||!trial||bought(trial)?'disabled':''}>${trial&&!bought(trial)?'購買 '+yen(trial.price):'購買'}</button></div>`;
+    pan.querySelector('.avbody').scrollTop=scroll;
+  }
   /* 一項一列：名稱＋5 顆按鈕（兩端寫字、中間是點，點越大越接近兩端） */
   const row = ([k, nm, lo, hi]) => `<div class="avrow"><i>${nm}</i>${[-2, -1, 0, 1, 2].map(v => `<button class="avs ${av.wear.f[k] === v ? 'on' : ''}" type="button" data-av="f" data-k="${k}" data-v="${v}" aria-label="${nm} ${v}">${v === -2 ? lo : v === 2 ? hi : v === 0 ? '標準' : '•'}</button>`).join('')}</div>`;
   const rows = (grp, ks) => FD.filter(x => x[4] === grp && (!ks || ks.includes(x[0]))).map(row).join('');
   function ui() {
+    if(store){rack(pan.querySelector('.avbody')?.scrollTop||0);return}
     const scroll = pan.querySelector(".avtabs")?.scrollLeft || 0;
     let b = '';
     if (tab === 'look') b = `<div class="avsec">選擇角色造型</div><div class="avopts">${looks.map(([id,label]) => {
@@ -587,22 +614,47 @@ export function avatarEditor(o) {
     else if (tab === 'fine') b = `<div class="avsec">眼睛</div>${rows('face', ['es', 'ed', 'eh', 'ea'])}<div class="avsec">眉毛</div>${rows('face', ['bs', 'bt', 'bh', 'ba'])}<div class="avsec">嘴巴</div>${rows('face', ['ms', 'mh'])}<div class="avsec">臉型</div>${rows('face', ['ch', 'fw'])}`;
     else if (tab === 'body') b = `<div class="avsec">身材（範圍有限制，大家都是 Q 版）</div>${rows('body')}`;
     else if (tab === 'skin') b = `<div class="avsec">膚色</div><div class="avopts">${colors('skin')}</div>`;
-    else if (tab === 'shoe') b = `<div class="avsec">鞋子顏色</div><div class="avopts">${colors(tab)}</div>`;
+    else if (tab==='extras'||tab==='bag'){
+      const labels=Object.keys(slots).filter(k=>(tab==='bag'?k==='bag':section(k)==='extras')&&owned.some(g=>g.slot===k));
+      b=labels.map(k=>`<div class="avsec">${slots[k]}</div><div class="avopts">${part(k)}</div>`).join('')||'<div class="avsec">到服飾店挑選喜歡的款式，買過就會收進衣櫃。</div>';
+    }
+    else if (tab === 'shoe') b = `<div class="avopts">${part('shoe')}</div><div class="avsec">鞋子顏色</div><div class="avopts">${colors(tab)}</div>`;
     else b = `<div class="avsec">${SLOT_NAMES[tab]}樣式</div><div class="avopts">${part(tab)}</div><div class="avsec">${PAL_NAMES[tab]}</div><div class="avopts">${colors(tab)}</div>`;
-    pan.innerHTML = `<div class="avh"><b>👤 ${o.first ? '捏一個自己的角色吧！' : '捏角色'}</b></div><div class="avtabs">${TABS.map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avcancel" type="button" data-av="cancel">${o.first ? '先用這樣' : '取消'}</button><button class="avsave" ${pending ? 'disabled' : ''} type="button" data-av="save">✓ 儲存</button></div>`;
+    pan.innerHTML = `<div class="avh"><b>${closet?'我的衣櫃':o.first ? '捏一個自己的角色吧！' : '捏角色'}</b></div><div class="avtabs">${TABS.map(([k, n]) => `<button class="avtab ${tab === k ? 'on' : ''}" type="button" data-av="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="avbody">${b}</div><div class="avft"><button class="avcancel" type="button" data-av="cancel">${o.first ? '先用這樣' : '取消'}</button><button class="avsave" ${pending ? 'disabled' : ''} type="button" data-av="save">✓ 儲存</button></div>`;
     pan.querySelector(".avtabs").scrollLeft = scroll;
   }
   pan.addEventListener('click', e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
+    if(store && a==='try'){
+      const next=stock(store.today()).find(g=>g.id===b.dataset.v);
+      if(!next){notice='已換日，請重新選擇';trial=null;ui();return}
+      trial=next;notice='';
+      av.wear=JSON.parse(orig).wear;
+      av.wear.p[trial.slot]=trial.id;
+      delete av.wear.c[trial.slot];
+      yaw=trial.id==='pack'?Math.PI:trial.slot==='bag'?-.56:.2;
+      ui();rebuild();return;
+    }
+    if(store && a==='purchase'){
+      if(dead||pending||!trial)return;
+      av.owned=owned.map(g=>g.id);
+      notice=checkout(trial.id,store.today(),av,store);
+      if(notice){ui();return}
+      close();o.onSave(av);return;
+    }
     if (a === 'look') {
       if (!isLook(b.dataset.v)) return;
       for (const k in choices) if (av.wear.p[k] === av.look) av.wear.p[k] = b.dataset.v;
       av.look = b.dataset.v;
       ui(); rebuild(); return;
     }
-    if (a === 'tab') { tab = b.dataset.k; ui(); return; }
+    if (a === 'tab') { tab = b.dataset.k;
+      if(store){trial=null;notice='';yaw=.35;av.wear=JSON.parse(orig).wear;pan.querySelector('.avbody').scrollTop=0;ui();rebuild();return}
+      ui(); return; }
     if (a === 'c') { if (b.dataset.v) av.wear.c[b.dataset.k] = b.dataset.v; else delete av.wear.c[b.dataset.k]; ui(); rebuild(); return; }
-    if (a === 'p') { av.wear.p[b.dataset.k] = b.dataset.v; ui(); rebuild(); return; }
+    if (a === 'p') { if(b.dataset.v)av.wear.p[b.dataset.k] = b.dataset.v;else delete av.wear.p[b.dataset.k];
+      yaw=b.dataset.v==='pack'?Math.PI:.35;
+      const st=pan.querySelector('.avbody').scrollTop;ui();pan.querySelector('.avbody').scrollTop=st;rebuild(); return; }
     if (a === 'f') { av.wear.f[b.dataset.k] = +b.dataset.v; const st = pan.querySelector('.avbody').scrollTop; ui(); pan.querySelector('.avbody').scrollTop = st; rebuild(); return; }
     if (a === 'save') { close(); o.onSave && o.onSave(av); return; }
     if (a === 'cancel') { close(); if (o.first) o.onSave && o.onSave(JSON.parse(orig)); else o.onClose && o.onClose(); }

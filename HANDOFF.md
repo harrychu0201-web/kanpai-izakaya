@@ -3,6 +3,10 @@
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
 
+**Codex · 星燈鎮服飾店 · v1192 獲准發布**　main。原款免費且全角色通用。地圖 → 泉心廣場 → 服飾店，台灣時間每日 11 款，首批 22 款，遊戲日圓 600～3,200。單件免費試穿、確認購買後穿上，家中衣櫃可混搭或取下。僅作者與管理員可進入星燈鎮。
+- main 商品及造型檔案為 `dev/home3d/fashion.js`、`dev/home3d/accessories.js`、`dev/home3d/wardrobe.js`、`dev/home3d/islandLooks.js`、`dev/home3d/avatar.js`。穿搭沿用 av.wear.p，購買清單存 av.owned。衣櫃與店面在 `dev/home3d/homelook.js`、`dev/home3d/src.js`、`dev/home3d/island.js`。扣款、備份合併與好友更新在 `index.html`。建置檔 `img/home3d-332f6d6f.js`，快取 `sw.js`，交接 `HANDOFF.md`。
+- 已測手機與桌機尺寸進店、購買、回家取下並保留商品，另測廣場路徑、地圖帶路與進店、4 日輪替、試穿取消、跨日拒買、重複購買、餘額不足、模擬寫入失敗回復、衣櫃重載、清單合併、入口權限、雙角色 4 套 5 視角與動作（每人 2 次繪製）。盲測可辨識提袋，部分角度手把接觸和多件飾品重疊仍不清晰。未用實體手機或兩台已登入裝置測試，未驗正式雲端寫入，未窮舉全部穿搭及身材組合。
+
 **Codex · C76 博物館魚群及小賣部店長 · v1191 獲准發布**　main 的 dev/home3d/interiors.js、img/home3d-43e539ea.js、index.html、sw.js 採用 af4bd4c 美術。魚缸依捐贈展示，店長沿用居民骨架。以測試存檔驗證金魚捐贈、重入及滿缸動作。請複查實體手機滿缸效能與角色造型，未測長時間幀率。
 
 **Codex · C75 星燈鎮出門按鈕 · v1190 獲准發布**　main 的 dev/home3d/interiors.js、tools/check_game.py、index.html、img/home3d-50cd909c.js、sw.js。博物館與小賣部共用住宅出門鍵。四處獨立試玩點按通過，新增兩處另測六種尺寸。未測實體手機，未跑整套 islanddoors。

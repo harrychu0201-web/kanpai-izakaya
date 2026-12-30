@@ -16,7 +16,7 @@ import { FPPREF } from './island.js';
 import { ITEMS, IT, CATS, HCATS, FLOORS, WALLS, build, lam, bas, ctex, rrect, GLOW, FONT, kready } from './models.js';
 import { makeChibi, specKey, CHIBI_ON } from './chibi.js';
 import { legMat, legLoad, legTick } from './legs.js';
-import { AV_ON, makeAvatar } from './avatar.js';
+import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 import { fkeys } from './fkey.js';
 import { makeHomeLook, shadeWall, homeHud, HOMECSS } from './homelook.js';
 import { cozyBuild, cozyRoom, cozyCat } from './cozy.js';
@@ -674,6 +674,19 @@ export function* buildRoom(o) {
     if (NEW && ['stool', 'zabu', 'bench'].includes(e.k)) for (const q of list) { let bd = 1.7; for (const f of placed) if (['table', 'chabu', 'counter', 'hibachi'].includes(f.k)) for (const [x, z] of cellsOf(f)) { const dx = x + .5 - q.x, dz = z + .5 - q.z, d = Math.hypot(dx, dz); if (d < bd && d > .3) { bd = d; const a = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * Math.PI / 2 : dz > 0 ? 0 : Math.PI; if (e.k !== 'bench' || Math.abs(Math.sin(a - e.g.rotation.y)) < .1) q.hd = a; } } }
     e._st = { key, list }; return list;
   }
+  let closet=null;
+  function openCloset(){
+    if(!NEW||!HOME||!own||!cb.outfitSave||closet||S.mode!=='walk'||S.parked)return;
+    closeCard();pan.classList.remove('on');letGo();S.tgt=null;
+    closet=avatarEditor({root,av:o.me.av,closet:true,onClose(){closet=null},onSave(av){
+      closet=null;cb.outfitSave(av);
+      const old=me.ch, next=makeAvatar(av);
+      me.grp.remove(me.m);old?.dispose?.();me.grp.add(next.root);
+      Object.assign(me,{m:next.root,ch:next,mat:next.mat});
+      next.ready.catch(()=>{if(!S.dead&&me.ch===next)toast('角色載入失敗，請再打開衣櫃')});
+      toast('已換好衣服');
+    }});
+  }
   let nearSeat = null;
   const taken = q => npcs.some(p => p.seat && Math.abs(p.seat.x - q.x) < .1 && Math.abs(p.seat.z - q.z) < .1);
   function sitOn(st) { if (!st || S.mode !== 'walk') return; closeCard(); S.tgt = null; S.seat = Object.assign({ ax: me.x, az: me.z }, st); me.x = st.x; me.z = st.z; me.moving = false; me.poseHd = st.hd; if (S.fp) { const tg = st.hd + Math.PI; S.yawT = S.yaw + Math.atan2(Math.sin(tg - S.yaw), Math.cos(tg - S.yaw)); S.fpP = st.k === 'lie' ? .9 : 0; } }
@@ -786,7 +799,7 @@ export function* buildRoom(o) {
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S.fp) S.distT = clamp(S.distT + Math.sign(e.deltaY) * 1.2, 6, 20); }, { passive: false });
   /* 用實體按鍵認方向（按住時切換中英文，放開的字會不一樣）；視窗失去焦點就收不到「放開」，所以切走時全部放開並停下（2026/12/23 人物自己一直走） */
   const keyOf = e => { const m = /^(?:Key([A-Z])|(Arrow\w+))$/.exec(e.code || ''); return (m ? m[1] || m[2] : e.key || '').toLowerCase(); };
-  const kd = e => { if (S.parked || !document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e|r)$/.test(c)) { if (c === 'r' && S.sel) { rotateSel(); e.preventDefault(); return; } S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
+  const kd = e => { if (closet || S.parked || !document.contains(cv) || /input|textarea/i.test((e.target && e.target.tagName) || '')) return; const c = keyOf(e); if (/^(arrowleft|arrowright|arrowup|arrowdown|w|a|s|d|q|e|r)$/.test(c)) { if (c === 'r' && S.sel) { rotateSel(); e.preventDefault(); return; } S.keys[c] = 1; if (/^(arrow|w|a|s|d)/.test(c)) S.tgt = null; e.preventDefault(); } };
   const ku = e => { delete S.keys[keyOf(e)]; };
   const letGo = () => { S.keys = {}; S.tgt = null; jd = null; S.joy = null; joyRest(); }, onHide = () => { if (document.hidden) letGo(); };
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', onHide);
@@ -802,6 +815,7 @@ export function* buildRoom(o) {
     let it = itemHit(cx, cy);
     if (it && IT[it.k].L === 'top') { const sf = cellsOf(it).map(c => surfaceAt(c[0], c[1])).find(Boolean); if (sf && sf.k === 'register') it = sf; }
     if (it && it.k === 'register') { walkThen(it.g.position.x, it.g.position.z + 1.2, () => regTap(it)); return; }
+    if(it?.k==='wardrobe'&&own&&HOME&&NEW&&S.mode==='walk'){openCloset();return}
     if (it && SEATDEF[it.k] && S.mode === 'walk' && goSit(it)) return;
     if (it && IT[it.k].L !== 'rug') { const pp = it.g.position; closeCard(); itemCard(it); S.tgt = nearFree(pp.x, pp.z); return; }
     closeCard();
@@ -1012,7 +1026,8 @@ export function* buildRoom(o) {
   /* 介面按鈕（全部用 data-h3） */
   const onClick = e => {
     const b = e.target.closest('[data-h3]'); if (!b || !root.contains(b) || b.disabled) return; const a = b.dataset.h3, k = b.dataset.k;
-    if (a === 'close') closeCard();
+    if (a === 'closet') openCloset();
+    else if (a === 'close') closeCard();
     else if (a === 'more' && S.talk) openCard(S.talk);
     else if (a === 'build') setMode('build');
     else if (a === 'done') setMode('walk');
@@ -1087,7 +1102,7 @@ export function* buildRoom(o) {
     petAt(x, z, ry, sleep) { Object.assign(pet, { x, z, path: null, t: 60, sleep: !!sleep }); pet.g.rotation.y = ry; },
   };
   function dispose() {
-    if (S.dead) return; S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own && !S.parked) { try { serialize(); cb.save && cb.save(D, true); } catch (_) { } }
+    if (S.dead) return; closet?.close();me.ch?.dispose?.(); S.dead = true; cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own && !S.parked) { try { serialize(); cb.save && cb.save(D, true); } catch (_) { } }
     window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', onRs);
     ui.forEach(e => e.remove());
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
@@ -1114,6 +1129,7 @@ export function* buildRoom(o) {
   function frame(now) {
     if (S.dead) return;
     if (!document.contains(cv)) { dispose(); return; }
+    if(closet){S.raf=requestAnimationFrame(frame);return}
     if (S.parked && o.warm?.busy?.()) {
       S.raf = requestAnimationFrame(frame);
       return;
