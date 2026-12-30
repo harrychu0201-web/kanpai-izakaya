@@ -356,6 +356,7 @@ export function island(o) {
   function buildHouse(ex, name, village = false) {
     ex = Object.assign({}, ex, { wall: softC('wall', ex.wall), roofC: softC('roofC', ex.roofC), doorC: softC('doorC', ex.doorC) });
     const g = new Group(); const W = ex.wall, wallM = new MeshLambertMaterial({ map: houseTex(W) });
+    if (village) g.userData.wallMaterial = wallM;
     const bz = -.6;
     box(HW + .3, .35, HD + .3, '#b3a68e', 0, .17, bz, g);                                  // 地基
     const body = box(HW, HH, HD, wallM, 0, .35 + HH / 2, bz, g);

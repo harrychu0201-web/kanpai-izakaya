@@ -11,10 +11,10 @@ const lots = [
 
 // 牆、瓦、門、門窗形式。每村兩種房型，朝村內留出步行空間。
 const finishes = [
-  [['#ffefd2','#be5938','#416b55','arch','arch'],['#efd2a3','#ad4330','#983d31','grid','square']],
-  [['#bd8861','#456857','#6b3f1f','round','square'],['#dba876','#745244','#3d614e','grid','arch']],
+  [['#ffefd2','#d8452f','#416b55','arch','arch'],['#efd2a3','#b8735c','#995441','grid','square']],
+  [['#bd8861','#547467','#6b3f1f','round','square'],['#dba876','#745244','#3d614e','grid','arch']],
   [['#ffebca','#4e6869','#814c31','grid','shoji'],['#ead8ad','#686275','#854e30','arch','shoji']],
-  [['#cde3da','#386b8e','#a84332','round','round'],['#fff1db','#50868f','#326075','arch','square']]
+  [['#cde3da','#2f6bb8','#e8553f','round','round'],['#fff1db','#67858c','#326075','arch','square']]
 ];
 
 function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom}) {
@@ -34,8 +34,10 @@ function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom}) {
     beam(.58,.1,1.93,side*2.88,2.65,-.57,wood).rotation.z=-side*.22;
     beam(.43,.13,1.83,side*2.87,1.11,-.57,wood);
     if(kind!==2){
-      beam(.15,1.32,.12,x,3.87,-.6);
-      for(const k of [-1,1])beam(.14,.15,1.46,x,3.82,-.6+k*.59).rotation.x=k*.67;
+      const face=side*3.03;
+      beam(.14,.13,5.05,face,3.36,-.6);
+      beam(.15,1.56,.12,face,4.08,-.6);
+      for(const k of [-1,1])beam(.14,.15,1.57,face,3.86,-.6+k*.59).rotation.x=k*.67;
     }
     beam(1.44,1.33,.16,side*1.32,1.84,-2.73);
     beam(1.23,1.13,.07,side*1.32,1.84,-2.84,winMat('#bddbe2','#ffe494'));
@@ -52,10 +54,15 @@ function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom}) {
   for(const s of [-1,1])beam(.1,.13,.71,s*.77,2.73,1.8,wood).rotation.x=-.63;
   for(let j=0;j<2;j++)beam(1.16-j*.15,.13,.44,.035*j,.05,3.56+j*.53,'#bba582');
   if(kind===0){
+    // 橫木收住窗台下緣，兩色窗板分出不同門面。
+    for(const s of [-1,1]){
+      beam(.16,2.94,.13,s*.94,1.79,1.59,wood);
+      beam(1.45,.11,.17,s*1.74,2.69,1.65,wood);
+    }
     // 牧場的白色百葉、門旁的奶罐與木輪。
     for(const s of [-1,1])for(const t of [-1,1]){
       const x=s*1.75+t*.69;
-      beam(.26,1.05,.11,x,2,1.59,ivory);
+      beam(.26,1.05,.11,x,2,1.59,variant?ivory:'#8aab83');
       for(let j=0;j<5;j++)beam(.24,.055,.05,x,1.62+j*.19,1.66,'#d3bc95');
     }
     for(const x of [-1.48,-1.94]){
@@ -169,7 +176,7 @@ export function villageHomes({parent,H,colliders,walls,buildHouse,glowS,...tools
       const ex={wall,roofC,doorC,door,win,roof:kind===2?'hip':'gable',garden:'pots',porch:1,fence:'none'};
       const g=buildHouse(ex,'',true);
       furnish(g,kind,variant,tools);
-      const plaster=g.children.find(m=>m.material?.map).material;
+      const plaster=g.userData.wallMaterial;
       templates.set(key,batch(g,plaster,tools.winMat('#c4e2e5','#ffcc7c'),{shell,detail}));
     }
     const x=a+dx,z=b+dz,angle=Math.atan2(-dx,-dz);
@@ -184,7 +191,15 @@ export function villageHomes({parent,H,colliders,walls,buildHouse,glowS,...tools
     close.visible=false;
     walls.add(house.name,house);
     parts.push([x,z,close]);
-    colliders.push([x,z,2.95]);
+    // 主體和凸出的平台分開擋，避免沿門前步行穿過花盆。
+    const block=(u,v,r)=>colliders.push([x+u*Math.cos(angle)+v*Math.sin(angle),z+v*Math.cos(angle)-u*Math.sin(angle),r]);
+    block(0,-.3,2.45);
+    for(const side of [-1,1]){
+      block(side*1.64,-1.55,1.08);
+      block(side*1.64,1.13,1.06);
+      block(side*1.93,2.49,.77);
+    }
+    block(0,2.27,.81);
   }));
   return camera=>{
     for(const [x,z,m] of parts)m.visible=(camera.x-x)**2+(camera.z-z)**2<72*72;
