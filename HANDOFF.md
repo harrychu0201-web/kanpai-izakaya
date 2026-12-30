@@ -2,6 +2,7 @@
 
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
+**Codex · C77 星燈鎮載入畫面**　作者看過概念動畫後指定直接上線。main 的 index.html，沿用日夜施工圖與原進度，新增鎮名、花瓣、星形進度與完工點燈。未測實機。
 
 **Codex · 星燈鎮服飾店 · v1192 獲准發布**　main。原款免費且全角色通用。地圖 → 泉心廣場 → 服飾店，台灣時間每日 11 款，首批 22 款，遊戲日圓 600～3,200。單件免費試穿、確認購買後穿上，家中衣櫃可混搭或取下。僅作者與管理員可進入星燈鎮。
 - main 商品及造型檔案為 `dev/home3d/fashion.js`、`dev/home3d/accessories.js`、`dev/home3d/wardrobe.js`、`dev/home3d/islandLooks.js`、`dev/home3d/avatar.js`。穿搭沿用 av.wear.p，購買清單存 av.owned。衣櫃與店面在 `dev/home3d/homelook.js`、`dev/home3d/src.js`、`dev/home3d/island.js`。扣款、備份合併與好友更新在 `index.html`。建置檔 `img/home3d-332f6d6f.js`，快取 `sw.js`，交接 `HANDOFF.md`。
