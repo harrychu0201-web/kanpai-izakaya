@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {villages,clearings} from './highlands.js';
 const wood='#915838',dark='#523a31',cream='#fff0c9',red='#c65838',leaf='#628551',blue='#427477',gold='#f2b94d';
 const pi=Math.PI;
-function shape(draw,lit=false){
+export function shape(draw,lit=false){
   const parts=[];
   function place(g,c,x,y,z,w,h,d,a=0,b=0,k=0){
     const p=g.index?g.toNonIndexed():g;

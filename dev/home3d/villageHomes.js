@@ -49,6 +49,33 @@ function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom}) {
   beam(5.58,.22,.16,0,.5,-2.73);
   beam(5.58,.17,.19,0,3.18,-2.73);
   beam(.17,3,.18,0,1.83,-2.73);
+  // 四村從路口就能看見的簷飾：條紋篷、山形木雕、稻穗、魚旗。
+  if(kind===0){
+    for(let j=-5;j<=5;j++){
+      const color=j%2?ivory:(variant?'#668d78':'#cb5138');
+      beam(.39,.094,1.12,j*.38,3.03,2.08,color).rotation.x=.23;
+      beam(.39,.22,.08,j*.38,2.81,2.61,color);
+    }
+  }else if(kind===1){
+    for(const d of [-1,1]){
+      beam(.16,1.41,.16,.43*d,3.97,1.77,ivory).rotation.z=d*.69;
+      beam(.14,.88,.17,.94*d,3.79,1.76,'#e6a450').rotation.z=-d*.69;
+    }
+  }else if(kind===2){
+    for(const d of [-1,1])for(let j=-2;j<=2;j++){
+      const x=d*2.22+j*.086;
+      beam(.053,.78,.07,x,2.19,1.97,'#d69942').rotation.z=.11*j;
+      sph(.082,'#efc259',x+j*.05,1.78,1.97,g,1,2.1,1);
+    }
+  }else{
+    for(const d of [-1,1]){
+      const x=d*1.75,c=d===1?'#c65038':'#327e93';
+      beam(.038,.56,.04,x,3,2.1,wood);
+      sph(.17,c,x,2.72,2.1,g,2.31,1,.53);
+      for(const j of [-1,1])beam(.11,.29,.06,x+.4,2.72+j*.08,2.1,c).rotation.z=-j*.74;
+      sph(.053,ivory,x-.22,2.74,2.18,g,1,1,1);
+    }
+  }
   // 門楣、簷下的燈籠和兩級踏石。
   beam(1.94,.14,.92,0,2.95,1.94,wood).rotation.x=.15;
   for(const s of [-1,1])beam(.1,.13,.71,s*.77,2.73,1.8,wood).rotation.x=-.63;

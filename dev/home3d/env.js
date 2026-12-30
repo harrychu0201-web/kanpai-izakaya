@@ -421,6 +421,14 @@ export function makeEnv(o) {
   const cpM = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor = texture2D(t, v); }', depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   const cpS = new THREE.Scene(), cpC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cpM); q.frustumCulled = false; cpS.add(q); }
   function copyTex(from, to) { cpM.uniforms.t.value = from.texture; renderer.setRenderTarget(to); renderer.render(cpS, cpC); cpM.uniforms.t.value = null; }
+  // 遠近兩層植被共用同一季色，保留原來的葉面明暗和樹幹。
+  const foliage={value:new THREE.Vector4()};
+  const tintLeaves=`uniform vec4 uFoliage;
+    vec3 seasonalLeaf(vec3 c){
+      float green = smoothstep(.0,.065,c.g-max(c.b,c.r*.83));
+      float lum=dot(c,vec3(.3,.59,.11));
+      return mix(c,uFoliage.rgb*(.13+lum),green*uFoliage.a);
+    }`;
   function impostorOf(name, src) {
     if (impCache[name]) return impCache[name];
     const box = new THREE.Box3().setFromObject(src), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
@@ -445,13 +453,14 @@ export function makeEnv(o) {
         }`,
       fragmentShader: `#include <common>
         #include <fog_pars_fragment>
+        ${tintLeaves}
         uniform sampler2D map; uniform vec3 uLight; varying vec2 vUv;
-        void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb / max(c.a, .001) * uLight, 1.);
+        void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(seasonalLeaf(c.rgb / max(c.a, .001)) * uLight, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
         }` });
-    mat.uniforms.map.value = flat.texture; impMats.push(mat);
+    mat.uniforms.uFoliage=foliage;mat.uniforms.map.value = flat.texture; impMats.push(mat);
     const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, .5, 0);
     return impCache[name] = { mat, geo };
   }
@@ -467,7 +476,9 @@ export function makeEnv(o) {
   /* 樹擋在鏡頭和人中間：擋到的那一塊變成細點透過去，不移動鏡頭（2026/12/27，沿路走時拉近會忽近忽遠）。SEE＝人在鏡頭座標的位置，w 是強度 */
   const SEE = { value: new THREE.Vector4(0, 0, -9, 0) }, seeV = new THREE.Vector3();
   function addSee(mat) { if (mat.userData.see) return; mat.userData.see = 1; const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-    mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uSee = SEE; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFoliage=foliage;
+      sh.fragmentShader=tintLeaves+'\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = seasonalLeaf(diffuseColor.rgb);');
+      sh.uniforms.uSee = SEE; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       if (uSee.w > .01) { vec3 sP = -vViewPosition; float sT = dot(sP, uSee.xyz) / dot(uSee.xyz, uSee.xyz), sD = length(sP - uSee.xyz * sT) / max(sT, .05);
         float sF = max((1. - smoothstep(2.1, 2.7, sD)) * (1. - smoothstep(.8, .93, sT)), 1. - smoothstep(3.6, 5., -sP.z)) * uSee.w;
         if (sF > .02 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) < sF) discard; }`); };
@@ -744,5 +755,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; directChunks(null); lampM.tex.dispose(); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { see, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepMats, get prepping() { return prepping; }, shadowDirty, setScale, QS, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { foliage, see, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepMats, get prepping() { return prepping; }, shadowDirty, setScale, QS, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }

@@ -853,12 +853,13 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
      圓的（花圃、樹、噴水池）順著外圍繞；小東西（路燈、布告欄、長椅）看哪一側近就從哪一側繞；整面牆才停下來，斜著推會沿牆滑。
      選了哪一側會記 0.4 秒，才不會左右抖。 */
   function updateSwimmer(p,dt,t){
-    p.depth=bay(p.x,p.z)&&!p.pose ? Math.max(0,WL-p.y) : 0;
+    const level=env.water.position.y+.02;
+    p.depth=bay(p.x,p.z)&&!p.pose ? Math.max(0,level-p.y) : 0;
     p.swim=p.depth>(p.swim?1.06:1.15);
     if(!p.swim)p.lift=0;
     if(p.swim){
       p.lift=((p.lift||0)+((p.moving ? .13 : 0)-(p.lift||0))*Math.min(1,dt*7));
-      p.y=Math.max(p.y,WL-1.14+p.lift+.04*Math.sin(t*3));
+      p.y=Math.max(p.y,level-1.14+p.lift+.04*Math.sin(t*3));
       p.stroke=(p.stroke||0)+dt*(p.moving?5.5:2.6);
     }
   }
@@ -1281,7 +1282,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   function groundHit(r, out) { const o2 = r.origin, d = r.direction; let t = 0; for (let i = 0; i < 500 && t < 700; i++) { const st = Math.max(.25, t * .02); t += st; const x = o2.x + d.x * t, y = o2.y + d.y * t, z = o2.z + d.z * t; if (y - Math.max(H(x, z), WL) <= 0) { let a = t - st, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (o2.y + d.y * m - Math.max(H(o2.x + d.x * m, o2.z + d.z * m), WL) > 0) a = m; else b = m; } out.copy(o2).addScaledVector(d, b); return true; } } return false; }
   function personAt(cx, cy) { let best = null, bd = 1e9; for (const p of npcs) { if (p.gone) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .2, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .38, 26), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 10 && cy < f.y + 10) { const d = dx; if (d < bd) { bd = d; best = p; } } } return best; }
-  function doJump() { if (outing.flying||me.swim || S.mode !== 'walk' || S.ent || S.seat || S.talk || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) { hopper.react(S.t); if (tog) tog.jumped(); } }
+  function doJump() { if (outing.mounted||outing.flying||me.swim || S.mode !== 'walk' || S.ent || S.seat || S.talk || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) { hopper.react(S.t); if (tog) tog.jumped(); } }
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jumpBtn.classList.add('hit'); doJump(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(k, () => jumpBtn.classList.remove('hit'));
   jumpBtn.addEventListener('click', e => { if (!e.detail) doJump(); });   /* 用鍵盤或輔助功能按 */
   function tap(cx, cy) {
@@ -1315,7 +1316,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 島上的小故事（quests.js） */
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
-  const outing=stroll({newFriend:()=>mkPerson(o.walk?.w06||o.me.src,1.6,{resident:'w06'}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera});
+  const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,renderer,water:env.water,foliage:env.foliage});
   const ctl = {
     changeOutfit(av) { if(own&&!S.dead)setAv(me,av); },
     pauseOutside() {
@@ -1441,7 +1442,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   }
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors) return; if (S.lost) return;
-    if (outing.busy || board.active || (S.avEd && S.warmed) || !book.hidden) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
+    if(outing.exploring){outing.render(now);S.last=now;return} if (outing.busy || board.active || (S.avEd && S.warmed) || !book.hidden) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const frameMs = now - S.last;
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
     if(room){room.tick(dt,t);return}
@@ -1463,7 +1464,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       else if (S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) { vx = rgt.x * S.joy.x - fwd.x * S.joy.y; vz = rgt.z * S.joy.x - fwd.z * S.joy.y; lim = WALK * Math.min(1, Math.hypot(S.joy.x, S.joy.y)); fast = S.fast; }
       else if (ix || iy) { vx = rgt.x * ix + fwd.x * iy; vz = rgt.z * ix + fwd.z * iy; lim = WALK; fast = !!K.shift; }
       else if (S.tgt) { const nx = S.tgt.path[0]; if (!nx) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } else { const dx = nx[0] - me.x, dz = nx[1] - me.z, d = Math.hypot(dx, dz); if (d < .1) S.tgt.path.shift(); else { vx = dx; vz = dz; lim = FAST; fast = true; left = d; } } }
-      const l = Math.hypot(vx, vz); if (l > .01) { S.spd += ((fast ? FAST : lim) - S.spd) * Math.min(1, dt * 12); const stp = Math.min(S.spd * dt * seaStep(me.x,me.z,vx,vz,Math.min(1,me.depth||0)), left), n = Math.ceil(stp / .3) || 1, mx = vx / l * stp / n, mz = vz / l * stp / n; let moved = false; for (let i = 0; i < n; i++) moved = slide(mx, mz) || moved;   /* 走得快就分小步，才不會穿過薄牆 */
+      const l = Math.hypot(vx, vz); if (l > .01) { S.spd += ((fast ? FAST : lim)*outing.speed - S.spd) * Math.min(1, dt * 12); const stp = Math.min(S.spd * dt * seaStep(me.x,me.z,vx,vz,Math.min(1,me.depth||0)), left), n = Math.ceil(stp / .3) || 1, mx = vx / l * stp / n, mz = vz / l * stp / n; let moved = false; for (let i = 0; i < n; i++) moved = slide(mx, mz) || moved;   /* 走得快就分小步，才不會穿過薄牆 */
         if (moved) { S.mvz = mz / Math.max(1e-6, Math.hypot(mx, mz)); me.moving = true; me.ph += dt * 10; const sd = (vx / l) * rgt.x + (vz / l) * rgt.z; if (Math.abs(sd) > .2) me.face = sd > 0 ? 1 : -1; } else if (S.tgt) { S.tgt.stuck = (S.tgt.stuck || 0) + dt; if (S.tgt.stuck > .5) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } }
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
@@ -1589,7 +1590,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       pollen.needsUpdate=true;
     }
     water.forEach((w, i) => { if (i === 0) w.rotation.z = t * .3; else w.scale.y = 1 + Math.sin(t * 6) * .08; });
-    const bt = boatG; if (bt) { bt.position.y = WL + Math.sin(t * 1.2) * .08; bt.rotation.z = Math.sin(t * .9) * .04; }
+    const bt = boatG; if (bt) { bt.position.y = env.water.position.y+.02 + Math.sin(t * 1.2) * .08; bt.rotation.z = Math.sin(t * .9) * .04; }
     WIND.value = t; for (const [c, ph] of sway) { c.rotation.z = Math.sin(t * 1.1 + ph) * .018; c.rotation.x = Math.cos(t * .9 + ph) * .012; }
     /* 路燈光暈（2026/12/01 閃爍）：鏡頭靠近 6 格內慢慢淡掉、太遠（55 格外）不畫，不會一大片忽然冒出來又消失 */
     if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !l.userData.pool; }   /* 地上的光已經算進路燈光圖，不用再疊光圈 */
@@ -1597,7 +1598,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
     distantBoat.visible=Math.hypot(camera.position.x-159,camera.position.z-34)<95;
     if(distantBoat.visible){
-      distantBoat.position.set(166+1.15*Math.sin(.056*t),WL+.055*Math.sin(t*1.4),60);
+      distantBoat.position.set(166+1.15*Math.sin(.056*t),env.water.position.y+.02+.055*Math.sin(t*1.4),60);
       distantBoat.rotation.set(.031*Math.sin(t),1.19,.042*Math.cos(1.4*t));
     }
     updateVillageHomes(camera.position);

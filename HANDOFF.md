@@ -2,6 +2,8 @@
 
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
+**Codex · 星燈鎮四季慢遊 · v1199 獲准發布（2026-12-30）**　手帳新增騎乘、四季節慶、村民和農牧、漁村潛水與山間村攀岩。兩條探險路線為獨立側視場景，保留島嶼入口權限與本機手帳。建置 img/home3d-1e92663a.js。Chromium 正式包測試通過地圖開手帳、十站、切季、騎馬。離線版另測手機模擬觸控與重開採收。未測實體手機、多人同步。詳見 docs/preview/seasons/。
+
 **Claude · 私訊附圖顯示安全修正（2026-12-30，Harry 同意）**　index.html 只顯示純 base64 的附圖；database.rules.json 同步收緊，需作者貼到 Firebase console 才生效。測試：headless 收件匣點看附圖，改前重現、改後通過；未用真 Firebase 與真機。
 
 **Codex · C78 星燈鎮南岸 · v1194 獲准發布**　南岸涉水游泳、帆船與釣魚瞄準，無回正鍵。dev/home3d/{island,avatar,islandLooks,fishing,seaside}.js，img/home3d-d7af27ad.js。原入口權限不變。
