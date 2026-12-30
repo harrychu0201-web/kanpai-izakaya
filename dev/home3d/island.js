@@ -1,3 +1,4 @@
+import { villageHomes } from './villageHomes.js';
 import { villages, clearings } from './highlands.js';
 import { townBoard } from './notices.js';
 import { beach } from './beach.js';
@@ -350,7 +351,7 @@ export function island(o) {
     const cap = (R, L, y) => { const q = cyl(R, R, L, tone[0], 0, y, bz, g, 14); q.rotation.z = Math.PI / 2; for (const s of [-1, 1]) sph(R * 1.18, tone[0], s * L / 2, y, bz, g); }; cap(.24, W + .05, top + rise + .08);
     for (const sx of [-1, 1]) for (const sd of [-1, 1]) { const cv = new CatmullRomCurve3([.07, .28, .5, .75, .98].map(t => { const [z, y] = at(t); return new Vector3(sx * W / 2, y - .05, bz + sd * z); })); const pt = cv.getPoints(10), sh = new Shape(); pt.forEach((p, i) => sh[i ? 'lineTo' : 'moveTo']((p.z - bz) * sd, p.y + .13)); pt.slice().reverse().forEach(p => sh.lineTo((p.z - bz) * sd, p.y - .12)); const bg = new ExtrudeGeometry(sh, { depth: .08, bevelEnabled: true, bevelThickness: .035, bevelSize: .035, bevelSegments: 2 }); bg.rotateY(-Math.PI / 2 * sd); const b = new Mesh(bg, lam('#b08c66')); b.position.set(sx * W / 2 + sd * .04, 0, bz); b.castShadow = true; g.add(b); } }
   function footStones(g, w, d, bz, key) { const r = mulberry(key), c = ['#a8967a', '#978468', '#b8a88b'], put = (x, z, al) => { const q = .19 + r() * .16, m = sph(q, c[r() * 3 | 0], x + (r() - .5) * .1, .1, z, g, al ? 1.5 : .8, .8 + r() * .5, al ? .85 : 1.5, true); m.receiveShadow = true; }; for (let x = -w / 2; x <= w / 2 + .1; x += .56) { put(x, bz + d / 2 + .1, 1); put(x, bz - d / 2 - .1, 1); } for (const sx of [-1, 1]) for (let z = -d / 2 + .4; z <= d / 2 - .3; z += .56) put(sx * (w / 2 + .1), bz + z, 0); }
-  function buildHouse(ex, name) {
+  function buildHouse(ex, name, village = false) {
     ex = Object.assign({}, ex, { wall: softC('wall', ex.wall), roofC: softC('roofC', ex.roofC), doorC: softC('doorC', ex.doorC) });
     const g = new Group(); const W = ex.wall, wallM = new MeshLambertMaterial({ map: houseTex(W) });
     const bz = -.6;
@@ -390,7 +391,7 @@ export function island(o) {
     else if (ex.door === 'grid') { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const q = new Mesh(new PlaneGeometry(.38, .4), winMat('#e8f4ff', '#ffe0a0')); q.position.set(-.21 + j * .42, .35 + 1.15 + i * .45, dz + .1); dg.add(q); } }
     sph(.06, '#e9c34a', .4, .35 + 1.0, dz + .12, dg);
     { const dp = new Group(); dp.position.set(-.55, 0, dz + .02); g.add(dp); dg.position.set(.55, 0, -(dz + .02)); dp.add(dg); g.userData.doorPivot = dp; g.userData.doorZ = dz; }
-    const doorLamp = sph(.16, emis('#fff4d0'), .95, .35 + 2.3, dz + .2, g); glowS(.95, .35 + 2.3, dz + .3, 2.2, g);
+    const doorLamp = sph(.16, emis('#fff4d0'), .95, .35 + 2.3, dz + .2, g); if (!village) glowS(.95, .35 + 2.3, dz + .3, 2.2, g);
     /* 窗 */
     for (const sx of [-1.75, 1.75]) {
       const y = .35 + 1.7;
@@ -744,6 +745,7 @@ export function island(o) {
   try { if (Date.now() - (+localStorage.getItem('h3run') || 0) < 7 * 864e5) { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } } catch (_) { }
   runMark(!document.hidden); document.addEventListener('visibilitychange', onRun); window.addEventListener('pagehide', onRun); window.addEventListener('pageshow', onRun);
   const env = makeEnv({ renderer, scene, camera, mobile, townFree, keepOut: KEEP, beachSites, streetTrees: STREET, roads: ROADS, lampSpots: LAMPSP });
+  const updateVillageHomes = villageHomes({parent:env.terrain,H,colliders:env.colliders,walls,buildHouse,glowS,box,cyl,sph,winMat,bloom});
   for (const c of env.colliders) solidC.push(c);
   const campAt = campPlace({ scene, H, SEATS, solidC });   /* 西灘營火：座位和漂流木 */
 
@@ -1529,6 +1531,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !l.userData.pool; }   /* 地上的光已經算進路燈光圖，不用再疊光圈 */
    
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
+    updateVillageHomes(camera.position);
     hideTiny(dt); lean.update(dt, ch); if (glowB) glowB.sync();
     env.see(S.cam.x, S.cam.y + .2, S.cam.z, S.mode === 'walk' && !pc && !fvOn ? 1 - fpK : 0);
     env.update(dt, me.x, me.z, S.camD || S.dist); { const hid = []; if (fpK < .5 && !pc && !fvOn) for (const p of people) if (p !== me && p.grp && p.grp.visible && Math.hypot(p.x - camPos.x, p.z - camPos.z) < 1.2) { p.grp.visible = false; hid.push(p.grp); }   /* 鏡頭剛好退到別人身上：那個人這一格先不畫 */

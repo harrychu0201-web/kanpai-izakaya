@@ -3733,6 +3733,19 @@ def sc_islandbig(b, base):
         i3_wait(c, '新版大島')
         if not c.page.evaluate("!!(HOME3.env&&HOME3.env.stats&&Object.keys(HOME3.env.stats).length>20)"):
             raise AssertionError('新版大島的花草樹木模型沒有載進來')
+        villages = c.page.evaluate("""() => {
+          const t = HOME3.env.terrain;
+          const houses = t.children.filter(g => /^village-/.test(g.name));
+          const detailed = houses.filter(g => g.children.some(m =>
+            m.isMesh && m.geometry.index?.count > 3000 && m.material.vertexColors));
+          return {count: houses.length, detail: detailed.length,
+            walls: houses.filter(g=>g.children.some(m=>m.material?.map && m.isMesh)).length,
+            blocked: houses.filter(g=>!HOME3.blockedAt(g.position.x,g.position.z)).map(g=>g.name),
+            routes: [[-169,-68],[-148,-211],[164,-123],[159,4],[0,-305]]
+              .map(([x,z])=>HOME3.H(x,z)>0 && HOME3.walkTo(x,z))};
+        }""")
+        if villages != dict(count=16, detail=16, walls=16, blocked=[], routes=[True]*5):
+            raise AssertionError('村屋外觀、碰撞或路線異常 %s' % villages)
         c.page.evaluate("HOME3.setQ(0)")
         for name, x, z, floor in [('沙灘', -4, 34, None), ('碼頭', 10, 51, .3), ('小丘頂', -17, -124, None)]:
             c.page.evaluate("HOME3.walkTo(%s,%s)" % (x, z)); t0 = time.time(); worst = 0

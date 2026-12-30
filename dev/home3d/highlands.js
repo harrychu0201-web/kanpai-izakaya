@@ -168,63 +168,6 @@ export function scenery(parent,H,random,pathD,colliders,put){
       if(j%2===0)part(stone,u,y+h*.78,v,.096,.075,.093,color,a,0,.8);
     }
   }
-  const lots=[
-    [[-9,-4],[4,-9],[-5,9],[7,7]],
-    [[-4,-9],[-10,0],[-7,7],[9,4]],
-    [[-9,-4],[4,-9],[10,0],[-4,9]],
-    [[-10,0],[9,-4],[9,4],[-7,7]]
-  ];
-  villages.forEach(([a,b],i)=>{
-    for(const [dx,dz] of lots[i]){
-      const x=a+dx,z=b+dz,y=H(x,z),angle=Math.atan2(-dx,-dz);
-      const wall=pick([0xffdda4,0xffedc7,0xe9c695]),wood=0x785039;
-      const roof=new T.Color([0xb95739,0x735549,0x527871,0x517798][i]).multiplyScalar(1+.16*Math.sin(x*13));
-      function beam(u,v,w,s,h,d,c,tilt=0){
-        part(box,x+u*Math.cos(angle)+w*Math.sin(angle),y+v,z+w*Math.cos(angle)-u*Math.sin(angle),s,h,d,c,angle,tilt);
-      }
-      beam(0,.3,0,5,5.5,4,wall);
-      beam(0,0,0,5.15,.56,4.15,0x988267);
-      for(const side of [-1,1]){
-        beam(side*1.46,3.54,0,3.37,.23,5,roof,-side*.45);
-        beam(side*2.34,1.52,2.05,.18,3,.19,wood);
-        beam(side*2.47,1.5,-1.91,.19,3,.19,wood);
-        beam(side*2.51,.48,0,.14,.32,4,wood);
-        beam(side*2.51,2.78,0,.14,.21,4,wood);
-        beam(side*2.54,1.63,0,.16,1.29,1.76,wood);
-        beam(side*2.64,1.63,0,.05,1.09,1.57,0x99bdb6);
-        beam(side*2.68,1.63,0,.05,1.12,.09,wood);
-        beam(side*2.68,1.63,0,.05,.08,1.65,wood);
-        beam(side*2.68,2.36,0,.51,.13,2.01,roof);
-        beam(side*2.68,.96,0,.49,.13,1.99,wood);
-        beam(side*1.48,.94,2.23,1.43,.21,.4,0x916440);
-        for(let j=-1;j<=1;j++){
-          beam(side*1.48+j*.36,1.1,2.27,.35,.18,.3,0x658741);
-          beam(side*1.48+j*.36,1.22,2.28,.17,.15,.16,j===0?0xf1a267:0xffecbd);
-        }
-        for(let j=0;j<4;j++){
-          const u=.6+j*.64;
-          beam(side*u,4.39-u*.482,0,.088,.09,5.02,roof.clone().multiplyScalar(.76),-side*.45);
-        }
-        beam(side*1.48,1.64,2.08,1.13,1.29,.12,wood);
-        beam(side*1.48,1.65,2.16,.93,1.06,.06,0x98bdba);
-        beam(side*1.48,1.65,2.2,.07,1.14,.05,wood);
-        beam(side*1.48,1.65,2.2,1.04,.07,.05,wood);
-      }
-      for(let j=0;j<6;j++)beam(0,3.1+j*.19,0,4.83-j*.8,.21,3.99,wood);
-      beam(0,4.31,0,.26,.25,5.08,wood);
-      beam(0,1.14,2.07,1.24,2.26,.18,wood);
-      beam(0,1.66,2.18,.81,.69,.07,0xe5cd85);
-      beam(0,1.66,2.24,.055,.71,.06,wood);
-      beam(.43,1.08,2.23,.115,.12,.12,0xffcf74);
-      beam(-1.55,3.98,-.79,.61,1.62,.61,0x8f6653);
-      beam(-1.55,4.79,-.79,.78,.19,.78,0x624638);
-      beam(0,1.65,-2.05,2.38,1.18,.15,wood);
-      for(let j=-1;j<=1;j++)beam(j*.74,1.65,-2.15,.63,.99,.07,0x779b93);
-      beam(0,.12,2.37,1.66,.26,.8,0xa18361);
-      beam(0,2.45,2.34,1.85,.16,.97,roof);
-      colliders.push([x,z,2.95]);
-    }
-  });
   // 山稜密林與平原零散樹叢各用獨立群落，保留眺望鎮中心的扇形視野。
   const planted=[];
   for(const [a,b,r,n] of [[-166,-146,45,48],[-119,-268,48,65],[137,-228,52,56],[171,-170,35,38],[98,-296,37,38],[-60,-341,33,38],[-172,-16,22,16],[35,-355,22,40],[-73,-243,31,49],[39,-246,26,43],[-23,-286,25,40],[49,-312,24,33],[-172,-91,22,12],[185,-69,18,14]]){
