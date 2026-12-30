@@ -836,8 +836,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   function updateSwimmer(p,dt,t){
     p.depth=bay(p.x,p.z)&&!p.pose ? Math.max(0,WL-p.y) : 0;
     p.swim=p.depth>(p.swim?1.06:1.15);
+    if(!p.swim)p.lift=0;
     if(p.swim){
-      p.y=Math.max(p.y,WL-1.14+.04*Math.sin(t*3));
+      p.lift=((p.lift||0)+((p.moving ? .13 : 0)-(p.lift||0))*Math.min(1,dt*7));
+      p.y=Math.max(p.y,WL-1.14+p.lift+.04*Math.sin(t*3));
       p.stroke=(p.stroke||0)+dt*(p.moving?5.5:2.6);
     }
   }
