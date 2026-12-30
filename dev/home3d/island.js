@@ -71,6 +71,7 @@ const IX = 46, IZ = 34;                 // 草地半寬、半深
 const SAND = 7;                         // 草地外面的沙灘寬
 const IXE = 70;                         // 東邊草地的邊界（2026/11/29 往東擴建；以後有新東西繼續加大這個值）
 const CX = (IXE - IX) / 2, HX = (IX + IXE) / 2;   // 擴建後整座島的中心 x、半寬
+const FASHION = { x: 48, z: -24 };
 const STALL = { x: 15, z: -7.6 };        // 小賣部（鎮中心）
 const ROADS = [                         // [x1,z1,x2,z2]，寬 4
   [-74,0,-36,0],[-74,-18,-36,-18],[-74,16,-36,16],[-74,-35,-74,16],
@@ -479,13 +480,14 @@ export function island(o) {
   // 櫻川小徑的海洋館與廣場小賣部共用木作、燈具和招牌。
   const MUSEUM = { x:-48, z:-7.6 };
   function storefront(site, sea) {
+    const fashion=site===FASHION;
     const g = new Group(), wood = sea ? '#225565' : '#83492e', cream='#ffedc7';
     g.position.set(site.x, 0, site.z); scene.add(g); g.userData.shopG = 1;
     const w=sea?7:5.4, side=w/2-.16;
     box(w+.3,.2,4.6,'#cfb69a',0,.1,-.63,g);
     box(w,3.45,2.8,sea?'#99d6ce':'#f7cd87',0,1.8,-1.43,g);
     box(w,.25,4.7,wood,0,3.46,-.62,g);
-    tileGable(g,sea?'#287b89':'#b95335',w+.68,2.55,1.4,3.58,-.62);
+    tileGable(g,sea?'#287b89':fashion?'#47776d':'#b95335',w+.68,2.55,1.4,3.58,-.62);
     for(const s of [-1,1]){
       box(.26,3.34,.26,wood,s*side,1.78,1.12,g);
       box(.44,.45,.44,'#bda88d',s*side,.39,1.12,g);
@@ -494,7 +496,7 @@ export function island(o) {
       for(const y of [2.28,2.82]) cyl(.14,.14,.08,wood,x,y,1.54,g);
       glowS(x,2.55,1.61,1.7,g);
     }
-    const sign = new Mesh(new PlaneGeometry(3.2,.77),new MeshBasicMaterial({map:signTex(sea?'海洋博物館':'小賣部'),transparent:true}));
+    const sign = new Mesh(new PlaneGeometry(3.2,.77),new MeshBasicMaterial({map:signTex(sea?'海洋博物館':fashion?'服飾店':'小賣部'),transparent:true}));
     sign.position.set(0,3.63,2.11); g.add(sign);
     box(3.4,.91,.16,wood,0,3.63,2,g);
     if(sea){
@@ -514,6 +516,33 @@ export function island(o) {
           sph(.048,'#bdebee',fx+.39*s,y+.2,1.27,g);
         }
         box(1.97,.17,.48,cream,x,.49,1.25,g);
+      }
+    } else if(fashion){
+      // 木框櫥窗、條紋遮雨棚和兩側的吊掛樣衣。
+      for(let i=0;i<14;i++){
+        const x=(i-6.5)*.37,c=i%2?cream:'#72a696';
+        box(.37,.1,2.14,c,x,3.11,1,g).rotation.x=.22;
+        box(.37,.28,.09,c,x,2.78,2.03,g);
+      }
+      box(1.44,2.65,.18,wood,0,1.5,.22,g);
+      box(1.16,2.38,.1,'#558677',0,1.49,.36,g);
+      box(.94,1.35,.1,cream,0,1.84,.44,g);
+      sph(.084,'#e2b557',.41,1.08,.53,g);
+      for(const q of [-1,1]){
+        const x=q*1.62, cloth=q<0?'#c56152':'#58829b';
+        box(1.62,2.53,.26,wood,x,1.6,.14,g);
+        box(1.43,2.06,.08,'#ffdfaa',x,1.65,.32,g);
+        box(1.65,.17,.79,wood,x,.56,.48,g);
+        box(1.41,.052,.05,wood,x,2.44,.54,g);
+        cyl(.032,.032,.31,wood,x,2.31,.54,g);
+        for(const side of [-1,1]){
+          box(.57,.055,.06,wood,x+side*.23,2.09,.54,g).rotation.z=-side*.38;
+          box(.26,.49,.19,cloth,x+side*.389,1.8,.55,g).rotation.z=side*.43;
+        }
+        box(.68,.89,.23,cloth,x,1.56,.55,g);
+        box(.32,.11,.25,cream,x,1.97,.55,g);
+        for(let j=0;j<3;j++)sph(.039,cream,x,1.8-j*.21,.69,g);
+        for(let j=0;j<2;j++)box(.84,.13,.44,j?cream:cloth,x,.72+j*.135,.52,g);
       }
     } else {
       for(let i=0;i<14;i++){
@@ -554,10 +583,10 @@ export function island(o) {
       sph(.06,'#a24d40',0,1.78,1.018,g,1,.45,.36);
       sph(.13,cream,0,1.48,.87,g);
     }
-    walls.add(sea?'museum':'stall',g);
+    walls.add(sea?'museum':fashion?'fashion':'stall',g);
     g.userData.counter=true;
   }
-  storefront(STALL,false); storefront(MUSEUM,true);
+  storefront(FASHION,false); storefront(STALL,false); storefront(MUSEUM,true);
   /* 樹、路燈、長椅、海邊 */
   const solids = [];   // 擋路的方塊 [x1,z1,x2,z2]
   /* 可以坐／躺的位置（2026/12/02）：{x,z 屁股（躺下是腳）的位置, y 座面高, hd 面向, k 'sit'|'lie', ax,az 起身後站的地方} */
@@ -568,7 +597,7 @@ export function island(o) {
   if (own || D.pot) solidC.push([POT[0], POT[1], .5]);
   houseObjs.forEach(h => { solids.push([h.x - HW / 2 - .2, h.z - (h.f === 2 ? -.6 : .6) - HD / 2 - .2, h.x + HW / 2 + .2, h.z - (h.f === 2 ? -.6 : .6) + HD / 2 + .2]); });
   SHOPS.forEach(s => solids.push([s.x - 3.5, s.z - 3, s.x + 3.5, s.z + 2.4]));
-  for(const [site,r] of [[STALL,2.7],[MUSEUM,3.5]]) solids.push([site.x-r,site.z-2.85,site.x+r,site.z+1.53]);
+  for(const [site,r] of [[FASHION,2.7],[STALL,2.7],[MUSEUM,3.5]]) solids.push([site.x-r,site.z-2.85,site.x+r,site.z+1.53]);
   solidC.push([0, 0, 3.6]);
   solidC.push([49, 8, 4.6]); solids.push([65.3, .3, 65.7, .7], [65.3, 3.3, 65.7, 3.7]);
   bench(41.8, 8, Math.PI / 2); bench(55.8, 8, -Math.PI / 2); bench(52, -2.6, 0);
@@ -704,7 +733,7 @@ export function island(o) {
   const LOTS = [];   // 房子、店的前院、碼頭：不長草、不種東西
   houseObjs.forEach(h => { const sg = h.f === 2 ? -1 : 1, za = h.z - sg * 3.4, zb = h.z + sg * 5.2; LOTS.push([h.x - HW / 2 - 1.6, Math.min(za, zb), h.x + HW / 2 + 1.6, Math.max(za, zb)]); });
   SHOPS.forEach(s => LOTS.push([s.x - 3.9, s.z - 3.3, s.x + 3.9, s.z + 4.4]));
-  LOTS.push([MUSEUM.x-4,MUSEUM.z-3.3,MUSEUM.x+4,MUSEUM.z+4.9],[STALL.x - 3, STALL.z - 3.3, STALL.x + 3, STALL.z + 2.2], [PIER[0] - .6, PIER[1] - 3, PIER[2] + .6, PIER[3] + 1], [43.5, 1.5, 54.5, 14.5], [64, -1, 67, 5]);
+  LOTS.push([FASHION.x-3,FASHION.z-3.3,FASHION.x+3,FASHION.z+4.4],[MUSEUM.x-4,MUSEUM.z-3.3,MUSEUM.x+4,MUSEUM.z+4.9],[STALL.x - 3, STALL.z - 3.3, STALL.x + 3, STALL.z + 2.2], [PIER[0] - .6, PIER[1] - 3, PIER[2] + .6, PIER[3] + 1], [43.5, 1.5, 54.5, 14.5], [64, -1, 67, 5]);
   KEEP.push(...FBS, [6.5, -3.45, 1.4]);
   const onRoad = (x, z, m) => { for (const [x1, z1, x2, z2] of ROADS) { if (x > Math.min(x1, x2) - RW2 - .3 - m && x < Math.max(x1, x2) + RW2 + .3 + m && z > Math.min(z1, z2) - RW2 - .3 - m && z < Math.max(z1, z2) + RW2 + .3 + m) return true; } return false; };
   function townFree(x, z, m) { if (onRoad(x, z, m)) return false; if (Math.hypot(x, z) < PLAZA_R + .6 + m) return false; for (const b of LOTS) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; for (const b of solids) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; for (const c of solidC) if (Math.hypot(x - c[0], z - c[1]) < c[2] + m) return false; for (const c of beachSites) if (Math.hypot(x-c[0],z-c[1]) < c[2]+m) return false; for (const c of KEEP) if (Math.hypot(x - c[0], z - c[1]) < c[2] + m) return false; return true; }
@@ -959,7 +988,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     <path d="M-74 -35V16H84V-35Z" fill="#e6d8a6"/>
     ${PATHS.map(p=>'<polyline points="'+p.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#fce5ab" stroke-width="2.2" stroke-dasharray="4 2"/>').join('')}
     ${ROADS.map(([x,z,u,v])=>'<path stroke="#fff2cf" stroke-width="3" d="M'+x+' '+z+'L'+u+' '+v+'"/>').join('')}
-    ${[...HOUSES,...SHOPS].map(h=>'<path fill="'+(h.own?'#c4694c':'#a87a50')+'" d="M'+h.x+' '+(h.z-4)+'l4 4v4h-8v-4Z"/>').join('')}
+    ${[...HOUSES,...SHOPS,FASHION].map(h=>'<path fill="'+(h.own?'#c4694c':'#a87a50')+'" d="M'+h.x+' '+(h.z-4)+'l4 4v4h-8v-4Z"/>').join('')}
     <circle r="5" fill="#7dbdb8" stroke="#fffaf0"/><path d="M10 38v17" stroke="#805338" stroke-width="4"/>
     ${trailStops.map(([x,z],i)=>`<g transform="translate(${x} ${z})" data-trail="${i}" style="cursor:pointer"><title>步行到${trailNames[i]}</title><rect x="-32" y="-15" width="64" height="25" rx="9" fill="#385b48" stroke="#fff7de"/><text fill="#fff7de" font-size="16" font-weight="bold" text-anchor="middle" y="3">${trailNames[i]}</text></g>`).join('')}
     ${CABINS.map((h,i)=>`<g transform="translate(${h.x} ${h.z})" data-cabin="${i}" style="cursor:pointer"><title>步行到${h.name}</title><circle r="11" fill="transparent"/><path fill="#905031" stroke="#fff2cf" stroke-width="1.3" d="M-5 0L0 -5L5 0V5H-5Z"/></g>`).join('')}
@@ -977,7 +1006,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     selected=i;
     book.querySelectorAll('button[data-dest]').forEach((b,j)=>b.classList.toggle('chosen',i===j));
     const homes=houseObjs.filter(h=>!h.own && (h.z < -35 ? 2 : h.x < -36 ? 1 : h.x > 60 ? 3 : 0)===i);
-    book.querySelector('.route').innerHTML='<div>'+stops[i][3]+(i===1||i===0?'<button class="nbTrip" data-counter="'+(i?'museum':'stall')+'">'+(i?'海洋博物館':'小賣部')+'</button>':'')+(homes.length?' · '+homes.map(h=>'<button class="nbTrip" data-house="'+houseObjs.indexOf(h)+'">'+esc(h.label)+'</button>').join(' '):'')+'</div><button data-walk>帶路</button><button data-jump>快速前往</button>';
+    book.querySelector('.route').innerHTML='<div>'+stops[i][3]+(i===1||i===0?'<button class="nbTrip" data-counter="'+(i?'museum':'stall')+'">'+(i?'海洋博物館':'小賣部')+'</button>':'')+(i===0&&own?'<button class="nbTrip" data-counter="fashion">服飾店</button>':'')+(homes.length?' · '+homes.map(h=>'<button class="nbTrip" data-house="'+houseObjs.indexOf(h)+'">'+esc(h.label)+'</button>').join(' '):'')+'</div><button data-walk>帶路</button><button data-jump>快速前往</button>';
   }
   book.onclick=e=>{
     const b=e.target.closest('[data-dest],[data-cabin],[data-trail],button');
@@ -1061,10 +1090,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   }
   function setMode(m) { S.mode = m; setTimeout(joyRest, 0); closeCard(); S.tgt = null; pan.classList.toggle('on', m === 'edit'); hudBtns(); info.style.display = m === 'edit' ? 'none' : ''; if (m === 'edit') { drawPan(); S.distT = 14; S.pitchT = .5; S.yawT = myHouse.f === 2 ? Math.PI : 0; } else { S.distT = CAM0.d; S.pitchT = CAM0.p; save(); } }
   /* 捏角色：開一個全畫面的編輯器（自己的 WebGL），開著的時候島先不畫 */
-  function openAv(first) {
+  function openAv(first,shop=false) {
     if (S.avEd || !own || !AV_ON) return; closeCard && closeCard();
-    S.avEd = avatarEditor({ root, av: D.av, seed: 'me:' + (o.me.name || ''), first, test: !!o.test,
-      onSave: av => { S.avEd = null; D.av = av; try { cb.save && cb.save(D, true); cb.avatarChanged?.(); } catch (_) { } setAv(me, av); toast && toast(first ? '角色捏好了！之後可以到右上選單的「角色」再改' : '角色已儲存'); },
+    S.avEd = avatarEditor({ root, av: D.av, store: shop ? {today:cb.today,coins:cb.coins,buy:cb.outfitBuy} : null, seed: 'me:' + (o.me.name || ''), first, test: !!o.test,
+      onSave: av => { S.avEd = null; D.av = av; try { cb.save && cb.save(D, true); cb.avatarChanged?.(); } catch (_) { } setAv(me, av); toast && toast(shop?'已穿上並收進衣櫃':first ? '角色捏好了！之後可以到右上選單的「角色」再改' : '角色已儲存'); },
       onClose: () => { S.avEd = null; } });
   }
   if (own && AV_ON && !D.av) setTimeout(() => { if (!S.dead) openAv(true); }, 700);   /* 第一次來島上：先捏角色 */
@@ -1124,11 +1153,16 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const DOORS = houseObjs.map(h => ({ h, face: h.face, inw: h.inw, pivot: h.pivot, kind: h.own ? 'home' : 'npc', ic: h.own ? 'door' : 'bell', label: h.own ? (own ? '開門' : '拜訪') : '按門鈴', name: h.own ? '' : h.label }))
     .concat(SHOPS.map(s => ({ s, face: s.face, inw: s.inw, kind: s.k === 'izakaya' ? 'shop' : 'closed', ic: s.k === 'izakaya' ? 'lamp' : 'sign', label: s.k === 'izakaya' ? '進店' : '導覽', name: s.n })))
     .concat([{ stall: 1, face:{x:MUSEUM.x,z:MUSEUM.z+2.1},inw:-1,kind:'museum',ic:'sign',label:'入館',name:'海洋博物館' },
+      { stall: 1, face:{x:FASHION.x,z:FASHION.z+2.1},inw:-1,kind:'fashion',ic:'cart',label:'試穿',name:'服飾店' },
       { stall: 1, face: { x: STALL.x, z: STALL.z + 2.1 }, inw: -1, kind: 'stall', ic: 'cart', label: '進店', name: '小賣部' }]);
   let nearDoor = null, room = null;
   function doorAct(d) {
     if (!d || S.ent) return;
     if (d.kind === 'npc') { ringBell(d); return; }
+    if(d.kind==='fashion'){
+      if(!own){toast('請回自己的星燈鎮選購');return}
+      S.tgt=null;letGo();openAv(false,true);return;
+    }
     if (d.kind === 'museum'||d.kind==='stall') {
       if(!life){toast('請回自己的星燈鎮參觀');return}
       if(room)return;
@@ -1227,6 +1261,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
   const ctl = {
+    changeOutfit(av) { if(own&&!S.dead)setAv(me,av); },
     pauseOutside() {
       S.indoors = true;
       letGo(); runMark(false); root.classList.remove('czi');

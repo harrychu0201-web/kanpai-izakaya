@@ -1,3 +1,5 @@
+import { item } from './fashion.js';
+import { accessories } from './accessories.js';
 import * as T from 'three';
 const hair = (o) => o.parent.name === 'Head' && !o.material.map && !(o.material.color.r > 0.7 && o.material.color.b < 0.7);
 const upper = (o) => /^(spine|hips)$|Arm$/.test(o.parent.name) && o.name !== 'Throat';
@@ -8,8 +10,8 @@ export function wardrobe(m, d, { p, c }, id) {
   const node = (k) => m.getObjectByName(k),
     sp = node('spine'),
     hip = node('hips');
-  const v = tops.indexOf(p.top),
-    b = bottoms.indexOf(p.bot);
+  const v = tops.indexOf(item(p.top)?.pattern || p.top),
+    b = bottoms.indexOf(item(p.bot)?.pattern || p.bot);
   function change(test, choice, generated = false) {
     if (choice === id) return;
     const parts = (a) => {
@@ -61,7 +63,7 @@ export function wardrobe(m, d, { p, c }, id) {
       }
     } else o.material.color.copy(target).multiplyScalar(k === 'top' && /collar|Obi|Sash|Knot/.test(o.name) ? 1.38 : 1);
   });
-  if (v < 0 && b < 0) return;
+
   const fabrics = [
     ['#ba5343', '#f6dfbb', '#e9b150', '#425a76', '#7896a6'],
     ['#568878', '#f7e9cf', '#dfaa56', '#86553f', '#b37c56'],
@@ -70,8 +72,8 @@ export function wardrobe(m, d, { p, c }, id) {
   ];
   let [top, base, accent] = fabrics[Math.max(0, v)];
   let [, , , pant, hem] = fabrics[Math.max(0, b) % 4];
-  top = c.top || top;
-  pant = c.bot || pant;
+  top = c.top || (p.top === 'varsity' ? '#455986' : p.top === 'sweater' ? '#aa4552' : top);
+  pant = c.bot || (p.bot === 'tennis' ? '#f8e7ba' : pant);
   const shade = (c, f) => new T.Color(c).multiplyScalar(f);
   if (c.bot) hem = shade(pant, 1.48);
 
@@ -99,6 +101,22 @@ export function wardrobe(m, d, { p, c }, id) {
   function line(n, c, pts, r) {
     mesh(n, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), 12, r, 5), c, 0, 0, 0);
   }
+  // 帽簷內的髮束收進帽冠，避免帽帶露出頭髮。
+  if (p.hat)
+    for (const o of node('Head').children) {
+      if (!o.isMesh || o.material.map) continue;
+      o.geometry = o.geometry.clone();
+      const a = o.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        const y = a.getY(i);
+        if (y < 86) continue;
+        const t = Math.min(1, (y - 86) / 15);
+        a.setXYZ(i, a.getX(i) * (1 - 0.25 * t), 86 + 0.6 * (y - 86), a.getZ(i) * (1 - 0.29 * t));
+      }
+      o.geometry.computeVertexNormals();
+    }
+  accessories({ node, mesh, puff, band, line }, p, c);
+  if (v < 0 && b < 0) return;
   const tee = v === 2,
     coat = v === 1,
     hood = v === 0,
@@ -177,9 +195,9 @@ export function wardrobe(m, d, { p, c }, id) {
         );
         puff(sp, accent, q * 0.052, 0.447, 0.24, 0.081, 0.04, 0.025).rotation.z = q * 0.54;
       }
-      puff(u, main, 0, -0.056, 0, 0.113, 0.15, 0.118);
+      puff(u, p.top === 'varsity' ? base : main, 0, -0.056, 0, 0.113, 0.15, 0.118);
       band(u, main, -0.249, 0.362, 0.112, 0.12);
-      puff(u, main, 0, -0.408, 0, 0.12, 0.1, 0.12);
+      puff(u, p.top === 'varsity' ? base : main, 0, -0.408, 0, 0.12, 0.1, 0.12);
       if (tee) {
         band(u, top, -0.383, 0.066, 0.123, 0.123);
         puff(l, 'skin', 0, -0.15, 0, 0.077, 0.213, 0.079);
@@ -217,6 +235,8 @@ export function wardrobe(m, d, { p, c }, id) {
     }
   }
   if (b >= 0 || v >= 0) puff(hip, c.bot || (b < 0 ? '#372f36' : pant), 0, 0.126, 0, 0.342, 0.226, 0.207);
+  if (p.top === 'varsity')
+    for (const side of ['left', 'right']) band(node(side + 'UpperArm'), base, -0.247, 0.34, 0.117, 0.126);
   if (p.top === 'mei' && b >= 0) {
     // 原本長圍裙遮住的腰部需補上同色腰帶，走動時上衣和下身之間才不會露空。
     band(hip, c.top || '#453248', 0.327, 0.227, 0.307, 0.331, 0.704);
@@ -238,6 +258,7 @@ export function wardrobe(m, d, { p, c }, id) {
       mesh(hip, g, c, 0, 0.245 - (t + h / 2) * len, 0).name = 'Skirt';
     }
     skirt(0, 1, pant);
-    skirt(0.89, 0.052, hem);
+    skirt(0.89, 0.052, p.bot === 'tennis' ? '#38766b' : hem);
+    if (p.bot === 'tennis') skirt(0.82, 0.03, '#38766b');
   }
 }

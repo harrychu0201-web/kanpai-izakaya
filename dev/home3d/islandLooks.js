@@ -86,7 +86,7 @@ export async function dress(A, body, mats) {
   if (A.disposed) return A;
   const materials = new Map();
   const tint=c.skin?new Color(c.skin).multiply(new Color(1,1/.74,1/.64)):skinTint(look);
-  const id=JSON.stringify([look,p.hair,p.top,p.bot,c.hair,c.top,c.bot,c.shoe,c.skin]);
+  const id=JSON.stringify([look,p,c.hair,c.top,c.bot,c.shoe,c.skin]);
   const face=model.getObjectByName('Portrait');
   const eyes=p.face===look?face:donor.getObjectByName('Portrait');
   const redraw=p.face!==look||c.eye||['es','ed','eh','ea','bs','bt','bh','ba','ms','mh'].some(k=>f[k]);
