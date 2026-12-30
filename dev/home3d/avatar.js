@@ -516,6 +516,19 @@ function pose(A, moving, t, o2) {
   setRot(R.spine, .03 * w + br * .5, g ? g.twist : 0, 0);
   setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -chinLift - .04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist * .5 : 0), g ? g.roll : 0);
   if (g) { A.body.rotation.set(g.lean, 0, g.sway); A.body.position.set(g.side, A.bodyY - g.drop, 0); }
+  if(o2.swim){
+    const phase=o2.stroke, pull=.5-.5*Math.cos(phase), lean=moving?.61:.12;
+    A.body.rotation.set(0,0,0); A.body.position.set(0,A.bodyY,0);
+    setRot(R.spine,lean,0,.045*Math.sin(phase));
+    setRot(R.head,-lean-chinLift,0,0);
+    for(const [side,k] of [['left',1],['right',-1]]){
+      const kick=Math.sin(phase*2)*k;
+      setRot(R[side+'UpperArm'],0,-k*(1.38-1.62*pull),-k*(.23+.35*pull));
+      setRot(R[side+'LowerArm'],0,-k*(.18+.87*pull),0);
+      setRot(R[side+'UpperLeg'],lean*.85+.32*kick,0,k*.14);
+      setRot(R[side+'LowerLeg'],.34-.28*kick,0,0);
+    }
+  }
   if (A.cons && A.cons.length) solveCons(A);
   /* 眨眼 */
   if (A.face.length) { if (t > A.nextBlink) { A.blinkT = t; A.nextBlink = t + 2 + Math.random() * 3.5; } const bt = A.blinkT !== undefined ? (t - A.blinkT) / .16 : 9; const v = bt < 1 ? Math.sin(bt * Math.PI) : 0; const shut = o2.sleep || o2.joy || v > .45; if (A.eyes) for (const e of A.eyes) e.visible = !shut; for (const f of A.face) { if (f.close >= 0) f.m.morphTargetInfluences[f.close] = o2.sleep ? 1 : v; if (f.joy >= 0) f.m.morphTargetInfluences[f.joy] = o2.joy ? 1 : 0; if (f.fun >= 0) f.m.morphTargetInfluences[f.fun] = o2.joy ? 0 : FACE.smile; } }

@@ -1,5 +1,5 @@
 /* 第一人稱釣魚（2026/12/26 Harry 看樣圖後「都做吧」）：碼頭和睡蓮池共用。
-   視角固定（手指滑不會轉）→ 按住集力、放開甩竿 → 等魚 → 咬餌快按 → 按住往右、放開往左，讓指針留在綠色區 → 魚舉到眼前，收進魚簍或放回去。
+   拖曳瞄準，拋出後可自由環顧→ 按住集力、放開甩竿 → 等魚 → 咬餌快按 → 按住往右、放開往左，讓指針留在綠色區 → 魚舉到眼前，收進魚簍或放回去。
    竿子、浮標、線、水花、海鷗的模型都在這裡；魚在 fishmodels.js，釣到才做、看完就釋放。魚種、機率、收購價在 life.js，不在這裡改。
    F.st：ready → charge → cast → wait → bite → reel → leap → catch（或 lost → ready） */
 import { Group, Mesh, InstancedMesh, Object3D, BufferGeometry, Float32BufferAttribute, MeshLambertMaterial, MeshBasicMaterial, TorusGeometry, SphereGeometry, CylinderGeometry, PlaneGeometry, LatheGeometry, CanvasTexture, SRGBColorSpace, DoubleSide, Vector3, Vector2, Quaternion, Color, Matrix4 } from 'three';
@@ -83,7 +83,10 @@ export function makeFishing({ scene, camera, root, env, life, sound }) {
   function say(s, hey, mid, em) { const k = s + '|' + (em || ''); if (pill._k !== k) { pill._k = k; pill.textContent = s; if (em) { const e = document.createElement('em'); e.textContent = em; pill.appendChild(e); } } pill.classList.toggle('hey', !!hey); pill.classList.toggle('mid', !!mid); show(pill, !!s); }
   function ui() { const s = F ? F.st : ''; show(pw, s === 'charge'); show(pr, s === 'reel'); const big = ['ready', 'charge', 'wait', 'bite', 'reel', 'lost'].includes(s); show(btn, big); btn.classList.toggle('h', s === 'charge' || s === 'reel' && F.hold); btn.classList.toggle('hey', s === 'bite'); txt(btn, { ready: '按住\n甩竿', charge: '放開\n甩出去', wait: '等魚\n咬餌', bite: '拉！', reel: '按住\n收線', lost: '再甩\n一竿' }[s] || ''); show(quit, ['ready', 'wait', 'reel', 'lost', 'catch'].includes(s) && !(s === 'catch' && F.junk)); txt(quit, s === 'catch' ? (A.pond ? '放回池裡' : '放回海裡') : s === 'reel' ? '放棄' : '收竿'); show(keep, s === 'catch'); txt(keep, F && F.junk ? '丟進垃圾桶' : '收進魚簍'); }
   function go(st, m = {}) { F = Object.assign(F || {}, { st, t: 0 }, m); ui(); }
-  const ready = () => { go('ready', { hold: false, p: 0, f: null, junk: null }); say('按住越久，甩得越遠'); };
+  const ready = () => {
+    A.yaw=clamp(Math.atan2(Math.sin(A.yaw),Math.cos(A.yaw)),A.pond?-.52:-1.14,A.pond?.52:1.14);
+    A.dir.copy(A.base).applyAxisAngle(UP,A.yaw); A.view.copy(A.dir);
+    go('ready', { hold: false, p: 0, f: null, junk: null }); say('滑動畫面瞄準，按住越久甩得越遠'); };
   const lose = (s, snap) => { snap ? snd.snap() : snd.lost(); splash(G.fl.position, 10, 1.6); go('lost', { hold: false }); say(s); };
 
   function press() {
@@ -102,15 +105,36 @@ export function makeFishing({ scene, camera, root, env, life, sound }) {
   function take() { if (!F || F.st !== 'catch') return; if (!F.junk) life.keep(F.f); snd.keep(); drop(); ready(); }
   function back() { if (!F || closing) return; if (F.st === 'catch') { if (F.junk) return; go('toss', { lp: G.fish.position.clone() }); say('掰掰～'); return; } if (F.st === 'reel') return lose(F.junk ? '線放掉了' : '把魚放走了'); stop(); }
 
+  let drag=null;
+  el.addEventListener('pointerdown',e=>{
+    if(!F || closing || drag || e.button!==0 || e.target.closest('button'))return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!F || drag?.id!==e.pointerId || closing)return;
+    const rate=2.5/Math.max(300,Math.min(el.clientWidth,el.clientHeight));
+    A.yaw+=(e.clientX-drag.x)*rate;
+    A.pitch=clamp(A.pitch-(e.clientY-drag.y)*rate,-.85,1.16);
+    drag.x=e.clientX;drag.y=e.clientY;
+    if(F.st==='ready'||F.st==='charge'){
+      const limit=A.pond?.52:1.14;
+      A.yaw=clamp(A.yaw,-limit,limit);
+      A.dir.copy(A.base).applyAxisAngle(UP,A.yaw);
+    }
+    A.view.copy(A.base).applyAxisAngle(UP,A.yaw);
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])
+    el.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null});
   btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) { } press(); });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(k, release);
   quit.addEventListener('click', back); keep.addEventListener('click', take); el.addEventListener('contextmenu', e => e.preventDefault());
-  const kd = e => { if (!F || !(e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; if (e.code === 'Escape') back(); else if (F.st === 'catch') take(); else press(); }, ku = e => { if (F && (e.code === 'Space' || e.code === 'Enter')) release(); }, blur = () => release();
+  const kd = e => { if (!F || !(e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; if (e.code === 'Escape') back(); else if (F.st === 'catch') take(); else press(); }, ku = e => { if (F && (e.code === 'Space' || e.code === 'Enter')) release(); }, blur = () => {drag=null;release()};
   document.addEventListener('keydown', kd, true); document.addEventListener('keyup', ku); window.addEventListener('blur', blur);
 
   /* a：{ eye 眼睛位置, dir 水平朝向（單位向量）, wy 水面高, pitch, pond } */
-  function start(a) { if (!G) build(); A = a; closing = false; K = 0; A.bird = rnd(2, 5); root.classList.add('lf-fv', 'lf-fishing'); el.classList.add('on'); G.rip.forEach(m => { m.userData.k = 1; }); G.D.forEach(d => { d.a = 0; }); F = {}; ready(); }
-  function stop() { closing = true; if (G.fish) drop(); F = null; ui(); say(''); }
+  function start(a) { if (!G) build(); A = a; A.base=a.dir.clone(); A.view=a.dir.clone(); A.yaw=0; closing = false; K = 0; A.bird = rnd(2, 5); root.classList.add('lf-fv', 'lf-fishing'); el.classList.add('on'); G.rip.forEach(m => { m.userData.k = 1; }); G.D.forEach(d => { d.a = 0; }); F = {}; ready(); }
+  function stop() { drag=null; closing = true; if (G.fish) drop(); F = null; ui(); say(''); }
   function end() { A = null; closing = false; K = 0; root.classList.remove('lf-fv', 'lf-fishing'); el.classList.remove('on'); [G.rig, G.line, G.fl, G.dr, ...G.rip, ...G.birds].forEach(m => { m.visible = false; }); camera.fov = 38; camera.updateProjectionMatrix(); }
 
   /* ── 規則 ── */
@@ -133,7 +157,7 @@ export function makeFishing({ scene, camera, root, env, life, sound }) {
   function cam(dt, t) {
     if (!A) return false; p0.copy(camera.position); q0.copy(camera.quaternion); K = clamp(K + (closing ? -dt / .4 : dt / .55), 0, 1); if (closing && K <= 0) { end(); return false; }
     const k = ease(K), asp = camera.aspect, tall = asp < 1.25, bob = A.pond ? 0 : Math.sin(t * .9) * .018; right.set(-A.dir.z, 0, A.dir.x);
-    p1.copy(A.eye); p1.y += bob; look.copy(p1).addScaledVector(A.dir, 10); look.y -= Math.tan(A.pitch) * 10; mm.lookAt(p1, look, UP); q1.setFromRotationMatrix(mm); camera.position.lerpVectors(p0, p1, k); camera.quaternion.slerpQuaternions(q0, q1, k); camera.fov = lerp(38, tall ? 64 : 48, k); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    p1.copy(A.eye); p1.y += bob; look.copy(p1).addScaledVector(A.view, 10); look.y -= Math.tan(A.pitch) * 10; mm.lookAt(p1, look, UP); q1.setFromRotationMatrix(mm); camera.position.lerpVectors(p0, p1, k); camera.quaternion.slerpQuaternions(q0, q1, k); camera.fov = lerp(38, tall ? 64 : 48, k); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     const { rig, rm, line, lg, fl, rip, dr, D, birds } = G; if (F && !closing && K >= 1) step(dt); else if (F) F.t += dt; const s = F ? F.st : ''; if (!A) return true;
     rig.position.copy(p1); rig.quaternion.copy(q1); rig.updateMatrixWorld(true); const on = !!F && k > .35; rig.visible = on; const sx = tall ? Math.max(.42, asp * .62) : 1; rm.scale.x = sx;
     /* 竿子：集力往後抬、甩出去往前壓再彈回；收線依拉力彎 */
