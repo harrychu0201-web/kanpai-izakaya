@@ -10163,6 +10163,10 @@ let NOTICE_REMOTE=false,NOTICE_HIST={},NOTICE_DEL={},NOTICE_LOADED=false,NSHOW=n
    the markers are also kept on this device so a deleted built-in notice does not flash up before the database answers */
 try{NOTICE_DEL=JSON.parse(localStorage.getItem('izakaya-notice-del')||'{}')||{}}catch(e){}
 function nkey(id){return String(id).replace(/[.#$\[\]\/]/g,'_')}
+/* 第一次打開遊戲的玩家不跳公告、不亮紅點（2026/12/30）：記下第一次來的時間，只有之後才發的公告會跳。判斷＝這台裝置沒有任何存檔、紀錄和看過公告的記號 */
+let NOTICE_FIRST=0;
+try{NOTICE_FIRST=+localStorage.getItem('izakaya-first')||0;
+  if(!NOTICE_FIRST&&['izakaya-cook-v1','izakaya-rec-v1','izakaya-notice','izakaya-notice-seen'].every(k=>localStorage.getItem(k)===null)){NOTICE_FIRST=Date.now();localStorage.setItem('izakaya-first',String(NOTICE_FIRST))}}catch(e){}
 let NOTICE=noticeAll()[0]||null;
 /* every announcement = the built-in ones above + the ones posted in-game (Realtime Database notice/hist/<id>).
    An in-game entry with the same id as a built-in one overrides it (that is how a built-in one gets edited). */
@@ -10181,7 +10185,7 @@ function noticeIsSeen(id){const v=String(id);return noticeSeenList().includes(v)
 function noticePop(){NOTICE_LOADED=true;if(!HOME||R)return;try{homeDots()}catch(e){}
   if(!document.querySelector('#homeModal .modal')){if(noticeDue()){NAUTOREQ=true;showNotice()}}
   else if(NAUTO&&NSHOW!=null&&NOTICE&&String(NSHOW)!==String(NOTICE.id)&&document.querySelector('#homeModal .notice')){NAUTOREQ=true;showNotice()}}
-function noticeDue(){return !!NOTICE&&!!NOTICE.id&&!noticeIsSeen(NOTICE.id)&&!NOTICE_DEL[nkey(NOTICE.id)]}
+function noticeDue(){return !!NOTICE&&!!NOTICE.id&&!(NOTICE_FIRST&&noticeAt(NOTICE)<=NOTICE_FIRST)&&!noticeIsSeen(NOTICE.id)&&!NOTICE_DEL[nkey(NOTICE.id)]}
 /* announcement reactions: noticevote/<id>/<uid> = 0 (seen) | 1 (like) | -1 (dislike). Only signed-in players are counted; only the author can read the totals (see database.rules.json). */
 let NV={id:null,v:null,st:null};
 async function noticeVoteInit(n){NV={id:String(n.id),v:null,st:null};noticeVoteDraw();if(!CL.api||!CL.user)return;
