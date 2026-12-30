@@ -1506,7 +1506,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (me.moving || pd || pinch || S.yv || S.fp || S.mode !== 'walk' || S.ent || S.seat || S.talk || me.jy || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) { S.idT = 0; S.lookMe = null; }
     else if ((S.idT = (S.idT || 0) + dt) > 4 && !S.lookMe) S.lookMe = { a: Math.atan2(camPos.x - me.x, camPos.z - me.z) };
     /* 鏡頭 */
-    let tx = me.x, tz = me.z; if (S.mode === 'edit') { tx = myHouse.x; tz = myHouse.z + (myHouse.f === 2 ? -1 : 1) * 3.2; }
+    let tx = S.seat?.harbor && camera.aspect<.85 ? 159 : me.x, tz = me.z; if (S.mode === 'edit') { tx = myHouse.x; tz = myHouse.z + (myHouse.f === 2 ? -1 : 1) * 3.2; }
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 8); S.cam.z += (tz - S.cam.z) * Math.min(1, dt * 8); S.cam.y += ((S.mode === 'edit' ? 1.8 : 1.1 + (S.seat ? H(me.x, me.z) : me.y + Math.min(.23,me.depth*.22))) - S.cam.y) * Math.min(1, dt * 4);
     const aspect = cw / ch, dd = S.dist * (aspect < 1.4 ? 1.4 / aspect : 1);
     /* 鏡頭被地形（小丘）或房子擋住就平滑拉近，離開後慢慢退回 */
@@ -1582,7 +1582,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
     distantBoat.visible=Math.hypot(camera.position.x-159,camera.position.z-34)<95;
     if(distantBoat.visible){
-      distantBoat.position.set(167+2*Math.sin(.056*t),WL+.055*Math.sin(t*1.4),60);
+      distantBoat.position.set(166+1.15*Math.sin(.056*t),WL+.055*Math.sin(t*1.4),60);
       distantBoat.rotation.set(.031*Math.sin(t),1.19,.042*Math.cos(1.4*t));
     }
     updateVillageHomes(camera.position);

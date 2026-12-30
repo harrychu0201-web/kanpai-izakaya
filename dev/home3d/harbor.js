@@ -67,7 +67,7 @@ export function harbor({H,WL,bench,seats,box,cyl,sph,glowS,winMat,solidC,sound})
   }
   for(const [dx,dz] of [[-2,10],[2,13],[-1.9,19],[2.1,24],[-2.1,29]])lamp(x+dx,dz,.64);
   // 海岬的小燈塔，位於可走範圍外。
-  const a=x-8.5,b=77;
+  const a=x-7.6,b=77;
   for(let j=0;j<15;j++){
     const u=j*2.4,r=1.45+.45*Math.cos(j*7);
     sph(r,j%2?'#5b5860':'#64555a',a+Math.sin(u)*j*.48,WL+.48-j*.09,b+Math.cos(u)*j*.29,null,1.6,1,1.1,true);
