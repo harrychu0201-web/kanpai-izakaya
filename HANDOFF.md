@@ -2,6 +2,8 @@
 
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
+**Claude · 私訊附圖顯示安全修正（2026-12-30，Harry 同意）**　index.html 只顯示純 base64 的附圖；database.rules.json 同步收緊，需作者貼到 Firebase console 才生效。測試：headless 收件匣點看附圖，改前重現、改後通過；未用真 Firebase 與真機。
+
 **Codex · C78 星燈鎮南岸 · v1194 獲准發布**　南岸涉水游泳、帆船與釣魚瞄準，無回正鍵。dev/home3d/{island,avatar,islandLooks,fishing,seaside}.js，img/home3d-d7af27ad.js。原入口權限不變。
 Proof: Chromium 對照正式 332f6d6f 與 d7af27ad，舊版停在 z53.6，新版手機及桌機尺寸皆游至 z55.11。另測南岸往返、海池釣拖曳和退出。預覽畫面 docs/preview/c78。
 Undone: 實體手機、多人同步、修橋任務全程未測。使用 GitHub 連接器及獨立 Playwright 測試。
