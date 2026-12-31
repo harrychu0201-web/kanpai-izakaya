@@ -57,7 +57,6 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   .walkSheet section{display:flex;align-items:center;gap:8px;padding:13px 0;border-top:1px dashed #cbac81}
   .walkSheet section div{flex:1}.walkSheet b{display:block;font-size:17px}.walkSheet small{display:block;color:#6a6550;font-size:13px}
   .walkSheet img{width:100%;border-radius:13px;margin:10px 0}.walkSheet button.light{background:#eed5ac;color:#563822}
-  .walkSheet [data-walk=woods],.walkSheet [data-walk=post]{background:#974e36}
   .walkSheet [data-walk^=walkTo]{background:#f2dbb6;color:#61432a}
   .walkSheet .pages h2{border-bottom:3px double #c49e61;padding:10px 0}
   .walkSheet main>small{opacity:.85}.walkSheet .pages small{font-size:14px;line-height:1.6}
@@ -67,6 +66,26 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   .walkAction.talkLocal{bottom:calc(max(7%,env(safe-area-inset-bottom)) + 58px);font-size:14px;background:#884b32}
   @media(max-width:520px){.walkSheet nav{gap:5px}.walkSheet button{padding:9px 11px;font-size:14px}.walkSheet nav button{padding:7px 9px}.walkSheet main{padding:10px 13px}.walkSheet h2{font-size:18px}.walkSheet .pages section:has([data-walk^=walkTo]) div{min-width:100%}}
   .walkSheet button:disabled{opacity:.52}.walkSheet button,.walkSheet a{touch-action:manipulation}
+  `;
+  style.textContent+=`
+  .walkSheet{background:rgba(18,32,38,.63);font-family:system-ui,sans-serif}
+  .walkSheet article{width:min(94%,700px);background:#fff9ea;box-shadow:0 18px 44px #24180655;border:1px solid #cfb28b;scrollbar-color:#b48e65 #f9edd5}
+  .walkSheet header{padding:10px 18px;color:#ffe1a4;background:#305a50;border-bottom:3px solid #deae67}
+  .walkSheet header h2{color:#fff3d5;letter-spacing:.09em;font-size:20px}
+  .walkSheet header h2:before{content:"✦";margin-right:9px;color:#f3c175}
+  .walkSheet button,.walkSheet a,.walkAction{border-radius:14px;box-shadow:inset 0 -2px 0 #34251623}
+  .walkSheet header button{background:#23473e;border:1px solid #98b5a5;padding:7px 14px}
+  .walkSheet main>nav{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 8px;margin:0 0 6px}
+  .walkSheet main>nav button{flex:none;white-space:nowrap;background:#f0e3c9;color:#674d34;padding:10px 14px}
+  .walkSheet main>nav button[aria-pressed=true]{background:#954c35;color:#fff8e2}
+  .walkSheet main>small{color:#72654e;font-size:13px}
+  .walkSheet .pages{margin-top:10px}
+  .walkSheet .pages section{padding:13px 2px;gap:10px;border-color:#cfb28b}
+  .walkSheet .pages section b{color:#61422a;margin-bottom:3px}
+  .walkSheet .pages section button{min-height:39px}
+  .walkSheet button:focus-visible{outline:3px solid #db9348;outline-offset:1px}
+  @media(max-height:480px){.walkSheet main>nav{gap:5px}.walkSheet main>nav button{padding:9px 9px;font-size:14px}}
+  @media(max-width:520px){.walkSheet header h2{font-size:17px}.walkSheet header{padding:8px 12px}.walkSheet article{max-height:93%}.walkSheet .pages section{font-size:14px}.walkSheet main>nav button{padding:10px 12px}}
   `;
   const panel=document.createElement('div'),act=document.createElement('button');
   panel.className='walkSheet';act.className='walkAction';act.type='button';panel.hidden=act.hidden=true;root.append(style,panel,act);
@@ -180,7 +199,8 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
       if(blocked(x,z,.3)){village('門口暫時走不過去。');return true}
       if(S.seat)standUp();land.ride(0);close();
       me.x=me.lx=x;me.z=me.lz=z;me.y=H(x,z);me.swim=me.diving=false;S.fp=false;S.tgt=null;S.lookMe=null;
-      S.cam.set(x,me.y+1,z);S.camD=null;S.yaw=S.yawT=yaw;S.pitch=S.pitchT=.24;S.dist=S.distT=6;
+      S.cam.set(x,me.y+1,z);S.camD=null;S.yaw=S.yawT=yaw+[.27,-.43,.29,-.29][n];
+      S.pitch=S.pitchT=.19;S.dist=S.distT=[9.4,8.3,8.4,8.2][n];
       return true;
     }
     if(k==='country'||k==='refresh'){village();return true}
@@ -220,6 +240,8 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     S.tgt=null;letGo();closeCard();talkLocal.hidden=act.hidden=true;panel.hidden=false;
     panel.innerHTML='<article role="dialog" aria-label="旅行手帳"><header><h2>星燈鎮旅行手帳</h2>'+btn('close','關閉')+'</header><main><nav>'+btn('woods','林野拾光')+btn('post','信箱'+(forest.unread()?' ✉ '+forest.unread():''))+btn('country','四季生活')+btn('ride1','腳踏車')+btn('ride2','騎馬')+btn('ride0','步行')+btn('route','散步')+btn('snap','拍照')+btn('album','相簿')+btn('weather',['隨天氣','晴天','小雨','薄霧'][weather])+'</nav><small></small><div class="pages"></div></main></article>';
     panel.querySelector('small').textContent=own&&!memory?'手帳保存在這台裝置的瀏覽器，最多十張照片。':'這次散步的記錄只會暫存。';
+    panel.querySelector(album?'[data-walk=album]':'[data-walk=route]').setAttribute('aria-pressed','true');
+    panel.querySelector('article').scrollTop=0;
     const pages=panel.querySelector('.pages');
     if(!album&&seen.size){
       const note=document.createElement('p');
@@ -247,7 +269,12 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   panel.onclick=e=>{
     if(e.target===panel)return close();
     const b=e.target.closest('[data-walk]');if(!b)return;
-    const k=b.dataset.walk;if(forest.action(k)||interact(k))return;
+    const k=b.dataset.walk;
+    if(['country','post','woods'].includes(k)){
+      panel.querySelectorAll('main>nav button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+      panel.querySelector('article').scrollTop=0;
+    }
+    if(forest.action(k)||interact(k))return;
     if(k==='album'||k==='route')return open(k==='album');
     if(k==='weather'){weather=(weather+1)%4;b.textContent=['隨天氣','晴天','小雨','薄霧'][weather];return}
     if(k.startsWith('pin')){
@@ -340,7 +367,42 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   // 旅人白天沿四村和山路旅行，夜裡到觀星台。離開視野才換站。
   let friend=null,at=-1,greeted=false;
   const neighbors=[];
-  function visit(t,h,sky){
+  // A short walk, then a pause. Freeze the route during conversation.
+  function wander(person,site,i,side,zOffset,dt,t,sky){
+    const cx=site.x+side*(i?1.1:1.48),cz=site.z+zOffset;
+    if(person.place!==site||person.gone||Math.hypot(person.x-cx,person.z-cz)>2.1){
+      person.place=site;person.pause=1.7+i*.85;person.stepIndex=i;
+      person.x=person.lx=cx;person.z=person.lz=cz;
+      person.goal=null;person.wasNear=false;
+    }
+    person.gone=false;person.moving=false;
+    const d=Math.hypot(me.x-person.x,me.z-person.z);
+    if(d<2.42||sky===2){
+      person.hd2=Math.atan2((d<2.42?me.x:site.x)-person.x,(d<2.42?me.z:site.z)-person.z);
+      person.pause=1.4;person.goal=null;
+    }else if(person.goal){
+      const dx=person.goal.x-person.x,dz=person.goal.z-person.z,r=Math.hypot(dx,dz);
+      const step=Math.min(r,dt*(.72+.09*i));
+      const x=person.x+dx*step/Math.max(.001,r),z=person.z+dz*step/Math.max(.001,r);
+      if(r<.02||blocked(x,z,.19)){
+        person.goal=null;person.pause=2.8+1.5*(1+Math.cos(person.stepIndex*7.13));
+      }else{
+        person.x=x;person.z=z;person.ph=(person.ph||0)+step*7;person.moving=true;
+      }
+    }else{
+      person.pause-=dt;
+      if(person.pause<=0){
+        const j=++person.stepIndex;
+        const x=cx+side*.72*Math.cos(j*2.64),z=cz+.49*Math.sin(j*1.63);
+        if(!blocked(x,z,.21)&&Math.abs(H(x,z)-H(person.x,person.z))<.42)person.goal={x,z};
+        else person.pause=1.25;
+      }else person.hd2=Math.atan2(site.x-person.x,site.z-person.z)+.21*Math.sin(t*.69+i);
+    }
+    person.y=H(person.x,person.z);
+    return d;
+  }
+  function visit(t,h,sky,dt){
+    for(const p of [friend,neighbors[1],neighbors[2]])if(p?.wv>0)p.wv=Math.max(0,p.wv-dt);
     const stopsNow=schedule(h);
     for(let i=1;i<=2;i++){
       if(forest.caller===i){neighbors[i]??=newFriend(i===1?'w07':'w05');forest.putVisitor(neighbors[i]);continue}
@@ -352,10 +414,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
       }
       const person=neighbors[i]??=newFriend(i===1?'w07':'w05');
       const side=i===1?-1:1;
-      const x=site.x+side*(1.1+.54*Math.sin(t*.43+i)),z=site.z+(i===1?.75:2.34);
-      person.gone=false;person.moving=Math.abs(x-person.x)>.002;
-      person.x=x;person.z=z;person.y=H(x,z);person.ph=t*5;
-      const close=Math.hypot(x-me.x,z-me.z)<2.4;
+      const close=wander(person,site,i,side,i===1?.75:2.34,dt,t,sky)<2.4;
       if(close&&!person.wasNear){person.wv=1.2;toast(visitors[i]+'　'+(forest.greet(i)||'打開手帳的「四季生活」聊聊天。'))}
       person.wasNear=close;
     }
@@ -371,13 +430,8 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
       greeted=false;return;
     }
     if(!friend)friend=newFriend();
-    friend.gone=false;friend.grp.visible=friend.sh.visible=true;
-    const phase=t*.52,walk=sky===2?0:Math.sin(phase);
-    const x=p.x+1.48+walk*.54,z=p.z+(at===0?.85:1.58);
-    friend.moving=Math.abs(x-friend.x)>.003&&Math.abs(x-friend.x)<1;
-    friend.x=x;friend.z=z;friend.y=H(x,z);
-    if(friend.moving)friend.ph=t*6;
-    const d=Math.hypot(me.x-x,me.z-z);
+    friend.grp.visible=friend.sh.visible=true;
+    const d=wander(friend,p,0,1,at===0?.85:1.58,dt,t,sky);
     if(d<2.8&&!greeted&&!flight){
       greeted=true;friend.wv=1.2;
       const line=sky===2?'雨停以前，陪我在這裡躲一下吧。':[
@@ -392,7 +446,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     const auto=[1,1,1,2,1,3,1,1][Math.floor(Date.now()/1200000)%8];
     const sky=weather||auto;
     forest.homeVisit(free&&!S.ent&&!flight&&!aboard);
-    skyTick(t,h,sky,me.x,me.y,me.z);visit(t,h,sky);mist.hidden=sky!==3;drops.visible=sky===2;
+    skyTick(t,h,sky,me.x,me.y,me.z);visit(t,h,sky,dt);mist.hidden=sky!==3||me.diving;drops.visible=sky===2&&!me.diving;
     if(drops.visible){
       drops.position.set(me.x,me.y+3,me.z);
       for(let i=1;i<points.length;i+=3){points[i]-=dt*10;if(points[i]<-9)points[i]+=18}

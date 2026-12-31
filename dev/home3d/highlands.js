@@ -228,6 +228,22 @@ export function scenery(parent,H,random,pathD,colliders,put){
       part(stone,x,y+h*.83,z,.082,.057,.084,c,0,.15,.75);
     }
   }
+  // 每棟房子兩側的低矮植栽。沿既有屋腳布置，不佔入口與道路。
+  for(const [k,[x0,z0]] of villages.entries()){
+    const hues=[0xed8564,0xb7adf4,0xffbd4e,0xf49fb6];
+    for(let j=0;j<26;j++){
+      const a=tau*(j+.21*field())/26,r=6.8+field()*6.1;
+      const x=x0+Math.sin(a)*r,z=z0+Math.cos(a)*r;
+      if(pathD(x,z)<1.97)continue;
+      for(let m=0;m<5;m++){
+        const u=x+field()*1.46,v=z+field()*.76,h=H(u,v);
+        if(h<-.1||pathD(u,v)<1.8)continue;
+        const s=.14+field()*.22;
+        part(stone,u,h+s*.29,v,s*1.29,s*.74,s, m%2?0x5d8646:0x92a650,a,.13,.68);
+        if(m%2===0)part(stone,u,h+s*1.09,v,.114,.087,.112,m?hues[k]:0xffedc6,a,.18,.68);
+      }
+    }
+  }
   // 低木欄沿谷側落差起伏；橫木取兩根立柱的實際高度。
   function fence(a,b,n){
     let prev;

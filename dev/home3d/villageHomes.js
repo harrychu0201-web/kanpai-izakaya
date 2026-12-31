@@ -45,6 +45,56 @@ function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom},shop) {
     beam(1.67,.54,.11,0,3.44,2.3,wood);
     for(let j=-1;j<=1;j++)beam(.22,.22,.07,j*.39,3.44,2.39,ivory).rotation.z=Math.PI/4;
   }
+  // 小閣樓的窗框、屋簷與藤蔓共用既有近景批次。
+  const oak='#603e32',gold='#d79854',light=winMat('#ffda94','#ffb45a');
+  if(shop||variant){
+    const cx=shop?0:kind%2?1.24:-1.24;
+    const w=shop?.91:.68;
+    for(let k=-5;k<=5;k++){
+      const h=1.61-.121*Math.abs(k);
+      beam(w*.184,h,1.36,cx+k*w*.18,3.62+h*.5,1.29,k%2?'#b5754c':'#c18559');
+    }
+    for(const sign of [-1,1]){
+      const x=cx+sign*w*.55;
+      const pitch=-sign*Math.atan(.75/w);
+      beam(Math.hypot(w,.75)*1.15,.14,1.84,x,4.95,1.32,accent).rotation.z=pitch;
+      beam(Math.hypot(w,.75)*1.18,.125,.14,x,4.95,2.26,ivory).rotation.z=pitch;
+      for(let k=0;k<4;k++)beam(.061,.074,1.76,cx+sign*w*(.15+.28*k),5.34-.21*k,1.34,wood).rotation.z=pitch;
+    }
+    beam(.16,.15,1.98,cx,5.39,1.34,oak);
+    beam(w*1.21,.94,.11,cx,4.25,2,oak);
+    beam(w*1.04,.79,.08,cx,4.26,2.075,light);
+    beam(.064,.81,.06,cx,4.27,2.143,oak);
+    beam(w*1.13,.055,.07,cx,4.33,2.15,oak);
+    beam(w*1.47,.11,.38,cx,3.78,2.11,wood);
+    beam(.19,.19,.05,cx,4.91,2.025,gold).rotation.z=Math.PI/4;
+  }
+  for(const side of [-1,1]){
+    const x=side*2.56;
+    beam(.15,2.99,.19,x,1.85,1.64,wood);
+    beam(.12,.94,.15,x-side*.31,2.94,1.75,wood).rotation.z=side*.73;
+    const hue=['#ed8064','#a8a0de','#f6b342','#f095a8'][kind];
+    const n=shop?13:variant?6:9;
+    for(let j=0;j<n;j++){
+      const y=3.34-j*.164,u=x-side*(.085+.18*Math.sin(j*.82+side));
+      const leaf=sph(.137,j%2?'#497249':'#72954a',u,y,1.94,g,1.44,.71,.7);
+      leaf.rotation.z=side*(j%2?.41:-.53);
+      if(j%3===1)sph(.087,j%2?ivory:hue,u-.114*side,y-.076,2.04,g,1,.98,.77);
+    }
+    if(shop){
+      const u=side*2.19;
+      beam(.93,.35,.64,u,.42,2.89,wood);
+      for(const y of [.34,.56])beam(.99,.061,.7,u,y,2.89,gold);
+      for(let j=-3;j<=3;j++){
+        const h=.69+.14*Math.cos(j*2+kind);
+        sph(.146,j%2?'#497e51':'#8ba654',u+j*.122,h,2.96,g,.9,1.47,.95);
+        sph(.109,j%3?hue:ivory,u+j*.122,h+.164,3.03,g,1.04,.86,.97);
+      }
+      beam(.059,.53,.06,1.09*side,2.12,3.13,oak);
+      for(const y of [2.14,2.35])beam(.367,.024,.366,1.09*side,y,3.13,wood);
+      beam(.053,.23,.055,1.09*side,1.86,3.13,accent);
+    }
+  }
   // 背面與山牆也有窗、遮雨板、斜撐，從村外進來先看見的是這一面。
   for(const side of [-1,1]){
     const x=side*2.72;
@@ -237,7 +287,10 @@ export function villageHomes({parent,H,colliders,walls,buildHouse,glowS,...tools
     house.position.set(x,H(x,z),z);
     house.name='village-'+kind+'-'+j;
     parent.add(house);
-    glowS(.95,2.65,1.82,2.2,house);
+    if(j===0){
+      for(const d of [-1,1])glowS(d*1.09,2.25,3.36,1.68,house,'#ffbe6b');
+      glowS(0,4.26,2.26,2.02,house,'#ffd08b');
+    }else glowS(.95,2.65,1.82,2.2,house);
     const close=house.children.find(m=>m.material===detail);
     close.visible=false;
     walls.add(house.name,house);

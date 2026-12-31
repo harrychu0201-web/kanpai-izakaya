@@ -49,7 +49,7 @@ function reef(scene,H){
   const batches=[coral,weed,star,shell,rock].map(m=>{
     const b=new T.InstancedMesh(m.geometry,m.material,196);b.frustumCulled=false;group.add(b);return b;
   });
-  const fish=Array.from({length:12},(_,j)=>{
+  const fish=Array.from({length:3},(_,j)=>{
     const m=shape((B,E)=>{
       const c=['#ff8844','#ffe37c','#6ad8d7'][j%3];
       E(c,0,0,0,.312,.179,.09);for(const side of [-1,1]){
@@ -59,7 +59,10 @@ function reef(scene,H){
       }
       E('#fff6d7',-.059,0,0,.055,.175,.102);
       for(const d of [-1,1])E('#222b40',.168,.045,.068*d,.032,.032,.015);
-    });group.add(m);return m;
+    });
+    const school=new T.InstancedMesh(m.geometry,m.material,4);
+    school.frustumCulled=false;school.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    group.add(school);return school;
   });
   const roof=new T.Mesh(new T.PlaneGeometry(124,124),new T.ShaderMaterial({
     side:T.DoubleSide,
@@ -109,11 +112,21 @@ function reef(scene,H){
     bubbles.position.set(x,y,z);
     for(let j=1;j<dust.length;j+=3){dust[j]+=.35*dt;if(dust[j]>9.5)dust[j]-=19}
     geo.attributes.position.needsUpdate=true;
-    fish.forEach((m,j)=>{
-      const a=Math.floor(j/4)*2.1+(j%4)*.22+t*.24,r=3.48+Math.floor(j/4)*1.37+.61*Math.sin(j*13.9);
-      const u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;
-      const h=Math.min(-1.52,y+1+Math.sin(t*.71+Math.floor(j/4))*.69+.23*Math.cos(j*4));
-      m.visible=H(u,v)<h-.36;m.position.set(u,h,v);m.rotation.y=-a-Math.PI*.5+.14*Math.sin(5*t+j);
+    fish.forEach((school,k)=>{
+      school.count=0;
+      for(let j=0;j<4;j++){
+        const id=k*4+j,phase=t*(.20+k*.028)+k*2.1;
+        const a=phase+j*.215+.071*Math.sin(t*.73+id);
+        const r=3.48+k*1.37+.63*Math.sin(id*13.9)+.31*Math.sin(t*.67+id*.37);
+        const u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;
+        const h=Math.min(-1.52,y+1+Math.sin(t*.71+k)*.69+.32*Math.cos(j*4+t*.91));
+        if(H(u,v)>=h-.36)continue;
+        stamp.position.set(u,h,v);
+        stamp.rotation.set(0,-a-Math.PI*.5+.21*Math.sin(5*t+id),.09*Math.cos(t+id),'YXZ');
+        stamp.scale.setScalar(.69+.141*j);stamp.updateMatrix();
+        school.setMatrixAt(school.count++,stamp.matrix);
+      }
+      school.instanceMatrix.needsUpdate=true;
     });
   }
   return {group,tick,dispose(){group.removeFromParent();group.traverse(m=>{m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})}};
@@ -122,11 +135,12 @@ export function roaming({scene,env,root,S,me,H,toast,blocked}){
   let bed=null,target=0,depth=0,shore={x:165,z:35},waterDepth=0,ready=false;
   const ui=document.createElement('div');
   ui.style.cssText='position:absolute;right:3%;top:30%;z-index:13;display:grid;gap:5px;justify-items:end;pointer-events:none;font:bold 14px system-ui;color:#fff';
-  ui.innerHTML='<style>.seaControls button,.seaControls span{font:bold 14px system-ui;background:#134d58e8;color:#fff5d8;padding:10px 12px;border:1px solid #fff1ce99;border-radius:20px}.seaControls button{cursor:pointer;pointer-events:auto}.seaControls [hidden]{display:none!important}@media(max-height:470px){.seaControls{top:21%!important;gap:3px!important}.seaControls button,.seaControls span{padding:6px 10px;font-size:13px}}</style><span></span><button>下潛</button><button>往上游</button><button>浮出水面</button><button>回岸</button>';
+  ui.innerHTML='<style>.seaControls button,.seaControls span{font:bold 14px system-ui;background:#134d58e8;color:#fff5d8;padding:10px 12px;border:1px solid #fff1ce99;border-radius:20px}.seaControls button{cursor:pointer;pointer-events:auto}.seaControls [hidden]{display:none!important}@media(max-height:470px){.seaControls{top:21%!important;gap:3px!important}.seaControls button,.seaControls span{padding:6px 10px;font-size:13px}}.seaControls span{background:#122f3ac9;border-color:transparent}.seaControls button:disabled{opacity:.48}.seaControls button:last-child{color:#54381f;background:#ffdfab}.seaControls button:active{transform:scale(.96)}</style><span></span><button>下潛</button><button>往上游</button><button>浮出水面</button><button>回岸</button>';
   ui.className='seaControls';root.append(ui);
   for(const e of ['pointerdown','touchstart','wheel'])ui.addEventListener(e,event=>event.stopPropagation());
   const label=ui.querySelector('span'),[down,up,top,back]=ui.querySelectorAll('button');
   const seaFog=new T.FogExp2('#197587',.083),ceiling=new T.Color('#228ca7');
+  let prevX,prevZ;
   function reset(){depth=target=0;me.diving=false;if(bed)bed.group.visible=false}
   function change(d){
     if(!ready||waterDepth<2.35)return;
@@ -141,6 +155,8 @@ export function roaming({scene,env,root,S,me,H,toast,blocked}){
     me.swim=false;me.depth=0;S.cam.set(me.x,me.y+1,me.z);S.camD=null;toast('回到岸邊了。');
   };
   function tick(dt,t,active){
+    const travelled=prevX==null?0:Math.min(.33,Math.hypot(me.x-prevX,me.z-prevZ));
+    prevX=me.x;prevZ=me.z;
     const level=env.water.position.y+.02;
     waterDepth=level-H(me.x,me.z);
     ready=active&&!S.seat&&!S.ent&&!me.pose&&!me.air;
@@ -160,11 +176,16 @@ export function roaming({scene,env,root,S,me,H,toast,blocked}){
       const slope=gradient(H,me.x,me.z);
       me.climbing=slope.grade>.73;
       if(me.climbing){
-        S.lookMe=null;me.climbAngle=slope.heading;me.grip=(me.grip||0)+(me.moving?dt*5.4:0);
+        S.lookMe=null;me.climbAngle=slope.heading;me.incline=Math.atan(slope.grade);
+        me.grip=(me.grip??.52)+(me.moving?travelled*Math.min(2.24,Math.hypot(1,slope.grade))*3.21:0);
       }
     }
     const wet=ready&&me.swim;
-    ui.style.display=wet||me.climbing?'grid':'none';
+    if(!wet&&!me.climbing){
+      if(ui.style.display!=='none')ui.style.display='none';
+      return;
+    }
+    ui.style.display='grid';
     down.hidden=!wet||waterDepth<2.35;up.hidden=top.hidden=!wet||!target;
     down.disabled=target>=waterDepth-1.42;back.hidden=!wet||!shore;
     const msg=me.climbing?'攀爬中 · '+Math.round(me.y)+' m':me.diving?regions[sector(me.x,me.z)]+' · '+depth.toFixed(1)+' m':waterDepth<2.35?'往深水處游':'可以下潛';

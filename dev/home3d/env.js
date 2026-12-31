@@ -716,6 +716,10 @@ export function makeEnv(o) {
     const mixA = (k, out) => out.setRGB(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t));
     mixA(1, SKYU.uTop.value); mixA(2, SKYU.uMid.value); mixA(3, SKYU.uHor.value); mixA(4, SKYU.uGrd.value); mixA(5, SKYU.uSunC.value);
     const night = lerp(a[8], b[8], t); nightNow = night;
+    const afterglow=smoothstep(15.4,17.8,h)*(1-smoothstep(17.8,19.35,h));
+    SKYU.uHor.value.lerp(cA.setRGB(1.36,.56,.26),.34*afterglow);
+    SKYU.uMid.value.lerp(cA.setRGB(.58,.29,.49),.26*afterglow);
+    SKYU.uSunC.value.lerp(cA.setRGB(1.32,.74,.39),.25*afterglow);
     const sd = sunDirOf(h), md = moonDirOf(h); SKYU.uSun.value.copy(sd); SKYU.uMoon.value.copy(md); SKYU.uNight.value = smoothstep(.3, .9, night); SKYU.uSunK.value = smoothstep(-.12, .05, sd.y);
     /* 主光：白天是太陽、晚上是月光（量化成 15 分鐘一格，陰影不會一直重算） */
     const useMoon = night > .55, dir = useMoon ? md : sd; const key = (useMoon ? 'm' : 's') + Math.round(h * 4);
@@ -723,7 +727,7 @@ export function makeEnv(o) {
     sun.color.copy(SKYU.uSunC.value); sun.intensity = lerp(a[6], b[6], t) * (useMoon ? 1 : 1);
     if (useMoon) sun.color.setRGB(.62, .72, 1);
     hemi.color.set(a[7][0]).lerp(cB.set(b[7][0]), t); hemi.groundColor.set(a[7][1]).lerp(cB.set(b[7][1]), t); hemi.intensity = lerp(a[7][2], b[7][2], t);
-    scene.fog.color.copy(SKYU.uHor.value).lerp(SKYU.uMid.value, .25).multiplyScalar(1.1); fogNight = night; scene.fog.density = TT.fog * (1 + night * .6);
+    scene.fog.color.copy(SKYU.uHor.value).lerp(SKYU.uMid.value, .25+.11*night).multiplyScalar(1.1); fogNight = night; scene.fog.density = TT.fog * (1 + night * .6);
     scene.environmentIntensity = lerp(.55, .2, night); waterMats.forEach(w => w.envMapIntensity = lerp(.55, .35, night)); WATERU.uDay.value = 1 - night * .7; WATERU.uDusk.value = smoothstep(16.4, 17.5, h) * (1 - smoothstep(18.2, 19.1, h));
     const gl = lerp(1, .32, night); if (grassField) grassField.material.uniforms.uLight.value.setRGB(gl * lerp(1, .8, night), gl * lerp(1, .88, night), gl); impMats.forEach(m => m.uniforms.uLight.value.setRGB(gl * .95, gl, gl * (1 + night * .25)));
     cloudMat.color.setRGB(lerp(2.3, .22, night), lerp(2.3, .25, night), lerp(2.35, .38, night));
