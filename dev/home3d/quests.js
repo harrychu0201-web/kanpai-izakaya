@@ -345,19 +345,19 @@ export function makeQuests(C) {
   const yawTo = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
   function near() {
     if (T || busy > .2) return null; const L = [], put = (x, z, r, label, fn, pick) => { const d = dMe(x, z); if (d < r) L.push([d, { label, fn, pick }]); };   /* pick：用「拾取」功能鍵 */
-    if (s('pier') < 1) put(8.7, 52.3, .75,   /* 範圍小、看過就不再出現：棧橋前端本來就是釣魚的地方 */ '👀 看看壞掉的棧橋', () => say(null, ['（外面這段整個塌了，板子漂得到處都是）', '（牌子上寫著：修理中，馬上好。字有點抖）', '（遠遠的海面上停著一艘貨船，進不來）', () => { set('pier', 1); }]));
-    if (s('pier') === 6) put(9, 51.4, 3.2, rep ? `🔨 再敲一下（${rep}／${RN}）` : '🔨 一起修棧橋', hammer);
-    if (!f('stone')) put(...STONE, 2.3, '✨ 撿起會發光的石頭', () => { flag('stone'); burst(STONE[0], H(...STONE) + .3, STONE[1], ['#8ff0c4', '#e9fff4'], 14, 1, 2); say(null, ['（握在手心裡，涼涼的，像在呼吸一樣一亮、一暗）', ...(s('pier') === 2 ? [] : ['（好漂亮。說不定有人會喜歡）'])]); }, 1);
-    if (!f('hat')) put(SIGN[0], SIGN[1], 2.3, '👒 拿下路牌上的帽子', () => { flag('hat'); say(null, ['（黃色的帽子，帽帶上寫著「小光」）']); }, 1);
-    if (s('letter') === 0) put(...LETTER, 2, '✉️ 撿起沙灘上的信', () => { set('letter', 1); say(null, ['（信封泡過水，字都暈開了）', '（收件人還認得出來：白鳥麗子 小姐）', '（寄件人那邊糊掉了。聞起來，有一點舊書的味道）']); }, 1);
-    if (s('lamp') === 1) LAMPS.forEach((p, i) => { if (!f('l' + i)) put(p[0], p[1], 2.4, '🏮 把燈扶正', () => lampFix(i)); });
-    if (s('board') === 1) put(...byBoard(-.4, .4), 2.9, bt === 2 ? '🙃 轉回來' : '🔨 幫忙扶著', boardHit);
-    if (s('foot') === 2) put(...PLOT, 2.8, '🌷 把花種回去', plant);
-    if (s('fish') === 1 && dusk()) put(10.6, 52.3, 1.3, '🌅 坐在棧橋前面看海', fishShow);
-    if (s('photo') === 1) SHOTS.forEach((x, i) => { if (f(x.k)) return; put(x.at[0], x.at[1], 3.4, `📷 好像是第 ${i + 1} 張照片`, () => shoot(x, i)); });
-    if (s('parcel') === 1) for (const d of C.doors()) if (d.h && d.h.npc && BOX.some((b, i) => !f('k' + i))) put(d.face.x, d.face.z, 2.4, `📦 問問${DOORN[d.h.npc] || ''}：是你的包裹嗎？`, () => askDoor(d.h.npc));
-    if (feastOn() && O.feast) put(FEAST[0], FEAST[1] + 1.1, 6.4, s('feast') ? '🍢 一起坐一下' : '🍢 坐下來一起吃', () => { if (mySeat) C.sitOn(mySeat); say(null, s('feast') ? [['taizo', '來啦。坐。'], ['reiko', '今天的浪，節拍比較慢。'], '（有人幫你盛了一碗湯）'] : feastTalk()); });
-    for (const id in act) { const p = act[id]; if (!p.gone && p.T && p.T.seat == null && !p.path) { const d = dMe(p.x, p.z); if (d < 2.5) L.push([d + 9, { label: `💬 跟${WHO[id].n}聊聊`, fn: () => talk(p) }]); } }
+    if (s('pier') < 1) put(8.7, 52.3, .75,   /* 範圍小、看過就不再出現：棧橋前端本來就是釣魚的地方 */ ['eye', '看看', '看看壞掉的棧橋'], () => say(null, ['（外面這段整個塌了，板子漂得到處都是）', '（牌子上寫著：修理中，馬上好。字有點抖）', '（遠遠的海面上停著一艘貨船，進不來）', () => { set('pier', 1); }]));
+    if (s('pier') === 6) put(9, 51.4, 3.2, rep ? ['hammer', `敲 ${rep}／${RN}`, `再敲一下（${rep}／${RN}）`] : ['hammer', '修橋', '一起修棧橋'], hammer);
+    if (!f('stone')) put(...STONE, 2.3, ['pick', '拾取', '撿起會發光的石頭'], () => { flag('stone'); burst(STONE[0], H(...STONE) + .3, STONE[1], ['#8ff0c4', '#e9fff4'], 14, 1, 2); say(null, ['（握在手心裡，涼涼的，像在呼吸一樣一亮、一暗）', ...(s('pier') === 2 ? [] : ['（好漂亮。說不定有人會喜歡）'])]); }, 1);
+    if (!f('hat')) put(SIGN[0], SIGN[1], 2.3, ['pick', '拾取', '拿下路牌上的帽子'], () => { flag('hat'); say(null, ['（黃色的帽子，帽帶上寫著「小光」）']); }, 1);
+    if (s('letter') === 0) put(...LETTER, 2, ['pick', '拾取', '撿起沙灘上的信'], () => { set('letter', 1); say(null, ['（信封泡過水，字都暈開了）', '（收件人還認得出來：白鳥麗子 小姐）', '（寄件人那邊糊掉了。聞起來，有一點舊書的味道）']); }, 1);
+    if (s('lamp') === 1) LAMPS.forEach((p, i) => { if (!f('l' + i)) put(p[0], p[1], 2.4, ['lamp', '扶正', '把燈扶正'], () => lampFix(i)); });
+    if (s('board') === 1) put(...byBoard(-.4, .4), 2.9, bt === 2 ? ['turn', '轉回來'] : ['hammer', '幫忙', '幫忙扶著'], boardHit);
+    if (s('foot') === 2) put(...PLOT, 2.8, ['grass', '種花', '把花種回去'], plant);
+    if (s('fish') === 1 && dusk()) put(10.6, 52.3, 1.3, ['sit', '看海', '坐在棧橋前面看海'], fishShow);
+    if (s('photo') === 1) SHOTS.forEach((x, i) => { if (f(x.k)) return; put(x.at[0], x.at[1], 3.4, ['camera', '比對', `好像是第 ${i + 1} 張照片`], () => shoot(x, i)); });
+    if (s('parcel') === 1) for (const d of C.doors()) if (d.h && d.h.npc && BOX.some((b, i) => !f('k' + i))) put(d.face.x, d.face.z, 2.4, ['box', '問包裹', `問問${DOORN[d.h.npc] || ''}：是你的包裹嗎？`], () => askDoor(d.h.npc));
+    if (feastOn() && O.feast) put(FEAST[0], FEAST[1] + 1.1, 6.4, s('feast') ? ['sit', '坐一下', '一起坐一下'] : ['dango', '一起吃', '坐下來一起吃'], () => { if (mySeat) C.sitOn(mySeat); say(null, s('feast') ? [['taizo', '來啦。坐。'], ['reiko', '今天的浪，節拍比較慢。'], '（有人幫你盛了一碗湯）'] : feastTalk()); });
+    for (const id in act) { const p = act[id]; if (!p.gone && p.T && p.T.seat == null && !p.path) { const d = dMe(p.x, p.z); if (d < 2.5) L.push([d + 9, { label: ['chat', '聊聊', `跟${WHO[id].n}聊聊`], fn: () => talk(p) }]); } }
     L.sort((a, b) => a[0] - b[0]); return L.length ? L[0][1] : null;
   }
   function shoot(x, i) {

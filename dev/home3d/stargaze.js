@@ -2,6 +2,7 @@
    晚上看望遠鏡：拖曳找星座，對準停一下就連成線，收進旅行手帳，四季各三個。白天看望遠鏡：看整個鎮，找自己家。
    躺野餐墊：鏡頭轉向天空，看到流星點一下許願。流星照時鐘算，一起躺著的朋友看到同一顆。
    星座位置用真的赤經（小時）、赤緯（度）投影，形狀和實際天空一樣。 */
+import { fkdock } from './fkey.js';
 import * as T from 'three';
 import {HUT} from './summit.js';
 import {TOWER} from './startower.js';
@@ -51,12 +52,11 @@ export function stargaze({root,S,me,camera,H,home,hour,life,save,toast,sound}){
   function V3(...p){return new T.Vector3(...p)}
   function open(season){
     if(scope)return;
-    const night=isNight(),hud=document.createElement('div'),cv=document.createElement('canvas'),off=document.createElement('button'),cap=document.createElement('div'),css=document.createElement('style');
-    hud.className='tripHud starHud';off.type='button';off.className='walkAction';off.textContent='離開望遠鏡';
+    const night=isNight(),hud=document.createElement('div'),cv=document.createElement('canvas'),cap=document.createElement('div'),css=document.createElement('style');
+    hud.className='tripHud starHud';
     css.textContent=`.islandTrip > :not(canvas):not(.tripHud):not(:has(canvas)){visibility:hidden!important}.starHud{position:absolute;inset:0;z-index:91;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.starHud canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    .starHud .walkAction{left:auto;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));transform:none;min-height:46px}
     .starHud .cap{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:min(23%,250px);color:#fff3d6;font:15px/1.55 system-ui;pointer-events:none;text-shadow:0 1px 4px #000a}.starHud .cap b{display:block;font-size:21px;color:#ffe09a}.starHud .cap small{display:block;margin-top:5px;font-size:14px;color:#c9d3df}`;
-    cap.className='cap';hud.append(css,cv,cap,off);root.classList.add('islandTrip');root.append(hud);
+    cap.className='cap';hud.append(css,cv,cap);const off=fkdock(hud)('leave');off.set('door','離開','離開望遠鏡');root.classList.add('islandTrip');root.append(hud);
     const g=cv.getContext('2d'),keys=new Set();
     scope={night,hud,g,cv,x:0,y:0,tx:0,ty:0,vx:0,vy:0,t:0,last:0,idle:0,hold:0,cap:'',keys,season,line:null};
     const q=scope;

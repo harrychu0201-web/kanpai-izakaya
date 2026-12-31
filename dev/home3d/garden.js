@@ -93,8 +93,8 @@ export function makeGarden(C) {
   /* 靠近時的按鈕 */
   function near() {
     if (!C.own || A || P || C.carded()) return null; if (Math.hypot(me.x - X, me.z - Z) > 1.9) return null; const p = pot();
-    if (!p) return { label: '🌱 種花', fn: pick }; if (p.w !== day()) return { label: '💧 澆水', fn: () => begin('water') };
-    return p.s >= 3 ? { label: '🌱 種新的', fn: pick } : null;
+    if (!p) return { label: ['grass', '種花'], fn: pick }; if (p.w !== day()) return { label: ['water', '澆水'], fn: () => begin('water') };
+    return p.s >= 3 ? { label: ['grass', '種新的'], fn: pick } : null;
   }
   function pick() { C.card('朝顏的種子', pot() ? '現在這盆會換掉' : '第 6 天開花，早上開得最漂亮', '想種哪一種顏色？', SEEDS.map(([k, n]) => `<button class="h3n" type="button" data-seed="${k}"><i style="display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;margin-right:6px;background:${HUES[k].limb};box-shadow:inset 0 0 0 3px ${HUES[k].edge}"></i>${n}</button>`).join('')); }
   const onSeed = e => { const b = e.target.closest('[data-seed]'); if (b && C.root.contains(b)) sow(b.dataset.seed); }; C.root.addEventListener('click', onSeed);

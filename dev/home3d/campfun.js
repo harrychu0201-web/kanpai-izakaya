@@ -3,6 +3,7 @@
    - 丟木柴：木柴從手上丟出去、落進火裡噴火星，火變大、糰子熟更快；丟太多會「轟」一聲，大家嚇一跳
    - 拍合照：倒數三秒，鏡頭轉到大家前面，拍完交給 index.html 做成相片
    真實構造（木柴）：一段圓木劈成四分之一，外側是粗糙深色樹皮，兩個劈開的平面是淺色木紋，兩端看得到年輪；燒久了從外面開始變黑、發紅、縮小。 */
+import { fkb, fkcss } from './fkey.js';
 import { Group, Mesh, BufferGeometry, BufferAttribute, Points, MeshStandardMaterial, ShaderMaterial, AdditiveBlending, Color, Vector3 } from 'three';
 
 /* 三件事各自的開關（各自一個 commit，要拿掉哪個就關哪個） */
@@ -11,9 +12,8 @@ const ON = {
   wood: true,
   photo: true,
 };
-export const FUNCSS = `.i3camp{display:none;gap:10px;flex-wrap:wrap-reverse;justify-content:flex-end}
-.i3camp.on{display:flex}.i3cb{display:flex;align-items:center;gap:7px;border:3px solid #3a2a1a;border-radius:999px;background:#fff8ea;color:#3a2a1a;font:inherit;font-weight:900;font-size:17px;min-height:50px;padding:0 18px;box-shadow:0 4px 0 #0004;white-space:nowrap;cursor:pointer}
-.i3cb:active{transform:translateY(3px);box-shadow:0 1px 0 #0004}.i3cb.hot{background:#ffd98a}.i3cb.bad{background:#ffb199}.i3cb i{display:flex}.i3cb i b{width:15px;height:15px;border-radius:50%;margin-left:-3px;border:2px solid #3a2a1a}
+export const FUNCSS = `.home3 .i3camp{display:none}.home3 .i3camp.on{display:flex}
+.i3camp .fkb i{display:flex}.i3camp .fkb i b{width:15px;height:15px;border-radius:50%;margin-left:-3px;border:2px solid #8a6040}
 .i3cnt{position:absolute;inset:0;display:flex;align-items:flex-start;padding-top:10px;box-sizing:border-box;justify-content:center;font-weight:900;font-size:84px;color:#fff;text-shadow:0 4px 0 #3a2a1a,0 0 24px #0009;z-index:40;pointer-events:none}
 .i3flash{position:absolute;inset:0;background:#fff;z-index:41;pointer-events:none;transition:opacity .55s}
 .i3shot>*:not(canvas):not(.i3cnt):not(.i3flash){visibility:hidden!important}`;
@@ -33,10 +33,10 @@ function firewood() {
 
 /* C：{ root, scene, me, H, camp, seat(), sitOn(st), standUp(), toast, busy(), snap(cb, cam), canShoot } */
 export function makeCampFun(C) {
-  const { scene, me, camp } = C, F = camp.F, gy = C.H(F.x, F.z), bar = document.createElement('div'); bar.className = 'i3camp'; C.root.appendChild(bar);
-  const mk = (k, h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'i3cb'; b.dataset.i3 = 'cf' + k; b.innerHTML = h; bar.appendChild(b); return b; };
-  const bD = mk('dango', ''), bW = mk('wood', '🪵 丟木柴'), bP = mk('photo', '📷 拍合照');
-  const bU = mk('up', '🧍 起來'); let dLab = '', shot = null;
+  const { scene, me, camp } = C, F = camp.F, gy = C.H(F.x, F.z), bar = document.createElement('div'); bar.className = 'i3camp fkrow'; fkcss(); C.root.appendChild(bar);
+  const mk = (k, h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fkb'; b.dataset.i3 = 'cf' + k; b.innerHTML = h; bar.appendChild(b); return b; };
+  const bD = mk('dango', ''), bW = mk('wood', fkb('wood', '丟木柴')), bP = mk('photo', fkb('camera', '拍合照'));
+  const bU = mk('up', fkb('up', '起來')); let dLab = '', shot = null;
   /* ── 丟木柴 ── */
   const WG = firewood(), logs = [], fly = []; let cool = 0, boom = 0, size = 1;
   const BN = 130, bs = new Float32Array(BN * 3), BU = { uB: { value: 9 }, uK: { value: 1 } }; for (let i = 0; i < BN; i++) { const a = Math.random() * 6.28, r = Math.pow(Math.random(), 1.6) * 1.25; bs[i * 3] = Math.cos(a) * r; bs[i * 3 + 1] = 1.6 + Math.random() * 4.2; bs[i * 3 + 2] = Math.sin(a) * r; }
@@ -66,7 +66,7 @@ export function makeCampFun(C) {
   function endStick() { if (S) { camp.dropStick(me); S = null; } eat = 0; me.hold = 0; }
   const css = c => '#' + c.getHexString();
   function label() {
-    const s = S ? stage(S.k) : -1, h = !S ? '🍡 烤糰子' : eat > 0 ? '😋 吃…' : `<i>${`<b style="background:${css(camp.cook(S.k))}"></b>`.repeat(3)}</i>吃掉`;
+    const s = S ? stage(S.k) : -1, h = !S ? fkb('dango', '烤糰子') : eat > 0 ? fkb('dango', '吃…') : `<i>${`<b style="background:${css(camp.cook(S.k))}"></b>`.repeat(3)}</i>吃掉`;
     const key = S ? s + '|' + Math.round(S.k * 24) + '|' + (eat > 0) : '-'; if (key === dLab) return; dLab = key; bD.innerHTML = h; bD.classList.toggle('hot', s === 1); bD.classList.toggle('bad', s >= 2);
   }
   /* ── 拍合照 ── */

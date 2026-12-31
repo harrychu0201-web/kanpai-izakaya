@@ -1,3 +1,4 @@
+import { fkdock } from './fkey.js';
 import * as T from 'three';
 import {shape} from './walkScenery.js';
 // 從島上轉入側視小徑，沿用同一個 WebGL context。離開後保留出發點和相機。
@@ -115,10 +116,10 @@ export function wild({sea,root,renderer,life,save,exit}){
   put(new T.Points(geo,new T.PointsMaterial({color:'#efffff',size:.064,transparent:true,opacity:.7})));
   const hud=document.createElement('div');
   hud.style.cssText='position:absolute;inset:0;z-index:91;touch-action:none;cursor:crosshair;color:white;text-shadow:0 2px 4px #152940;text-align:center;font:bold 15px system-ui';
-  hud.innerHTML='<div style="padding:16px 4px 36px;background:linear-gradient(#092534bf,transparent);pointer-events:none"></div><button class="walkAction">回到島上</button>';
+  hud.innerHTML='<div style="padding:16px 4px 36px;background:linear-gradient(#092534bf,transparent);pointer-events:none"></div>';
   const curtain=document.createElement('style');
   curtain.textContent='.islandTrip > :not(canvas):not(.tripHud):not(:has(canvas)){visibility:hidden!important}';
-  hud.className='tripHud';root.classList.add('islandTrip');root.append(curtain,hud);hud.lastChild.onclick=exit;
+  hud.className='tripHud';root.classList.add('islandTrip');root.append(curtain,hud);{const leave=fkdock(hud)('leave');leave.set('door','離開','回到島上');leave.onclick=exit}
   let goal=null,last=0,t=0;
   const keys=new Set(),heroPos=hero.position;
   function key(e){

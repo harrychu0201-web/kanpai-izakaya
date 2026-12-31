@@ -21,7 +21,9 @@ const stops=[
  ['風眠坡','躺一會','樹影底下有張條紋吊床。','風吹過去，樹葉的影子也跟著晃。'],
  ['山頂觀星台','乘風回家','小屋有望遠鏡，野餐墊可以躺。沿木台朝南起飛回家。','從雲下飛回了家。']
 ];
-export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,journalId,restart,camera,renderer,water,foliage,sound}){
+// 走到景點旁的圓鈕：圖示、三個字以內。順序跟 stops 一樣
+const keys=[['grass','餵羊'],['fruit','搖樹'],['wheat','收稻'],['letter','讀信'],['spark','看螢火'],['bath','泡腳'],['fire','烤果子'],['bird','拍鳥'],['lie','躺下'],['wing','滑翔']];
+export function stroll({fk,newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,journalId,restart,camera,renderer,water,foliage,sound}){
   const {sites,wing,skiff,oars}=world;
   const skyTick=skyWalk(wing.parent);
   const species={0:'綿羊',1:'林間粉蝶',2:'稻田粉蝶',3:'海鷗',4:'螢火蟲',7:'山雀'};
@@ -61,10 +63,9 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   }
   const style=document.createElement('style');
   style.textContent=`
-  .walkAction,.walkSheet button,.walkSheet a{font:700 15px/1.35 system-ui;color:#fff9e8;background:#366758;border:0;border-radius:16px;padding:10px 15px;cursor:pointer;text-decoration:none}
-  .walkAction{position:absolute;left:50%;bottom:max(7%,env(safe-area-inset-bottom));transform:translateX(-50%);border:2px solid #ffebbf;box-shadow:0 4px 10px #40231044;z-index:12;white-space:nowrap}
+  .walkSheet button,.walkSheet a{font:700 15px/1.35 system-ui;color:#fff9e8;background:#366758;border:0;border-radius:16px;padding:10px 15px;cursor:pointer;text-decoration:none}
   .walkSheet{position:absolute;inset:0;z-index:65;background:#172f3299;display:grid;place-items:center;color:#533c30;font:15px/1.6 system-ui;touch-action:pan-y}
-  .walkSheet[hidden],.walkAction[hidden]{display:none!important}
+  .walkSheet[hidden]{display:none!important}
   .walkSheet article{width:min(92%,680px);max-height:88%;overflow:auto;overscroll-behavior:contain;border-radius:23px;background:#fff5da;box-shadow:0 12px 44px #2c1a1144;touch-action:pan-y}
   .walkSheet header{position:sticky;top:0;background:#ffedca;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;z-index:1}
   .walkSheet h2{font:bold 21px serif;margin:0;color:#583a26}
@@ -79,7 +80,6 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   .walkSheet .pages section{flex-wrap:wrap}.walkSheet section div{min-width:125px}
   .walkSheet nav button{padding:8px 12px}
   .walkSheet .pages section:has([data-walk^=answer]) button{width:100%}
-  .walkAction.talkLocal{bottom:calc(max(7%,env(safe-area-inset-bottom)) + 58px);font-size:14px;background:#884b32}
   @media(max-width:520px){.walkSheet nav{gap:5px}.walkSheet button{padding:9px 11px;font-size:14px}.walkSheet nav button{padding:7px 9px}.walkSheet main{padding:10px 13px}.walkSheet h2{font-size:18px}.walkSheet .pages section:has([data-walk^=walkTo]) div{min-width:100%}}
   .walkSheet button:disabled{opacity:.52}.walkSheet button,.walkSheet a{touch-action:manipulation}
   `;
@@ -89,7 +89,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   .walkSheet header{padding:10px 18px;color:#ffe1a4;background:#305a50;border-bottom:3px solid #deae67}
   .walkSheet header h2{color:#fff3d5;letter-spacing:.09em;font-size:20px}
   .walkSheet header h2:before{content:"✦";margin-right:9px;color:#f3c175}
-  .walkSheet button,.walkSheet a,.walkAction{border-radius:14px;box-shadow:inset 0 -2px 0 #34251623}
+  .walkSheet button,.walkSheet a{border-radius:14px;box-shadow:inset 0 -2px 0 #34251623}
   .walkSheet header button{background:#23473e;border:1px solid #98b5a5;padding:7px 14px}
   .walkSheet main>nav{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 8px;margin:0 0 6px}
   .walkSheet main>nav button{flex:none;white-space:nowrap;background:#f0e3c9;color:#674d34;padding:10px 14px}
@@ -103,14 +103,12 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   @media(max-height:480px){.walkSheet main>nav{gap:5px}.walkSheet main>nav button{padding:9px 9px;font-size:14px}}
   @media(max-width:520px){.walkSheet header h2{font-size:17px}.walkSheet header{padding:8px 12px}.walkSheet article{max-height:93%}.walkSheet .pages section{font-size:14px}.walkSheet main>nav button{padding:10px 12px}}
   `;
-  const panel=document.createElement('div'),act=document.createElement('button');
-  panel.className='walkSheet';act.className='walkAction';act.type='button';panel.hidden=act.hidden=true;root.append(style,panel,act);
+  const panel=document.createElement('div'),act=fk('walk',3),talkLocal=fk('talk',4);
+  panel.className='walkSheet';panel.hidden=true;root.append(style,panel);
   for(const event of ['pointerdown','touchstart','wheel'])panel.addEventListener(event,e=>e.stopPropagation());
-  const talkLocal=document.createElement('button');
-  talkLocal.type='button';talkLocal.className='walkAction talkLocal';talkLocal.hidden=true;root.append(talkLocal);
   let contact=-1;
   talkLocal.onclick=()=>{
-    if(contact<0||talkLocal.hidden)return;
+    if(contact<0||!talkLocal._s)return;
     const i=contact;
     open();
     if(forest.caller===i){forest.action('welcome');return}
@@ -255,7 +253,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   }
   function open(album=false){
     if(journey||flight||aboard||S.ent||S.mode!=='walk'||S.dead)return;
-    S.tgt=null;letGo();closeCard();talkLocal.hidden=act.hidden=true;panel.hidden=false;
+    S.tgt=null;letGo();closeCard();talkLocal.set('');act.set('');panel.hidden=false;
     panel.innerHTML='<article role="dialog" aria-label="旅行手帳"><header><h2>星燈鎮旅行手帳</h2>'+btn('close','關閉')+'</header><main><nav>'+btn('woods','林野拾光')+btn('post','信箱'+(forest.unread()?' ✉ '+forest.unread():''))+btn('country','四季生活')+btn('ride1','腳踏車')+btn('ride2','騎馬')+btn('ride0','步行')+btn('route','散步')+btn('snap','拍照')+btn('album','相簿')+btn('weather',['隨天氣','晴天','小雨','薄霧'][weather])+'</nav><small></small><div class="pages"></div></main></article>';
     if(own){
       const nav=panel.querySelector('nav');
@@ -358,16 +356,16 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   const pi=Math.PI;
   act.onclick=()=>{
     land.ride(0);
-    if(near===17&&!act.hidden&&!flight&&!aboard){S.tgt=null;letGo();closeCard();stars.open(land.season);return}
+    if(near===17&&act._s&&!flight&&!aboard){S.tgt=null;letGo();closeCard();stars.open(land.season);return}
     if(flight){flight.age=26;return}
     if(aboard||near===10){embark();return}
-    if(near>=13&&!act.hidden){
-      S.tgt=null;letGo();act.hidden=true;
+    if(near>=13&&act._s){
+      S.tgt=null;letGo();act.set('');
       journey=workshop({renderer,root,hour:hour(),season:land.season,state:life,i:near-13,save,exit:back});return;
     }
     if(near===11)return forest.observe();
     if(near===12){open();forest.action('post');return}
-    if(near<0||act.hidden)return;
+    if(near<0||!act._s)return;
     const i=near,p=sites[i],t=S.t;
     S.tgt=null;
     let message=stops[i][3];
@@ -512,26 +510,20 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
         if(d<limit){limit=d;contact=n}
       }
     }
-    talkLocal.hidden=contact<0;
-    if(contact>=0){
-      const text=forest.caller===contact?'迎接'+visitors[contact]:forest.companion===contact?'同行中 · '+visitors[contact]:life.bonds[contact]>=2?'聽'+visitors[contact]+'說故事':'和'+visitors[contact]+'聊聊';
-      if(talkLocal.textContent!==text)talkLocal.textContent=text;
-    }
+    const who=visitors[contact];
+    talkLocal.set(...(contact<0?['']:forest.caller===contact?['home','迎接','迎接'+who]:forest.companion===contact?['walk','同行','同行中 · '+who]:life.bonds[contact]>=2?['story','聽故事','聽'+who+'說故事']:['chat','聊聊','和'+who+'聊聊']));
     if(forest.near>=0)near=11;
     else if(forest.atHome&&near<0)near=12;
     const door=doors.findIndex(d=>Math.hypot(me.x-d.x,me.z-d.z)<1.72);
     if(door>=0)near=13+door;
     if(Math.hypot(me.x-HUT[0],me.z-HUT[1]-4)<1.9)near=17;
     stars.tick(dt,t);
-    act.hidden=!(flight||aboard||free&&near>=0&&!S.seat&&!S.menu&&!S.talk&&!S.ent&&!me.air);
-    if(!act.hidden){
-      const label=flight?'抵達':aboard?'靠岸':near===10?'划船':near===17?'看望遠鏡':near>=13?'進入'+crafts[near-13][0]:near===11?'停下觀察':near===12?'讀家書':near===6&&!diary.fruit?'添柴':stops[near][1];
-      if(act.textContent!==label)act.textContent=label;
-    }
+    const show=flight||aboard||free&&near>=0&&!S.seat&&!S.menu&&!S.talk&&!S.ent&&!me.air;
+    act.set(...(!show?['']:flight?['home','抵達','直接到家']:aboard?['shore','靠岸']:near===10?['boat','划船']:near===17?['scope','望遠鏡','看望遠鏡']:near>=13?['door','進屋','進入'+crafts[near-13][0]]:near===11?['eye','觀察','停下觀察']:near===12?['letter','家書','讀家書']:near===6&&!diary.fruit?['fire','添柴']:[...keys[near],stops[near][1]]));
   }
   return {open,close(){if(stars.on)stars.close();else if(journey)back();else close()},fly,tick,stars,view:()=>stars.view(),tap:()=>stars.wish(),
     get exploring(){return !!journey||stars.night},render(now){if(journey)journey.render(now);else stars.render(now)},
     get speed(){return [1,1.6,1.88][land.mode]},get rideMode(){return land.mode},get mounted(){return !!land.mode},
     get busy(){return !!journey||stars.night||!panel.hidden},get flying(){return !!flight||aboard},get sailing(){return aboard},
-    dispose(){journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);style.remove();panel.remove();talkLocal.remove();act.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
+    dispose(){journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);style.remove();panel.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
 }

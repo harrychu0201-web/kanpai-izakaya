@@ -12,6 +12,7 @@ if git grep -nE "^(<<<<<<<|>>>>>>>) " -- . ; then echo "❌ 檔案裡還有合�
 node tools/syntax_check.js || fail=1
 node tools/lbmerge_test.js || fail=1   # 排行榜上傳合併規則（防止成績被蓋掉）
 node tools/wgsave_test.js || fail=1    # 和果子屋存檔（搬移、讀壞、舊版升級）
+python3 -I tools/check_buttons.py || fail=1    # 星燈鎮的動作按鈕都走 fkey.js
 
 echo "▶ 2/3 sw.js 版本號"
 cur=$(sed -n "s/^const CACHE='izakaya-v\([0-9]*\)'.*/\1/p" sw.js | head -1)

@@ -54,7 +54,7 @@ const CSS = `
 .fv .fvb{right:max(24px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:max(22px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));width:122px;height:122px;border-radius:50%;font-size:22px;line-height:1.25;padding:0;white-space:pre-line}.fv .fvb.h{background:#efc981;transform:scale(.95)}.fv .fvb.hey{background:#efc981;animation:fvhey .28s infinite alternate}@keyframes fvhey{to{transform:scale(1.09)}}
 .fv .fvq{left:max(20px,var(--sa-left,env(safe-area-inset-left,0px)));bottom:max(22px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));border-radius:999px;padding:0 22px;min-height:50px;font-size:17px}
 .fv .fvk{right:max(24px,var(--sa-right,env(safe-area-inset-right,0px)));bottom:max(22px,var(--sa-bottom,env(safe-area-inset-bottom,0px)));border-radius:999px;padding:0 26px;min-height:54px;font-size:19px;background:#efc981}
-.lf-fv .i3hud,.lf-fv .i3joy,.lf-fv .i3info,.lf-fv .i3dock,.lf-fv .h3top,.lf-fv .twtop,.lf-fv .i3door{display:none!important}`;
+.lf-fv .i3hud,.lf-fv .i3joy,.lf-fv .i3info,.lf-fv .i3dock,.lf-fv .h3top,.lf-fv .twtop{display:none!important}`;
 
 /* o：scene, camera, root, env, life（roll／caught／keep）, hour() */
 export function makeFishing({ scene, camera, root, env, life, sound }) {

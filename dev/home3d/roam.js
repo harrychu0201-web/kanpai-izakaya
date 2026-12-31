@@ -1,3 +1,4 @@
+import { fkb, fkcss } from './fkey.js';
 import * as T from 'three';
 import {shape} from './walkScenery.js';
 
@@ -131,14 +132,14 @@ function reef(scene,H){
   }
   return {group,tick,dispose(){group.removeFromParent();group.traverse(m=>{m.geometry?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})}};
 }
-export function roaming({scene,env,root,S,me,H,toast,blocked}){
+export function roaming({fk,scene,env,root,S,me,H,toast,blocked}){
   let bed=null,target=0,depth=0,shore={x:165,z:35},waterDepth=0,ready=false;
   const ui=document.createElement('div');
-  ui.style.cssText='position:absolute;right:3%;top:30%;z-index:13;display:grid;gap:5px;justify-items:end;pointer-events:none;font:bold 14px system-ui;color:#fff';
-  ui.innerHTML='<style>.seaControls button,.seaControls span{font:bold 14px system-ui;background:#134d58e8;color:#fff5d8;padding:10px 12px;border:1px solid #fff1ce99;border-radius:20px}.seaControls button{cursor:pointer;pointer-events:auto}.seaControls [hidden]{display:none!important}@media(max-height:470px){.seaControls{top:21%!important;gap:3px!important}.seaControls button,.seaControls span{padding:6px 10px;font-size:13px}}.seaControls span{background:#122f3ac9;border-color:transparent}.seaControls button:disabled{opacity:.48}.seaControls button:last-child{color:#54381f;background:#ffdfab}.seaControls button:active{transform:scale(.96)}</style><span></span><button>下潛</button><button>往上游</button><button>浮出水面</button><button>回岸</button>';
-  ui.className='seaControls';root.append(ui);
+  // 下潛、往上、浮出是並排長鈕，放在「跳」上面（island.js 把它接進 i3dock）；回岸是圓鈕
+  fkcss();ui.className='seaControls fkrow';ui.style.display='none';root.append(ui);
+  ui.innerHTML='<span class="fknote"></span>'+[['dive','下潛'],['rise','往上'],['sun','浮出']].map(q=>'<button type="button" class="fkb">'+fkb(...q)+'</button>').join('');
   for(const e of ['pointerdown','touchstart','wheel'])ui.addEventListener(e,event=>event.stopPropagation());
-  const label=ui.querySelector('span'),[down,up,top,back]=ui.querySelectorAll('button');
+  const label=ui.querySelector('span'),[down,up,top]=ui.querySelectorAll('button'),back=fk('shore',7);
   const seaFog=new T.FogExp2('#197587',.083),ceiling=new T.Color('#228ca7');
   let prevX,prevZ;
   function reset(){depth=target=0;me.diving=false;if(bed)bed.group.visible=false}
@@ -182,12 +183,12 @@ export function roaming({scene,env,root,S,me,H,toast,blocked}){
     }
     const wet=ready&&me.swim;
     if(!wet&&!me.climbing){
-      if(ui.style.display!=='none')ui.style.display='none';
+      if(ui.style.display!=='none')ui.style.display='none';back.set('');
       return;
     }
-    ui.style.display='grid';
+    ui.style.display='flex';
     down.hidden=!wet||waterDepth<2.35;up.hidden=top.hidden=!wet||!target;
-    down.disabled=target>=waterDepth-1.42;back.hidden=!wet||!shore;
+    down.disabled=target>=waterDepth-1.42;back.set(wet&&shore?'shore':'','回岸','回到岸邊');
     const msg=me.climbing?'攀爬中 · '+Math.round(me.y)+' m':me.diving?regions[sector(me.x,me.z)]+' · '+depth.toFixed(1)+' m':waterDepth<2.35?'往深水處游':'可以下潛';
     if(label.textContent!==msg)label.textContent=msg;
   }

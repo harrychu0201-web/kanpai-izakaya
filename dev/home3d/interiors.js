@@ -13,8 +13,6 @@ export function enterRoom({root,renderer,kind,groups,collection,open,busy,leave}
   .isleRoom{position:absolute;inset:0;z-index:6;pointer-events:auto;touch-action:none;user-select:none;color:#fff;font:bold 15px system-ui}
   .isleRoom aside{position:absolute;border-radius:30px;border:2px solid #fff9;padding:10px 17px;background:#283632db;color:white;font:inherit;box-shadow:0 3px 12px #1224}
   .isleRoom aside{top:12px;left:14px}
-  @media(min-width:561px){.isleRoom .i3key.use{translate:-118% 0}}
-  @media(max-width:560px){.isleRoom .i3key.use{translate:0 -118%}}
   .isleRoom .stick{position:absolute;left:24px;bottom:20px;width:100px;height:100px;border-radius:50%;border:2px solid #fff9;background:#132f3d44;display:grid;place-items:center}
   .isleRoom .stick i{width:43px;height:43px;border-radius:50%;background:#fff9;border:2px solid white}
   .isleRoom small{color:white;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#182933a8;padding:6px 13px;border-radius:20px;white-space:nowrap}

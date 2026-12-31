@@ -1,3 +1,4 @@
+import { fkdock, fkb } from './fkey.js';
 import * as T from 'three';
 import {shape} from './walkScenery.js';
 export const crafts=[
@@ -245,23 +246,24 @@ export function workshop({renderer,root,hour,season,state,i,save,exit}){
   const done=()=>state.handmade.includes(i);
   parts.forEach(m=>m.visible=done());
   const hud=document.createElement('div');hud.className='cabinHud';
-  hud.innerHTML='<style>.atHearth > :not(canvas):not(.cabinHud):not(:has(canvas)){visibility:hidden!important}.cabinHud{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:auto;color:#ffe8bc;background:linear-gradient(#2919239c,transparent 19%,transparent 76%,#251923c9);font:16px/1.5 system-ui;text-align:center}.cabinHud p{max-width:92%;text-shadow:0 1px 4px #23161b;margin:12px}.cabinHud nav{margin-bottom:max(15px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.cabinHud button{padding:10px 13px;font:bold 14px system-ui;color:#59322a;background:#ffe4ae;border:0;border-radius:18px;cursor:pointer}@media(max-aspect-ratio:3/4){.cabinHud{justify-content:space-around;background:radial-gradient(ellipse at center,transparent 42%,#1d101b9e)}.cabinHud p{box-sizing:border-box;min-height:92px;margin:0 20px 64%;padding:12px 16px;border:1px solid #ffc88769;border-radius:16px;background:#392227c9;font-size:15px;line-height:1.6}.cabinHud nav{margin:0 0 5%}.cabinHud button{font-size:15px;padding:12px 14px}}.cabinHud{background:radial-gradient(ellipse at center,transparent 46%,#100d1a99);font-size:15px}.cabinHud p{padding:6px 18px;margin:9px;border-radius:17px;background:#241827cc;box-shadow:0 0 18px #26161e40}.cabinHud nav{padding:5px;background:#2d1b28df;border-radius:24px;margin-bottom:max(7px,env(safe-area-inset-bottom))}.cabinHud button{font-size:14px;padding:9px 16px;background:#583f3f;color:#ffe8c3}.cabinHud button:nth-child(3){background:#ffcf87;color:#482832}.cabinHud button:hover{filter:brightness(1.2)}@media(max-aspect-ratio:3/4){.cabinHud{justify-content:center;gap:72vw}.cabinHud p{margin:0;min-height:55px}.cabinHud button{padding:10px}}@media(max-height:400px){.cabinHud p{margin:3px}.cabinHud button{padding:6px 12px}}</style><p></p><nav><button>泡茶</button><button>看雨</button><button>手作</button><button>出門</button></nav>';
+  hud.innerHTML='<style>.atHearth > :not(canvas):not(.cabinHud):not(:has(canvas)){visibility:hidden!important}.cabinHud{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:auto;color:#ffe8bc;background:linear-gradient(#2919239c,transparent 19%,transparent 76%,#251923c9);font:16px/1.5 system-ui;text-align:center}.cabinHud p{max-width:92%;text-shadow:0 1px 4px #23161b;margin:12px}.cabinHud nav{margin-bottom:max(15px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center}@media(max-aspect-ratio:3/4){.cabinHud{justify-content:space-around;background:radial-gradient(ellipse at center,transparent 42%,#1d101b9e)}.cabinHud p{box-sizing:border-box;min-height:92px;margin:0 20px 64%;padding:12px 16px;border:1px solid #ffc88769;border-radius:16px;background:#392227c9;font-size:15px;line-height:1.6}.cabinHud nav{margin:0 0 5%}}.cabinHud{background:radial-gradient(ellipse at center,transparent 46%,#100d1a99);font-size:15px}.cabinHud p{padding:6px 18px;margin:9px;border-radius:17px;background:#241827cc;box-shadow:0 0 18px #26161e40}.cabinHud nav{padding:5px;background:#2d1b28df;border-radius:24px;margin-bottom:max(7px,env(safe-area-inset-bottom))}@media(max-aspect-ratio:3/4){.cabinHud{justify-content:center;gap:72vw}.cabinHud p{margin:0;min-height:55px}}@media(max-height:400px){.cabinHud p{margin:3px}}</style><p></p><nav><button type="button" class="fkb"></button><button type="button" class="fkb"></button><button type="button" class="fkb hot"></button></nav>';
   root.classList.add('atHearth');root.append(hud);
   const say=text=>hud.querySelector('p').textContent=text;
   say(name+'　·　'+(done()?'上次做的'+item+'還在桌上。':'一起做個'+item+'吧。'));
   let rainy=false,cup=false,n=0;
-  const [tea,rain,mail,leave]=hud.querySelectorAll('button');
-  tea.onclick=()=>{cup=!cup;tea.textContent=cup?'喝一口':'泡茶';say(cup?'熱氣繞過杯口。先讓它涼一點。':'喝完了，杯子還暖著。')};
-  rain.textContent='看雨';
-  rain.onclick=()=>{rainy=!rainy;rain.textContent=rainy?'放晴':'看雨';say(rainy?'雨絲沿著窗玻璃滑下來。':'雲散了。')};
-  mail.textContent=done()?'再做一次':start;
+  const [tea,rain,mail]=hud.querySelectorAll('.fkb'),leave=fkdock(hud)('leave');leave.set('door','出門');
+  const face=(b,k,t)=>{b.innerHTML=fkb(k,t)};face(tea,'cup','泡茶');
+  tea.onclick=()=>{cup=!cup;face(tea,'cup',cup?'喝一口':'泡茶');say(cup?'熱氣繞過杯口。先讓它涼一點。':'喝完了，杯子還暖著。')};
+  face(rain,'rain','看雨');
+  rain.onclick=()=>{rainy=!rainy;face(rain,rainy?'sun':'rain',rainy?'放晴':'看雨');say(rainy?'雨絲沿著窗玻璃滑下來。':'雲散了。')};
+  face(mail,'pick',done()?'再做一次':start);
   mail.onclick=()=>{
     if(n===2)n=0;
     parts[0].visible=true;parts[1].visible=!!n;
-    if(!n){say(name+'　·　'+finish+'就完成了。');mail.textContent=finish}
+    if(!n){say(name+'　·　'+finish+'就完成了。');face(mail,'pick',finish)}
     else{
       if(!done()){state.handmade.push(i);save()}
-      say(item+'　·　'+story);mail.textContent='再做一次';
+      say(item+'　·　'+story);face(mail,'pick','再做一次');
     }
     n++;
   };
