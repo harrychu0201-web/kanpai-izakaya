@@ -213,7 +213,7 @@ export function scenery(parent,H,random,pathD,colliders,put){
       put(j%4===3?'Grass_Wispy_Short':kind,x,z,{s:.45+field()*.3,rot:field()*tau});
     }
   }
-  // 陡坡上半埋的岩塊，讓岩壁有真的凹凸。離步道遠一點，不擋路。
+  // 陡坡上半埋的岩塊，讓岩壁有真的凹凸。離步道遠一點，也不加碰撞，原本能走的坡照樣能走。
   const crag=[];
   for(let n=0;n<9000&&crag.length<190;n++){
     const x=-185+field()*370,z=-385+field()*225,size=field(),yaw=field();
@@ -223,7 +223,6 @@ export function scenery(parent,H,random,pathD,colliders,put){
     crag.push([x,z,size]);
     const s=.42+size*.5;
     put('Rock_Big_'+(1+n%2),x,z,{s,sink:.35*s,rot:yaw*tau});
-    colliders.push([x,z,1.1*s]);
   }
   // 每棟房子兩側的低矮花叢。沿既有屋腳布置，不佔入口與道路。
   for(const [k,[x0,z0]] of villages.entries()){
