@@ -27,6 +27,8 @@ export const SKY=[
 export const NAMES=Object.fromEntries(SKY.flat().map(c=>[c[0],c[1]]));
 const WISH=['願望收到了','星星幫你記著','今天會睡得很好','你想的那件事，會慢慢變好','願望飛到海的那一邊了'];
 const VIEW=.066,SPOT=[[-2.05,.42],[.1,-.62],[2.1,.36]],pi=Math.PI;
+// 真的比較亮、真的偏紅的星
+const BIG={dipper:[0,4],leo:[0],bootes:[0],scorpius:[4],cygnus:[0],lyra:[0],pegasus:[6],cassiopeia:[1,2],andromeda:[0,2],orion:[0,6],canis:[0],gemini:[0,1]},RED={bootes:0,scorpius:4,orion:0,gemini:1};
 const SEEN={'自己的家':'找到了，家在這裡','廣場噴水池':'大家都在這裡碰面','星燈塔':'頂上那顆星，晚上會亮','店街':'好多店排成一排','山間村':'紅果樹在那裡','田園村':'水車慢慢轉','漁村':'再過去就是海'};
 const ease=x=>(x=Math.min(1,Math.max(0,x)),x*x*(3-2*x)),hash=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
 function flat(stars){   // 把天空那一塊攤平，縮放到同樣大小
@@ -122,7 +124,8 @@ export function stargaze({root,S,me,camera,H,home,hour,life,save,toast,sound}){
         if(s.snd!=null)while(s.snd<Math.min(n,s.e.length)){tone(scale[s.snd%10],.7,.045);s.snd++;if(s.snd===s.e.length){chime();s.snd=null;break}}
         s.e.forEach(([a,b],i)=>{const k=Math.min(1,Math.max(0,n-i));if(!k)return;const A=P[a],B=P[b],x=A[0]+(B[0]-A[0])*k,y=A[1]+(B[1]-A[1])*k;for(const [lw,c] of [[R*.022,'#ffe09a2e'],[R*.0068,'#ffe9b6d9']]){g.lineWidth=lw;g.strokeStyle=c;g.beginPath();g.moveTo(...A);g.lineTo(x,y);g.stroke()}});
         if(Math.hypot(s.at[0]-q.x,s.at[1]-q.y)<.6)shown=s}
-      P.forEach(([x,y],i)=>glint(g,x,y,R*(i%3?.0125:.0165)*(s.on?1.2:1),i%4===1?'#ffd9b0':'#d6e4ff',.82+.18*Math.sin(q.t*3+i*2)));
+      if(s.k==='andromeda'){const [x,y]=P[5],r=R*.05,z=g.createRadialGradient(x+R*.05,y-R*.02,0,x+R*.05,y-R*.02,r);z.addColorStop(0,'#e9e4ffb0');z.addColorStop(1,'#e9e4ff00');g.fillStyle=z;g.fillRect(x-R*.01,y-R*.08,R*.12,R*.12)}
+      P.forEach(([x,y],i)=>glint(g,x,y,R*(BIG[s.k]?.includes(i)?.021:.0125)*(s.on?1.2:1),RED[s.k]===i?'#ff9d6b':'#d6e4ff',.82+.18*Math.sin(q.t*3+i*2)));
     }
     if(q.sets.every(s=>s.on>=8.9)){const k=(q.t*.55)%1,n=Math.floor(q.t*.55),x=cx+(hash(n)-.7)*R*1.3+k*R*1.1,y=cy-R*.8*hash(n+5)+k*R*.55,z=g.createLinearGradient(x-R*.4,y-R*.2,x,y);z.addColorStop(0,'#fff0');z.addColorStop(1,'#fffbe2');g.globalAlpha=Math.sin(k*pi);g.strokeStyle=z;g.lineWidth=R*.012;g.beginPath();g.moveTo(x-R*.4,y-R*.2);g.lineTo(x,y);g.stroke();g.globalAlpha=1}
     if(best&&bd>.62&&q.idle>1.2)pointer(g,cx,cy,R,best.at[0]-q.x,best.at[1]-q.y,q.t);
