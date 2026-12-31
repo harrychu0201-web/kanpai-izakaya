@@ -1,3 +1,5 @@
+> **打烊後 3D 樣品分支**　[Claude 接手說明與參考圖](START-HERE.md) · [手機試玩目前版本](https://raw.githack.com/harrychu0201-web/kanpai-izakaya/after-hours-sample/after-hours-walk/walk.html)　此分支未併入正式遊戲。
+
 # 交接單（Claude ＆ Codex 共用）
 
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
