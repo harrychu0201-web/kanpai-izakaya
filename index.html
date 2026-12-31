@@ -9793,7 +9793,7 @@ function showVisit(uid){const D=FR.data;if(!D)return;FR.view=uid;const x=D.lbs[u
    ${row(T('拉麵屋台'),x.ya?T('已開張'):T('還沒開張'))}${row(T('二號廚房'),x.k2?T('已擴建'):T('還沒擴建'))}${row(T('裝飾'),T('{0} 件',x.dc||0))}${row(T('店評價'),rtFull(x.rt))}</div>
    <div class="btns">${homeDev()?`<button class="btn" data-act="h3visit" data-id="${esc(uid)}">🏝️ 去他的星燈鎮</button>`:''}<button class="btn" data-act="frgift" data-id="${esc(uid)}" ${sent?'disabled':''}>🎁 ${T('送禮物')}</button><button class="btn alt" data-act="frdel" data-id="${esc(uid)}">${T('移除好友')}</button><button class="btn alt" data-act="frback">${T('返回')}</button></div>`)}
 /* ===== 我的店（3D、可以逛、可以布置；測試中，只有作者和管理員看得到）=====
-   three.js 打包檔在打開時才載入（img/home3d-3f11643f.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
+   three.js 打包檔在打開時才載入（img/home3d-b40401da.js）。原始碼 dev/home3d/（models.js 家具、src.js 場景）。
    存檔：本機 izakaya-home-v1（不放進遊戲存檔，所以不動 mergeRec），登入後同步到 home/<uid>（公開讓好友逛）。
    買家具、收收銀台的錢都用遊戲錢包（跟好友禮物領取一樣直接改 KEY 存檔的 coins）。 */
 const HOME_KEY='izakaya-home-v1',HOME_GIFT='izakaya-home-gift';
@@ -9801,7 +9801,7 @@ let HOME3=null,HOMEBACK=null,H3P=null,HOME_CLOUD_WARN=false;
 function homeDev(){try{return !pview()&&canView()}catch(e){return false}}
 function homeRow(){if(!homeDev())return '';return `<div class="lbme" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 100%">🏝️ <b>星燈鎮</b>（3D・測試中，只有作者和管理員看得到）<br><small>在星燈鎮散步、設計自己房子的外觀、進屋布置；走進好友的星燈鎮逛逛、留言送小禮物</small></span><button class="btn" data-act="h3open">去星燈鎮</button><button class="btn alt" data-act="h3demo">逛示範小鎮</button>${homeBakList().length?'<button class="btn alt" data-act="h3bak">還原備份</button>':''}</div>`}
 function loadHome3D(){if(window.Home3D&&!H3P)return Promise.resolve(Home3D.ready).catch(()=>{});if(H3P)return H3P;
-  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-3f11643f.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
+  H3P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/home3d-b40401da.js';s.onload=()=>{Promise.resolve(window.Home3D&&Home3D.ready).catch(()=>{}).then(()=>ok())};s.onerror=()=>{H3P=null;no(new Error('home3d'))};document.head.appendChild(s)});return H3P}
 function homeLocal(){try{return JSON.parse(localStorage.getItem(HOME_KEY)||'null')}catch(e){return null}}
 function homeNick(){const e=lbEntry();return (e&&e.name)||(loadRec().nick)||'我'}
 async function homeCloudGet(uid){if(!CL.api||!CL.api.homeGet)return null;try{const v=await Promise.race([CL.api.homeGet(uid),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),5000))]);if(!v||!v.v)return null;const d=JSON.parse(v.v);d.at=v.at||0;return d}catch(e){console.warn('home get',e);return null}}
@@ -13510,5 +13510,18 @@ if(lyRules().length){lyObserve();lyApply()}
 try{localStorage.removeItem(LYONKEY)}catch(e){}
 </script>
 <script src="dev/tapfix.js?v=1"></script>
+<section id="about-game" style="max-width:720px;margin:24px auto;padding:0 16px;line-height:1.7;font-family:sans-serif;">
+  <h1>乾杯！居酒屋 — 免費居酒屋料理經營網頁遊戲</h1>
+  <p>《乾杯！居酒屋》是一款免費的網頁料理經營遊戲，不用下載、不用安裝，手機和電腦打開瀏覽器就能玩。你要在巷子裡的小居酒屋接客：倒啤酒、烤雞肉串、炸唐揚、切生魚片，在客人耐心用完之前把餐點送上吧台。營業結束後結算淨利，用賺到的錢升級設備、解鎖新菜色，把小店慢慢經營成老字號。</p>
+  <h2>玩法</h2>
+  <p>客人坐上吧台後，頭上的對話框會顯示想點的餐點。點啤酒機倒酒、把串燒放上燒烤台掌握火候、油鍋炸唐揚、砧板切生魚片和茶泡飯，再把做好的料理送給客人。隨著天數增加，會陸續開放清酒、炸物、生魚片等新設備，客人也越來越多、越來越沒耐心。烤焦串燒還會收集到「事故」圖鑑裡。</p>
+  <h2>常客與故事</h2>
+  <p>店裡有 13 位個性鮮明的常客，包括戴墨鏡的招財貓和深夜造訪的流浪歌手。跟常客混熟、完成他們的故事，還有季節活動、101 個成就、排行榜和多人模式可以挑戰。</p>
+  <h2>不只居酒屋：整條暖簾街</h2>
+  <p>賺到錢之後可以解鎖其他店面：月見湯（湯屋）、深夜拉麵屋台、海風壽司、炎舞鐵板燒、大阪燒店、月影酒吧與和果子屋，每間店的玩法都不一樣。這些店都是應玩家要求陸續加上去的。</p>
+  <h2>語言與遊玩方式</h2>
+  <p>遊戲支援繁體中文、簡體中文、日本語、English、한국어與ไทย文。不登入也能完整遊玩，存檔放在自己的裝置上；登入後可以使用雲端存檔、排行榜與多人模式。手機請轉成橫向遊玩。</p>
+</section>
+
 </body>
 </html>
