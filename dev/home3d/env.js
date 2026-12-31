@@ -427,19 +427,19 @@ export function makeEnv(o) {
     base.setAttribute('position', new THREE.Float32BufferAttribute([-.34, 0, 0, .34, 0, 0, -.5, .5, 0, .5, .5, 0, -.36, .84, 0, .36, .84, 0, 0, 1, 0], 3)); base.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
     const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.instanceCount = N;
     const off = new Float32Array(N * 4), r = mulberry(31);
-    /* 位置存成 -1～1，畫的時候再乘半徑：低畫質是縮小範圍，不是把草抽稀，間距永遠一樣 */
+    /* 位置存成 -1～1，畫的時候乘固定的 uP，所以每株草的位置不會變。自動減輕負擔只縮小顯示範圍 uR（2026/12/31：以前位置也乘 uR，一調整腳邊的草全部移位） */
     let cx = 0, cz = 0, ch = 0; for (let i = 0; i < N; i++) { if (i % TUFT === 0) { cx = r() * 2 - 1; cz = r() * 2 - 1; ch = .35 + r() * .65; }
       const a = (i % TUFT) / TUFT * 6.283 + (r() - .5) * .5, d = (.03 + (i % 2) * .05) / R; off[i * 4] = cx + Math.cos(a) * d; off[i * 4 + 1] = cz + Math.sin(a) * d; off[i * 4 + 2] = ch * (.8 + r() * .2) * (i % 2 ? .8 : 1); off[i * 4 + 3] = a; }
     g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4));
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) }, uClear: { value: new THREE.Vector4(0, 0, 0, 0) }, wSeason: { value: 0 } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uP: { value: R }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) }, uClear: { value: new THREE.Vector4(0, 0, 0, 0) }, wSeason: { value: 0 } }]),
       vertexShader: `
         #include <common>
         #include <fog_pars_vertex>
-        attribute vec4 off; uniform float wSeason; uniform vec4 uClear; uniform float uT, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
+        attribute vec4 off; uniform float wSeason; uniform vec4 uClear; uniform float uT, uP, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
         varying float vH; varying vec3 vCol; varying float vShade;
         void main(){
-          vec2 rel = mod(off.xy * uR - uCam + uR, 2.*uR) - uR; vec2 wxz = uCam + rel;
+          vec2 rel = mod(off.xy * uP - uCam + uP, 2.*uP) - uP; vec2 wxz = uCam + rel;
           vec2 huv = (wxz - uBox.xy) / uBox.zw; vec4 ht = texture2D(uHT, huv);
           float inside = step(0., huv.x) * step(huv.x, 1.) * step(0., huv.y) * step(huv.y, 1.);
           float dist = length(wxz - cameraPosition.xz);
@@ -447,7 +447,7 @@ export function makeEnv(o) {
           float h = (.17 + off.z * .15) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
           if (uClear.z > 0.) { vec2 q = (wxz - uClear.xy) / uClear.zw; h *= smoothstep(.85, 1.15, length(q)); }   /* 鋪了坐墊的地方不長草 */
           if (wSeason > 2.5) h *= off.z > .72 ? .8 : 0.;   /* 冬天大多被雪蓋住，只露出幾叢枯草 */
-          float w = (.066 + off.z * .03) * (1. + smoothstep(8., uR, dist) * .5);
+          float w = (.066 + off.z * .03) * (1. + smoothstep(8., uP, dist) * .5);
           vec3 p = position; vH = p.y;
           float ang = off.w; vec2 dir = vec2(sin(ang), cos(ang));
           float wind = sin(uT*1.8 + wxz.x*.35 + wxz.y*.22) * .5 + sin(uT*3.3 + wxz.x*.9) * .18 + .25;
@@ -696,9 +696,11 @@ export function makeEnv(o) {
   let W = 1, Hh = 1, fogNight = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TT.cap) * QS.scale;
   function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
+  const GRASS = .45;   /* 草的固定密度與鋪設範圍，不隨效能等級變 */
   function applyGrassRange() {
     if (!grassField) return;
-    grassField.geometry.instanceCount = Math.round(grassField.userData.max * TT.grass);
+    grassField.geometry.instanceCount = Math.round(grassField.userData.max * GRASS);
+    grassField.material.uniforms.uP.value = grassField.userData.R * Math.sqrt(GRASS);
     grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(TT.grass);
   }
   function setDetailPressure(level) {

@@ -10,9 +10,9 @@ assert.ok(!island.includes('eyeBudget('));
 assert.ok(source.includes('setScale, setDetailPressure, QS'));
 
 // Exercise the actual vegetation adapter without loading Three.js.
-const TT = {}, PK = {}, grass = {geometry:{},userData:{max:7000,R:22},material:{uniforms:{uR:{}}}};
+const TT = {}, PK = {}, grass = {geometry:{},userData:{max:7000,R:22},material:{uniforms:{uP:{},uR:{}}}};
 const adapter = new Function('TT','PK','grassField',
-  source.slice(source.indexOf('  function applyGrassRange'),source.indexOf('  function applyLook')) +
+  source.slice(source.indexOf('  const GRASS = '),source.indexOf('  function applyLook')) +
   'return setDetailPressure;')(TT,PK,grass);
 const env = { QS:{ scale:1 }, pixelRatio(){return this.QS.scale * 1.75;},
   setScale(k){this.QS.scale=k; changes++;} };
@@ -27,7 +27,12 @@ function run(ms,n,mode='eye',walking=true,hidden=false) {
 assert.equal(run(40,42).level,1);
 assert.equal(env.pixelRatio(),1.35);
 assert.equal(run(40,40).level,2);
-assert.equal(grass.geometry.instanceCount,1960);
+// 草的位置與數量固定，只縮小顯示範圍
+assert.equal(grass.geometry.instanceCount,3150);
+const U = grass.material.uniforms;
+assert.ok(Math.abs(U.uP.value-22*Math.sqrt(.45))<1e-9);
+assert.ok(Math.abs(U.uR.value-22*Math.sqrt(.28))<1e-9);
+assert.ok(source.includes('mod(off.xy * uP - uCam + uP, 2.*uP) - uP'));
 assert.equal(TT.lod,20);
 assert.equal(TT.near,28);
 assert.deepEqual(seen,[0,1,2]);
