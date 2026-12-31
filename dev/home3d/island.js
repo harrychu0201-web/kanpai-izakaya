@@ -1,3 +1,4 @@
+import { createFrameBudget } from './performance.js';
 import {sceneryWalk} from './walkScenery.js';
 import {stroll} from './stroll.js';
 import { harbor } from './harbor.js';
@@ -761,6 +762,9 @@ export function island(o) {
   try { if (Date.now() - (+localStorage.getItem('h3run') || 0) < 7 * 864e5) { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } } catch (_) { }
   runMark(!document.hidden); document.addEventListener('visibilitychange', onRun); window.addEventListener('pagehide', onRun); window.addEventListener('pageshow', onRun);
   const env = makeEnv({ renderer, scene, camera, mobile, townFree, keepOut: KEEP, beachSites, streetTrees: STREET, roads: ROADS, lampSpots: LAMPSP });
+  const budget = createFrameBudget(env);
+  budget.onDetail(env.setDetailPressure);
+  const quality = { onDetail: budget.onDetail, stats: budget.stats };
   const walks=sceneryWalk({parent:env.terrain,H,solidC,seats:SEATS,glowS});
   const distantBoat=sailboat();
   distantBoat.scale.setScalar(.87);
@@ -1321,6 +1325,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,renderer,water:env.water,foliage:env.foliage});
   const roamingWorld=roaming({scene,env,root,S,me,H,toast,blocked});
   const ctl = {
+    quality,
     changeOutfit(av) { if(own&&!S.dead)setAv(me,av); },
     pauseOutside() {
       S.indoors = true;
@@ -1388,7 +1393,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       [me.x, me.z, S.t] = k; me.side = 0; return bad; },
     resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
-  function dispose() { if (S.dead) return; roamingWorld.dispose(); outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
+  function dispose() { if (S.dead) return; budget.dispose(); roamingWorld.dispose(); outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
     if (W) W.dispose(); if (G) G.dispose(); dia._off(); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose(); if (fishing) fishing.dispose();
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     try { env.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (_) { } }
@@ -1422,33 +1427,12 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   const WALK = 3, FAST = 6, hopper = makeHop({ scene, ctex, H, npcs, me });   /* 每秒走幾格 */
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) dock.appendChild(life.act); pad.appendChild(jumpBtn); dock.appendChild(pad); }
-  // Only change the 3D buffer before drawing. Keep the HUD at native resolution.
-  let eyeScale = 1, sampleMs = 0, sampleFrames = 0, fastWindows = 0;
-  function eyeBudget(active, ms) {
-    if (!active || document.hidden || ms > 250 || ms <= 0) {
-      sampleFrames = sampleMs = fastWindows = 0;
-      if (!active) eyeScale = 1;
-    } else {
-      sampleMs += ms;
-      sampleFrames++;
-      if (sampleMs >= 1600) {
-        const fps = 1000 * sampleFrames / sampleMs;
-        fastWindows = fps > 56 ? fastWindows + 1 : 0;
-        if (fps < 42) eyeScale = Math.max(.72, eyeScale - .14);
-        if (fastWindows >= 5) { eyeScale = Math.min(1, eyeScale + .07); fastWindows = 0; }
-        sampleMs = sampleFrames = 0;
-      }
-    }
-    const base = env.pixelRatio() / env.QS.scale;
-    const target = active ? Math.min(base, 1.35, Math.sqrt(1500000 / (cw * ch))) / base * eyeScale : 1;
-    if (Math.abs(target - env.QS.scale) > .001) env.setScale(target);
-  }
   function frame(now) {
-    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors) return; if (S.lost) return;
-    if(outing.exploring){outing.render(now);S.last=now;return} if (outing.busy || board.active || (S.avEd && S.warmed) || !book.hidden) { S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
+    if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors || S.lost) { budget.pause(); return; }
+    if(outing.exploring){budget.pause(); outing.render(now);S.last=now;return} if (outing.busy || board.active || (S.avEd && S.warmed) || !book.hidden) { budget.pause(); S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const frameMs = now - S.last;
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
-    if(room){room.tick(dt,t);return}
+    if(room){budget.pause(); room.tick(dt,t);return}
     survey();
     const h = hourNow(); if (Math.abs(h - lastH) > .02) { applyTime(h); lastH = h; updInfo(); }
     if (shFlag) { env.shadowDirty(); shFlag = false; }
@@ -1565,7 +1549,11 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     camera.position.copy(camPos); camera.lookAt(lookV);
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     const fvOn = fishing && fishing.cam(dt, t); if (fvOn) { camPos.copy(camera.position); if (fishing.hideMe) { me.grp.visible = me.sh.visible = false; if (me.tag) me.tag.visible = false; } }
-    if (!window.__h3scale) eyeBudget(eyeMode && !fvOn && !pc, frameMs);
+    if (!window.__h3scale) {
+      const fixed = fvOn || pc || S.mode !== 'walk' || (G && G.busy);
+      budget.tick(frameMs, fixed ? 'fixed' : eyeMode ? 'eye' : 'walk',
+        cw, ch, me.moving, S.yaw, S.pitch, document.hidden);
+    }
     if (!fvOn) {
       const fov = 38 + 27 * (pc ? 0 : fpK > .999 ? 1 : fpK < .001 ? 0 : fpK);
       if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }

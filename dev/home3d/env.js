@@ -115,7 +115,7 @@ export function H(x, z) {
 }
 export const land = (x, z) => H(x, z) > WL + .12;
 
-/* 畫質只有一種（2026/12/26 Harry「可以不要做低畫質嗎」）：不分高中低、不會自己變糊。
+/* 戶外自動調節，優先調整植被範圍，持續掉幀才調解析度。
    這台裝置上次把畫面記憶體用完（WebGL 被系統收回）時，一週內解析度上限調低一點，不要再斷一次 */
 const lowMem = () => { try { return Date.now() - (+localStorage.getItem('h3lost') || 0) < 7 * 864e5; } catch (_) { return false; } };
 
@@ -676,8 +676,25 @@ export function makeEnv(o) {
   let W = 1, Hh = 1, fogNight = 0;
   const pixelRatio = () => Math.min(window.devicePixelRatio || 1, TT.cap) * QS.scale;
   function resize(w, h) { if (w) { W = w; Hh = h; } renderer.setPixelRatio(pixelRatio()); renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix(); }
-  function applyLook() { lampVis(); PK.x = 1e9; scene.fog.density = TT.fog * (1 + fogNight * .6); if (grassField) { grassField.geometry.instanceCount = Math.round(grassField.userData.max * TT.grass); grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(TT.grass); } resize(); }
-  function setScale(k) { QS.scale = k ?? 1; resize(); }   /* 只給檢查工具用 */
+  function applyGrassRange() {
+    if (!grassField) return;
+    grassField.geometry.instanceCount = Math.round(grassField.userData.max * TT.grass);
+    grassField.material.uniforms.uR.value = grassField.userData.R * Math.sqrt(TT.grass);
+  }
+  function setDetailPressure(level) {
+    TT.lod = 26 - 3 * level;
+    TT.near = 36 - 4 * level;
+    TT.grass = [.45, .36, .28][level];
+    PK.x = 1e9;
+    applyGrassRange();
+  }
+  function applyLook() {
+    lampVis(); PK.x = 1e9;
+    scene.fog.density = TT.fog * (1 + fogNight * .6);
+    applyGrassRange();
+    resize();
+  }
+  function setScale(k) { QS.scale = k ?? 1; resize(); }
   let fLast = 0, fMs = 0, fN = 0;
   function pace() { const now = performance.now(), gap = now - fLast; fLast = now; if (gap > 1000) { fMs = fN = 0; return; } fMs += gap; fN++; if (fMs < 1500) return; QS.fps = Math.round(fN * 1000 / fMs); fMs = fN = 0; }
 
@@ -810,5 +827,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; directChunks(null); lampM.tex.dispose(); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { foliage, see, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepMats, get prepping() { return prepping; }, shadowDirty, setScale, QS, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { foliage, see, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepMats, get prepping() { return prepping; }, shadowDirty, setScale, setDetailPressure, QS, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }

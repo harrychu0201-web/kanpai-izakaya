@@ -1,5 +1,7 @@
 # 乾杯！居酒屋 — 給 AI 助理（Codex）的工作規則
 
+星燈鎮戶外開發請先讀 [效能規範](docs/ISLAND_PERFORMANCE.md)。沿用共用畫質控制，交付前跑 `node tools/island-performance.mjs`。
+
 > 32 KiB 上限（超過的部分 Codex 讀不到，加規則前先看 `wc -c`）。與 `CLAUDE.md` 衝突時，以本檔「溝通與做事方式」為準。
 
 ## 開工、收檔與交接（優先執行）
