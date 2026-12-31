@@ -218,13 +218,14 @@ def chair(cx,cy,a=0,flip=None):
 TX,TW=-.33,2.2;RX=4.55
 table(TX,.0,TW,.92)
 bench(TX,.80,2.1,back=1);bench(TX,-.86,2.1)
-table(-.68,2.75,1.55,.8);bench(-.68,3.42,1.5);chair(-1.05,2.12,math.pi+.1);chair(-.3,2.1,math.pi-.25)
-table(-.68,5.05,1.55,.8);bench(-.68,5.72,1.5);chair(-1.05,4.42,math.pi-.08);chair(-.32,4.4,math.pi+.12)
-table(RX,.1,1.5,.8);chair(RX-.32,-.53,math.pi);chair(RX+.32,-.53,math.pi+.1);chair(RX-.33,.75,.08);chair(RX+.33,.75,-.1)
-table(RX,4.95,1.5,.8);chair(RX-.32,4.32,math.pi-.1);chair(RX+.32,4.32,math.pi);chair(RX-.33,5.6,-.06);chair(RX+.33,5.6,.1)
-table(RX,2.5,1.5,.8)
-for a,b,r in((RX-.33,2.38,.1),(RX+.33,2.46,-.12)):chair(a,b,r,flip=.72)
-chair(RX-.3,3.17,.1);chair(RX+.3,3.17,-.05)
+for q,yy in((.06,2.75),(-.05,5.05)):
+    table(-.5,yy,1.95,.8);bench(-.5,yy+.67,1.9)
+    for k,xx in enumerate((-1.13,-.5,.13)):chair(xx,yy-.63-.02*(k%2),math.pi+q*(1,-1.6,-2.2)[k])
+RY=(-.5,1.42,3.34,5.25)
+for yy in(RY[0],RY[2],RY[3]):table(RX,yy,1.5,.8);chair(RX-.32,yy-.63,math.pi-.07);chair(RX+.32,yy-.63,math.pi+.08);chair(RX-.33,yy+.65,.07);chair(RX+.33,yy+.65,-.09)
+table(RX,RY[1],1.5,.8)
+for a,b,r in((RX-.33,RY[1]-.12,.1),(RX+.33,RY[1]-.04,-.12)):chair(a,b,r,flip=.72)
+chair(RX-.3,RY[1]+.67,.1);chair(RX+.3,RY[1]+.67,-.05)
 # ---------- 竹簾 ----------
 XS=1.85
 def sudare(y0,y1,z0,z1,roll=0):
@@ -257,8 +258,8 @@ def stool(x,y):
     for a in range(4):
         t=a*math.pi/2+.78;cyl((x+.19*math.cos(t),y+.19*math.sin(t),0),(x+.11*math.cos(t),y+.11*math.sin(t),.67),.018,wood('table','z'),12)
     tube([(x+.165*math.cos(q*math.pi/6),y+.165*math.sin(q*math.pi/6),.24) for q in range(12)],.009,wood('table','z'),True)
-for i,x in enumerate((.75,1.45,2.15,2.87,3.58,4.3)):stool(x+R.uniform(-.04,.04),6.48+R.uniform(-.04,.04))
-stool(2.42,3.55);stool(3.35,4.2)
+for i,x in enumerate([.6+.567*q for q in range(8)]):stool(x+R.uniform(-.04,.04),6.48+R.uniform(-.04,.04))
+stool(2.42,3.75);stool(3.2,4.42);stool(2.5,.8);stool(3.25,.05)
 # 酒架
 SX0,SX1=.35,3.35;UP=[.35,1.35,2.35,3.35]
 box(((SX0+SX1)/2,YB-.1,1.55),(SX1-SX0,.03,1.5),wood('dark','x'),0)
@@ -352,7 +353,7 @@ def pendant(x,y,z,e):
     lathe((x,y,z),[(.045,.12),(.06,.115),(.15,.03),(.175,0),(.172,0),(.146,.028),(.056,.108)],mat('shade','#20160f',.45,Metallic=.5),40)
     lathe((x,y,z+.0),[(0,0),(.022,.006),(.032,.03),(.022,.06),(.012,.09)],emit('bulb2','#ffd193',14),18);cyl((x,y,z+.11),(x,y,ZC),.004,M['wire'],6)
     light('SPOT',(x,y,z-.02),e,WARM,.05,spot=2.5)
-pendant(-.68,2.75,1.98,60);pendant(-.68,5.05,2.0,60);pendant(RX,.1,2.0,110);pendant(RX,2.5,2.14,35);pendant(RX,4.95,2.0,75)
+pendant(-.5,2.75,1.98,65);pendant(-.5,5.05,2.0,65);pendant(RX,RY[0],2.0,100);pendant(RX,RY[1],2.14,35);pendant(RX,RY[2],2.0,65);pendant(RX,RY[3],2.0,65)
 pendant(TX+.1,.02,2.0,105)
 # ---------- 牆上手寫紙 ----------
 def wallnote(y,z,t,w,h,a=0,dx=.0):
@@ -470,18 +471,18 @@ for i in range(13):
     a=R.random()*6.28;r=.034*math.sqrt(R.random());c=Vector((.62+r*math.cos(a),-.06+r*math.sin(a),T+.018+i*.0018));n=Vector((R.uniform(-.8,.8),R.uniform(-.8,.8),1)).normalized()
     cyl(c,c+n*.007,.0135,cuc,20);cyl(c+n*.0071,c+n*.0075,.0118,cuf,20)
 # 酒樽立飲桌：杉木桶板 22 片、竹箍三圈、厚圓桌面
-qx,qy=2.95,3.75
-for i in range(22):
+for qx,qy in((2.95,3.95),(2.9,.45)):
+  for i in range(22):
     a=i*2*math.pi/22;box((qx+.262*math.cos(a),qy+.262*math.sin(a),.44),(.022,.0725,.84),wood('pale','z'),.004,(0,0,a),1)
-for z in(.12,.2,.68,.76):tube([(qx+.281*math.cos(q*math.pi/12),qy+.281*math.sin(q*math.pi/12),z) for q in range(24)],.013,wood('table','x'),True)
-cyl((qx,qy,.87),(qx,qy,.925),.37,wood('table','x'),48)
+  for z in(.12,.2,.68,.76):tube([(qx+.281*math.cos(q*math.pi/12),qy+.281*math.sin(q*math.pi/12),z) for q in range(24)],.013,wood('table','x'),True)
+  cyl((qx,qy,.87),(qx,qy,.925),.37,wood('table','x'),48)
 # 別桌小物
 def setd(x,y):
     box((x,y,T+.006),(.17,.09,.012),wood('dark','x'),.004)
     for q,c in((-.045,'#2a0f07'),(.0,'#7a1e0e')):lathe((x+q,y,T+.012),[(0,0),(.02,0),(.022,.06),(.012,.078),(.013,.1),(0,.104)],mat('s'+c,c,.12),24)
     for q in range(8):cyl((x+.055+R.uniform(-.008,.008),y+R.uniform(-.008,.008),T+.01),(x+.055+R.uniform(-.02,.02),y+R.uniform(-.02,.02),T+.17),.002,wood('pale','z'),6)
     lathe((x+.055,y,T+.01),[(.018,0),(.021,0),(.022,.09),(.019,.09),(.018,.005)],wood('pale','z'),24)
-setd(-1.2,2.75);setd(RX+.45,.1);setd(-1.2,5.05);setd(RX+.45,4.95);mug(-.45,2.7,0,1);mug(-.3,2.85,0,2.2)
+setd(-1.2,2.75);setd(-1.2,5.05);[setd(RX+.45,RY[q]) for q in(0,2,3)];mug(-.45,2.7,0,1);mug(-.3,2.85,0,2.2)
 for x in(.5,.7,2.0,2.7,4.3):lathe((x,BY+.2,1.19),[(0,0),(.03,0),(.05,.035),(.052,.045),(.03,.01),(0,.008)],R.choice(CER),24)
 for x in(2.35,2.47,3.3):bottle(x,BY+.2,1.19,.3,.038)
 # ---------- 老伯（遊戲原立繪） ----------
