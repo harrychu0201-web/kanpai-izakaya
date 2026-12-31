@@ -40,6 +40,11 @@ export function upland(x,z,h,noise,pd) {
   // 路肩外才增加岩脊與短草坡，不把小尺度起伏帶到腳下。
   const wild=step((pd-2.5)/9)*Math.max(edge,step((-z-175)/35));
   y+=wild*((noise(x*.055,z*.055)-.48)*4.6+Math.sin(x*.18+z*.06)*1.25);
+  // 道路外的北坡長脊、西側層疊丘陵與東側緩谷。只改原有高地，保留聚落和海岸。
+  const crest=Math.sin(.074*x+.036*z)+.44*Math.cos(.096*z-.052*x);
+  const relief=step((-z-186)/68)*step((pd-5)/14);
+  y+=relief*(2.9*crest+1.3*Math.sin(x*.16+.48*crest));
+  if(x<-100&&z<-145)y+=wild*1.1*Math.sin(y*.84)*step((pd-6)/10);
   for(const [a,b] of pads){
     const d=(x-a)**2+(z-b)**2;
     if(d<900) return base(a,b)+(y-base(a,b))*step((Math.sqrt(d)-12)/18);
@@ -102,6 +107,14 @@ function landscape(parent) {
   function finish(){
     const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
     mat.onBeforeCompile=s=>{
+      if(parent.userData.season){
+        s.uniforms.lanternSeason=parent.userData.season;
+        s.fragmentShader='uniform float lanternSeason;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+          vec3 c=diffuseColor.rgb;
+          float green=smoothstep(.006,.12,c.g-c.r*.84);
+          if(lanternSeason>2.5)diffuseColor.rgb=mix(c,vec3(.63,.77,.85),green*.7);
+          else if(lanternSeason>1.5)diffuseColor.rgb=mix(c,vec3(.57,.206,.05),green*.68);`);
+      }
       s.vertexShader='attribute float sink;\n'+s.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n transformed.y -= sink * smoothstep(38.,68.,distance(position.xz,cameraPosition.xz));');
     };
@@ -196,6 +209,23 @@ export function scenery(parent,H,random,pathD,colliders,put){
         put(q<.84?'Bush_Common_Flowers':'Grass_Wispy_Short',x,z,{s:.63+random()*.35,sink:.04},verge);
         put('Grass_Wispy_Short',x+.36,z+.24,{s:.71,sink:.04},verge);
       }
+    }
+  }
+  // 額外花帶使用獨立亂數，換美術不移動原有碰撞體。
+  let seed=482;
+  const field=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(const line of trails)for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],[u,v]=line[i],L=Math.hypot(u-a,v-b);
+    if(L<4)continue;
+    const side=field()>.5?1:-1;
+    for(let j=0;j<L*.75;j++){
+      const t=field(),off=side*(2.44+field()*1.8);
+      const x=a+t*(u-a)+(v-b)*off/L,z=b+t*(v-b)-(u-a)*off/L,y=H(x,z);
+      if(y<1||reserve(x,z,8)||pathD(x,z)<1.95)continue;
+      const h=.22+field()*.28;
+      const c=x>90?0xffd36e:x<-85?0xffac99:z<-235?0xc6bdff:0xfff1ce;
+      part(fir,x,y+h*.36,z,.14,h,.11,0x719447,0,.3,.75);
+      part(stone,x,y+h*.83,z,.082,.057,.084,c,0,.15,.75);
     }
   }
   // 低木欄沿谷側落差起伏；橫木取兩根立柱的實際高度。

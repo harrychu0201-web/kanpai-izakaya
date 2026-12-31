@@ -126,11 +126,12 @@ export function country({world,S,me,water,foliage,diary,save,toast}){
     flurry.material.color.set(['#ffb5cf','#fff98f','#ffa03b','#ffffff'][k]);
     flurry.material.size=[.09,.049,.105,.068][k];
     foliage.value.fromArray([[1.38,1.28,.48,.31],[1,1,1,0],[1.85,.51,.09,.85],[1.48,1.74,1.98,.79]][k]);
-    parent.material?.color?.set(['#fff6ed','#ffffff','#ffdaac','#dcebff'][k]);
+    if(parent.userData.season)parent.userData.season.value=k;
+    parent.material?.color?.set(['#fff8f1','#ffffff','#fff2dd','#f5f9ff'][k]);
   }
   change(life.season??natural());
   function ride(n){
-    if(mode){rides[mode].body.visible=false;me.poseHd=undefined;me.pose=null}
+    if(mode){rides[mode].body.visible=false;if(!S.seat){me.poseHd=undefined;me.pose=null}}
     mode=n;
     if(!n)return;
     if(!rides[n]){rides[n]=mount(n===2);add(parent,rides[n].body,0,0,0)}

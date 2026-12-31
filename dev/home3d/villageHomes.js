@@ -1,4 +1,4 @@
-// 外村與主鎮用同一套 buildHouse。只做外景，沒有住民、門或存檔事件。
+// 外村與主鎮用同一套 buildHouse。各村第一棟是工坊。
 import { Group, Mesh, MeshLambertMaterial, BufferGeometry, BufferAttribute, Vector3, Matrix3, Color, DoubleSide, TorusGeometry } from 'three';
 import { villages } from './highlands.js';
 
@@ -9,6 +9,11 @@ const lots = [
   [[-10,0],[9,-4],[9,4],[-7,7]]
 ];
 
+export const doors=villages.map(([x,z],i)=>{
+  const [dx,dz]=lots[i][0],yaw=Math.atan2(-dx,-dz);
+  return {x:x+dx+Math.sin(yaw)*4.3,z:z+dz+Math.cos(yaw)*4.3,yaw};
+});
+
 // 牆、瓦、門、門窗形式。每村兩種房型，朝村內留出步行空間。
 const finishes = [
   [['#ffefd2','#d8452f','#416b55','arch','arch'],['#efd2a3','#b8735c','#995441','grid','square']],
@@ -17,10 +22,29 @@ const finishes = [
   [['#cde3da','#2f6bb8','#e8553f','round','round'],['#fff1db','#67858c','#326075','arch','square']]
 ];
 
-function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom}) {
+function furnish(g,kind,variant,{box,cyl,sph,winMat,bloom},shop) {
   const wood=['#986035','#65452d','#77452d','#678a87'][kind];
   const ivory='#fff1d0', trim=kind===3?ivory:wood;
   const beam=(w,h,d,x,y,z,c=trim)=>box(w,h,d,c,x,y,z,g);
+  const accent=['#be4944','#397666','#ce8239','#31799b'][kind];
+  const chimney=variant?-1.76:1.76;
+  for(let j=0;j<8;j++)beam(.61,.224,.64,chimney,3.63+.225*j,-1.27,j%2?'#ac6045':'#c57553');
+  beam(.77,.17,.8,chimney,5.38,-1.27,wood);
+  beam(.45,.04,.48,chimney,5.48,-1.27,'#42363a');
+  if(shop){
+    for(let j=-3;j<=3;j++){
+      const c=j%2?ivory:accent;
+      beam(.37,.094,1.68,.365*j,3.04,2.55,c).rotation.x=.25;
+      sph(.189,c,j*.365,2.81,3.35,g,1,1.19,.32);
+    }
+    for(const sign of [-1,1]){
+      beam(.093,.84,.093,sign*1.09,2.53,3.13);
+      sph(.19,winMat('#ffe196','#ffb947'),sign*1.09,2.25,3.13,g,1,1.53,1);
+      beam(.245,.089,.245,sign*1.09,1.98,3.13);
+    }
+    beam(1.67,.54,.11,0,3.44,2.3,wood);
+    for(let j=-1;j<=1;j++)beam(.22,.22,.07,j*.39,3.44,2.39,ivory).rotation.z=Math.PI/4;
+  }
   // 背面與山牆也有窗、遮雨板、斜撐，從村外進來先看見的是這一面。
   for(const side of [-1,1]){
     const x=side*2.72;
@@ -197,12 +221,12 @@ export function villageHomes({parent,H,colliders,walls,buildHouse,glowS,...tools
   };
   const templates=new Map(),parts=[];
   villages.forEach(([a,b],kind)=>lots[kind].forEach(([dx,dz],j)=>{
-    const variant=(j===0||j===3)?0:1,key=2*kind+variant;
+    const variant=(j===0||j===3)?0:1,key=3*kind+(j===0?2:variant);
     if(!templates.has(key)){
       const [wall,roofC,doorC,door,win]=finishes[kind][variant];
       const ex={wall,roofC,doorC,door,win,roof:kind===2?'hip':'gable',garden:'pots',porch:1,fence:'none'};
       const g=buildHouse(ex,'',true);
-      furnish(g,kind,variant,tools);
+      furnish(g,kind,variant,tools,j===0);
       const plaster=g.userData.wallMaterial;
       templates.set(key,batch(g,plaster,tools.winMat('#c4e2e5','#ffcc7c'),{shell,detail}));
     }

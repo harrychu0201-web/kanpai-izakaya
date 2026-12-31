@@ -168,6 +168,8 @@ export function makeEnv(o) {
       float h3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       void main(){ vec3 d = normalize(vD); float y = d.y;
         vec3 c = y > 0. ? mix(uHor, uMid, smoothstep(0., .22, y)) : mix(uHor, uGrd, smoothstep(0., .25, -y)); c = y > 0. ? mix(c, uTop, smoothstep(.2, .85, y)) : c;
+        float dusk=1.-smoothstep(.0,.32,abs(normalize(uSun).y));
+        c=mix(c, vec3(1.,.49,.26),dusk*.29*(1.-uNight)*(1.-smoothstep(0.,.44,abs(y))));
         float sd = max(dot(d, normalize(uSun)), 0.); c += uSunC * (pow(sd, 8.) * .35 + pow(sd, 400.) * 6.) * uSunK;
         float md = max(dot(d, normalize(uMoon)), 0.); c += vec3(.75,.82,1.) * (smoothstep(.99955, .99975, md) * 3.2 + pow(md, 300.) * .25 + pow(md, 12.) * .04) * uNight;
         if (uStars > .5 && uNight > .01 && y > .02) { vec3 p = d * 260.; vec3 ip = floor(p), fp = fract(p) - .5; float r = h3(ip);
@@ -225,6 +227,7 @@ export function makeEnv(o) {
 
   /* ── 地形網格 ── */
   const BOX = new THREE.Vector4(CX - SIZE / 2, CZ - SIZE / 2, SIZE, SIZE);
+  const groundSeason={value:0};
   let terrain, HT, depthT;
   {
     const N = mobile ? 320 : 420; const g = new THREE.PlaneGeometry(SIZE, SIZE, N, N); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ);
@@ -270,13 +273,24 @@ export function makeEnv(o) {
           vec3 gA = texture2D(tG, wuv / 5.).rgb, gB = texture2D(tG, wuv / 11. + .5).rgb;
           vec3 gg = mix(gA, gB, .5); float gl = dot(gg, vec3(.3,.59,.11));
           float pt = smoothstep(.42, .62, mac.r * .5 + mac2.r * .5);
-          vec3 grass = mix(vec3(0.1525,0.2975,0.045), vec3(0.215,0.375,0.0675), pt) * mix(1., gl / .26, .35);
+          vec3 grass = mix(vec3(.112,.307,.112), vec3(.322,.463,.125), pt) * mix(1., gl / .26, .35);
           float north = max(smoothstep(100.,148.,abs(wuv.x)),smoothstep(175.,225.,-wuv.y));
           grass *= mix(vec3(1.),mix(vec3(.62,.83,.9),vec3(1.36,1.08,.74),smoothstep(.26,.7,mac.g)),north);
+          float hills = smoothstep(4.,48.,vWp.y);
+          grass = mix(grass,vec3(.064,.258,.187)*(.73+.76*pt),hills*.59);
+          float bloom = smoothstep(.52,.71,mac2.g+.17*mac.r-.085);
+          grass = mix(grass,vec3(.54,.52,.17),bloom*.24*(1.-hills));
           vec3 sand = mix(texture2D(tS, wuv / 4.5).rgb, texture2D(tS, wuv / 13.).rgb, .4) * (.92 + mac.g * .16) * vec3(1.14,1.0,.82);
           float wet = 1. - smoothstep(uWL - .25, uWL + .55, vWp.y); sand *= mix(1., .68, wet); sand = mix(sand, sand * vec3(.9,.95,1.05), wet);
-          vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.62,.46,.28), .78) * 1.1 * (.92 + mac.r * .16);
-          vec3 rock = texture2D(tR, wuv / 6.).rgb;
+          vec3 dirt = mix(texture2D(tD, wuv / 3.5).rgb, vec3(.66,.43,.234), .59) * 1.1 * (.92 + mac.r * .16);
+          vec3 rock = texture2D(tR, wuv / 6.).rgb * mix(vec3(.74,.79,.89),vec3(1.02,.95,.87),mac2.r);
+          float shoulder = smoothstep(.08,.35,dirtW)*(1.-smoothstep(.35,.68,dirtW));
+          grass=mix(grass,vec3(.48,.471,.18),shoulder*.41);
+          vec2 tile=wuv*vec2(1.8,2.2);
+          tile.x+=.5*mod(floor(tile.y),2.);
+          vec2 uv=fract(tile)-.5;
+          float cobble=1.-smoothstep(.36,.48,length(uv*vec2(.93,1.12)));
+          dirt*=.94+.14*cobble*smoothstep(.41,.56,mac.g);
           vec3 col = mix(grass, sand, smoothstep(.35, .65, sandW)); col = mix(col, dirt, smoothstep(.3, .7, dirtW)); col = mix(col, rock, smoothstep(.35, .7, rockW));
           gl_FragColor = vec4(col, 1.);
           #include <colorspace_fragment>
@@ -292,16 +306,52 @@ export function makeEnv(o) {
     TEX_DET.colorSpace = THREE.NoColorSpace;
     const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { tB: { value: rt.texture }, tDet: { value: TEX_DET }, uBox: { value: BOX } });
+      Object.assign(sh.uniforms, { groundClock:UT, groundSeason, tB: { value: rt.texture }, tDet: { value: TEX_DET }, uBox: { value: BOX } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix*vec4(transformed,1.)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tB, tDet; uniform vec4 uBox; varying vec3 vWp;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float groundClock,groundSeason; uniform sampler2D tB, tDet; uniform vec4 uBox; varying vec3 vWp;')
         .replace('#include <map_fragment>', `
           vec3 base = texture2D(tB, (vWp.xz - uBox.xy) / uBox.zw).rgb;
           float det = texture2D(tDet, vWp.xz / 4.4).r;
           float near = 1. - smoothstep(18., 55., length(vWp - cameraPosition));
+          float leafMask=smoothstep(.005,.105,base.g-base.r*.84);
+          if(groundSeason>2.5){
+            float snow=smoothstep(.14,.56,det+.14*clamp(vWp.y/55.,0.,1.));
+            base=mix(base,vec3(.73,.835,.91)*(.8+det*.36),snow*leafMask*.89);
+          }else if(groundSeason>1.5){
+            base=mix(base,vec3(.57,.34,.12)*(.52+det),leafMask*.46);
+          }else if(groundSeason<.5){
+            base=mix(base,vec3(.34,.51,.145),leafMask*.21);
+          }
+          // Project the strata onto the upright face, leaving level snow intact.
+          vec3 faceN=normalize(cross(dFdx(vWp),dFdy(vWp)));
+          float wall=(1.-smoothstep(.54,.88,abs(faceN.y)))*smoothstep(1.5,5.,vWp.y);
+          if(wall>.001){
+            vec2 cliff=vec2(vWp.x+.76*vWp.z,vWp.y);
+            float seam=cliff.y*1.23+.23*sin(cliff.x*1.6)+cliff.x*.16+.078*sin(cliff.x*4.9+cliff.y)+.11*det;
+            float band=fract(seam);
+            float ledge=floor(seam);
+            float joint=cliff.x*.51+sin(ledge*31.4+ledge*1.1)*2.+band*.17+.06*det;
+            vec2 cell=vec2(floor(joint),ledge);
+            float tone=fract(sin(dot(cell,vec2(12.73,37.31)))*4328.13);
+            float lip=smoothstep(.62,.94,band+.13*sin(cliff.x*3.1+ledge));
+            float edge=smoothstep(.0,.08,band)*smoothstep(.0,.047,fract(joint));
+            vec3 shale=mix(vec3(.089,.099,.137),vec3(.192,.189,.196),tone)*(.73+.43*band)*(.68+.32*edge);
+            vec3 rim=groundSeason>2.5?vec3(.73,.82,.97):vec3(.27,.39,.144);
+            shale=mix(shale,rim,lip*smoothstep(.32,.73,tone+det*.48));
+            base=mix(base,shale,wall*.97);det=mix(det,.5,wall);
+          }
+          if(vWp.y< -1.){
+            vec2 sea=vWp.xz;
+            float time=groundClock*.51;
+            float a=sin(sea.x*3.6+sin(2.3*sea.y+time)+time);
+            float b=sin(sea.y*4.2+.95*sin(2.7*sea.x-time)-time*.74);
+            float glint=pow(max(0.,1.-abs(a+b*.79)),5.);
+            vec3 pale=mix(vec3(.215,.354,.324),vec3(.684,.634,.411),.55+.23*sin(sea.x*.66+sin(sea.y*.84))+.16*a*b);
+            base=mix(base,pale+vec3(.21,.36,.32)*glint,smoothstep(1.,3.,-vWp.y));
+          }
           diffuseColor.rgb *= base * mix(1., .55 + det * .9, near);`);
     };
-    terrain = new THREE.Mesh(g, m); terrain.receiveShadow = true; terrain.userData.keep = 1; terrain.renderOrder = 5; /* 地面最後畫：被房子和人擋住的地方就不用白畫一次 */ scene.add(terrain);
+    terrain = new THREE.Mesh(g, m); terrain.userData.season=groundSeason; terrain.receiveShadow = true; terrain.userData.keep = 1; terrain.renderOrder = 5; /* 地面最後畫：被房子和人擋住的地方就不用白畫一次 */ scene.add(terrain);
   }
 
   /* ── 水 ── */
@@ -324,7 +374,7 @@ export function makeEnv(o) {
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec2 duv = (vW.xz - uBox.xy) / uBox.zw;
           float dep = (duv.x < 0. || duv.y < 0. || duv.x > 1. || duv.y > 1.) ? -7. : texture2D(uDep, duv).r * 10. - 8.;
-          vec3 deep = vec3(.012,.14,.36), mid = vec3(.015,.30,.52), shal = vec3(.06,.52,.56);
+          vec3 deep = vec3(.024,.109,.272), mid = vec3(.019,.323,.478), shal = vec3(.132,.645,.565);
           vec3 wc = mix(deep, mid, smoothstep(-6.8, -3.5, dep)); wc = mix(wc, shal, smoothstep(-2.4, -.25, dep)); wc = mix(wc, vec3(.10,.10,.22), uDusk * .5);
           float fN = texture2D(uN, vW.xz * .07 + vec2(uT*.01, -uT*.013)).r;
           float band = smoothstep(-1.7, -.6, dep) * (1. - smoothstep(-.6, -.25, dep));
@@ -334,7 +384,8 @@ export function makeEnv(o) {
           float lines = smoothstep(.86, .99, sin(dep*7. - uT*1.4 + fN*3.)) * band * .6;
           #endif
           float edge = smoothstep(-.32, -.05, dep);
-          float foam = clamp(max(lines, edge * (.65 + fN * .5)), 0., 1.);
+          float lace=band*pow(max(0.,cos(16.*dep+fN*2.1-uT*1.22)),8.)*.38;
+          float foam = clamp(max(lines+lace, edge * (.65 + fN * .5)), 0., 1.);
           diffuseColor.rgb = mix(wc, vec3(.97,.99,1.) * mix(.35, 1., uDay), foam);
           diffuseColor.a = mix(mix(.97, .62, smoothstep(-2.4, -.1, dep)), 1., foam);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat wDist = length(vW - cameraPosition); roughnessFactor = mix(mix(.2, .42, smoothstep(8., 70., wDist)), .9, foam);')

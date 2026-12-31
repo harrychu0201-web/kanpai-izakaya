@@ -516,11 +516,22 @@ function pose(A, moving, t, o2) {
   setRot(R.spine, .03 * w + br * .5, g ? g.twist : 0, 0);
   setRot(R.head, lie ? -.1 : o2.sleep ? .45 : -chinLift - .04 * w + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .06 * (1 - w) - (g ? g.twist * .5 : 0), g ? g.roll : 0);
   if (g) { A.body.rotation.set(g.lean, 0, g.sway); A.body.position.set(g.side, A.bodyY - g.drop, 0); }
-  if(o2.swim){
-    const phase=o2.stroke, pull=.5-.5*Math.cos(phase), lean=moving?.61:.12;
-    A.body.rotation.set(0,0,0); A.body.position.set(0,A.bodyY,0);
+  if(o2.climb){
+    A.body.rotation.set(0,0,0);A.body.position.set(0,A.bodyY,0);
+    setRot(R.spine,.27,0,.06*Math.cos(o2.grip));
+    setRot(R.head,-.32,0,0);
+    for(const [side,k] of [['left',1],['right',-1]]){
+      const reach=Math.sin(o2.grip)*k;
+      setRot(R[side+'UpperArm'],0,-k*1.17,k*(.57+.51*reach));
+      setRot(R[side+'LowerArm'],0,-k*.36,k*.28);
+      setRot(R[side+'UpperLeg'],-.81+.58*reach,0,k*.18);
+      setRot(R[side+'LowerLeg'],.89-.54*reach,0,0);
+    }
+  }else if(o2.swim){
+    const phase=o2.stroke, pull=.5-.5*Math.cos(phase), lean=o2.dive?.28:moving?.61:.12, tilt=o2.dive?.94:0;
+    A.body.rotation.set(tilt,0,0); A.body.position.set(0,A.bodyY+.31*tilt,-.55*tilt);
     setRot(R.spine,lean,0,.045*Math.sin(phase));
-    setRot(R.head,-lean-chinLift,0,0);
+    setRot(R.head,-lean-.54*tilt-chinLift,0,0);
     for(const [side,k] of [['left',1],['right',-1]]){
       const kick=Math.sin(phase*2)*k;
       setRot(R[side+'UpperArm'],0,-k*(1.38-1.62*pull),-k*(.23+.35*pull));

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {gradient,pace,sector,coastRange,roaming} from '../../../dev/home3d/roam.js';
+import {doors} from '../../../dev/home3d/villageHomes.js';
+import {crafts} from '../../../dev/home3d/workshop.js';
+assert.equal(doors.length,4);assert.equal(crafts.length,4);
+assert.equal(gradient((x,z)=>-2*z,0,-10).grade,2);
+assert(pace(2)<pace(.3));
+assert(!coastRange(-263,0)&&!coastRange(259,0)&&!coastRange(0,-440)&&!coastRange(0,82));
+const buttons=[{},{},{},{}],label={};
+const ui={style:{},addEventListener(){},querySelector:()=>label,querySelectorAll:()=>buttons,remove(){}};
+globalThis.document={createElement:()=>ui};
+const scene=new T.Scene(),env={water:new T.Group(),sky:new T.Group()};
+env.water.position.y=-.52;
+const S={yaw:0,pitch:.25,dist:7,cam:new T.Vector3()},me={x:0,z:0,y:2,depth:0,moving:true};
+let H=(x,z)=>2-z;
+const game=roaming({scene,env,root:{append(){}},S,me,H:(x,z)=>H(x,z),toast(){},blocked:()=>false});
+game.tick(.1,1,true);assert(me.climbing&&me.grip>0);
+H=()=>-7;
+for(const [i,[x,z]] of [[0,75],[254,-135],[0,-433],[-256,-135]].entries()){
+  assert(coastRange(x,z));assert.equal(sector(x,z),i);
+  Object.assign(me,{x,z,depth:6.5,swim:true,y:-1.64});
+  game.tick(.1,1,true);buttons[0].onclick();
+  for(let n=0;n<8;n++)game.tick(.1,n,true);
+  assert(me.diving&&!me.climbing&&me.y>-7);
+  const pos=new T.Vector3();game.camera(pos,new T.Vector3());assert(pos.y<-.52&&pos.y>-7);
+  assert.throws(()=>game.draw(()=>{assert(!env.water.visible);throw Error('test')}),/test/);
+  assert(env.water.visible&&env.sky.visible&&!scene.fog);
+  buttons[2].onclick();game.tick(1,9,true);assert(!me.diving);
+  buttons[3].onclick();assert(!me.swim&&me.x===0&&me.z===0);
+}
+game.dispose();assert.equal(scene.children.length,0);
+console.log('四岸、海床與鏡頭、浮上海面、回岸、坡度和資源清理通過');

@@ -4,7 +4,8 @@ import { harbor } from './harbor.js';
 import { villageHomes } from './villageHomes.js';
 import { villages, clearings } from './highlands.js';
 import {ARM} from './qprops.js';
-import {sailboat, wake, bay, seaStep} from './seaside.js';
+import {roaming,gradient,pace,coastRange} from './roam.js';
+import {sailboat, wake} from './seaside.js';
 import { townBoard } from './notices.js';
 import { beach } from './beach.js';
 /* 我的島（3D 開放地圖）— 像《朋友收集 夢想生活》／動森那樣的明亮小島小鎮。
@@ -785,9 +786,10 @@ export function island(o) {
     }
     if(p===me&&outing.flying&&!outing.sailing)p.hd=p.hd2=Math.atan2(me.x-(me.prevFlightX??me.x),Math.max(.03,me.z-(me.prevFlightZ??me.z)));
     if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
+    if(p===me&&p.climbing)p.hd=p.hd2=p.climbAngle;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
     if (!(p.wv > 0)) p.wL = null; else if (p.wL == null) p.wL = -Math.cos(p.hd) * (camPos.x - p.x) + Math.sin(p.hd) * (camPos.z - p.z) < 0;   /* 揮靠鏡頭的那隻手，才不會被頭擋住 */
-    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, swim:p.swim, stroke:p.stroke, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, stride: p === me ? stride : null, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
+    p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, swim:p.swim, stroke:p.stroke, climb:p.climbing,grip:p.grip,dive:p.diving, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, stride: p === me ? stride : null, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
     if (p.sq) { const s = p.h * .9; p.m.scale.set(s * (1 + p.sq * .5), s * (1 - p.sq), s * (1 + p.sq * .5)); }
     const op = p.mat.opacity, tr = op < .999; if (p.mat.transparent !== tr) { p.mat.transparent = tr; p.mat.depthWrite = !tr; p.mat.needsUpdate = true; }
   }
@@ -854,7 +856,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
      選了哪一側會記 0.4 秒，才不會左右抖。 */
   function updateSwimmer(p,dt,t){
     const level=env.water.position.y+.02;
-    p.depth=bay(p.x,p.z)&&!p.pose ? Math.max(0,level-p.y) : 0;
+    p.depth=coastRange(p.x,p.z)&&!p.pose ? Math.max(0,level-p.y) : 0;
     p.swim=p.depth>(p.swim?1.06:1.15);
     if(!p.swim)p.lift=0;
     if(p.swim){
@@ -889,7 +891,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       }
       if(pier(x,z)!==pier(me.x,me.z))return true;
     }
-    if (!(player && bay(x,z)) && !inIsland(x, z)) return true; if (Q && Q.block(x, z, rad)) return true; for (const b of solids) if (x > b[0] - rad && x < b[2] + rad && z > b[1] - rad && z < b[3] + rad) return true; const L = bucket.get(bkey(Math.floor(x / BK), Math.floor(z / BK))); if (L) for (const c of L) if (Math.hypot(x - c[0], z - c[1]) < c[2] + rad) return true; return false; }
+    if (!(player && coastRange(x,z)) && !inIsland(x, z)) return true; if (Q && Q.block(x, z, rad)) return true; for (const b of solids) if (x > b[0] - rad && x < b[2] + rad && z > b[1] - rad && z < b[3] + rad) return true; const L = bucket.get(bkey(Math.floor(x / BK), Math.floor(z / BK))); if (L) for (const c of L) if (Math.hypot(x - c[0], z - c[1]) < c[2] + rad) return true; return false; }
   const CELL = 1, GX0 = BOUNDS.x0, GZ0 = BOUNDS.z0, GW = BOUNDS.x1 - BOUNDS.x0, GH = BOUNDS.z1 - BOUNDS.z0;
   let grid = null;
   function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + i + .5, GZ0 + j + .5, .35) ? 1 : 0; }
@@ -1282,7 +1284,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   function groundHit(r, out) { const o2 = r.origin, d = r.direction; let t = 0; for (let i = 0; i < 500 && t < 700; i++) { const st = Math.max(.25, t * .02); t += st; const x = o2.x + d.x * t, y = o2.y + d.y * t, z = o2.z + d.z * t; if (y - Math.max(H(x, z), WL) <= 0) { let a = t - st, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (o2.y + d.y * m - Math.max(H(o2.x + d.x * m, o2.z + d.z * m), WL) > 0) a = m; else b = m; } out.copy(o2).addScaledVector(d, b); return true; } } return false; }
   function personAt(cx, cy) { let best = null, bd = 1e9; for (const p of npcs) { if (p.gone) continue; const f = proj(new Vector3(p.x, 0, p.z)), t = proj(new Vector3(p.x, p.h + .2, p.z)), hh = f.y - t.y; if (hh < 6) continue; const w = Math.max(hh * .38, 26), dx = Math.abs(cx - f.x); if (dx < w && cy > t.y - 10 && cy < f.y + 10) { const d = dx; if (d < bd) { bd = d; best = p; } } } return best; }
-  function doJump() { if (outing.mounted||outing.flying||me.swim || S.mode !== 'walk' || S.ent || S.seat || S.talk || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) { hopper.react(S.t); if (tog) tog.jumped(); } }
+  function doJump() { if (outing.mounted||outing.flying||me.climbing||me.swim || S.mode !== 'walk' || S.ent || S.seat || S.talk || (G && G.busy) || (life && life.busy) || (Q && Q.talking) || (fun && fun.cam())) return; if (jump(me)) { hopper.react(S.t); if (tog) tog.jumped(); } }
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jumpBtn.classList.add('hit'); doJump(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(k, () => jumpBtn.classList.remove('hit'));
   jumpBtn.addEventListener('click', e => { if (!e.detail) doJump(); });   /* 用鍵盤或輔助功能按 */
   function tap(cx, cy) {
@@ -1317,6 +1319,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
   const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,renderer,water:env.water,foliage:env.foliage});
+  const roamingWorld=roaming({scene,env,root,S,me,H,toast,blocked});
   const ctl = {
     changeOutfit(av) { if(own&&!S.dead)setAv(me,av); },
     pauseOutside() {
@@ -1377,7 +1380,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       p.grp.remove(p.m); bill(p, o.walk[spr]); return true; },
     stagePose(i, x, z, ph, walk, face) { const p = npcs.filter(q => !q.gone)[i]; if (!p) return false; Object.assign(p, { x, z, lx:x, lz:z, hd:0, hd2:0, ph, poseWalk: walk, state: 'pose', face: face || 1 }); return p.d.id; },
     legInfo(i) { const p = npcs.filter(q => !q.gone)[i]; return p && p.legC ? { cut: +p.legC.cut.toFixed(3), am: +p.legC.am.toFixed(2) } : null; },
-    teleport(x, z) { me.x = x; me.z = z; S.cam.set(x, 1 + H(x, z), z); S.camD = null; }, env, H, setQ(t, sc) { env.setScale(sc); }, fps() { return env.QS.fps; }, heights() { return { me: me.h, all: people.filter(q => q.ch).map(q => q.h) }; },
+    teleport(x, z) { roamingWorld.reset();me.x = x; me.z = z; me.swim=false;S.cam.set(x, Math.max(env.water.position.y+.2,1 + H(x, z)), z); S.camD = null; }, env, H, setQ(t, sc) { env.setScale(sc); }, fps() { return env.QS.fps; }, heights() { return { me: me.h, all: people.filter(q => q.ch).map(q => q.h) }; },
     /* 檢查用：站在每個小東西前面 1.6 格，正對著它走 3 秒，回報走不過去的 */
     slideTest() { const k = [me.x, me.z, S.t], bad = [], T = solidC.filter(c => Math.hypot(c[0], c[1]) < 22 && c[2] < 4).map(c => [c[0], c[1], c[2]]).concat(solids.filter(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5 && Math.hypot(b[0], b[1]) < 22).map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) / 2]));
       for (const [x, z, r] of T) for (let a = 0; a < 8; a++) { const ux = Math.cos(a * Math.PI / 4), uz = Math.sin(a * Math.PI / 4), d = r + 1.6; me.x = x - ux * d; me.z = z - uz * d; me.side = 0; if (blocked(me.x, me.z, .3)) continue; let still = 0; for (let i = 0; i < 90 && still < 12; i++) { S.t += 1 / 30; const px = me.x, pz = me.z; slide(ux / 6, uz / 6); still = Math.hypot(me.x - px, me.z - pz) < .02 ? still + 1 : 0; if ((me.x - x) * ux + (me.z - z) * uz > r) break; }
@@ -1385,7 +1388,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       [me.x, me.z, S.t] = k; me.side = 0; return bad; },
     resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
-  function dispose() { if (S.dead) return; outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
+  function dispose() { if (S.dead) return; roamingWorld.dispose(); outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
     if (W) W.dispose(); if (G) G.dispose(); dia._off(); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose(); if (fishing) fishing.dispose();
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     try { env.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (_) { } }
@@ -1464,7 +1467,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       else if (S.joy && Math.hypot(S.joy.x, S.joy.y) > .15) { vx = rgt.x * S.joy.x - fwd.x * S.joy.y; vz = rgt.z * S.joy.x - fwd.z * S.joy.y; lim = WALK * Math.min(1, Math.hypot(S.joy.x, S.joy.y)); fast = S.fast; }
       else if (ix || iy) { vx = rgt.x * ix + fwd.x * iy; vz = rgt.z * ix + fwd.z * iy; lim = WALK; fast = !!K.shift; }
       else if (S.tgt) { const nx = S.tgt.path[0]; if (!nx) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } else { const dx = nx[0] - me.x, dz = nx[1] - me.z, d = Math.hypot(dx, dz); if (d < .1) S.tgt.path.shift(); else { vx = dx; vz = dz; lim = FAST; fast = true; left = d; } } }
-      const l = Math.hypot(vx, vz); if (l > .01) { S.spd += ((fast ? FAST : lim)*outing.speed - S.spd) * Math.min(1, dt * 12); const stp = Math.min(S.spd * dt * seaStep(me.x,me.z,vx,vz,Math.min(1,me.depth||0)), left), n = Math.ceil(stp / .3) || 1, mx = vx / l * stp / n, mz = vz / l * stp / n; let moved = false; for (let i = 0; i < n; i++) moved = slide(mx, mz) || moved;   /* 走得快就分小步，才不會穿過薄牆 */
+      const l = Math.hypot(vx, vz); if (l > .01) { S.spd += ((fast ? FAST : lim)*outing.speed - S.spd) * Math.min(1, dt * 12); const stp = Math.min(S.spd * dt * (me.depth ? .64 : pace(gradient(H,me.x,me.z).grade)), left), n = Math.ceil(stp / .3) || 1, mx = vx / l * stp / n, mz = vz / l * stp / n; let moved = false; for (let i = 0; i < n; i++) moved = slide(mx, mz) || moved;   /* 走得快就分小步，才不會穿過薄牆 */
         if (moved) { S.mvz = mz / Math.max(1e-6, Math.hypot(mx, mz)); me.moving = true; me.ph += dt * 10; const sd = (vx / l) * rgt.x + (vz / l) * rgt.z; if (Math.abs(sd) > .2) me.face = sd > 0 ? 1 : -1; } else if (S.tgt) { S.tgt.stuck = (S.tgt.stuck || 0) + dt; if (S.tgt.stuck > .5) { const fn = S.tgt.fn; S.tgt = null; fn && fn(); } }
         if (S.talk && Math.hypot(S.talk.x - me.x, S.talk.z - me.z) > 9) closeCard(); }
     }
@@ -1495,6 +1498,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     outing.fly(dt);
     outing.tick(dt,t,h,S.mode==='walk'&&!life?.busy&&!Q?.talking&&!G?.busy&&!S.avEd);
     updateSwimmer(me,dt,t);
+    roamingWorld.tick(dt,t,S.mode==='walk'&&!outing.busy&&!outing.flying&&!outing.mounted&&!life?.busy&&!Q?.talking&&!G?.busy&&!S.avEd&&!S.talk);
+    jumpBtn.style.visibility=me.diving||me.climbing?'hidden':'';
     waterTrail(me,t);
     if(tog){
       tog.update(dt);
@@ -1556,6 +1561,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     lookV.set(S.cam.x, S.cam.y + .4 + upK * Math.min(2.2, S.camD * .11) + up * .8, S.cam.z); lookFP.set(eyeV.x - sy * cpf * 10, eyeV.y + spf * 10, eyeV.z - cy * cpf * 10);
     if(me.depth)camPos.y=Math.max(WL+.22,camPos.y); camPos.lerp(eyeV, fpK); lookV.lerp(lookFP, fpK);
     const meV = fpK < .5 && !S.hideMe && (S.mode === 'edit' || S.camD > .75); me.grp.visible = meV; me.sh.visible = meV && !me.depth; if (me.tag) me.tag.visible = !me.depth && meV && S.camD > 3 && !S.seat?.harbor && !(S.seat && S.seat.camp);   /* 鏡頭貼近時名字牌會大到擋住整個畫面 */
+    roamingWorld.camera(camPos,lookV);
     camera.position.copy(camPos); camera.lookAt(lookV);
     const pc = fun && fun.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     const fvOn = fishing && fishing.cam(dt, t); if (fvOn) { camPos.copy(camera.position); if (fishing.hideMe) { me.grp.visible = me.sh.visible = false; if (me.tag) me.tag.visible = false; } }
@@ -1605,7 +1611,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     hideTiny(dt); lean.update(dt, ch); if (glowB) glowB.sync();
     env.see(S.cam.x, S.cam.y + .2, S.cam.z, S.mode === 'walk' && !pc && !fvOn ? 1 - fpK : 0);
     env.update(dt, me.x, me.z, S.camD || S.dist); { const hid = []; if (fpK < .5 && !pc && !fvOn) for (const p of people) if (p !== me && p.grp && p.grp.visible && Math.hypot(p.x - camPos.x, p.z - camPos.z) < 1.2) { p.grp.visible = false; hid.push(p.grp); }   /* 鏡頭剛好退到別人身上：那個人這一格先不畫 */
-      env.render(dt); for (const g of hid) g.visible = true; }
+      roamingWorld.draw(()=>{env.render(dt);}); for (const g of hid) g.visible = true; }
     if (S.snap) { const f = S.snap, c = document.createElement('canvas'), w = cv.width, h = cv.height, r = 3 / 2, sw = Math.min(w, h * r), sh = sw / r; S.snap = null; c.width = 1080; c.height = 720; c.getContext('2d').drawImage(cv, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 1080, 720); f(c); }   /* 畫完同一格馬上抓，畫面才不會是空的 */
   }
   /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */

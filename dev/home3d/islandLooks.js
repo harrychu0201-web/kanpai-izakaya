@@ -170,11 +170,21 @@ export async function dress(A, body, mats) {
     head.rotation.set(pose.sleep ? .16 : .012 * breath - chinLift - walkTilt * .45, -g.twist * .5, g.roll);
     body.rotation.set(rest ? 0 : g.lean, 0, g.sway);
     body.position.set(g.side, base - g.drop, 0);
-    if(pose.swim){
-      const lean=moving ? .58 : .13, pull=.5-.5*Math.cos(pose.stroke);
-      body.rotation.set(0,0,0); body.position.set(0,base,0);
+    if(pose.climb){
+      const beat=Math.sin(pose.grip);
+      body.rotation.set(.12,0,.036*beat);body.position.set(0,base,-.084);
+      spine.rotation.set(.19,0,.05*beat);head.rotation.set(-.46-chinLift,0,0);
+      limbs.forEach(({sign,arm,elbow,leg,knee})=>{
+        const reach=sign*beat;
+        arm.rotation.set(-1.77-.62*reach,0,sign*.41,'XYZ');
+        elbow.rotation.set(-.56+.33*reach,0,-sign*.21);
+        leg.rotation.x=-.75+.53*reach;knee.rotation.x=.87-.53*reach;
+      });
+    }else if(pose.swim){
+      const tilt=pose.dive ? .97 : 0, lean=pose.dive ? .18 : moving ? .58 : .13, pull=.5-.5*Math.cos(pose.stroke);
+      body.rotation.set(tilt,0,0); body.position.set(0,base+.26*tilt,-.52*tilt);
       spine.rotation.set(lean,0,.05*Math.sin(pose.stroke));
-      head.rotation.set(-lean-chinLift,0,0);
+      head.rotation.set(-lean-.63*tilt-chinLift,0,0);
       limbs.forEach(({sign,arm,elbow,leg,knee})=>{
         const kick=sign*Math.sin(2*pose.stroke);
         arm.rotation.set(-1.6+1.21*pull,0,sign*(.22+1.1*pull),'XYZ');

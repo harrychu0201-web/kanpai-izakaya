@@ -74,7 +74,7 @@ export function wake(scene,level){
   });
   let next=0, last=-1;
   return (p,t)=>{
-    const wet=p.depth>.015 && !p.jy;
+    const wet=!p.diving&&p.depth>.015 && !p.jy;
     if(wet && t-last>(p.moving?.29:1.15)){
       const m=rings[next++%4];last=t;m.visible=true;
       m.position.set(p.x,level+.035,p.z);m.userData.start=t;m.userData.splash=p.moving;
