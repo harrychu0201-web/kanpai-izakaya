@@ -127,7 +127,7 @@ def light(kind,c,e,col,size=.1,rot=(0,0,0),spot=None):
     o=bpy.data.objects.new('l',l);C.objects.link(o);o.location=c;o.rotation_euler=rot;o.visible_camera=False;return o
 WARM='#ffc27a';AMB='#ffa95a'
 # ---------- 房間 ----------
-XL,XR,YF,YB,ZC=-1.62,3.9,-2.5,6.3,2.72
+XL,XR,YF,YB,ZC=-1.62,5.6,-2.7,8.6,3.08
 y=YF
 i=0
 x=XL-.1
@@ -144,8 +144,8 @@ while z<ZC+.1:   # 圓木牆
     if LW[2]-.06<z<LW[3]+.06:parts=[(YF,LW[0]),(LW[1],YB)]
     for a,b in parts:cyl((XL-.03+R.uniform(-.008,.008),a,z),(XL-.03,b,z),.103,wood('log','z'),20,.02)
     z+=.187;k+=1
-box((XL-.16,(YF+LW[0])/2,1.4),(.05,LW[0]-YF,2.9),mat('blk','#120a06'),0);box((XL-.16,(YB+LW[1])/2,1.4),(.05,YB-LW[1],2.9),M['blk'],0)
-for yy in(-.35,3.35,5.0):cyl((XL+.05,yy,0),(XL+.05,yy,ZC),.095,wood('log','z'),20,.02)
+box((XL-.16,(YF+LW[0])/2,ZC/2),(.05,LW[0]-YF,ZC+.1),mat('blk','#120a06'),0);box((XL-.16,(YB+LW[1])/2,ZC/2),(.05,YB-LW[1],ZC+.1),M['blk'],0)
+for yy in(-.35,3.35,5.0,6.9):cyl((XL+.05,yy,0),(XL+.05,yy,ZC),.095,wood('log','z'),20,.02)
 # 窗：外夜景、玻璃、水珠、木框格
 yc=(LW[0]+LW[1])/2;zc=(LW[2]+LW[3])/2;ww=LW[1]-LW[0];hh=LW[3]-LW[2]
 if VIEW!='plan':quad((XL-.75,yc+.5,zc+.1),3.4,2.3,img(ART+'night.webp',1.7),(0,0,math.pi/2))
@@ -171,13 +171,13 @@ box((XR,(YF+YB)/2,ZC/2),(.1,YB-YF,ZC),plaster,0)
 yy=YF
 while yy<YB:box((XR-.06,yy+.085,.5),(.03,.164,1.0),wood('dark','z'),.004,seg=1);yy+=.17
 box((XR-.075,(YF+YB)/2,1.02),(.06,YB-YF,.07),wood('dark','y'))
-for yy in(-1,1,3,5):box((XR-.07,yy,ZC/2),(.12,.12,ZC),wood('dark','z'))
+for yy in(-1,1,3,5,7):box((XR-.07,yy,ZC/2),(.12,.12,ZC),wood('dark','z'))
 CEIL=[]
 if VIEW!='plan':
     yy=YF
     while yy<YB:CEIL.append(box(((XL+XR)/2,yy+.12,ZC+.03),(XR-XL,.236,.03),wood('dark','x'),.004,seg=1));yy+=.24
-    for yy in(-1.4,.0,1.75,3.45,5.1):box(((XL+XR)/2,yy,ZC-.09),(XR-XL,.13,.17),wood('dark','x'),.012)
-    for xx in(1.75,):box((xx,(YF+YB)/2,ZC-.22),(.15,YB-YF,.19),wood('dark','y'),.012)
+    for yy in(-1.4,.0,1.75,3.45,5.1,6.7,8.2):box(((XL+XR)/2,yy,ZC-.09),(XR-XL,.13,.17),wood('dark','x'),.012)
+    for xx in(.55,3.4):box((xx,(YF+YB)/2,ZC-.22),(.15,YB-YF,.19),wood('dark','y'),.012)
 # ---------- 桌椅 ----------
 CUSH=['#2c3f66','#33496f','#27385a']
 def cushion(c,s,rot=0):
@@ -215,16 +215,18 @@ def chair(cx,cy,a=0,flip=None):
     e.location=(cx,cy,0);e.rotation_euler=(0,0,a)
     if flip:e.location=(cx,cy,flip+.455);e.rotation_euler=(math.pi,0,a)
     return e
-TX,TW=-.33,2.2
+TX,TW=-.33,2.2;RX=4.55
 table(TX,.0,TW,.92)
 bench(TX,.80,2.1,back=1);bench(TX,-.86,2.1)
 table(-.68,2.75,1.55,.8);bench(-.68,3.42,1.5);chair(-1.05,2.12,math.pi+.1);chair(-.3,2.1,math.pi-.25)
-table(2.95,.35,1.35,.8);chair(2.65,-.28,math.pi);chair(3.25,-.28,math.pi+.1);chair(2.62,1.0,.08);chair(3.28,1.0,-.1)
-table(2.95,2.75,1.35,.8)
-for a,b,r in((2.65,2.62,.1),(3.25,2.7,-.12)):chair(a,b,r,flip=.72)
-chair(2.7,3.42,.1);chair(3.25,3.42,-.05)
+table(-.68,5.05,1.55,.8);bench(-.68,5.72,1.5);chair(-1.05,4.42,math.pi-.08);chair(-.32,4.4,math.pi+.12)
+table(RX,.1,1.5,.8);chair(RX-.32,-.53,math.pi);chair(RX+.32,-.53,math.pi+.1);chair(RX-.33,.75,.08);chair(RX+.33,.75,-.1)
+table(RX,4.95,1.5,.8);chair(RX-.32,4.32,math.pi-.1);chair(RX+.32,4.32,math.pi);chair(RX-.33,5.6,-.06);chair(RX+.33,5.6,.1)
+table(RX,2.5,1.5,.8)
+for a,b,r in((RX-.33,2.38,.1),(RX+.33,2.46,-.12)):chair(a,b,r,flip=.72)
+chair(RX-.3,3.17,.1);chair(RX+.3,3.17,-.05)
 # ---------- 竹簾 ----------
-XS=1.5
+XS=1.85
 def sudare(y0,y1,z0,z1,roll=0):
     m=[mottled('bam%d'%i,a,b,30,.5,.1,.001) for i,(a,b) in enumerate([('#6b441f','#a8773b'),('#7d5427','#c39550'),('#4d2f16','#80552a'),('#8f6430','#d0a762')])]
     z=z1
@@ -239,11 +241,11 @@ def sudare(y0,y1,z0,z1,roll=0):
     if roll:
         cyl((XS,y0,z0-.05),(XS,y1,z0-.05),.062,m[1],24,.02)
         for yy in(y0+.25,y1-.25):lathe((XS,yy,z0-.05),[(.066,-.006),(.068,0),(.066,.006)],st,24,rot=(math.pi/2,0,0))
-sudare(-1.35,1.65,.86,2.32);sudare(1.86,3.36,1.86,2.32,1)
+sudare(-1.35,1.65,.86,2.42);sudare(1.86,3.36,1.96,2.42,1)
 for yy in(-1.45,1.755,3.45):box((XS,yy,ZC/2),(.13,.13,ZC),wood('dark','z'),.014)
-box((XS,.9,2.42),(.09,4.9,.12),wood('dark','y'),.01)
+box((XS,.9,2.52),(.09,4.9,.12),wood('dark','y'),.01)
 # ---------- 吧台 ----------
-BX0,BX1,BY=-.55,3.3,4.72
+BX0,BX1,BY=.2,4.95,7.0
 box(((BX0+BX1)/2,BY,1.0),(BX1-BX0,.5,.06),wood('bar','x'),.014,seg=3)
 box(((BX0+BX1)/2,BY+.2,1.17),(BX1-BX0,.24,.035),wood('bar','x'),.01)
 box(((BX0+BX1)/2,BY+.2,1.09),(BX1-BX0,.03,.14),wood('dark','x'),.004)
@@ -255,11 +257,12 @@ def stool(x,y):
     for a in range(4):
         t=a*math.pi/2+.78;cyl((x+.19*math.cos(t),y+.19*math.sin(t),0),(x+.11*math.cos(t),y+.11*math.sin(t),.67),.018,wood('table','z'),12)
     tube([(x+.165*math.cos(q*math.pi/6),y+.165*math.sin(q*math.pi/6),.24) for q in range(12)],.009,wood('table','z'),True)
-for i,x in enumerate((-.05,.62,1.29,1.98,2.65)):stool(x+R.uniform(-.04,.04),4.2+R.uniform(-.04,.04))
+for i,x in enumerate((.75,1.45,2.15,2.87,3.58,4.3)):stool(x+R.uniform(-.04,.04),6.48+R.uniform(-.04,.04))
+stool(2.42,3.55);stool(3.35,4.2)
 # 酒架
-SX0,SX1=.25,2.55
+SX0,SX1=.35,3.35;UP=[.35,1.35,2.35,3.35]
 box(((SX0+SX1)/2,YB-.1,1.55),(SX1-SX0,.03,1.5),wood('dark','x'),0)
-for x in(SX0,(SX0+SX1)/2,SX1):box((x,YB-.21,1.55),(.045,.26,1.55),wood('dark','z'))
+for x in UP:box((x,YB-.21,1.55),(.045,.26,1.55),wood('dark','z'))
 SZ=(.86,1.27,1.68,2.05)
 for z in SZ+(2.32,):box(((SX0+SX1)/2,YB-.21,z),(SX1-SX0,.26,.035),wood('dark','x'))
 def wrap(c,r,h,m,rot=0,n=24,span=1.0,bul=None):
@@ -282,7 +285,7 @@ def bottle(x,y,z,h=.29,r=.037):
 for z in SZ[1:]:
     x=SX0+.09
     while x<SX1-.07:
-        if abs(x-(SX0+SX1)/2)>.065 and R.random()>.1:bottle(x,YB-.22+R.uniform(-.02,.02),z+.018,R.uniform(.22,.31) if z<2 else .22,R.uniform(.03,.039))
+        if min(abs(x-u) for u in UP)>.065 and R.random()>.1:bottle(x,YB-.22+R.uniform(-.02,.02),z+.018,R.uniform(.22,.31) if z<2 else .22,R.uniform(.03,.039))
         x+=R.uniform(.083,.1)
 CER=[mat('cer%d'%i,c,.35,Coat_Weight=.4) for i,c in enumerate(('#e6dcc6','#2c3c56','#5e3a22','#8a9a84'))]
 x=SX0+.12
@@ -291,7 +294,7 @@ while x<SX1-.1:
     for j in range(R.randint(2,5)):lathe((x,YB-.22,SZ[0]+.018+j*.022),[(0,0),(.03,0),(.05,.035),(.052,.045),(.048,.044),(.03,.01),(0,.008)],m,24)
     x+=.135
 # 冷藏櫃
-fx=3.05
+fx=4.0
 for a in(-1,1):box((fx+a*.3,YB-.35,.95),(.03,.55,1.75),mat('fr','#8f9296',.35,Metallic=.6),.005)
 for z in(.1,1.8):box((fx,YB-.35,z),(.63,.55,.08),M['fr'],.005)
 box((fx,YB-.09,.95),(.6,.02,1.7),emit('frl','#dfeeff',.55),0)
@@ -317,11 +320,10 @@ def fest(p,q,n,sag=.07):
     tube(P,.0035,mat('wire','#0d0a08'))
     for i in range(n):
         c=P[i*4+2];cyl((c[0],c[1],c[2]-.025),c,.009,M['wire'],10);lathe((c[0],c[1],c[2]-.066),[(0,0),(.011,.004),(.017,.016),(.016,.028),(.009,.042)],bul,14)
-fest((BX0-.05,BY-.2,2.27),(BX1+.05,BY-.2,2.27),15)
+fest((BX0-.05,BY-.2,2.27),(BX1+.05,BY-.2,2.27),19);fest((XL+.12,4.05,2.5),(XS+.1,4.0,2.54),11,.1);fest((XS+.1,4.0,2.54),(XR-.1,4.1,2.5),13,.1)
 for i in range(5):quad((.45+i*.29,YB-.36,2.13) if 0 else (BX0+.75+i*.33,BY-.185,2.0),.21,.0001,mat('n','#000')) if 0 else None
 order=[0,2,3,5,1,4]
-for i in (0,1,4,5):
-    x=BX0+.36+i*.62
+for i,x in enumerate((.42,1.88,2.33,2.78,4.45)):
     quad((x,BY+.03,2.03),.24,.47,img(TEX+'flag%d.png'%order[i],.06),curl=.02);cyl((x-.12,BY+.03,2.265),(x+.12,BY+.03,2.265),.006,wood('pale','x'),8)
 def lantern(x,y,z,tex,r=.125,h=.36):
     b=lambda v:r*(.62+.38*math.sin(math.pi*(.06+.88*v))**.6)+.0022*math.cos(v*math.pi*22)
@@ -336,7 +338,7 @@ def lantern(x,y,z,tex,r=.125,h=.36):
     obj(me,img(ART+tex,1.5),(x,y,z),smooth=True)
     for s in(-1,1):cyl((x,y,z+s*h/2-.012),(x,y,z+s*h/2+.012),r*.62,M['wire'],24)
     cyl((x,y,z+h/2),(x,y,ZC),.003,M['wire'],6);light('POINT',(x,y-.02,z-h/2-.05),5,'#ff7a3a',.08)
-lantern(.62,3.72,2.12,'lan_sake.webp');lantern(1.06,3.72,2.12,'lan_kan.webp')
+lantern(.78,5.95,2.2,'lan_sake.webp');lantern(1.24,5.95,2.2,'lan_kan.webp');lantern(3.0,5.95,2.2,'lan_sake.webp');lantern(3.46,5.95,2.2,'lan_kan.webp')
 # 方形紙燈
 def andon(x,y,z,s=.15,h=.26,e=6):
     box((x,y,z),(s,s,h),emit('paper','#ffd79a',3.2),.002)
@@ -345,12 +347,12 @@ def andon(x,y,z,s=.15,h=.26,e=6):
         for q in(-.5,-.17,.17,.5):
             box((x,y+a*s/2,z+q*h),(s+.01,.009,.009),wood('dark','x'),0);box((x+a*s/2,y,z+q*h),(.009,s+.01,.009),wood('dark','y'),0)
     light('POINT',(x,y-.16,z),e,WARM,.1)
-andon(XS,3.45-.15,1.72,.13,.24,5);andon(XL+.24,5.0,1.75,.13,.24,5)
+andon(XS,3.45-.15,1.72,.13,.24,5);andon(XL+.24,5.0,1.75,.13,.24,5);andon(XL+.24,6.9,1.75,.13,.24,5);andon(XR-.22,1,1.75,.13,.24,4);andon(XR-.22,5,1.75,.13,.24,4)
 def pendant(x,y,z,e):
     lathe((x,y,z),[(.045,.12),(.06,.115),(.15,.03),(.175,0),(.172,0),(.146,.028),(.056,.108)],mat('shade','#20160f',.45,Metallic=.5),40)
     lathe((x,y,z+.0),[(0,0),(.022,.006),(.032,.03),(.022,.06),(.012,.09)],emit('bulb2','#ffd193',14),18);cyl((x,y,z+.11),(x,y,ZC),.004,M['wire'],6)
     light('SPOT',(x,y,z-.02),e,WARM,.05,spot=2.5)
-pendant(-.68,2.75,1.98,60);pendant(2.95,.35,1.98,120);pendant(2.95,2.75,2.12,35)
+pendant(-.68,2.75,1.98,60);pendant(-.68,5.05,2.0,60);pendant(RX,.1,2.0,110);pendant(RX,2.5,2.14,35);pendant(RX,4.95,2.0,75)
 pendant(TX+.1,.02,2.0,105)
 # ---------- 牆上手寫紙 ----------
 def wallnote(y,z,t,w,h,a=0,dx=.0):
@@ -363,6 +365,10 @@ box((XL+.1,4.5-.35,2.15),(.03,1.15,.56),wood('dark','y'),.006);quad((XL+.12,4.15
 quad((XR-.06,1.95,1.6),.5,.72,img(ART+'poster.webp'),(0,0,-math.pi/2))
 for i in range(5):quad((XR-.056,3.4+i*.22,1.62),.13,.58,img(TEX+'note%d_%d.png'%(i,(0,1,0,2,0)[i])),(0,0,-math.pi/2),curl=.01)
 # 掛著的法被衣架
+quad((2.35,YF+.062,1.62),.5,.72,img(ART+'poster.webp'),(0,0,math.pi))
+for i in range(6):quad((2.95+i*.24,YF+.062,1.66-(i%2)*.02),.14,.6,img(TEX+'note%d_%d.png'%(i,(0,1,0,0,2,0)[i])),(0,R.uniform(-.02,.02),math.pi),curl=.012)
+for i in range(3):quad((-.62-i*.27,YF+.062,1.5+(i%2)*.03),.2,.265,img(TEX+'sheet%d.png'%(0,1,3)[i]),(0,R.uniform(-.04,.04),math.pi),curl=.012)
+andon(4.7,YF+.2,1.75,.13,.24,2);light('POINT',(3.2,YF+1.0,2.5),22,WARM,.3)
 def hanger(y):
     x=XL+.17;tube([(x,y,1.98),(x,y+.02,2.01),(x,y,2.035),(x,y-.02,2.01)],.003,M['brass']);tube([(x,y-.19,1.86),(x,y-.1,1.92),(x,y,1.965),(x,y+.1,1.92),(x,y+.19,1.86)],.011,wood('pale','y'))
 hanger(3.35)
@@ -463,20 +469,26 @@ lathe((.62,-.06,T),[(0,.002),(.035,0),(.055,.02),(.063,.03),(.06,.031),(.035,.01
 for i in range(13):
     a=R.random()*6.28;r=.034*math.sqrt(R.random());c=Vector((.62+r*math.cos(a),-.06+r*math.sin(a),T+.018+i*.0018));n=Vector((R.uniform(-.8,.8),R.uniform(-.8,.8),1)).normalized()
     cyl(c,c+n*.007,.0135,cuc,20);cyl(c+n*.0071,c+n*.0075,.0118,cuf,20)
+# 酒樽立飲桌：杉木桶板 22 片、竹箍三圈、厚圓桌面
+qx,qy=2.95,3.75
+for i in range(22):
+    a=i*2*math.pi/22;box((qx+.262*math.cos(a),qy+.262*math.sin(a),.44),(.022,.0725,.84),wood('pale','z'),.004,(0,0,a),1)
+for z in(.12,.2,.68,.76):tube([(qx+.281*math.cos(q*math.pi/12),qy+.281*math.sin(q*math.pi/12),z) for q in range(24)],.013,wood('table','x'),True)
+cyl((qx,qy,.87),(qx,qy,.925),.37,wood('table','x'),48)
 # 別桌小物
 def setd(x,y):
     box((x,y,T+.006),(.17,.09,.012),wood('dark','x'),.004)
     for q,c in((-.045,'#2a0f07'),(.0,'#7a1e0e')):lathe((x+q,y,T+.012),[(0,0),(.02,0),(.022,.06),(.012,.078),(.013,.1),(0,.104)],mat('s'+c,c,.12),24)
     for q in range(8):cyl((x+.055+R.uniform(-.008,.008),y+R.uniform(-.008,.008),T+.01),(x+.055+R.uniform(-.02,.02),y+R.uniform(-.02,.02),T+.17),.002,wood('pale','z'),6)
     lathe((x+.055,y,T+.01),[(.018,0),(.021,0),(.022,.09),(.019,.09),(.018,.005)],wood('pale','z'),24)
-setd(-1.2,2.75);setd(3.4,.35);mug(-.45,2.7,0,1);mug(-.3,2.85,0,2.2)
-for x in(.2,.4,1.7,2.4):lathe((x,BY+.2,1.19),[(0,0),(.03,0),(.05,.035),(.052,.045),(.03,.01),(0,.008)],R.choice(CER),24)
-for x in(2.05,2.17,2.85):bottle(x,BY+.2,1.19,.3,.038)
+setd(-1.2,2.75);setd(RX+.45,.1);setd(-1.2,5.05);setd(RX+.45,4.95);mug(-.45,2.7,0,1);mug(-.3,2.85,0,2.2)
+for x in(.5,.7,2.0,2.7,4.3):lathe((x,BY+.2,1.19),[(0,0),(.03,0),(.05,.035),(.052,.045),(.03,.01),(0,.008)],R.choice(CER),24)
+for x in(2.35,2.47,3.3):bottle(x,BY+.2,1.19,.3,.038)
 # ---------- 老伯（遊戲原立繪） ----------
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);C.objects.link(co);S.camera=co
 VW={'seat':((.17,-1.2,1.36),(.12+math.sin(-.02),1,1.04),84,1688/780),
-    'aisle':((1.05,3.95,1.52),(-.25,-.1,1.0),76,1688/780),
-    'plan':((1.14,-3.4,12.2),(1.14,2.0,.3),46,1.2)}
+    'aisle':((1.35,6.15,1.6),(-.02,.4,1.05),78,1688/780),
+    'plan':((1.99,-4.2,15.4),(1.99,2.75,.3),46,1.1)}
 p0,p1,fv,asp=VW[VIEW]
 if VIEW=='seat':p1=(.14,.9,.985)
 co.location=p0;co.rotation_euler=(Vector(p1)-Vector(p0)).to_track_quat('-Z','Y').to_euler();cam.angle=math.radians(fv);cam.clip_start=.02
@@ -508,13 +520,13 @@ for c,x,a in(('#8d2320',-.6,.12),('#20365c',-.5,-.1)):
     cyl((x,YF+.32,.06),(x+a,YF+.27,.78),.034,mat('u'+c,c,.6),14,.05,.045);cyl((x+a,YF+.27,.78),(x+a*1.3,YF+.255,.98),.011,wood('pale','z'),10)
 light('POINT',(DX-.2,YF+.8,2.25),14,WARM,.15);light('AREA',(.6,1.6,2.5),14,WARM,.8)
 # ---------- 光 ----------
-light('AREA',(1.4,5.6,2.3),45,AMB,1.6,(0,0,0));light('AREA',(XL+.12,yc,zc),7,'#5f86d8',.9,(0,math.pi/2*-1,0))
+light('AREA',(2.2,7.85,2.3),65,AMB,1.6,(0,0,0));light('AREA',(XL+.12,yc,zc),7,'#5f86d8',.9,(0,math.pi/2*-1,0))
 light('AREA',(TX+.2,-1.5,2.3),9,WARM,1.2,(.5,0,0))
 light('POINT',(.6,2.9,2.35),18,WARM,.3);light('AREA',(.75,.6,2.35),16,AMB,.7,(0,.75,0))
-for x in(.1,1.4,2.7):light('POINT',(x,BY-.3,2.12),6,WARM,.12)
-light('AREA',(1.4,YB-.45,2.28),9,WARM,1.5,(-.5,0,0))
+for x in(.8,2.1,3.4,4.6):light('POINT',(x,BY-.3,2.12),6,WARM,.12)
+light('POINT',(.7,5.0,2.55),22,WARM,.3);light('POINT',(3.0,3.4,2.55),20,WARM,.3);light('AREA',(1.85,YB-.45,2.28),13,WARM,2.2,(-.5,0,0))
 wd=bpy.data.worlds.new('w');S.world=wd;wd.use_nodes=True;bg=wd.node_tree.nodes.get('Background') or wd.node_tree.nodes.new('ShaderNodeBackground');bg.inputs[0].default_value=lin('#2a2230');bg.inputs[1].default_value=.3
-if VIEW=='plan':light('AREA',(1.1,1.5,7),260,'#ffe2bd',5)
+if VIEW=='plan':light('AREA',(2,3,8),430,'#ffe2bd',5)
 S.render.engine='CYCLES';cy=S.cycles;cy.samples=SPP;cy.use_adaptive_sampling=True;cy.adaptive_threshold=.02;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE'
 cy.max_bounces=8;cy.transmission_bounces=8;cy.transparent_max_bounces=8;cy.sample_clamp_indirect=4;cy.caustics_reflective=False;cy.caustics_refractive=False;cy.use_light_tree=True
 S.render.resolution_x=W;S.render.resolution_y=round(W/asp);S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=float(arg[4]) if len(arg)>4 else 0
