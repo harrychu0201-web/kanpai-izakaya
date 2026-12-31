@@ -213,6 +213,9 @@ export function scenery(parent,H,random,pathD,colliders,put){
       put(j%4===3?'Grass_Wispy_Short':kind,x,z,{s:.45+field()*.3,rot:field()*tau});
     }
   }
+  // 山頂觀星小屋後面圍一圈雲杉，屋腳種灌木。
+  for(const [x,z,s,n] of [[-8.6,-332.5,2.1,1],[-12.2,-327.4,1.6,2],[-5.4,-335.6,1.7,3],[8.8,-333.6,2.2,2],[12.6,-336.4,1.7,1],[5,-336.4,1.5,3]]){put('Fir_'+n,x,z,{s,sink:.12,rot:n*2.1});colliders.push([x,z,.14*s])}
+  for(const [x,z,s] of [[-3.7,-324.6,.62],[3.6,-325,.55],[-3.9,-328.2,.7],[4,-328.4,.66]])put(s>.6?'Bush_Common_Flowers':'Bush_Long_1',x,z,{s,sink:.06,rot:x});
   // 陡坡上半埋的岩塊，讓岩壁有真的凹凸。離步道遠一點，也不加碰撞，原本能走的坡照樣能走。
   const crag=[];
   for(let n=0;n<9000&&crag.length<190;n++){

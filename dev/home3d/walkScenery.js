@@ -3,6 +3,7 @@ import * as T from 'three';
 import {snowy} from './winter.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {villages,clearings} from './highlands.js';
+import {summit} from './summit.js';
 const wood='#915838',dark='#523a31',cream='#fff0c9',red='#c65838',leaf='#628551',blue='#427477',gold='#f2b94d';
 const pi=Math.PI;
 export function shape(draw,lit=false){
@@ -199,10 +200,12 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
       site.seat=sit(g,0,.62,.01,'lie');site.seat.ax+=1;site.seat.az=g.position.z;
     }else{
       place(g,shape((B,E,C,R)=>{
-        for(let j=-9;j<=9;j++)B(j%2?wood:'#aa7051',j*.34,.025,0,.33,.067,4.6);
+        // 木台：底樑、一片片留縫的木板、有柱帽的欄杆
+        for(const z of [-1.9,0,1.9])B(dark,0,-.05,z,6.4,.13,.2);
+        for(let j=-9;j<=9;j++)B(['#a87a50','#b58960','#9d7049','#ae8058'][(j*7+63)%4],j*.34,.03+.006*(j*j%3),0,.315,.075,4.6+.07*((j*5+45)%3));
         for(const d of [-1,1]){
-          for(let j=-2;j<=2;j++)C(wood,3*d,.53,j,.066,1.09,.066);
-          B(wood,d*3,1.04,0,.13,.14,4.21);
+          for(let j=-2;j<=2;j++){C('#8a6040',3*d,.55,j,.08,1.13,.08);E('#b58960',3*d,1.17,j,.105,.075,.105)}
+          B('#a87a50',d*3,1.03,0,.12,.1,4.3);B('#b58960',d*3,.6,0,.08,.08,4.1);
         }
         for(let j=0;j<3;j++)R(dark,[1.95,1.33,0],[1.95+.48*Math.cos(j*2.094),0,.48*Math.sin(j*2.094)],.055);
         C(blue,1.95,1.57,0,.185,1.28,.185,1.06);
@@ -229,6 +232,7 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
       }]);
     }
   }
+  {const top=summit({parent,H,solidC,glowS});groups.push(top.g);ticks.push([top.g,(t,h)=>top.tick(t,h)])}
   // 南岸的小艇，兩舷逐段收尖，船槳獨立擺動。
   const skiff=place(parent,new T.Group(),165,-.5,46);
   place(skiff,shape((B,E,C,R)=>{
