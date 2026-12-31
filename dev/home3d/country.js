@@ -125,7 +125,7 @@ export function country({world,S,me,water,foliage,diary,save,toast}){
     season=k;flags.forEach((g,i)=>g.visible=i===k);
     flurry.material.color.set(['#ffb5cf','#fff98f','#ffa03b','#ffffff'][k]);
     flurry.material.size=[.09,.049,.105,.068][k];
-    foliage.value.fromArray([[1.38,1.28,.48,.31],[1,1,1,0],[1.85,.51,.09,.85],[1.48,1.74,1.98,.79]][k]);
+    foliage.value.fromArray([[1.38,1.28,.48,.31],[1,1,1,0],[1.85,.51,.09,.85],[.34,.60,.54,.80]][k]);
     if(parent.userData.season)parent.userData.season.value=k;
     parent.material?.color?.set(['#fff8f1','#ffffff','#fff2dd','#f5f9ff'][k]);
   }

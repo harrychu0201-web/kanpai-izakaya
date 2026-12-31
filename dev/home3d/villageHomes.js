@@ -1,4 +1,5 @@
 // 外村與主鎮用同一套 buildHouse。各村第一棟是工坊。
+import { snowy } from './winter.js';
 import { Group, Mesh, MeshLambertMaterial, BufferGeometry, BufferAttribute, Vector3, Matrix3, Color, DoubleSide, TorusGeometry } from 'three';
 import { villages } from './highlands.js';
 
@@ -269,6 +270,7 @@ export function villageHomes({parent,H,colliders,walls,buildHouse,glowS,...tools
       if(fade>fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
     `);
   };
+  snowy(shell,'roof');snowy(detail,'roof');
   const templates=new Map(),parts=[];
   villages.forEach(([a,b],kind)=>lots[kind].forEach(([dx,dz],j)=>{
     const variant=(j===0||j===3)?0:1,key=3*kind+(j===0?2:variant);

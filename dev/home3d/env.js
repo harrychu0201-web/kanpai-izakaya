@@ -1,3 +1,4 @@
+import { WINTER, snowy } from './winter.js';
 import { trails, upland, softenTrails, scenery, clearings } from './highlands.js';
 /* 新環境（御覽版）：整座大島的地形、海、天空、日夜、光影、植物、後製畫質。
    從「南沙灘樣品」搬過來，改成可以被 island2.js 呼叫的模組。
@@ -227,7 +228,7 @@ export function makeEnv(o) {
 
   /* ── 地形網格 ── */
   const BOX = new THREE.Vector4(CX - SIZE / 2, CZ - SIZE / 2, SIZE, SIZE);
-  const groundSeason={value:0};
+  const groundSeason=WINTER.season;groundSeason.value=0;WINTER.box.value=BOX;
   let terrain, HT, depthT;
   {
     const N = mobile ? 320 : 420; const g = new THREE.PlaneGeometry(SIZE, SIZE, N, N); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ);
@@ -256,7 +257,7 @@ export function makeEnv(o) {
           gm *= .55 + .45 * fbm(x * .07 + 9, z * .07, 3) * 1.6; }
         hf[o] = f(y); hf[o + 1] = f(Math.min(1, gm)); hf[o + 2] = f(fbm(x * .03, z * .03 + 7, 3)); hf[o + 3] = f(1); }
       HT = new THREE.DataTexture(hf, GW, GW, THREE.RGBAFormat, THREE.HalfFloatType); HT.magFilter = HT.minFilter = THREE.LinearFilter; HT.needsUpdate = true;
-      depthT = new THREE.DataTexture(dd, GW, GW); depthT.magFilter = depthT.minFilter = THREE.LinearFilter; depthT.needsUpdate = true; }
+      WINTER.ht.value = HT; depthT = new THREE.DataTexture(dd, GW, GW); depthT.magFilter = depthT.minFilter = THREE.LinearFilter; depthT.needsUpdate = true; }
     /* 載入時把「草/沙/泥/岩混色」整片算一次 */
     const BAKE = mobile ? 2048 : 4096;
     const rt = new THREE.WebGLRenderTarget(BAKE, BAKE, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
@@ -316,7 +317,10 @@ export function makeEnv(o) {
           float leafMask=smoothstep(.005,.105,base.g-base.r*.84);
           if(groundSeason>2.5){
             float snow=smoothstep(.14,.56,det+.14*clamp(vWp.y/55.,0.,1.));
-            base=mix(base,vec3(.73,.835,.91)*(.8+det*.36),snow*leafMask*.89);
+            // 雪地有起伏：高處亮、凹處偏藍，跟石板和天空分得開
+            float drift=.5+.25*sin(vWp.x*.21+1.7*sin(vWp.z*.13))+.25*sin(vWp.z*.29+1.3*sin(vWp.x*.17+2.));
+            vec3 snowC=mix(vec3(.46,.61,.86),vec3(.86,.91,.98),smoothstep(.12,.80,drift));
+            base=mix(base,snowC*(.84+det*.30),max(snow,.72)*leafMask*.97);
           }else if(groundSeason>1.5){
             base=mix(base,vec3(.57,.34,.12)*(.52+det),leafMask*.46);
           }else if(groundSeason<.5){
@@ -421,11 +425,11 @@ export function makeEnv(o) {
       const a = (i % TUFT) / TUFT * 6.283 + (r() - .5) * .5, d = (.03 + (i % 2) * .05) / R; off[i * 4] = cx + Math.cos(a) * d; off[i * 4 + 1] = cz + Math.sin(a) * d; off[i * 4 + 2] = ch * (.8 + r() * .2) * (i % 2 ? .8 : 1); off[i * 4 + 3] = a; }
     g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4));
     const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) }, uClear: { value: new THREE.Vector4(0, 0, 0, 0) } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCam: { value: new THREE.Vector2() }, uR: { value: R }, uHT: { value: null }, uBox: { value: BOX.clone() }, uLight: { value: new THREE.Color(1, 1, 1) }, uClear: { value: new THREE.Vector4(0, 0, 0, 0) }, wSeason: { value: 0 } }]),
       vertexShader: `
         #include <common>
         #include <fog_pars_vertex>
-        attribute vec4 off; uniform vec4 uClear; uniform float uT, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
+        attribute vec4 off; uniform float wSeason; uniform vec4 uClear; uniform float uT, uR; uniform vec2 uCam; uniform sampler2D uHT; uniform vec4 uBox;
         varying float vH; varying vec3 vCol; varying float vShade;
         void main(){
           vec2 rel = mod(off.xy * uR - uCam + uR, 2.*uR) - uR; vec2 wxz = uCam + rel;
@@ -435,6 +439,7 @@ export function makeEnv(o) {
           float fade = (1. - smoothstep(uR*.45, uR*.95, length(rel)));
           float h = (.17 + off.z * .15) * (.55 + ht.b * .8) * smoothstep(.12, .45, ht.g) * fade * inside;
           if (uClear.z > 0.) { vec2 q = (wxz - uClear.xy) / uClear.zw; h *= smoothstep(.85, 1.15, length(q)); }   /* 鋪了坐墊的地方不長草 */
+          if (wSeason > 2.5) h *= off.z > .72 ? .8 : 0.;   /* 冬天大多被雪蓋住，只露出幾叢枯草 */
           float w = (.066 + off.z * .03) * (1. + smoothstep(8., uR, dist) * .5);
           vec3 p = position; vH = p.y;
           float ang = off.w; vec2 dir = vec2(sin(ang), cos(ang));
@@ -443,6 +448,7 @@ export function makeEnv(o) {
           vec3 wp = vec3(wxz.x + dir.x * p.x * w + dir.y * lean + bend * .5, ht.r + p.y * h * (1. - .18 * p.y) - .03, wxz.y - dir.y * p.x * w + dir.x * lean + bend * .2);
           vec3 tip = mix(vec3(0.125,0.2675,0.0375), vec3(0.17,0.325,0.0525), ht.b);
           vCol = mix(vec3(.095,.205,.030), tip, pow(p.y, .8));
+          if (wSeason > 2.5) vCol = mix(vec3(.20,.17,.10), vec3(.55,.52,.44), p.y);
           vShade = .78 + .22 * off.z;
           vec4 mvPosition = viewMatrix * vec4(wp, 1.); gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
@@ -456,7 +462,7 @@ export function makeEnv(o) {
           #include <colorspace_fragment>
           #include <fog_fragment>
         }` });
-    mat.uniforms.uHT.value = HT; if (clearAt) mat.uniforms.uClear.value.set(...clearAt);
+    mat.uniforms.wSeason = WINTER.season; mat.uniforms.uHT.value = HT; if (clearAt) mat.uniforms.uClear.value.set(...clearAt);
     grassField = new THREE.Mesh(g, mat); grassField.userData.max = N; grassField.userData.R = R; grassField.frustumCulled = false; grassField.userData.keep = 1; scene.add(grassField);
   }
 
@@ -484,15 +490,17 @@ export function makeEnv(o) {
     if (impCache[name]) return impCache[name];
     const box = new THREE.Box3().setFromObject(src), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
     const half = Math.max(size.x, size.z) / 2, W = 256, Hh = Math.max(128, Math.min(512, Math.round(W * size.y / (2 * half))));
-    const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
     const cam = new THREE.OrthographicCamera(-half, half, size.y / 2, -size.y / 2, .1, 200); cam.position.set(ctr.x, ctr.y, ctr.z + half * 4 + 5); cam.lookAt(ctr);
     const sc = new THREE.Scene(); sc.environment = scene.environment; sc.environmentIntensity = .55;
     sc.add(new THREE.HemisphereLight('#e8f6ff', '#7d9a5a', .55)); const dl = new THREE.DirectionalLight('#fff1d8', 3.1); dl.position.set(ctr.x - .4, ctr.y + 1, ctr.z + 1); dl.target.position.copy(ctr); sc.add(dl, dl.target);
-    sc.add(src.clone());
+    const bakeImp = () => {
+    const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 });
+    const cp = src.clone(); sc.add(cp);
     const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(prev); renderer.setClearColor(0x000000, 1);
     /* 反鋸齒用的暫存（8 張樹共約 42MB）只有畫的當下需要：複製到一般貼圖後馬上還回去 */
-    const flat = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, depthBuffer: false }); copyTex(rt, flat); rt.dispose(); renderer.setRenderTarget(prev);
-    const mat = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, uSize: { value: new THREE.Vector2(half * 2, size.y) }, uY0: { value: box.min.y }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
+    const flat = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, depthBuffer: false }); copyTex(rt, flat); rt.dispose(); renderer.setRenderTarget(prev); sc.remove(cp); return flat; };
+    const flat = bakeImp();
+    const mat = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, uSize: { value: new THREE.Vector2(half * 2, size.y) }, uY0: { value: box.min.y }, uLight: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 } }]),
       vertexShader: `#include <common>
         #include <fog_pars_vertex>
         uniform vec2 uSize; uniform float uY0; varying vec2 vUv;
@@ -505,13 +513,18 @@ export function makeEnv(o) {
       fragmentShader: `#include <common>
         #include <fog_pars_fragment>
         ${tintLeaves}
-        uniform sampler2D map; uniform vec3 uLight; varying vec2 vUv;
-        void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(seasonalLeaf(c.rgb / max(c.a, .001)) * uLight, 1.);
+        uniform sampler2D map; uniform vec3 uLight; uniform float uSnow; varying vec2 vUv;
+        void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; vec3 q = c.rgb / max(c.a, .001); float l = dot(q, vec3(.3,.59,.11)), g = smoothstep(.0,.05,q.g - max(q.b, q.r*.83)); q = seasonalLeaf(q);
+          q = mix(q, vec3(.80,.86,.95) * (.62 + l * .8), uSnow * g * smoothstep(.12, .30, l + (vUv.y - .6) * .34)); gl_FragColor = vec4(q * uLight, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
         }` });
     mat.uniforms.uFoliage=foliage;mat.uniforms.map.value = flat.texture; impMats.push(mat);
+    mat.userData.full = flat.texture;
+    /* 櫻花多拍一張沒有花的，冬天遠看也是枝條 */
+    const blooms = []; src.traverse(q => { if (q.userData.bloom) blooms.push(q); });
+    if (blooms.length) { blooms.forEach(q => { q.visible = false; }); mat.userData.bare = bakeImp().texture; blooms.forEach(q => { q.visible = true; }); }
     const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, .5, 0);
     return impCache[name] = { mat, geo };
   }
@@ -548,9 +561,9 @@ export function makeEnv(o) {
       src.traverse(o => { if (!o.isMesh) return;
         const local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), full = new Float32Array(n * 16);
         mats.forEach((m, i) => tmp.multiplyMatrices(m, local).toArray(full, i * 16));
-        let mat = o.material; if (tree) addSee(mat); if (small) { const k2 = name + '|' + mat.uuid; mat = shrinkMats[k2] ||= mat.clone(); addShrink(mat); }
+        let mat = o.material; if (tree) addSee(mat); if (small) { const k2 = name + '|' + mat.uuid; const soft = !!mat.__snow; mat = shrinkMats[k2] ||= mat.clone(); addShrink(mat); if (soft) snowy(mat, 'herb'); }
         const im = new THREE.InstancedMesh(o.geometry, mat, n); im.instanceMatrix.array.set(full); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceMatrix.needsUpdate = true;
-        im.castShadow = !small && !/Bush|Pebble|RockPath/.test(name); im.receiveShadow = true; im.frustumCulled = false; im.userData.keep = 1; im.userData.env = 1; scene.add(im); G.meshes.push({ im, full });
+        im.castShadow = !small && !/Bush|Pebble|RockPath/.test(name); im.receiveShadow = true; im.frustumCulled = false; im.userData.keep = 1; im.userData.env = 1; scene.add(im); G.meshes.push({ im, full, bloom: o.userData.bloom });
         stats[name] = (stats[name] || 0) + o.geometry.index.count / 3 * n; });
       if (tree) { const { mat, geo } = impostorOf(name, src), full = new Float32Array(n * 16);
         mats.forEach((m, i) => { m.decompose(pv, q, sv); tmp.compose(pv, new THREE.Quaternion(), sv).toArray(full, i * 16); });
@@ -561,7 +574,7 @@ export function makeEnv(o) {
   }
   function fill(pair, sel, k) { const { im, full } = pair, arr = im.instanceMatrix.array; for (let j = 0; j < k; j++) { const i = sel[j] * 16; arr.set(full.subarray(i, i + 16), j * 16); } im.count = k; im.visible = k > 0; im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, k * 16); im.instanceMatrix.needsUpdate = true; }
   /* test(x, z, G) → 0 不畫、1 畫模型、2 畫看板 */
-  function compact(G, test) { let a = 0, b = 0; for (let i = 0; i < G.n; i++) { const t = test(G.xs[i], G.zs[i], G); if (t === 1) G.selM[a++] = i; else if (t === 2) G.selI[b++] = i; } for (const pm of G.meshes) fill(pm, G.selM, a); if (G.imp) fill(G.imp, G.selI, b); }
+  function compact(G, test) { let a = 0, b = 0; for (let i = 0; i < G.n; i++) { const t = test(G.xs[i], G.zs[i], G); if (t === 1) G.selM[a++] = i; else if (t === 2) G.selI[b++] = i; } for (const pm of G.meshes) fill(pm, G.selM, pm.bloom && WINTER.season.value > 2.5 ? 0 : a); if (G.imp) fill(G.imp, G.selI, b); }
 
   /* ── 擺設：鎮外的草原、小丘、森林、東岸岩石、沙灘椰子樹、西灘營火 ── */
   const CAMP = { x: -60, z: 33 };
@@ -748,16 +761,18 @@ export function makeEnv(o) {
     scene.environmentIntensity = lerp(.55, .2, night); waterMats.forEach(w => w.envMapIntensity = lerp(.55, .35, night)); WATERU.uDay.value = 1 - night * .7; WATERU.uDusk.value = smoothstep(16.4, 17.5, h) * (1 - smoothstep(18.2, 19.1, h));
     const gl = lerp(1, .32, night); if (grassField) grassField.material.uniforms.uLight.value.setRGB(gl * lerp(1, .8, night), gl * lerp(1, .88, night), gl); impMats.forEach(m => m.uniforms.uLight.value.setRGB(gl * .95, gl, gl * (1 + night * .25)));
     cloudMat.color.setRGB(lerp(2.3, .22, night), lerp(2.3, .25, night), lerp(2.35, .38, night));
-    lampK = Math.max(0, (night - .05) / .95) * 9; lampVis();
+    lampK = Math.max(0, (Math.max(night, lampAt(h) * .55) - .05) / .95) * 9; lampVis();
     return night;
   }
   let envDirty = true;
   function updateEnvMap() { if (envRT) envRT.dispose(); envRT = pm.fromScene(envSc, 0); scene.environment = envRT.texture; envDirty = false; }
 
   /* ── 每幀 ── */
-  let shadowDone = false;
+  let shadowDone = false, seasonNow = -1;
+  const lampAt = h => .85 * smoothstep(16.2, 17.5, h) * (1 - smoothstep(20, 21, h));
   function update(dt, fx, fz, camD) {
     renderer.info.reset(); pace();
+    if (WINTER.season.value !== seasonNow) { seasonNow = WINTER.season.value; shadowPending = true; PK.x = 1e9; const w = seasonNow > 2.5; impMats.forEach(m => { m.uniforms.map.value = w && m.userData.bare || m.userData.full; m.uniforms.uSnow.value = w && !m.userData.bare ? 1 : 0; }); }
     updateSlopes(camera.position.x,camera.position.z);
     if (!window.FREEZE) { UT.value += dt; WIND.value += dt; }
     if (envDirty && !(shadowDone && shadowPending)) updateEnvMap();   /* 影子和反光錯開一幀重算 */
@@ -777,7 +792,7 @@ export function makeEnv(o) {
         const nearR = TT.near + 1, farR = TT.far, cosC = Math.cos(1.25);
         const front = (x, z) => { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz); return d < 14 || (dx * fwd.x + dz * fwd.z) / d > cosC; };
         for (const G of groups) {
-          if (HIDE.has(G.kind)) { compact(G, () => 0); continue; }
+          if (HIDE.has(G.kind) || WINTER.season.value > 2.5 && /Flower_|Mushroom/.test(G.name)) { compact(G, () => 0); continue; }
           if (G.kind === 'gc') compact(G, (x, z) => Math.hypot(x - fx, z - fz) < nearR && front(x, z) ? 1 : 0);
           else if (G.kind === 'big') compact(G, (x, z) => Math.hypot(x - fx, z - fz) < farR && front(x, z) ? 1 : 0);
           else compact(G, (x, z) => { const d = Math.hypot(x - fx, z - fz); if (!front(x, z)) return 0; return d < lodD ? 1 : d < farT ? 2 : 0; });
@@ -827,5 +842,5 @@ export function makeEnv(o) {
   }
   function shadowDirty() { shadowPending = true; }
   function dispose() { dead = true; directChunks(null); lampM.tex.dispose(); if (envRT) envRT.dispose(); pm.dispose(); }
-  return { foliage, see, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepMats, get prepping() { return prepping; }, shadowDirty, setScale, setDetailPressure, QS, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
+  return { lampAt, foliage, see, clearGrass, fireK(v) { fireBoost = .6 + v * .4; }, sky, water, terrain, clouds, hemi, sun, colliders, fires, update, render, resize, setTime, load, warmup, prepare, prepMats, get prepping() { return prepping; }, shadowDirty, setScale, setDetailPressure, QS, get stats() { return stats; }, get night() { return nightNow; }, pixelRatio, dispose, grass: () => grassField, groups };
 }

@@ -44,6 +44,8 @@ import { makeFishing } from './fishing.js';
 import { makeQuests, QCSS } from './quests.js';
 import { AV_ON, makeAvatar, avatarEditor } from './avatar.js';
 
+import { snowy } from './winter.js';
+import { starTower, TOWER } from './startower.js';
 import { makeEnv, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
 import { cbox, lathe, latheL, pebble, hedge, tileG, dull, SOFTM } from './soft.js';
@@ -283,7 +285,7 @@ export function island(o) {
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o3 = 0;
       for (const [g, c] of gs) { const cnt = g.attributes.position.count; P.set(g.attributes.position.array, o3); N.set(g.attributes.normal.array, o3); for (let i = 0; i < cnt; i++) { C[o3 + i * 3] = c.r; C[o3 + i * 3 + 1] = c.g; C[o3 + i * 3 + 2] = c.b; } o3 += cnt * 3; g.dispose(); }
       const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new Float32BufferAttribute(N, 3)); geo.setAttribute('color', new Float32BufferAttribute(C, 3));
-      const f = list[0], fl = !uni && f.material.flatShading, mk = (fl ? 'f' : '') + f.material.side, mat = VCM[mk] || (VCM[mk] = new MeshLambertMaterial({ vertexColors: true, flatShading: fl, side: f.material.side }));
+      const f = list[0], fl = !uni && f.material.flatShading, mk = (fl ? 'f' : '') + f.material.side, mat = VCM[mk] || (VCM[mk] = snowy(new MeshLambertMaterial({ vertexColors: true, flatShading: fl, side: f.material.side }), 'roof'));
       const mm = new Mesh(geo, mat); mm.castShadow = uni || f.castShadow; mm.receiveShadow = uni || f.receiveShadow; root.add(mm);
       for (const m of list) m.parent.remove(m);
     }
@@ -314,7 +316,7 @@ export function island(o) {
     const paveT = ctex(1024, 1024, (x, w, h) => { x.fillStyle = '#b39c74'; x.fillRect(0, 0, w, h); const rh = h / rows, sw = w / 4; for (let j = 0; j < rows; j++) for (let i = j % 2 ? -1 : 0; i < 4; i++) { let a = i * sw + (j % 2 ? sw / 2 : 0), b = a + sw; a = Math.max(0, a); b = Math.min(w, b); slab(x, a, j * rh, b - a, rh, q0); } });
     const crossT = ctex(1024, 1024, (x, w, h) => { x.fillStyle = '#b39c74'; x.fillRect(0, 0, w, h); const n = 5, c = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) slab(x, i * c, j * c, c, c, q0); });
     const curbT = ctex(512, 128, (x, w, h) => { x.fillStyle = '#a89069'; x.fillRect(0, 0, w, h); const n = 4, c = w / n; for (let i = 0; i < n; i++) { x.fillStyle = `hsl(${32 + q0() * 6},30%,${70 + q0() * 7}%)`; rrect(x, i * c + 4, 6, c - 8, h - 12, 22); x.fill(); } });
-    const RM = {}, roadM = map => RM[map.uuid] || (map.wrapS = map.wrapT = RepeatWrapping, map.anisotropy = 8, RM[map.uuid] = new MeshLambertMaterial({ map })), uvK = (g, ku, kv) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * ku, u.getY(i) * kv); return g; };
+    const RM = {}, roadM = map => RM[map.uuid] || (map.wrapS = map.wrapT = RepeatWrapping, map.anisotropy = 8, RM[map.uuid] = snowy(new MeshLambertMaterial({ map }), 'road')), uvK = (g, ku, kv) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * ku, u.getY(i) * kv); return g; };
     const flat = (w, l, map, kv, x, z, hor) => { const m = new Mesh(uvK(new PlaneGeometry(w, l), 1, kv), roadM(map)); m.rotation.set(-Math.PI / 2, 0, hor ? Math.PI / 2 : 0); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); };
     const curb = (x, z, l, hor) => { const m = new Mesh(uvK(cbox(l, .11, .34, .05), Math.max(1, Math.round(l / 2.2)), 1), roadM(curbT)); m.position.set(x, .05, z); if (!hor) m.rotation.y = Math.PI / 2; m.receiveShadow = true; scene.add(m); };
     const CO = PW / 2 + .15, HR = ROADS.filter(r => r[1] === r[3]), VR = ROADS.filter(r => r[0] === r[2]);
@@ -323,8 +325,8 @@ export function island(o) {
     HR.forEach(r => run(r[0], r[2], r[1], true)); VR.forEach(r => run(r[1], r[3], r[0], false));
     for (const n of NX) { if (!n.x && !n.z) continue; flat(PW, PW, crossT, 1, n.x, n.z, false); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz], k) => { if (!n.d[k]) curb(n.x + dx * CO, n.z + dz * CO, PW + .6, !!dz); }); }
     { const pt = ctex(2048, 2048, (x, w, h) => { const q = mulberry(61), k = w / 2 / (PLAZA_R + .2); x.clearRect(0, 0, w, h); for (let R = 4.02; R < PLAZA_R - .2; R += .64) { const n = Math.round(6.283 * R / .84); for (let i = 0; i < n; i++) { const a = (i + (Math.round(R / .64) % 2) * .5) / n * 6.283; cob(x, w / 2 + Math.cos(a) * R * k, h / 2 + Math.sin(a) * R * k, .77 * k, .57 * k, a + Math.PI / 2, q); } } }); pt.anisotropy = 8; pt.onUpdate = () => { pt.onUpdate = null; pt.image.width = pt.image.height = 1; };   
-      const under = new Mesh(new CircleGeometry(PLAZA_R + .05, 48), new MeshLambertMaterial({ color: '#b8a27b', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); under.rotation.x = -Math.PI / 2; under.position.y = .05; under.receiveShadow = true; under.userData.keep = 1; scene.add(under);
-      const m = new Mesh(new CircleGeometry(PLAZA_R + .2, 48), new MeshLambertMaterial({ map: pt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.y = .06; m.receiveShadow = true; m.userData.keep = 1; m.renderOrder = -1; scene.add(m); 
+      const under = new Mesh(new CircleGeometry(PLAZA_R + .05, 48), snowy(new MeshLambertMaterial({ color: '#b8a27b', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'road')); under.rotation.x = -Math.PI / 2; under.position.y = .05; under.receiveShadow = true; under.userData.keep = 1; scene.add(under);
+      const m = new Mesh(new CircleGeometry(PLAZA_R + .2, 48), snowy(new MeshLambertMaterial({ map: pt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 'road')); m.rotation.x = -Math.PI / 2; m.position.y = .06; m.receiveShadow = true; m.userData.keep = 1; m.renderOrder = -1; scene.add(m); 
       /* 廣場外圈：一顆顆圓角石，四個路口留開 */ { const n = 48, q = mulberry(9), cs = ['#cdbb97', '#c0ab86', '#d6c6a4']; for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, k = Math.min(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))); if (k * PLAZA_R < 2.25) continue; const s = box(6.2832 * (PLAZA_R + .12) / n - .05, .24, .42, cs[q() * 3 | 0], Math.cos(a) * (PLAZA_R + .12), .1, Math.sin(a) * (PLAZA_R + .12), null, false); s.rotation.y = -a + Math.PI / 2; } } } }
   const water = [];
   { const f = new Group(); scene.add(f);
@@ -748,7 +750,7 @@ export function island(o) {
   houseObjs.forEach(h => { const sg = h.f === 2 ? -1 : 1, za = h.z - sg * 3.4, zb = h.z + sg * 5.2; LOTS.push([h.x - HW / 2 - 1.6, Math.min(za, zb), h.x + HW / 2 + 1.6, Math.max(za, zb)]); });
   SHOPS.forEach(s => LOTS.push([s.x - 3.9, s.z - 3.3, s.x + 3.9, s.z + 4.4]));
   LOTS.push([FASHION.x-3,FASHION.z-3.3,FASHION.x+3,FASHION.z+4.4],[MUSEUM.x-4,MUSEUM.z-3.3,MUSEUM.x+4,MUSEUM.z+4.9],[STALL.x - 3, STALL.z - 3.3, STALL.x + 3, STALL.z + 2.2], [PIER[0] - .6, PIER[1] - 3, PIER[2] + .6, PIER[3] + 1], [43.5, 1.5, 54.5, 14.5], [64, -1, 67, 5]);
-  KEEP.push(...FBS, [6.5, -3.45, 1.4]);
+  KEEP.push(...FBS, [6.5, -3.45, 1.4], [...TOWER, 7]);
   const onRoad = (x, z, m) => { for (const [x1, z1, x2, z2] of ROADS) { if (x > Math.min(x1, x2) - RW2 - .3 - m && x < Math.max(x1, x2) + RW2 + .3 + m && z > Math.min(z1, z2) - RW2 - .3 - m && z < Math.max(z1, z2) + RW2 + .3 + m) return true; } return false; };
   function townFree(x, z, m) { if (onRoad(x, z, m)) return false; if (Math.hypot(x, z) < PLAZA_R + .6 + m) return false; for (const b of LOTS) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; for (const b of solids) if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; for (const c of solidC) if (Math.hypot(x - c[0], z - c[1]) < c[2] + m) return false; for (const c of beachSites) if (Math.hypot(x-c[0],z-c[1]) < c[2]+m) return false; for (const c of KEEP) if (Math.hypot(x - c[0], z - c[1]) < c[2] + m) return false; return true; }
   /* 手機記憶體不夠時，常常是整個網頁直接被關掉，連 webglcontextlost 都不會來，下次又用同樣的畫質再當一次（2026/12/24）。
@@ -766,6 +768,7 @@ export function island(o) {
   budget.onDetail(env.setDetailPressure);
   const quality = { onDetail: budget.onDetail, stats: budget.stats };
   const walks=sceneryWalk({parent:env.terrain,H,solidC,seats:SEATS,glowS});
+  EMIS.push(starTower({parent:env.terrain,H,solidC,seats:SEATS,glowS,emis}));
   const distantBoat=sailboat();
   distantBoat.scale.setScalar(.87);
   env.terrain.add(distantBoat);
@@ -1306,9 +1309,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   let lastH = -1;
   function applyTime(h) {
     const n = env.setTime(h);
-    lamps.forEach(l => { l.userData.o = n * (l.userData.k || .75); l.material.opacity = l.userData.o; l.visible = n > .02; });
-    nightMats.forEach(m => m.color.copy(m.userData.day).lerp(m.userData.night, n).multiplyScalar(1 + n * 1.6));
-    EMIS.forEach(m => m.color.copy(m.userData.base).multiplyScalar(1 + n * 2.4));
+    const lit = Math.max(n, env.lampAt(h));   /* 傍晚天還亮就點燈 */
+    lamps.forEach(l => { l.userData.o = lit * (l.userData.k || .75); l.material.opacity = l.userData.o; l.visible = lit > .02; });
+    nightMats.forEach(m => m.color.copy(m.userData.day).lerp(m.userData.night, lit).multiplyScalar(1 + lit * 1.6));
+    EMIS.forEach(m => m.color.copy(m.userData.base).multiplyScalar(1 + lit * 2.4));
     S.night = n;
   }
 
@@ -1587,7 +1591,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const bt = boatG; if (bt) { bt.position.y = env.water.position.y+.02 + Math.sin(t * 1.2) * .08; bt.rotation.z = Math.sin(t * .9) * .04; }
     WIND.value = t; for (const [c, ph] of sway) { c.rotation.z = Math.sin(t * 1.1 + ph) * .018; c.rotation.x = Math.cos(t * .9 + ph) * .012; }
     /* 路燈光暈（2026/12/01 閃爍）：鏡頭靠近 6 格內慢慢淡掉、太遠（55 格外）不畫，不會一大片忽然冒出來又消失 */
-    if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * clamp((60 - d) / 12, 0, 1); l.material.opacity = (l.userData.o || 0) * k * (l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !l.userData.pool; }   /* 地上的光已經算進路燈光圖，不用再疊光圈 */
+    if (S.night > .02) for (const l of glows) { if (!l.parent) continue; l.getWorldPosition(gwp); const d = gwp.distanceTo(camPos), k = (l.userData.pool ? 1 : clamp((d - 2.5) / 4.5, 0, 1)) * (l.userData.far ? clamp((420 - d) / 60, 0, 1) * (.42 + .2 * Math.min(1, d / 60)) : clamp((60 - d) / 12, 0, 1)); l.material.opacity = (l.userData.o || 0) * k * (l.userData.glow ? 1.9 : 1); l.visible = k > .01 && !l.userData.pool; }   /* 地上的光已經算進路燈光圖，不用再疊光圈 */
    
     if (!S.warmed) { S.warmed = 1; env.update(dt, me.x, me.z, S.camD || S.dist); env.warmup(); }
     distantBoat.visible=Math.hypot(camera.position.x-159,camera.position.z-34)<95;

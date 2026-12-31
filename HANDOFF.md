@@ -78,6 +78,8 @@ Undone: 實體手機、多人同步、修橋任務全程未測。使用 GitHub �
 
 ## 進行中
 
+Claude · 星燈鎮冬天重做與星燈塔 · 已完成（Harry 2026-12-31 指定直接上線、不跑整套檢查）。積雪共用 dev/home3d/winter.js，新增 startower.js，另動 env、soft、island、highlands、villageHomes、walkScenery、country。做法寫在 docs/ISLAND_STYLE.md「冬天與傍晚」。看過 Chromium 冬夏、白天、傍晚、晚上截圖，六條路線可走。未測手機真機、實機幀率、多人。北坡木燈籠屋頂還沒積雪，三種樹、鎮上房子的精緻度還沒統一。
+
 Claude · 第一次打開遊戲的玩家不跳公告 · 已完成（Harry 同意）。index.html 用 izakaya-first 記第一次來的時間，之後發的公告才跳。headless 手機與桌機尺寸改前重現、改後通過；未測實機與真 Firebase。
 
 C71 · Codex · v1178 · Harry 看過減黃後的日夜對照圖並同意上線。dev/home3d/skinTone.js 提供固定的膚色變化，居民與訪客沿用原有造型，保留自訂膚色。測過 39 種造型與 100 位模擬訪客，未測手機真機及登入後的多人訪客畫面。

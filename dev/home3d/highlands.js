@@ -1,4 +1,5 @@
 // 星燈鎮北坡。步道、地圖與植被共用同一組座標。
+import { snowy } from './winter.js';
 import * as T from 'three';
 
 export const trails = [
@@ -112,12 +113,13 @@ function landscape(parent) {
         s.fragmentShader='uniform float lanternSeason;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
           vec3 c=diffuseColor.rgb;
           float green=smoothstep(.006,.12,c.g-c.r*.84);
-          if(lanternSeason>2.5)diffuseColor.rgb=mix(c,vec3(.63,.77,.85),green*.7);
+          if(lanternSeason>2.5)diffuseColor.rgb=mix(c,vec3(.075,.15,.135),green*.72);
           else if(lanternSeason>1.5)diffuseColor.rgb=mix(c,vec3(.57,.206,.05),green*.68);`);
       }
       s.vertexShader='attribute float sink;\n'+s.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n transformed.y -= sink * smoothstep(38.,68.,distance(position.xz,cameraPosition.xz));');
     };
+    snowy(mat,'full');
     const tiles=[];
     for(const [far,near] of cells.values()){
       const g=new T.BufferGeometry(), n=(far.length+near.length)/7;

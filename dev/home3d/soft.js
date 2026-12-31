@@ -5,6 +5,7 @@
    石頭：河邊磨過的圓石，底部埋進土裡，寬大於高。
    全部只用頂點顏色，不用貼圖；同一種東西共用一份形狀。 */
 import * as THREE from 'three';
+import { snowy } from './winter.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -64,6 +65,7 @@ function limb(pts, rad, c0, c1, n = 6, m = 8) { const cv = new THREE.CatmullRomC
   for (let i = 0; i <= n; i++) { const p = cv.getPoint(i / n), R = rad(i / n); for (let j = 0; j <= m; j++) { const q = j / m * 6.2832, nx = fr.normals[i].clone().multiplyScalar(Math.cos(q)).addScaledVector(fr.binormals[i], Math.sin(q)); P.push(p.x + nx.x * R, p.y + nx.y * R, p.z + nx.z * R); N.push(nx.x, nx.y, nx.z); t.copy(a).lerp(b, cl(i / n + (j % 2 ? .08 : -.08), 0, 1)); K.push(t.r, t.g, t.b); } }
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = i * (m + 1) + j; I.push(k, k + 1, k + m + 1, k + 1, k + m + 2, k + m + 1); } const g = geo(P, N, K, I); { const A = V().fromArray(P, 0), B = V().fromArray(P, 3), D = V().fromArray(P, (m + 1) * 3), nr = B.sub(A).cross(D.sub(A)); if (nr.dot(V().fromArray(N, 0)) < 0) for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } g.setIndex(I); } return g; }
 const leafM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftLeaf' }), woodM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftWood' }), stoneM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftStone' });
+snowy(leafM, 'leaf'); snowy(woodM, 'full'); snowy(stoneM, 'full');
 export const triOf = o => { let n = 0; o.traverse(q => { if (q.isMesh) n += q.geometry.index.count / 3; }); return n; };
 export const SOFTM = { leaf: leafM, wood: woodM };
 export const PALS = { pink: { top: '#fccbc8', mid: '#ed95a0', low: '#b25974' }, green: { top: '#b0ce5d', mid: '#72a43e', low: '#3f7836' } };
@@ -78,6 +80,10 @@ export function tree(kind, seed) {
   const parts = [], bk = pink ? ['#6d5148', '#8a6a5c'] : ['#76593f', '#947253'], lean = (r() - .5) * .08, fk = pink ? 1.15 : 1.3;
   parts.push(limb([[0, -.12, 0], [lean * .4, fk * .5, 0], [lean, fk, lean * .4], [lean * 1.2, fk + .5, 0]], t => (pink ? .3 : .25) * (1 - t * .35) + .2 * Math.pow(1 - t, 5), ...bk));
   for (let i = 0; i < 4; i++) { const a = a0 + i / 4 * 6.2832 + .4, q = W * .8; parts.push(limb([[lean, fk - .12, lean * .4], [lean + Math.cos(a) * q * .4, fk + .45, Math.sin(a) * q * .4], [Math.cos(a) * q, y, Math.sin(a) * q]], t => (pink ? .18 : .15) * (1 - t * .55), ...bk, 3, 5)); }
+  /* 櫻花的細枝平常藏在花裡，冬天花收起來才看得到 */
+  if (pink) for (const [x, ty, z, R] of L.slice(0, n + 3)) for (let i = 0; i < 4; i++) { const a = Math.atan2(z, x) + (i - 1.5) * .72 + (r() - .5) * .3, up = .3 + r() * .5, q = R * .74;
+    parts.push(limb([[x * .72, ty - .16, z * .72], [x + Math.cos(a) * q * .42, ty + up * .42, z + Math.sin(a) * q * .42], [x + Math.cos(a) * q, ty + up * .78, z + Math.sin(a) * q]], t => .062 * (1 - t * .78), ...bk, 3, 4)); }
+  if (pink) leaf.userData.bloom = 1;
   g.add(leaf, new THREE.Mesh(mergeGeometries(parts), woodM)); return g;
 }
 export function bush(seed, dots) { const r = mul(seed * 31 + 2), L = [], n = 4; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r(); L.push([Math.cos(a) * .5, .34 + r() * .08, Math.sin(a) * .42, .42 + r() * .1]); } L.push([0, .56, 0, .52]);

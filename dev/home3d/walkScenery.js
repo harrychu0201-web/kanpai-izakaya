@@ -1,5 +1,6 @@
 // 每個小景合併成單一網格。轉動、呼吸、風動的部分分開。
 import * as T from 'three';
+import {snowy} from './winter.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {villages,clearings} from './highlands.js';
 const wood='#915838',dark='#523a31',cream='#fff0c9',red='#c65838',leaf='#628551',blue='#427477',gold='#f2b94d';
@@ -24,7 +25,7 @@ export function shape(draw,lit=false){
   }
   draw(B,E,C,rod);
   const M=lit?T.MeshBasicMaterial:T.MeshLambertMaterial;
-  const mesh=new T.Mesh(mergeGeometries(parts),new M({vertexColors:true}));
+  const mesh=new T.Mesh(mergeGeometries(parts),lit?new M({vertexColors:true}):snowy(new M({vertexColors:true}),'roof'));
   mesh.userData.walkDetail=true;mesh.receiveShadow=mesh.castShadow=!lit;
   return mesh;
 }
