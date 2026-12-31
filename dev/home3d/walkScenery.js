@@ -232,7 +232,7 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
       }]);
     }
   }
-  {const top=summit({parent,H,solidC,glowS});groups.push(top.g);ticks.push([top.g,(t,h)=>top.tick(t,h)])}
+  {const top=summit({parent,H,solidC,glowS,seats});groups.push(top.g);ticks.push([top.g,(t,h)=>top.tick(t,h)])}
   // 南岸的小艇，兩舷逐段收尖，船槳獨立擺動。
   const skiff=place(parent,new T.Group(),165,-.5,46);
   place(skiff,shape((B,E,C,R)=>{

@@ -3807,6 +3807,33 @@ def sc_crowd(b, base):
             c.close()
 
 
+def sc_summit(b, base):
+    """山頂觀星（2026/12/31）：真的點「看望遠鏡」「躺下」；白天找到家、晚上連成星座、流星許願、離開後都還原。"""
+    c = Ctx(b, base, profile={'viewport': {'width': 844, 'height': 390}}); P = c.page
+    c.open(); c.dismiss_modals()
+    P.evaluate("CL.user={email:ADMIN_EMAIL,uid:'h3-admin',name:'t',photo:''};if(!FB_CONFIG)window.FB_CONFIG=true;const r=loadRec();r.nick='測試員';saveRec(r);FR.data={fl:{},on:{}};FR.t=Date.now();coopPanel()")
+    P.wait_for_timeout(400); c.click('.modal [data-act=h3open]', wait=300); i3_wait(c, 'summit', 240000)
+    pr = lambda: P.evaluate('HOME3.stars.probe()'); aim = lambda q: P.evaluate('([x,y])=>HOME3.stars.aim(x,y)', q)
+    door = lambda: P.locator('.walkAction:not(.talkLocal):visible').first.click()
+    P.evaluate('HOME3.setHour(14);HOME3.teleport(0,-322.4)'); P.wait_for_timeout(3000); door(); P.wait_for_timeout(1500)
+    q = pr(); assert q['on'] and not q['night'], '白天的望遠鏡沒打開'
+    aim(q['spots'][0][1:3]); P.wait_for_function("HOME3.stars.probe().sights.includes('自己的家')", timeout=40000)
+    P.locator('.starHud button').click(); P.wait_for_timeout(800); assert not pr()['on'] and not P.locator('.islandTrip').count(), '離開望遠鏡後畫面沒還原'
+    P.evaluate('HOME3.setHour(21)'); P.wait_for_timeout(2000); door(); P.wait_for_timeout(1200)
+    q = pr(); assert q['night'] and len(q['sets']) == 3, '晚上的望遠鏡沒有星座'
+    aim(q['sets'][0][1]); P.wait_for_function('HOME3.stars.probe().stars.length===1', timeout=40000)
+    P.keyboard.press('Escape'); P.wait_for_timeout(800); assert not pr()['on'], 'Esc 離不開望遠鏡'
+    P.evaluate('HOME3.teleport(-5.9,-321.9)'); P.wait_for_timeout(2500); P.locator('button:visible', has_text='躺下').first.click(); P.wait_for_timeout(3500)
+    assert pr()['lie'], '野餐墊躺不下去'
+    for _ in range(300):
+        m = pr()['meteor']
+        if m and .2 < m['f'] < .8: P.mouse.click(420, 150)
+        if pr()['wishes']: break
+        P.wait_for_timeout(90)
+    assert pr()['wishes'] == 1, '流星點了沒有許到願'
+    P.locator('button:visible', has_text='起來').first.click(); P.wait_for_timeout(1200); assert not pr()['lie'], '起不來'
+
+
 def sc_home3d(b, base):
     """我的店（3D）：一般玩家看不到入口；作者從多人模式真實點擊進去 → 布置（買行燈、拖曳、放好）→ 錢包扣錢、本機存檔有記到；
     點收銀台收錢；關掉再打開布置還在；逛示範店：點店長、去留言板。按鈕實際大小至少 44px。"""
@@ -7115,7 +7142,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('shopname', sc_shopname), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islanddoors', sc_islanddoors), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_stir', sc_kitchen_stir), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('summit', sc_summit), ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('shopname', sc_shopname), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islanddoors', sc_islanddoors), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_stir', sc_kitchen_stir), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

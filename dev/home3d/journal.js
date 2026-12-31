@@ -19,6 +19,7 @@ export function parse(raw){
     check(obj(l)&&list(l.plots,p=>p===null||obj(p)&&int(p.watered,1e14),3)&&l.plots.length===3);
     check(int(l.basket,1e9)&&int(l.wool,1e9)&&dict(l.bonds,x=>int(x,3),2));
     check(list(l.festivals,x=>int(x,3))&&list(l.finds,str)&&list(l.handmade??[],x=>int(x,3))&&int(l.season??0,3));
+    check(list(l.stars??[],str,12)&&list(l.sights??[],str,20)&&int(l.wishes??0,1e9));
     const b=l.woods;
     if(b!=null){
       check(obj(b)&&dict(b.notes,x=>obj(x)&&str(x.time),99)&&dict(b.choices,x=>int(x,1),2));

@@ -5,10 +5,10 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {snowy} from './winter.js';
-export const HUT=[0,-326.6];
+export const HUT=[0,-326.6],MAT=[-6.3,2.7];
 const pi=Math.PI,V=(...p)=>new T.Vector3(...p);
 const wood='#a87a50',dark='#7a5539',cream='#f3e6cb',teal='#4d8a88',teal2='#417876',gold='#e8b655';
-export function summit({parent,H,solidC,glowS}){
+export function summit({parent,H,solidC,glowS,seats}){
   const g=new T.Group();g.position.set(HUT[0],H(...HUT),HUT[1]);parent.add(g);
   const solid=[],lit=[],rnd=k=>{const v=Math.sin(k*127.1)*43758.5;return v-Math.floor(v)};
   function add(list,geo,c,m){
@@ -67,9 +67,9 @@ export function summit({parent,H,solidC,glowS}){
   add(solid,new T.CylinderGeometry(.05,.09,.4,10),gold,at(0,Y+R+.14,-.1));add(lit,star(.3,.08),'#ffe09a',at(0,Y+R+.62,-.1));
   // 燈串：從屋簷拉到兩根木柱，掛小星星
   for(const d of [-1,1]){
-    const p=[d*6.4,0,5.7],b=H(HUT[0]+p[0],HUT[1]+p[2])-g.position.y;
+    const p=d<0?[-9.8,0,-4.9]:[6.4,0,5.7],b=H(HUT[0]+p[0],HUT[1]+p[2])-g.position.y;
     add(solid,new T.CylinderGeometry(.075,.11,2.9,10),wood,at(p[0],b+1.4,p[2]));add(solid,new T.SphereGeometry(.13,12,8),gold,at(p[0],b+2.9,p[2]));
-    const s=[d*2.6,2.9,1.9],e=[p[0],b+2.75,p[2]],c=t=>[s[0]+(e[0]-s[0])*t,s[1]+(e[1]-s[1])*t-.62*4*t*(1-t),s[2]+(e[2]-s[2])*t];
+    const s=d<0?[-2.3,2.9,-2.2]:[2.6,2.9,1.9],e=[p[0],b+2.75,p[2]],c=t=>[s[0]+(e[0]-s[0])*t,s[1]+(e[1]-s[1])*t-.62*4*t*(1-t),s[2]+(e[2]-s[2])*t];
     tube(dark,Array.from({length:9},(_,i)=>c(i/8)),.016,20);
     for(let i=1;i<8;i++){if(i===4)continue;const q=c(i/8);add(lit,star(.13,.04),i%2?'#ffe09a':'#ffc98a',at(q[0],q[1]-.17,q[2],d*.6,0,i*.5))}
     // 燈串中間掛一盞紙燈籠：上下木蓋、紙面一節一節鼓起
@@ -79,13 +79,15 @@ export function summit({parent,H,solidC,glowS}){
     solidC.push([g.position.x+p[0],g.position.z+p[2],.16]);
   }
   glowS(g.position.x,g.position.y+2.1,g.position.z+3.1,1.7);glowS(g.position.x,g.position.y+4.6,g.position.z+2,1.6);
-  // 野餐墊、兩個抱枕、小矮桌和熱茶
-  {const x=-5.7,z=2.5,b=H(HUT[0]+x,HUT[1]+z)-g.position.y,m=at(x,b,z,.35),put=(q,c,...p)=>add(solid,q,c,m.clone().multiply(at(...p)));
-    for(let i=0;i<8;i++)for(let j=0;j<6;j++)put(new T.BoxGeometry(.352,.05,.352),(i+j)%2?'#f4ead4':i%2?'#c96a52':'#d98a70',(i-3.5)*.35,.05,(j-2.5)*.35);
-    for(const d of [-1,1]){const q=new T.SphereGeometry(1,18,12);q.scale(.36,.15,.3);put(q,d>0?'#5f95a0':'#e2b25e',d*.85,.2,-.62,d*.3)}
-    put(new T.CylinderGeometry(.4,.4,.06,22),wood,0,.35,.2);for(let i=0;i<3;i++)put(new T.CylinderGeometry(.035,.045,.3,8),dark,Math.sin(i*2.1)*.26,.19,.2+Math.cos(i*2.1)*.26);
-    const pot=new T.SphereGeometry(.13,16,12);put(pot,'#4d8a88',-.12,.49,.15);put(new T.SphereGeometry(.035,8,6),gold,-.12,.63,.15);put(new T.CylinderGeometry(.02,.03,.16,8),'#4d8a88',.02,.52,.15,0,0,-.9);
-    for(const [u,v] of [[.17,.05],[.12,.36]])put(new T.CylinderGeometry(.06,.045,.09,14),cream,u,.425,v);}
+  // 野餐墊：四個人並排的位子，枕頭朝小屋；旁邊小矮桌和熱茶
+  {const [x,z]=MAT,b=H(HUT[0]+x,HUT[1]+z)-g.position.y,m=at(x,b,z),put=(q,c,...p)=>add(solid,q,c,m.clone().multiply(at(...p)));
+    for(let i=0;i<9;i++)for(let j=0;j<7;j++)put(new T.BoxGeometry(.352,.05,.352),(i+j)%2?'#f4ead4':i%2?'#c96a52':'#d98a70',(i-4)*.35,.05,(j-3)*.35);
+    for(let i=0;i<26;i++)for(const e of [-1,1])put(new T.BoxGeometry(.035,.02,.12),'#f4ead4',(i-12.5)*.12,.04,e*1.27);
+    for(let i=0;i<4;i++){const q=new T.SphereGeometry(1,18,12);q.scale(.29,.12,.2);put(q,['#5f95a0','#e2b25e','#8fae7a','#d98f8f'][i],(i-1.5)*.76,.17,-.93,(i-1.5)*.05);
+      const X=g.position.x+x+(i-1.5)*.76,Z=g.position.z+z;seats&&seats.push({x:X,z:Z+.86,y:g.position.y+b+.17,k:'lie',hd:0,ax:X,az:Z+1.75,stars:1,mid:[g.position.x+x,Z-4.4]})}
+    const D=[-2.25,-.25];put(new T.CylinderGeometry(.4,.4,.06,22),wood,D[0],.35,D[1]);for(let i=0;i<3;i++)put(new T.CylinderGeometry(.035,.045,.34,8),dark,D[0]+Math.sin(i*2.1)*.26,.17,D[1]+Math.cos(i*2.1)*.26);
+    put(new T.SphereGeometry(.13,16,12),'#4d8a88',D[0]-.12,.49,D[1]-.05);put(new T.SphereGeometry(.035,8,6),gold,D[0]-.12,.63,D[1]-.05);put(new T.CylinderGeometry(.02,.03,.16,8),'#4d8a88',D[0]+.02,.52,D[1]-.05,0,0,-.9);
+    for(const [u,v] of [[.17,-.15],[.12,.16]])put(new T.CylinderGeometry(.06,.045,.09,14),cream,D[0]+u,.425,D[1]+v);solidC.push([g.position.x+x+D[0],g.position.z+z+D[1],.42]);}
   const M=new T.Mesh(mergeGeometries(solid),snowy(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'roof'));M.castShadow=M.receiveShadow=true;g.add(M);
   const L=new T.Mesh(mergeGeometries(lit.map(q=>{q.deleteAttribute('normal');return q})),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));g.add(L);
   solidC.push([g.position.x,g.position.z,3.05]);

@@ -5,6 +5,8 @@ import {crafts,workshop} from './workshop.js';
 import {familiar} from './familiar.js';
 import {country,names,fest,where} from './country.js';
 import {wild} from './wild.js';
+import {stargaze,NAMES} from './stargaze.js';
+import {HUT} from './summit.js';
 import {skyWalk} from './skyWalk.js';
 import * as T from 'three';
 const stops=[
@@ -17,9 +19,9 @@ const stops=[
  ['松林營地','烤果子','從山間村帶顆果子來，或撿根樹枝添柴。','果皮微微裂開，蜂蜜般的香氣飄了出來。'],
  ['林間鳥屋','拍飛鳥','轉動鏡頭，等小鳥飛到喜歡的位置。','樹梢飛過一對翅膀。'],
  ['風眠坡','躺一會','樹影底下有張條紋吊床。','風吹過去，樹葉的影子也跟著晃。'],
- ['山頂觀星台','乘風回家','沿木台朝南起飛。左右移動可以調整航線。','從雲下飛回了家。']
+ ['山頂觀星台','乘風回家','小屋有望遠鏡，野餐墊可以躺。沿木台朝南起飛回家。','從雲下飛回了家。']
 ];
-export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,journalId,restart,camera,renderer,water,foliage}){
+export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,journalId,restart,camera,renderer,water,foliage,sound}){
   const {sites,wing,skiff,oars}=world;
   const skyTick=skyWalk(wing.parent);
   const species={0:'綿羊',1:'林間粉蝶',2:'稻田粉蝶',3:'海鷗',4:'螢火蟲',7:'山雀'};
@@ -156,6 +158,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   const btn=(action,text)=>'<button type="button" data-walk="'+action+'">'+text+'</button>';
   const land=country({world,S,me,water,foliage,diary,save,toast}),life=land.life;
   let journey=null;
+  const stars=stargaze({root,S,me,camera,H,home,hour,life,save,toast,sound});
   function back(){
     journey?.dispose();journey=null;S.last=performance.now();letGo();
   }
@@ -188,6 +191,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     const nav=document.createElement('nav');nav.innerHTML=names.map((v,i)=>btn('season'+i,v)).join('')+btn('season4',life.season==null?'✓ 隨月份':'隨月份');box.append(nav);
     line('海底小徑 · '+(atSea>.45?'滿潮':atSea<-.45?'低潮':'潮間時分'),'從漁村潛入珊瑚花園。沒有氧氣倒數。',here(3,'dive','潛水'));
     line('山壁小徑','從山間村攀上花田，留意瀑布後的光。',here(1,'climb','攀岩'));
+    line('星空筆記 · '+life.stars.length+'／12',(life.stars.map(k=>NAMES[k]).join('、')||'晚上到山頂的小屋看望遠鏡，每個季節不一樣。')+(life.wishes?'　許過 '+life.wishes+' 個願望':''),route(9));
     if(life.finds.length)line('山海見聞',life.finds.join('、'));
     line('牧場 · 羊毛 '+life.wool,'在白柵旁餵羊，再替牠梳毛。',here(0,'brush',life.fed?'梳毛':'餵羊'));
     line('田園 · 胡蘿蔔 '+life.basket,'澆水後一分鐘就能收成，晚點回來也沒關係。',local(2)?btn('refresh','看菜圃'):route(2));
@@ -354,6 +358,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   const pi=Math.PI;
   act.onclick=()=>{
     land.ride(0);
+    if(near===17&&!act.hidden&&!flight&&!aboard){S.tgt=null;letGo();closeCard();stars.open(land.season);return}
     if(flight){flight.age=26;return}
     if(aboard||near===10){embark();return}
     if(near>=13&&!act.hidden){
@@ -516,15 +521,17 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     else if(forest.atHome&&near<0)near=12;
     const door=doors.findIndex(d=>Math.hypot(me.x-d.x,me.z-d.z)<1.72);
     if(door>=0)near=13+door;
+    if(Math.hypot(me.x-HUT[0],me.z-HUT[1]-4)<1.9)near=17;
+    stars.tick(dt,t);
     act.hidden=!(flight||aboard||free&&near>=0&&!S.seat&&!S.menu&&!S.talk&&!S.ent&&!me.air);
     if(!act.hidden){
-      const label=flight?'抵達':aboard?'靠岸':near===10?'划船':near>=13?'進入'+crafts[near-13][0]:near===11?'停下觀察':near===12?'讀家書':near===6&&!diary.fruit?'添柴':stops[near][1];
+      const label=flight?'抵達':aboard?'靠岸':near===10?'划船':near===17?'看望遠鏡':near>=13?'進入'+crafts[near-13][0]:near===11?'停下觀察':near===12?'讀家書':near===6&&!diary.fruit?'添柴':stops[near][1];
       if(act.textContent!==label)act.textContent=label;
     }
   }
-  return {open,close(){if(journey)back();else close()},fly,tick,
-    get exploring(){return !!journey},render(now){journey?.render(now)},
+  return {open,close(){if(stars.on)stars.close();else if(journey)back();else close()},fly,tick,stars,view:()=>stars.view(),tap:()=>stars.wish(),
+    get exploring(){return !!journey||stars.night},render(now){if(journey)journey.render(now);else stars.render(now)},
     get speed(){return [1,1.6,1.88][land.mode]},get rideMode(){return land.mode},get mounted(){return !!land.mode},
-    get busy(){return !!journey||!panel.hidden},get flying(){return !!flight||aboard},get sailing(){return aboard},
-    dispose(){journey?.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);style.remove();panel.remove();talkLocal.remove();act.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
+    get busy(){return !!journey||stars.night||!panel.hidden},get flying(){return !!flight||aboard},get sailing(){return aboard},
+    dispose(){journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);style.remove();panel.remove();talkLocal.remove();act.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
 }

@@ -1302,7 +1302,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jumpBtn.classList.add('hit'); doJump(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(k, () => jumpBtn.classList.remove('hit'));
   jumpBtn.addEventListener('click', e => { if (!e.detail) doJump(); });   /* 用鍵盤或輔助功能按 */
   function tap(cx, cy) {
-    if(outing.flying||outing.busy)return;
+    if(outing.flying||outing.busy||outing.tap())return;
     if (S.mode === 'edit' || S.ent || (life && life.busy)) return;
     /* 點一下只跟東西互動，不會自己走過去（2026/12/25 Harry：刪掉點一下就走路，不然很難弄） */
     const p = personAt(cx, cy); if (p && p.wk) { W.poke(p); return; }
@@ -1333,7 +1333,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 島上的小故事（quests.js） */
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
-  const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,journalId:o.journalId,restart:cb.lost,renderer,water:env.water,foliage:env.foliage});
+  const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,journalId:o.journalId,restart:cb.lost,renderer,water:env.water,foliage:env.foliage,sound:cb.sound});
   const roamingWorld=roaming({scene,env,root,S,me,H,toast,blocked});
   const ctl = {
     newTown: () => nt.info(), town3: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
@@ -1375,6 +1375,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     crowdInfo() { const at = p => +Math.hypot(p.x, p.z).toFixed(1); return { guests: guests.length, regulars: pool.length, want: W ? W.want() : 0, live: W ? W.live.length : 0, fish: guests.filter(p => rods.some(r => r.p === p)).length, plaza: guests.filter(p => !p.camp && at(p) < 18).length }; },
     guestInfo() { return guests.map(p => { const f = proj(new Vector3(p.x, p.y + p.h * .5, p.z)); return { n: p.guest.name, x: +p.x.toFixed(1), z: +p.z.toFixed(1), st: p.state, look: p.look.key, sx: Math.round(f.x), sy: Math.round(f.y), tex: !!p.mat.map }; }); },
     camp: () => camp.info(), fun: () => fun.info(), funTest: fun.test,
+    get stars() { return outing.stars; },
     seatIdx(k) { return SEATS.findIndex(q => q.k === k); },
     seatInfo(i) { const st = SEATS[i || 0]; return st ? { x: st.x, z: st.z, ax: st.ax, az: st.az, k: st.k } : null; },
     doors: () => DOORS.map(d => ({ x: d.face.x, z: d.face.z, inw: d.inw, label: d.label, name: d.name })),
@@ -1560,7 +1561,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const meV = fpK < .5 && !S.hideMe && (S.mode === 'edit' || S.camD > .75); me.grp.visible = meV; me.sh.visible = meV && !me.depth; if (me.tag) me.tag.visible = !me.depth && meV && S.camD > 3 && !S.seat?.harbor && !(S.seat && S.seat.camp);   /* 鏡頭貼近時名字牌會大到擋住整個畫面 */
     roamingWorld.camera(camPos,lookV);
     camera.position.copy(camPos); camera.lookAt(lookV);
-    const pc = (fun && fun.cam()) || nt.cam(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
+    const pc = (fun && fun.cam()) || nt.cam() || outing.view(); if (pc) { camPos.copy(pc.pos); camera.position.copy(pc.pos); camera.lookAt(pc.at); me.grp.visible = me.sh.visible = true; }
     const fvOn = fishing && fishing.cam(dt, t); if (fvOn) { camPos.copy(camera.position); if (fishing.hideMe) { me.grp.visible = me.sh.visible = false; if (me.tag) me.tag.visible = false; } }
     if (!window.__h3scale) {
       const fixed = fvOn || pc || S.mode !== 'walk' || (G && G.busy);
@@ -1568,7 +1569,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
         cw, ch, me.moving, S.yaw, S.pitch, document.hidden);
     }
     if (!fvOn) {
-      const fov = 38 + 27 * (pc ? 0 : fpK > .999 ? 1 : fpK < .001 ? 0 : fpK);
+      const fov = pc?.fov || 38 + 27 * (pc ? 0 : fpK > .999 ? 1 : fpK < .001 ? 0 : fpK);
       if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     if (fpK > .01) { const k = stepAmp * fpK * .4; camera.rotateZ(Math.sin(stp) * .0012 * k); camera.rotateX(-Math.abs(Math.cos(stp)) * .001 * k); }  /* 踏步時畫面跟著微微歪、點一下 */
@@ -1611,8 +1612,8 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     updateVillageHomes(camera.position);
     hideTiny(dt); lean.update(dt, ch); if (glowB) glowB.sync();
     env.see(S.cam.x, S.cam.y + .2, S.cam.z, S.mode === 'walk' && !pc && !fvOn ? 1 - fpK : 0);
-    env.update(dt, me.x, me.z, S.camD || S.dist); { const hid = []; if (fpK < .5 && !pc && !fvOn) for (const p of people) if (p !== me && p.grp && p.grp.visible && Math.hypot(p.x - camPos.x, p.z - camPos.z) < 1.2) { p.grp.visible = false; hid.push(p.grp); }   /* 鏡頭剛好退到別人身上：那個人這一格先不畫 */
-      roamingWorld.draw(()=>{env.render(dt);}); for (const g of hid) g.visible = true; }
+    env.update(dt, pc?.fx ?? me.x, pc?.fz ?? me.z, S.camD || S.dist); { const hid = []; if (fpK < .5 && !pc && !fvOn) for (const p of people) if (p !== me && p.grp && p.grp.visible && Math.hypot(p.x - camPos.x, p.z - camPos.z) < 1.2) { p.grp.visible = false; hid.push(p.grp); }   /* 鏡頭剛好退到別人身上：那個人這一格先不畫 */
+      { const fd = scene.fog && scene.fog.density; if (pc?.fog && fd) scene.fog.density = fd * pc.fog; roamingWorld.draw(()=>{env.render(dt);}); if (pc?.fog && fd) scene.fog.density = fd; } for (const g of hid) g.visible = true; }
     if (S.snap) { const f = S.snap, c = document.createElement('canvas'), w = cv.width, h = cv.height, r = 3 / 2, sw = Math.min(w, h * r), sh = sw / r; S.snap = null; c.width = 1080; c.height = 720; c.getContext('2d').drawImage(cv, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 1080, 720); f(c); }   /* 畫完同一格馬上抓，畫面才不會是空的 */
   }
   /* 小鎮變輕（lean.js）：會走動的人、海、草、天空不處理 */
