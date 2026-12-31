@@ -103,6 +103,8 @@ Undone: 實體手機、多人同步、修橋任務全程未測。使用 GitHub �
 
 ## 進行中
 
+Claude · 星燈鎮走路像企鵝 · 待 Harry 看對照影片（未上線）。分支 `preview/walk-arms`（849830e），動 `dev/home3d/{gait,residents,islandLooks}.js`：手收近、居民手肘走路時微彎、左右晃減少。只渲染過 4 位居民的正面與側面；小夜小美、捏的角色、坐下、揮手、拿東西、遊戲內實景、真機未看。尚未建置。
+
 Claude · 星燈鎮冬天重做與星燈塔 · 已完成（Harry 2026-12-31 指定直接上線、不跑整套檢查）。積雪共用 dev/home3d/winter.js，新增 startower.js，另動 env、soft、island、highlands、villageHomes、walkScenery、country。做法寫在 docs/ISLAND_STYLE.md「冬天與傍晚」。看過 Chromium 冬夏、白天、傍晚、晚上截圖，六條路線可走。未測手機真機、實機幀率、多人。北坡木燈籠屋頂還沒積雪，三種樹、鎮上房子的精緻度還沒統一。
 
 **2026-12-31 · Codex · 冬景與星燈塔技術互審｜靜態檢查通過**　`133b93a0` 的 `winter.js` 共用季節值，`env.js` 換季時更新遠樹貼圖、陰影與可見範圍，傍晚燈光由 16.2 時起漸亮。`startower.js` 在 (9, −82) 登記塔身及兩處長椅碰撞。風險是遠樹用貼圖、近樹按表面法線積雪，切換時雪量可能突變。可在塔旁固定冬季 14 時，沿同一路線往返跨過切換距離，再原地切夏檢查殘雪。本次未取得同鏡頭圖組，未測真機幀率。
