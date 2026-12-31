@@ -31,7 +31,7 @@ def wood(kind,axis):
     n=f'w_{kind}_{axis}'
     if n in M:return M[n]
     P={'table':('#6b4325','#94623a','#b07f50',.38),'dark':('#1c0f08','#3a2012','#54301a',.5),'log':('#5b3b22','#85603c','#a5805a',.62),
-       'floor':('#23150d','#432a19','#5d3d25',.42),'bar':('#3a160a','#74331a','#964a26',.28),'pale':('#7a5230','#b58850','#d3ab72',.55)}[kind]
+       'floor':('#23150d','#432a19','#5d3d25',.42),'bar':('#3a160a','#74331a','#964a26',.28),'ceil':('#4a2f1a','#70492a','#8d6239',.5),'panel':('#5f4830','#866a48','#a58a64',.45),'pale':('#7a5230','#b58850','#d3ab72',.55)}[kind]
     m,t,p=base(n);N=t.nodes;L=t.links
     tc=N.new('ShaderNodeTexCoord');oi=N.new('ShaderNodeObjectInfo');mp=N.new('ShaderNodeMapping')
     cm=N.new('ShaderNodeCombineXYZ');mu=N.new('ShaderNodeMath');mu.operation='MULTIPLY';mu.inputs[1].default_value=37
@@ -125,27 +125,31 @@ def light(kind,c,e,col,size=.1,rot=(0,0,0),spot=None):
     else:l.shadow_soft_size=size
     if spot:l.spot_size=spot;l.spot_blend=.9
     o=bpy.data.objects.new('l',l);C.objects.link(o);o.location=c;o.rotation_euler=rot;o.visible_camera=False;return o
-WARM='#ffc27a';AMB='#ffa95a'
+WARM='#ffcc92';AMB='#ffbd7c'
 # ---------- 房間 ----------
-XL,XR,YF,YB,ZC=-1.62,5.6,-2.7,8.6,3.08
+XL,XR,YF,YB,ZC=-1.62,5.6,-2.7,8.6,2.74
 y=YF
 i=0
 x=XL-.1
-while x<XR:   # 地板
-    y=YF-R.random()*1.5
+while x<XR:   # 地板：30cm 舊地磚
+    y=YF
     while y<YB:
-        l=R.uniform(1.5,2.4);box((x+.075,y+l/2,-.015),(.147,l-.004,.03),wood('floor','y'),.003,seg=1);y+=l
-    x+=.15
-plaster=mottled('plaster','#a07c4e','#cba873',2.2,.9,.35,.006)
+        box((x+.15,y+.15,-.015+R.uniform(-.0012,.0012)),(.296,.296,.03),mottled('tile%d'%R.randrange(4),*R.choice([('#29241f','#4a4139'),('#2e2822','#51473d'),('#251f1b','#433a32')]),7,.42,.25,.003),.003,seg=1);y+=.3
+    x+=.3
+box(((XL+XR)/2,(YF+YB)/2,-.022),(XR-XL+.2,YB-YF,.03),mat('grout','#14110f',.9),0)
+plaster=mottled('plaster','#8d775a','#bfa883',1.3,.88,.3,.004)
 LW=(1.25,2.95,1.12,2.08)  # 左牆窗 y0 y1 z0 z1
-z=.1;k=0
-while z<ZC+.1:   # 圓木牆
-    parts=[(YF,YB)]
-    if LW[2]-.06<z<LW[3]+.06:parts=[(YF,LW[0]),(LW[1],YB)]
-    for a,b in parts:cyl((XL-.03+R.uniform(-.008,.008),a,z),(XL-.03,b,z),.103,wood('log','z'),20,.02)
-    z+=.187;k+=1
-box((XL-.16,(YF+LW[0])/2,ZC/2),(.05,LW[0]-YF,ZC+.1),mat('blk','#120a06'),0);box((XL-.16,(YB+LW[1])/2,ZC/2),(.05,YB-LW[1],ZC+.1),M['blk'],0)
-for yy in(-.35,3.35,5.0,6.9):cyl((XL+.05,yy,0),(XL+.05,yy,ZC),.095,wood('log','z'),20,.02)
+def sidewall(x0,face,holes=()):
+    seg=[(YF,YB,0,ZC)]
+    if holes:
+        a,b,c,d=holes;seg=[(YF,a,0,ZC),(b,YB,0,ZC),(a,b,0,c),(a,b,d,ZC)]
+    for a,b,c,d in seg:box((x0-face*.05,(a+b)/2,(c+d)/2),(.1,b-a,d-c),plaster,0)
+    yy=YF
+    while yy<YB:box((x0+face*.012,yy+.055,.5),(.024,.107,1.0),wood('panel','z'),.004,seg=1);yy+=.11
+    box((x0+face*.03,(YF+YB)/2,1.015),(.06,YB-YF,.05),wood('dark','y'),.006);box((x0+face*.02,(YF+YB)/2,.05),(.04,YB-YF,.1),wood('dark','y'),.004)
+    box((x0+face*.02,(YF+YB)/2,2.16),(.035,YB-YF,.05),wood('dark','y'),.005)
+sidewall(XL,1,LW)
+for yy in(-.35,3.35,5.0,6.9):box((XL+.045,yy,ZC/2),(.11,.12,ZC),wood('dark','z'),.008)
 # 窗：外夜景、玻璃、水珠、木框格
 yc=(LW[0]+LW[1])/2;zc=(LW[2]+LW[3])/2;ww=LW[1]-LW[0];hh=LW[3]-LW[2]
 if VIEW!='plan':quad((XL-.75,yc+.5,zc+.1),3.4,2.3,img(ART+'night.webp',1.7),(0,0,math.pi/2))
@@ -164,20 +168,18 @@ def wallx(y0,face,x0,x1):
     box(((x0+x1)/2,y0,ZC/2),(x1-x0,.1,ZC),plaster,0)
     xx=x0
     while xx<x1:
-        w=min(.17,x1-xx);box((xx+w/2,y0+face*.06,.5),(w-.006,.03,1.0),wood('dark','z'),.004,seg=1);xx+=.17
+        w=min(.11,x1-xx);box((xx+w/2,y0+face*.06,.5),(w-.006,.03,1.0),wood('panel','z'),.004,seg=1);xx+=.11
     box(((x0+x1)/2,y0+face*.075,1.02),(x1-x0,.06,.07),wood('dark','x'))
 wallx(YB,-1,XL,XR);wallx(YF,1,XL,XR)
-box((XR,(YF+YB)/2,ZC/2),(.1,YB-YF,ZC),plaster,0)
-yy=YF
-while yy<YB:box((XR-.06,yy+.085,.5),(.03,.164,1.0),wood('dark','z'),.004,seg=1);yy+=.17
-box((XR-.075,(YF+YB)/2,1.02),(.06,YB-YF,.07),wood('dark','y'))
-for yy in(-1,1,3,5,7):box((XR-.07,yy,ZC/2),(.12,.12,ZC),wood('dark','z'))
+sidewall(XR,-1)
+for yy in(-1,1,3,5,7):box((XR-.045,yy,ZC/2),(.11,.12,ZC),wood('dark','z'))
 CEIL=[]
 if VIEW!='plan':
     yy=YF
-    while yy<YB:CEIL.append(box(((XL+XR)/2,yy+.12,ZC+.03),(XR-XL,.236,.03),wood('dark','x'),.004,seg=1));yy+=.24
-    for yy in(-1.4,.0,1.75,3.45,5.1,6.7,8.2):box(((XL+XR)/2,yy,ZC-.09),(XR-XL,.13,.17),wood('dark','x'),.012)
-    for xx in(.55,3.4):box((xx,(YF+YB)/2,ZC-.22),(.15,YB-YF,.19),wood('dark','y'),.012)
+    while yy<YB:CEIL.append(box(((XL+XR)/2,yy+.225,ZC+.02),(XR-XL,.446,.02),wood('ceil','x'),.002,seg=1));yy+=.45
+    xx=XL+.3
+    while xx<XR:box((xx,(YF+YB)/2,ZC-.012),(.035,YB-YF,.04),wood('dark','y'),.004,seg=1);xx+=.45
+    for yy in(1.755,3.45,6.35):box(((XL+XR)/2,yy,ZC-.08),(XR-XL,.12,.16),wood('dark','x'),.01)
 # ---------- 桌椅 ----------
 CUSH=['#2c3f66','#33496f','#27385a']
 def cushion(c,s,rot=0):
@@ -188,19 +190,19 @@ def cushion(c,s,rot=0):
     b.to_mesh(me);b.free();return obj(me,m,c,(0,0,rot),True)
 def table(cx,cy,w,d,h=.72):
     n=3;pw=d/n
-    for i in range(n):box((cx,cy-d/2+pw*(i+.5),h-.035),(w,pw-.0025,.07),wood('table','x'),.01,seg=3)
+    for i in range(n):box((cx,cy-d/2+pw*(i+.5),h-.024),(w,pw-.0025,.048),wood('table','x'),.01,seg=3)
     for sx in(-1,1):
-        for sy in(-1,1):cyl((cx+sx*(w/2-.14),cy+sy*(d/2-.13),0),(cx+sx*(w/2-.14),cy+sy*(d/2-.13),h-.07),.055,wood('log','z'),18,.03)
-        cyl((cx+sx*(w/2-.14),cy-d/2+.13,.2),(cx+sx*(w/2-.14),cy+d/2-.13,.2),.032,wood('log','z'),12,.03)
-    cyl((cx-w/2+.14,cy,.2),(cx+w/2-.14,cy,.2),.032,wood('log','z'),12,.03)
+        for sy in(-1,1):box((cx+sx*(w/2-.09),cy+sy*(d/2-.09),(h-.05)/2),(.062,.062,h-.05),wood('table','z'),.006)
+        box((cx+sx*(w/2-.09),cy,h-.095),(.025,d-.2,.075),wood('table','y'),.004)
+    for sy in(-1,1):box((cx,cy+sy*(d/2-.09),h-.095),(w-.2,.025,.075),wood('table','x'),.004)
 def bench(cx,cy,w,back=0):
     box((cx,cy,.4),(w,.36,.05),wood('table','x'),.012)
     for sx in(-1,1):
-        for sy in(-1,1):cyl((cx+sx*(w/2-.12),cy+sy*.12,0),(cx+sx*(w/2-.12),cy+sy*.12,.38),.04,wood('log','z'),14,.03)
+        for sy in(-1,1):box((cx+sx*(w/2-.08),cy+sy*.13,.19),(.05,.05,.38),wood('table','z'),.005)
     n=max(1,round(w/.55))
     for i in range(n):cushion((cx-w/2+w/n*(i+.5),cy,.452),(w/n-.05,.35,.055))
     if back:
-        for sx in(-1,0,1):cyl((cx+sx*(w/2-.08),cy+back*.2,.38),(cx+sx*(w/2-.08),cy+back*.24,.86),.03,wood('log','z'),12,.02)
+        for sx in(-1,0,1):box((cx+sx*(w/2-.05),cy+back*.215,.62),(.045,.035,.5),wood('table','z'),.005,(-back*.06,0,0))
         for z in(.6,.8):box((cx,cy+back*.225,z),(w,.03,.1),wood('table','x'),.012)
 def chair(cx,cy,a=0,flip=None):
     before=set(C.objects)
@@ -260,8 +262,9 @@ def stool(x,y):
     tube([(x+.165*math.cos(q*math.pi/6),y+.165*math.sin(q*math.pi/6),.24) for q in range(12)],.009,wood('table','z'),True)
 for i,x in enumerate([.6+.567*q for q in range(8)]):stool(x+R.uniform(-.04,.04),6.48+R.uniform(-.04,.04))
 stool(2.42,3.75);stool(3.2,4.42);stool(2.5,.8);stool(3.25,.05)
+box(((BX0+BX1)/2,BY+.05,.48),(BX1-BX0,.02,.96),mat('bback','#120906',.9),0)
 # 酒架
-SX0,SX1=.35,3.35;UP=[.35,1.35,2.35,3.35]
+SX0,SX1=.3,2.3;UP=[.3,1.3,2.3]
 box(((SX0+SX1)/2,YB-.1,1.55),(SX1-SX0,.03,1.5),wood('dark','x'),0)
 for x in UP:box((x,YB-.21,1.55),(.045,.26,1.55),wood('dark','z'))
 SZ=(.86,1.27,1.68,2.05)
@@ -295,14 +298,14 @@ while x<SX1-.1:
     for j in range(R.randint(2,5)):lathe((x,YB-.22,SZ[0]+.018+j*.022),[(0,0),(.03,0),(.05,.035),(.052,.045),(.048,.044),(.03,.01),(0,.008)],m,24)
     x+=.135
 # 冷藏櫃
-fx=4.0
-for a in(-1,1):box((fx+a*.3,YB-.35,.95),(.03,.55,1.75),mat('fr','#8f9296',.35,Metallic=.6),.005)
-for z in(.1,1.8):box((fx,YB-.35,z),(.63,.55,.08),M['fr'],.005)
-box((fx,YB-.09,.95),(.6,.02,1.7),emit('frl','#dfeeff',.55),0)
-for z in(.45,.85,1.25):
-    box((fx,YB-.33,z),(.57,.42,.012),mat('sh','#c9ced2',.3),0)
-    for j in range(6):bottle(fx-.23+j*.09,YB-.42,z+.008,.24,.032)
-box((fx,YB-.63,.95),(.57,.008,1.65),glass('fglass','#eef6ff',.02,1.05),0)
+for fx in(2.72,3.36,4.0,4.64):
+  for a in(-1,1):box((fx+a*.3,YB-.35,.95),(.03,.55,1.75),mat('fr','#8f9296',.35,Metallic=.6),.005)
+  for z in(.1,1.8):box((fx,YB-.35,z),(.63,.55,.08),M['fr'],.005)
+  box((fx,YB-.09,.95),(.6,.02,1.7),emit('frl','#eaf3f6',1.1),0)
+  for z in(.45,.85,1.25):
+      box((fx,YB-.33,z),(.57,.42,.012),mat('sh','#c9ced2',.3),0)
+      for j in range(6):bottle(fx-.23+j*.09,YB-.42,z+.008,.24,.032)
+  box((fx,YB-.63,.95),(.57,.008,1.65),glass('fglass','#eef6ff',.02,1.05),0)
 # 內場門口暖簾
 nx=-.62
 box((nx,YB-.075,1.0),(.86,.06,2.0),emit('door','#c57a34',.35),0)
@@ -311,8 +314,8 @@ box((nx,YB-.1,2.07),(1.02,.13,.09),wood('dark','x'))
 nm=img(ART+'noren.webp',.05)
 quad((nx,YB-.18,1.8),.86,.44,nm,curl=.05);cyl((nx-.47,YB-.17,2.02),(nx+.47,YB-.17,2.02),.011,wood('pale','x'),10)
 # 吧台上方木簷、藍布掛旗、小燈泡
-box(((BX0+BX1)/2,BY-.12,2.36),(BX1-BX0+.2,.1,.2),wood('bar','x'),.01)
-box(((BX0+BX1)/2,BY+.2,2.47),(BX1-BX0+.2,.7,.03),wood('dark','x'),.004)
+SOF=2.1
+box(((BX0+BX1)/2,BY+.16,(SOF+ZC)/2),(BX1-BX0+.1,.1,ZC-SOF),plaster,0);box(((BX0+BX1)/2,BY+.16,SOF),(BX1-BX0+.14,.13,.06),wood('dark','x'),.006)
 bul=emit('bulb','#ffcf8a',22)
 def fest(p,q,n,sag=.07):
     P=[]
@@ -321,11 +324,51 @@ def fest(p,q,n,sag=.07):
     tube(P,.0035,mat('wire','#0d0a08'))
     for i in range(n):
         c=P[i*4+2];cyl((c[0],c[1],c[2]-.025),c,.009,M['wire'],10);lathe((c[0],c[1],c[2]-.066),[(0,0),(.011,.004),(.017,.016),(.016,.028),(.009,.042)],bul,14)
-fest((BX0-.05,BY-.2,2.27),(BX1+.05,BY-.2,2.27),19);fest((XL+.12,4.05,2.5),(XS+.1,4.0,2.54),11,.1);fest((XS+.1,4.0,2.54),(XR-.1,4.1,2.5),13,.1)
-for i in range(5):quad((.45+i*.29,YB-.36,2.13) if 0 else (BX0+.75+i*.33,BY-.185,2.0),.21,.0001,mat('n','#000')) if 0 else None
-order=[0,2,3,5,1,4]
-for i,x in enumerate((.42,1.88,2.33,2.78,4.45)):
-    quad((x,BY+.03,2.03),.24,.47,img(TEX+'flag%d.png'%order[i],.06),curl=.02);cyl((x-.12,BY+.03,2.265),(x+.12,BY+.03,2.265),.006,wood('pale','x'),8)
+
+ATL=img(TEX+'strips.png')
+def strips(p,rot,n,w,h,rows=1,gap=.006,rg=.012,skip=.0):
+    '''p=左上角；rot=繞 z；一整面短冊合成一個網格，每張微歪、下緣微翹'''
+    vs=[];fs=[];uv=[];K=4;last=-1
+    for j in range(rows):
+        for i in range(n):
+            if R.random()<skip:continue
+            d=R.randrange(40)
+            while d==last:d=R.randrange(40)
+            last=d;t=R.gauss(0,.016);x0=i*(w+gap)+R.uniform(-.002,.002);z0=-j*(h+rg)+R.uniform(-.006,.004);cu=R.uniform(.002,.016);hh2=h*R.uniform(.96,1.03);b=len(vs)
+            for k in range(K+1):
+                v=k/K
+                for u in(0,1):vs.append((x0+u*w+math.sin(t)*v*hh2,-.004-cu*v*v,z0-v*hh2));uv.append(((d%10+.012+u*.976)/10,1-(d//10+.004+v*.992)/4))
+            for k in range(K):q=b+k*2;fs.append((q+2,q+3,q+1,q))
+    me=bpy.data.meshes.new('st');me.from_pydata(vs,[],fs);l=me.uv_layers.new()
+    for f in me.polygons:
+        for li in f.loop_indices:l.data[li].uv=uv[me.loops[li].vertex_index]
+    return obj(me,ATL,p,(0,0,rot),True)
+Y90=math.pi/2
+strips((BX0,BY+.108,ZC-.02),0,56,.079,.29,2)                          # 吧台上方兩排
+strips((XL+.045,3.47,2.12),Y90,13,.105,.44,2,skip=.03)                # 左牆窗後
+strips((XL+.045,5.12,2.12),Y90,15,.105,.44,2,skip=.03)
+strips((XL+.045,1.2,2.66),Y90,18,.105,.44,1)                          # 窗上
+strips((XL+.045,3.47,2.66),Y90,13,.105,.44,1);strips((XL+.045,5.12,2.66),Y90,15,.105,.44,1)
+strips((XR-.045,4.9,2.12),-Y90,16,.105,.44,2,skip=.05);strips((XR-.045,2.9,2.12),-Y90,8,.105,.44,2)
+strips((5.45,YF+.062,2.62),math.pi,30,.105,.44,2)
+def globe(x,y,z,e,r=.105):
+    lathe((x,y,z),[(r*math.sin(q*math.pi/26),-r*math.cos(q*math.pi/26)) for q in range(24)],emit('globe','#ffe0b0',5.5),48)
+    cyl((x,y,z+r*.88),(x,y,z+r*1.16),r*.4,M['brass'],20);cyl((x,y,z+r*1.1),(x,y,ZC),.004,mat('wire','#0d0a08'),6)
+    light('POINT',(x,y,z-r-.11),e,'#ffd09a',.1)
+for i in range(5):globe(BX0+.45+i*.97,6.72,2.12,13)
+def frame(c,rot,t,w=.3,h=.38):
+    e=bpy.data.objects.new('fr',None);C.objects.link(e);bf=set(C.objects)
+    quad((0,-.012,0),w-.03,h-.03,img(t))
+    for a in(-1,1):box((a*(w/2-.008),-.008,0),(.02,.024,h),wood('dark','z'),.003);box((0,-.008,a*(h/2-.008)),(w,.024,.02),wood('dark','x'),.003)
+    box((0,-.003,0),(w,.006,h),wood('dark','z'),0)
+    for o in set(C.objects)-bf:o.parent=e
+    e.location=c;e.rotation_euler=(.2,0,rot)
+for i in range(6):frame((XR-.09,-.65+i*.42,2.42),-Y90,TEX+'frame%d.png'%i)
+for i in range(7):frame((-1.3+i*.4,YF+.1,2.44),math.pi,TEX+'frame%d.png'%((i*2+1)%6))
+for i,x in enumerate((-1.3,-.97)):frame((x,YB-.1,2.45),0,TEX+'frame%d.png'%(i+2),.28,.36)
+cx0,cz0=.02,2.45
+cyl((cx0,YB-.06,cz0),(cx0,YB-.12,cz0),.19,wood('dark','z'),8);quad((cx0,YB-.124,cz0),.27,.27,img(TEX+'clock.png'))
+
 def lantern(x,y,z,tex,r=.125,h=.36):
     b=lambda v:r*(.62+.38*math.sin(math.pi*(.06+.88*v))**.6)+.0022*math.cos(v*math.pi*22)
     n=60;K=66;vs=[];fs=[];uv=[]
@@ -339,7 +382,7 @@ def lantern(x,y,z,tex,r=.125,h=.36):
     obj(me,img(ART+tex,1.5),(x,y,z),smooth=True)
     for s in(-1,1):cyl((x,y,z+s*h/2-.012),(x,y,z+s*h/2+.012),r*.62,M['wire'],24)
     cyl((x,y,z+h/2),(x,y,ZC),.003,M['wire'],6);light('POINT',(x,y-.02,z-h/2-.05),5,'#ff7a3a',.08)
-lantern(.78,5.95,2.2,'lan_sake.webp');lantern(1.24,5.95,2.2,'lan_kan.webp');lantern(3.0,5.95,2.2,'lan_sake.webp');lantern(3.46,5.95,2.2,'lan_kan.webp')
+lantern(.0,6.75,1.79,'lan_sake.webp',.17,.46);
 # 方形紙燈
 def andon(x,y,z,s=.15,h=.26,e=6):
     box((x,y,z),(s,s,h),emit('paper','#ffd79a',3.2),.002)
@@ -348,31 +391,24 @@ def andon(x,y,z,s=.15,h=.26,e=6):
         for q in(-.5,-.17,.17,.5):
             box((x,y+a*s/2,z+q*h),(s+.01,.009,.009),wood('dark','x'),0);box((x+a*s/2,y,z+q*h),(.009,s+.01,.009),wood('dark','y'),0)
     light('POINT',(x,y-.16,z),e,WARM,.1)
-andon(XS,3.45-.15,1.72,.13,.24,5);andon(XL+.24,5.0,1.75,.13,.24,5);andon(XL+.24,6.9,1.75,.13,.24,5);andon(XR-.22,1,1.75,.13,.24,4);andon(XR-.22,5,1.75,.13,.24,4)
+andon(XS,3.45-.15,1.72,.13,.24,5);
 def pendant(x,y,z,e):
     lathe((x,y,z),[(.045,.12),(.06,.115),(.15,.03),(.175,0),(.172,0),(.146,.028),(.056,.108)],mat('shade','#20160f',.45,Metallic=.5),40)
     lathe((x,y,z+.0),[(0,0),(.022,.006),(.032,.03),(.022,.06),(.012,.09)],emit('bulb2','#ffd193',14),18);cyl((x,y,z+.11),(x,y,ZC),.004,M['wire'],6)
     light('SPOT',(x,y,z-.02),e,WARM,.05,spot=2.5)
-pendant(-.5,2.75,1.98,65);pendant(-.5,5.05,2.0,65);pendant(RX,RY[0],2.0,100);pendant(RX,RY[1],2.14,35);pendant(RX,RY[2],2.0,65);pendant(RX,RY[3],2.0,65)
-pendant(TX+.1,.02,2.0,105)
+globe(-.5,2.75,2.1,17);globe(-.5,5.05,2.1,17);globe(RX,RY[0],2.1,22);globe(RX,RY[1],2.1,8);globe(RX,RY[2],2.1,16);globe(RX,RY[3],2.1,16);globe(2.93,2.2,2.2,12);globe(1.0,3.9,2.2,14);globe(TX+.1,.02,2.12,24)
 # ---------- 牆上手寫紙 ----------
-def wallnote(y,z,t,w,h,a=0,dx=.0):
+def wallnote(y,z,t,w,h,a=0,dx=-.055):
     quad((XL+.082+dx,y,z),w,h,img(t),(0,a,math.pi/2),curl=.014)
     for q in(-1,1):blob((XL+.088+dx,y+q*w*.4,z+h*.46),(.003,.005,.005),mat('pin','#a32a1c',.3),0,1,1)
 wallnote(.72,1.6,ART+'poster.webp',.42,.6,.02)
-for i,(yy,zz,j) in enumerate(((3.02+.55,1.62,0),(3.02+.76,1.6,1),(3.02+.98,1.63,0),(4.22,1.6,2),(4.43,1.62,0))):wallnote(yy,zz,TEX+'note%d_%d.png'%((i*2+1)%6 if i else 0,j),.13,.56,R.uniform(-.03,.03))
-for i,(yy,zz) in enumerate(((1.12,.93),(1.4,.9),(1.67,.94),(1.95,.91),(2.3,.93),(2.57,.9),(2.86,.93))):wallnote(yy,zz,TEX+'sheet%d.png'%((0,1,0,3,2,0,1)[i]),.2,.265,R.uniform(-.05,.05))
-box((XL+.1,4.5-.35,2.15),(.03,1.15,.56),wood('dark','y'),.006);quad((XL+.12,4.15,2.15),1.07,.5,img(TEX+'board.png'),(0,0,math.pi/2))
-quad((XR-.06,1.95,1.6),.5,.72,img(ART+'poster.webp'),(0,0,-math.pi/2))
-for i in range(5):quad((XR-.056,3.4+i*.22,1.62),.13,.58,img(TEX+'note%d_%d.png'%(i,(0,1,0,2,0)[i])),(0,0,-math.pi/2),curl=.01)
-# 掛著的法被衣架
-quad((2.35,YF+.062,1.62),.5,.72,img(ART+'poster.webp'),(0,0,math.pi))
-for i in range(6):quad((2.95+i*.24,YF+.062,1.66-(i%2)*.02),.14,.6,img(TEX+'note%d_%d.png'%(i,(0,1,0,0,2,0)[i])),(0,R.uniform(-.02,.02),math.pi),curl=.012)
+quad((XR-.03,1.5,1.55),.5,.72,img(ART+'poster.webp'),(0,0,-math.pi/2))
+quad((2.1,YF+.062,1.42),.5,.72,img(ART+'poster.webp'),(0,0,math.pi))
 for i in range(3):quad((-.62-i*.27,YF+.062,1.5+(i%2)*.03),.2,.265,img(TEX+'sheet%d.png'%(0,1,3)[i]),(0,R.uniform(-.04,.04),math.pi),curl=.012)
 andon(4.7,YF+.2,1.75,.13,.24,2);light('POINT',(3.2,YF+1.0,2.5),22,WARM,.3)
 def hanger(y):
     x=XL+.17;tube([(x,y,1.98),(x,y+.02,2.01),(x,y,2.035),(x,y-.02,2.01)],.003,M['brass']);tube([(x,y-.19,1.86),(x,y-.1,1.92),(x,y,1.965),(x,y+.1,1.92),(x,y+.19,1.86)],.011,wood('pale','y'))
-hanger(3.35)
+
 # 窗台小盆栽和招財小物
 def pot(x,y,z,s=1):
     lathe((x,y,z),[(0,0),(.035*s,0),(.048*s,.06*s),(.052*s,.07*s),(.045*s,.068*s),(.04*s,.055*s),(0,.055*s)],CER[1],28,.01)
@@ -449,11 +485,7 @@ mug(.40,-.13,.99,-.25);mug(-.12,.24,.62,2.9)
 bz=mottled('bizen','#1f1713','#3c2a20',18,.38,.2,.002)
 lathe((.72,.16,T),[(0,0),(.034,0),(.04,.012),(.045,.05),(.04,.085),(.02,.115),(.0145,.135),(.021,.155),(.017,.155),(.011,.137),(0,.136)],bz,48,.012)
 for x,y in((.655,.075),(.71,.045)):lathe((x,y,T),[(0,0),(.013,0),(.021,.03),(.023,.036),(.021,.036),(.012,.008),(0,.007)],bz,36,.015)
-box((-1.1,.12,T+.007),(.21,.11,.014),wood('dark','x'),.005)
-for x,c,cc in((-1.15,'#2a0f07','#a3201a'),(-1.09,'#7a1e0e','#d8b13a')):
-    lathe((x,.12,T+.014),[(0,0),(.021,0),(.023,.006),(.023,.06),(.012,.078),(.012,.086)],mat('s'+c,c,.12,Coat_Weight=.8),28);lathe((x,.12,T+.096),[(.0135,0),(.015,.003),(.014,.02),(.006,.028),(0,.028)],mat('c'+cc,cc,.35),24)
-lathe((-1.03,.12,T+.014),[(0,0),(.018,0),(.018,.055),(.015,.06),(0,.062)],wood('pale','z'),24)
-quad((-1.2,.32,T+.12),.15,.21,img(ART+'menu.webp'),(-.18,0,.35))
+quad((-1.17,.42,T+.12),.15,.21,img(ART+'menu.webp'),(-.18,0,.35))
 def chop(x,y,a):
     lm=mat('lacq','#4a1410',.2,Coat_Weight=.7);d=Vector((math.cos(a),math.sin(a),0));u=Vector((-d.y,d.x,0));p=Vector((x,y,T))
     for s in(-1,1):cyl(p-d*.105+u*s*.004+Vector((0,0,.013)),p+d*.115+u*s*.0065+Vector((0,0,.0045)),.0021,lm,10,0,.0036)
@@ -464,7 +496,7 @@ def oshi(x,y,a):
     lathe((x,y,T),[(0,.003),(.05,.0),(.095,.006),(.093,.008),(.05,.004),(0,.004)],mat('bamt','#8a5f30',.5),40).scale=(1.05,.42,1)
 oshi(-.36,-.27,.06)
 def smallplate(x,y):lathe((x,y,T),[(0,.004),(.04,.0),(.062,.012),(.063,.014),(.04,.005),(0,.006)],CER[0],44)
-smallplate(-.62,-.2);smallplate(-.72,.3);smallplate(.62,-.2)
+smallplate(-.62,-.2);smallplate(-.72,.32);smallplate(.62,-.2)
 cuc=mat('cuc','#4c7a34',.3,Coat_Weight=.5);cuf=mat('cuf','#bcd08a',.3,Coat_Weight=.4)
 lathe((.62,-.06,T),[(0,.002),(.035,0),(.055,.02),(.063,.03),(.06,.031),(.035,.01),(0,.008)],CER[3],44)
 for i in range(13):
@@ -482,9 +514,63 @@ def setd(x,y):
     for q,c in((-.045,'#2a0f07'),(.0,'#7a1e0e')):lathe((x+q,y,T+.012),[(0,0),(.02,0),(.022,.06),(.012,.078),(.013,.1),(0,.104)],mat('s'+c,c,.12),24)
     for q in range(8):cyl((x+.055+R.uniform(-.008,.008),y+R.uniform(-.008,.008),T+.01),(x+.055+R.uniform(-.02,.02),y+R.uniform(-.02,.02),T+.17),.002,wood('pale','z'),6)
     lathe((x+.055,y,T+.01),[(.018,0),(.021,0),(.022,.09),(.019,.09),(.018,.005)],wood('pale','z'),24)
-setd(-1.2,2.75);setd(-1.2,5.05);[setd(RX+.45,RY[q]) for q in(0,2,3)];mug(-.45,2.7,0,1);mug(-.3,2.85,0,2.2)
-for x in(.5,.7,2.0,2.7,4.3):lathe((x,BY+.2,1.19),[(0,0),(.03,0),(.05,.035),(.052,.045),(.03,.01),(0,.008)],R.choice(CER),24)
-for x in(2.35,2.47,3.3):bottle(x,BY+.2,1.19,.3,.038)
+mug(-.45,2.7,0,1);mug(-.3,2.85,0,2.2)
+for x in():lathe((x,BY+.2,1.19),[(0,0),(.03,0),(.05,.035),(.052,.045),(.03,.01),(0,.008)],R.choice(CER),24)
+for x in():bottle(x,BY+.2,1.19,.3,.038)
+def soy(x,y,z,c='#b3261c'):
+    lathe((x,y,z),[(0,0),(.027,0),(.03,.008),(.03,.075),(.02,.098),(.017,.105)],mat('soyb','#1c0906',.12,Coat_Weight=.8),24);lathe((x,y,z+.103),[(.019,0),(.021,.004),(.018,.028),(.007,.04),(.006,.055),(0,.056)],mat('soy'+c,c,.35),20)
+def tin(x,y,z):
+    q=R.randrange(3);lathe((x,y,z),[(.03,0),(.034,.002),(.034,.105),(.031,.105),(.031,.006),(0,.006)],mat('tin%d'%q,('#7c2a1c','#3b2a1e','#a08a5c')[q],.4),24)
+    for q in range(22):
+        a=R.random()*6.28;k=.024*math.sqrt(R.random());cyl((x+k*math.cos(a),y+k*math.sin(a),z+.01),(x+1.15*k*math.cos(a),y+1.15*k*math.sin(a),z+R.uniform(.19,.205)),.0026,wood('pale','z'),6)
+def stack(x,y,z,n,rr=.06):
+    m=R.choice(CER)
+    for j in range(n):lathe((x+R.uniform(-.002,.002),y+R.uniform(-.002,.002),z+j*.0095),[(0,.003),(rr*.6,0),(rr,.013),(rr*1.02,.016),(rr*.62,.006),(0,.006)],m,32)
+def glassup(x,y,z):lathe((x,y,z),[(.03,0),(.031,.002),(.026,.1),(0,.101)],glass('gup','#f2f6f4',.05,1.15),20)
+def cond(x,y,z=T):
+    soy(x,y,z);soy(x+.07,y+.012,z,'#2c5d8f' if R.random()<.35 else '#b3261c');tin(x+.15,y,z);stack(x+.03,y-.105,z,R.randint(4,8),.045)
+    lathe((x+.15,y-.1,z),[(0,.004),(.045,0),(.048,.022),(.041,.022),(.04,.007),(0,.007)],mat('ash','#8d9296',.3,Metallic=.7),28)
+for x,y in((-1.3,2.83),(-1.3,5.13),(RX+.45,RY[0]+.05),(RX+.45,RY[2]+.05),(RX+.45,RY[3]+.05),(-.99,.3)):cond(x,y)
+for x in(.55,1.7,2.85,4.0):soy(x,BY-.02,1.03);tin(x+.085,BY-.01,1.03);stack(x+.2,BY-.02,1.03,R.randint(5,9),.05)
+x=BX0+.12
+while x<BX1-.1:  # 吧台高層：盤子、倒扣杯、一升瓶
+    q=R.random()
+    if q<.38:stack(x,BY+.2,1.19,R.randint(6,14),.06);x+=.15
+    elif q<.68:
+        for k in range(3):glassup(x+k*.066,BY+.2+(k%2)*.03,1.19)
+        x+=.23
+    else:bottle(x,BY+.2,1.19,.4,.051);x+=.125
+def crate(x,y,z,c,rot=0):
+    m=mat('cr'+c,c,.5);e=bpy.data.objects.new('cr',None);C.objects.link(e);bf=set(C.objects)
+    for a in(-1,1):
+        for zz,h3 in((.03,.06),(.16,.05),(.285,.05)):box((0,a*.18,zz),(.45,.014,h3),m,.004);box((a*.22,0,zz),(.014,.36,h3),m,.004)
+        for q in range(5):box((-.22+q*.11,a*.18,.155),(.022,.016,.3),m,.003)
+        for q in range(4):box((a*.22,-.18+q*.12,.155),(.016,.022,.3),m,.003)
+    box((0,0,.01),(.44,.35,.012),m,0)
+    for i in range(5):
+        for j in range(4):bottle(-.172+i*.086,-.132+j*.088,.016,.27,.03)
+    for o in set(C.objects)-bf:o.parent=e
+    e.location=(x,y,z);e.rotation_euler=(0,0,rot)
+for k in range(3):crate(-1.3,7.35,k*.315,('#c9a21a','#a8261e','#c9a21a')[k],Y90+R.uniform(-.05,.05))
+for k in range(2):crate(-1.3,7.86,k*.315,('#a8261e','#c9a21a')[k],Y90+R.uniform(-.05,.05))
+# 擺飾架：不倒翁、招財貓（自己捏的形狀）
+def daruma(x,y,z,s=1,rot=0):
+    lathe((x,y,z),[(0,0),(.05*s,.002),(.075*s,.03*s),(.08*s,.065*s),(.066*s,.11*s),(.04*s,.14*s),(0,.148*s)],mat('dar','#b0221a',.3,Coat_Weight=.5),32)
+    d=lambda a,q,zz:(x+q*s*math.cos(a+rot),y+q*s*math.sin(a+rot),z+zz*s)
+    blob(d(0,.05,.09),(.026*s,.036*s,.03*s),mat('darf','#eadfc8',.6),.02,2,3,(0,0,rot))
+    for q in(-1,1):blob(d(q*.23,.075,.096),(.004*s,.011*s,.011*s),mat('ink','#120c0a',.4),0,1,2,(0,0,rot));blob(d(q*.26,.074,.115),(.004*s,.017*s,.004*s),M['ink'],0,1,2,(q*.35,0,rot))
+def neko(x,y,z,s=1,rot=0):
+    w=mat('nek','#f0e8da',.3,Coat_Weight=.5);e=bpy.data.objects.new('nk',None);C.objects.link(e);bf=set(C.objects)
+    blob((0,0,.06),(.05,.055,.065),w,.02);blob((.008,0,.145),(.044,.05,.042),w,.02)
+    for q in(-1,1):
+        lathe((0,q*.03,.17),[(.017,0),(.01,.018),(0,.032)],w,12);blob((.05,q*.018,.15),(.003,.006,.008),mat('ink','#120c0a',.4),0,1,2);blob((.045,q*.02,.012),(.02,.014,.012),w,.02)
+    cyl((.02,.05,.08),(.032,.06,.185),.012,w,12);blob((.036,.06,.19),(.016,.014,.018),w,.02);tube([(.04*math.cos(t*.52),.044*math.sin(t*.52),.108) for t in range(12)],.005,mat('col','#b0221a',.4),True)
+    blob((.052,0,.147),(.004,.005,.003),mat('nose','#c0605a',.5),0,1,2);blob((.047,0,.095),(.009,.01,.01),M['brass'],0,1,2)
+    for o in set(C.objects)-bf:o.parent=e
+    e.location=(x,y,z);e.scale=(s,s,s);e.rotation_euler=(0,0,rot)
+box((nx,YB-.2,2.17),(1.1,.24,.025),wood('dark','x'),.004)
+neko(nx-.32,YB-.2,2.183,1.25,-Y90);daruma(nx,YB-.2,2.183,1.1,-Y90);daruma(nx+.26,YB-.2,2.183,.8,-Y90)
+quad((-1.38,YB-.09,1.6),.34,.44,img(TEX+'sheet0.png'))
 # ---------- 老伯（遊戲原立繪） ----------
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);C.objects.link(co);S.camera=co
 VW={'seat':((.17,-1.2,1.36),(.12+math.sin(-.02),1,1.04),84,1688/780),
@@ -521,7 +607,7 @@ for c,x,a in(('#8d2320',-.6,.12),('#20365c',-.5,-.1)):
     cyl((x,YF+.32,.06),(x+a,YF+.27,.78),.034,mat('u'+c,c,.6),14,.05,.045);cyl((x+a,YF+.27,.78),(x+a*1.3,YF+.255,.98),.011,wood('pale','z'),10)
 light('POINT',(DX-.2,YF+.8,2.25),14,WARM,.15);light('AREA',(.6,1.6,2.5),14,WARM,.8)
 # ---------- 光 ----------
-light('AREA',(2.2,7.85,2.3),65,AMB,1.6,(0,0,0));light('AREA',(XL+.12,yc,zc),7,'#5f86d8',.9,(0,math.pi/2*-1,0))
+light('AREA',(2.2,7.85,2.0),50,'#ffd9ac',1.6,(0,0,0));light('AREA',(XL+.12,yc,zc),7,'#5f86d8',.9,(0,math.pi/2*-1,0))
 light('AREA',(TX+.2,-1.5,2.3),9,WARM,1.2,(.5,0,0))
 light('POINT',(.6,2.9,2.35),18,WARM,.3);light('AREA',(.75,.6,2.35),16,AMB,.7,(0,.75,0))
 for x in(.8,2.1,3.4,4.6):light('POINT',(x,BY-.3,2.12),6,WARM,.12)
