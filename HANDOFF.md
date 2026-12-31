@@ -11,7 +11,7 @@
 6. 季節不一致：雪地上的果樹、草、小景花叢還是夏天的綠。`walkScenery.js`、`env.js`
 Codex 若已在改以上任何一項，請在這段註明哪一項，該項就歸你，我不動。人物、山上新玩法不在這次範圍。未測實機。
 
-**C79 · Claude · 星燈鎮加蓋與五個設施（2026-12-31，進行中，未上線）**　Harry 同意加蓋示意圖並要求「順便做其他有功能的設施」「做快一點不用檢查」。預覽分支 `preview/town-dense`：新檔 `dev/home3d/newtown.js`（茶屋、花店、照相館、開運籤舖、煙火舖、五棟只有外觀的住家、街邊小物），`island.js` 只接線，`index.html` 的 `campPhoto` 加照相館字樣。花和籤存瀏覽器本機 `h3newtown`，不動存檔。三角形同鏡頭：西北 50 萬→62 萬，東北 41 萬→48 萬，西南 41 萬→51 萬。Chromium 844x390 每個設施點過一次。未測實機、多人、聲音。等 Harry 看圖決定上線，期間請勿同時改 `island.js` 的店鋪與門口段落。
+**C79 · Claude · 星燈鎮加蓋與五個設施（2026-12-31，Harry 看圖後同意上線）**　新檔 `dev/home3d/newtown.js`：茶屋、花店、照相館、開運籤舖、煙火舖、五棟只有外觀的住家、街邊小物，`island.js` 只接線，`index.html` 的 `campPhoto` 加照相館字樣。已和冬天重做（星燈塔、積雪、傍晚點燈）合併，兩邊都在。花和籤存瀏覽器本機 `h3newtown`，不動存檔。加蓋讓同鏡頭三角形多約 6%～26%（合併前量測）。Chromium 844x390 每個設施真實點過一次。Harry 指定不跑整套檢查。未測實機幀率、多人、聲音、海邊與星空布景。仍限作者／管理員。
 
 **星燈鎮 v1204 戶外效能（2026-12-31）** 作者同意直接發布，入口權限不變。main 的 dev/home3d/performance.js 統一管理兩種戶外視角，dev/home3d/island.js 取樣、dev/home3d/env.js 調植被。AGENTS.md、CLAUDE.md 連到 docs/ISLAND_PERFORMANCE.md。先跑 node tools/island-performance.mjs。index.html 改載 img/home3d-e2e06455.js，sw.js v1204。v1203 正式包重建逐位元相符。新舊包以 Chromium 載入，獨立模組模擬四種尺寸及瀏覽器切換通過。未確認實機流暢度與多人。下次互審請在相同時段測水車、南岸、北坡轉頭停步，特別留意草地邊界跳動及 FPS。室內及獨立探險不受此控制器調節。
 
