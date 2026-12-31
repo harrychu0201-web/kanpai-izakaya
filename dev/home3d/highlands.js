@@ -84,15 +84,7 @@ export function softenTrails(h,p,n,stepSize,pathD) {
 // 一區一批。近景小物在消失前收進土裡，遠景仍保留同位置的樹冠和建築。
 function landscape(parent) {
   const cells=new Map(), matrix=new T.Matrix4(), tint=new T.Color(), v=new T.Vector3();
-  const box=new T.BoxGeometry(), stone=new T.IcosahedronGeometry(1);
-  const fir=new T.ConeGeometry(1,1,10,2,true), trunk=new T.CylinderGeometry(.36,.57,1,6);
-  // 鬆散的枝梢和下垂的邊緣，旋轉後層與層不重合。
-  const tips=fir.attributes.position;
-  for(let j=0;j<tips.count;j++){
-    const angle=(j%11)%10, row=Math.floor(j/11);
-    const scale=row===1?1.24:angle%2?.78:1.05;
-    tips.setXYZ(j,tips.getX(j)*scale+(row===0?.07:0),tips.getY(j)+(row===2&&angle%2?.14:0),tips.getZ(j)*scale);
-  }
+  const box=new T.BoxGeometry();
   function part(shape,x,y,z,w,h,d,color,yaw=0,roll=0,near=0){
     const key=Math.floor(x/80)*100+Math.floor(z/80);
     if(!cells.has(key))cells.set(key,[[],[]]);
@@ -132,7 +124,7 @@ function landscape(parent) {
       const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;mesh.renderOrder=3;
       parent.add(mesh);tiles.push({mesh,box:g.boundingBox,base:far.length/7,n});
     }
-    for(const g of [box,stone,fir,trunk])g.dispose();
+    box.dispose();
     return (x,z)=>{
       for(const {mesh,box,base,n} of tiles){
         const dx=Math.max(0,box.min.x-x,x-box.max.x),dz=Math.max(0,box.min.z-z,z-box.max.z);
@@ -141,46 +133,39 @@ function landscape(parent) {
       }
     };
   }
-  return {part,box,stone,fir,trunk,finish};
+  return {part,box,finish};
 }
 
 export function scenery(parent,H,random,pathD,colliders,put){
-  const {part,box,stone,fir,trunk,finish}=landscape(parent);
+  const {part,box,finish}=landscape(parent);
   const pick=a=>a[Math.floor(random()*a.length)];
   const tau=2*Math.PI;
   const reserve=(x,z,r)=>pads.some(([u,v])=>(x-u)**2+(z-v)**2<r*r);
   const overlook=(x,z)=>z>-317 && z<-185 && Math.abs(x)<8+(z+317)*.30;
+  // 樹、石頭、花叢都用 soft.js 的模型，跟鎮上同一套。這裡只決定擺在哪裡。
+  // 亂數的取用次數維持原樣，既有的樹位和碰撞體不會移動。
   function tree(x,z,s,pine){
-    const y=H(x,z),a=random()*tau;
-    part(trunk,x,y+s*.59,z,s*.23,s*2.4,s*.23,0x775036,a);
-    if(pine){
-      const col=pick([[0x29533e,0x39694e,0x568051],[0x315b4b,0x47785b,0x719456],[0x375944,0x517947,0x789747]]);
-      for(let j=0;j<3;j++){
-        const r=s*(.96-.205*j);
-        part(fir,x,y+s*(1.18+j*.60),z,r,s*(1.61-j*.11),r,col[j],a+j*.55);
-      }
-    }else{
-      const col=pick([[0x507d3b,0x85a943],[0x578a53,0x99b957],[0x587b35,0xb7b844]]);
-      part(stone,x,y+s*1.67,z,s*1.04,s*.95,s,col[0],a);
-      part(stone,x+s*.23,y+s*2.13,z+s*.17,s*.85,s*.75,s*.81,col[1],a*.6);
-    }
+    const a=random()*tau,k=random();
+    if(pine)put('Fir_'+(1+Math.floor(k*3)),x,z,{s,sink:.1,rot:a});
+    else put('HillTree_'+(1+Math.floor(k*2)),x,z,{s,sink:.08,rot:a});
     colliders.push([x,z,.14*s]);
   }
   function outcrop(x,z,s){
     const a=random()*tau;
     for(let j=0;j<3;j++){
       const u=x+j*s*.68*Math.cos(a),v=z+j*s*.68*Math.sin(a),r=s*(1-j*.24);
-      part(stone,u,H(u,v)+.06,v,r,r*(.54+random()*.47),r*.84,pick([0x948776,0x978e7f,0x858476,0xaa9c87]),a,.26-random()*.5);
+      const h=random(),k=random(),tilt=random();
+      put('Rock_Medium_'+(1+Math.floor(k*3)),u,v,{s:r*(.62+h*.2),sink:.12*r,rot:a+tilt*tau});
     }
     if(s>1.05)colliders.push([x,z,s*.76]);
   }
   function meadow(x,z,s){
-    const color=pick([0xffdb77,0xfff4ca,0xffbd90,0xc9b8e2]);
+    const kind=pick(['Flower_3_Group','Flower_7_Group','Flower_3_Group','Flower_1_Group']);
     for(let j=0;j<7;j++){
-      const a=random()*tau,r=random()*s,u=x+r*Math.cos(a),v=z+r*Math.sin(a),y=H(u,v);
-      const h=.21+random()*.27;
-      part(fir,u,y+h*.33,v,h*.41,h,h*.28,pick([0x709239,0x96ad44,0xb3bd51]),a,.23,.8);
-      if(j%2===0)part(stone,u,y+h*.78,v,.096,.075,.093,color,a,0,.8);
+      const a=random()*tau,r=random()*s,u=x+r*Math.cos(a),v=z+r*Math.sin(a),h=random();
+      const c=random();
+      if(j%3===0)put(kind,u,v,{s:.5+h*.3,rot:c*tau});
+      else if(j%3===1)put('Grass_Common_Short',u,v,{s:.42+h*.25,sink:.03,rot:c*tau});
     }
   }
   // 山稜密林與平原零散樹叢各用獨立群落，保留眺望鎮中心的扇形視野。
@@ -220,29 +205,39 @@ export function scenery(parent,H,random,pathD,colliders,put){
     const [a,b]=line[i-1],[u,v]=line[i],L=Math.hypot(u-a,v-b);
     if(L<4)continue;
     const side=field()>.5?1:-1;
-    for(let j=0;j<L*.75;j++){
+    const kind=['Flower_3_Group','Flower_7_Group','Flower_1_Group'][i%3];
+    for(let j=0;j<L*.3;j++){
       const t=field(),off=side*(2.44+field()*1.8);
       const x=a+t*(u-a)+(v-b)*off/L,z=b+t*(v-b)-(u-a)*off/L,y=H(x,z);
       if(y<1||reserve(x,z,8)||pathD(x,z)<1.95)continue;
-      const h=.22+field()*.28;
-      const c=x>90?0xffd36e:x<-85?0xffac99:z<-235?0xc6bdff:0xfff1ce;
-      part(fir,x,y+h*.36,z,.14,h,.11,0x719447,0,.3,.75);
-      part(stone,x,y+h*.83,z,.082,.057,.084,c,0,.15,.75);
+      put(j%4===3?'Grass_Wispy_Short':kind,x,z,{s:.45+field()*.3,rot:field()*tau});
     }
   }
-  // 每棟房子兩側的低矮植栽。沿既有屋腳布置，不佔入口與道路。
+  // 陡坡上半埋的岩塊，讓岩壁有真的凹凸。離步道遠一點，不擋路。
+  const crag=[];
+  for(let n=0;n<9000&&crag.length<190;n++){
+    const x=-185+field()*370,z=-385+field()*225,size=field(),yaw=field();
+    if(H(x,z)<4||pathD(x,z)<5.5||reserve(x,z,13))continue;
+    const slope=Math.hypot(H(x+1.2,z)-H(x-1.2,z),H(x,z+1.2)-H(x,z-1.2))/2.4;
+    if(slope<.86||crag.some(([u,v,r])=>(u-x)**2+(v-z)**2<(r+size+1.1)**2))continue;
+    crag.push([x,z,size]);
+    const s=.42+size*.5;
+    put('Rock_Big_'+(1+n%2),x,z,{s,sink:.35*s,rot:yaw*tau});
+    colliders.push([x,z,1.1*s]);
+  }
+  // 每棟房子兩側的低矮花叢。沿既有屋腳布置，不佔入口與道路。
   for(const [k,[x0,z0]] of villages.entries()){
-    const hues=[0xed8564,0xb7adf4,0xffbd4e,0xf49fb6];
+    const bushes=[['Bush_Common_Flowers','Bush_Long_1'],['Bush_Large_Flowers','Bush_Long_1'],['Bush_Long_1','Bush_Common_Flowers'],['Bush_Common_Flowers','Bush_Large_Flowers']][k];
     for(let j=0;j<26;j++){
       const a=tau*(j+.21*field())/26,r=6.8+field()*6.1;
       const x=x0+Math.sin(a)*r,z=z0+Math.cos(a)*r;
-      if(pathD(x,z)<1.97)continue;
-      for(let m=0;m<5;m++){
-        const u=x+field()*1.46,v=z+field()*.76,h=H(u,v);
-        if(h<-.1||pathD(u,v)<1.8)continue;
-        const s=.14+field()*.22;
-        part(stone,u,h+s*.29,v,s*1.29,s*.74,s, m%2?0x5d8646:0x92a650,a,.13,.68);
-        if(m%2===0)part(stone,u,h+s*1.09,v,.114,.087,.112,m?hues[k]:0xffedc6,a,.18,.68);
+      if(pathD(x,z)<2.3||H(x,z)<-.1)continue;
+      // 大小三株一組，中間高、旁邊矮，像真的種下去的一叢。
+      put(bushes[j%2],x,z,{s:.68+field()*.24,sink:.06,rot:field()*tau});
+      for(let m=0;m<2;m++){
+        const u=x+(m?.95:-.85)+field()*.2,v=z+(field()-.5)*.9;
+        if(pathD(u,v)<2)continue;
+        put(m?bushes[(j+1)%2]:'Grass_Common_Short',u,v,{s:m?.42+field()*.14:.62,sink:.04,rot:field()*tau});
       }
     }
   }

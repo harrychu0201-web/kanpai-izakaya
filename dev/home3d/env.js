@@ -326,23 +326,30 @@ export function makeEnv(o) {
           }else if(groundSeason<.5){
             base=mix(base,vec3(.34,.51,.145),leafMask*.21);
           }
-          // Project the strata onto the upright face, leaving level snow intact.
-          vec3 faceN=normalize(cross(dFdx(vWp),dFdy(vWp)));
-          float wall=(1.-smoothstep(.54,.88,abs(faceN.y)))*smoothstep(1.5,5.,vWp.y);
+          // 陡坡露出的岩壁：一塊塊堆起來的圓角岩塊，跟房子牆腳的疊石同一種感覺。
+          // 用平滑的坡面方向判斷，不照單一三角形，岩壁邊緣才不會變成一格一格。
+          vec3 slopeN=normalize((vec4(vNormal,0.)*viewMatrix).xyz);
+          float wall=(1.-smoothstep(.70,.80,abs(slopeN.y)+(det-.5)*.16+.035*sin(vWp.x*.9+sin(vWp.z*.7)*2.)))*smoothstep(1.5,5.,vWp.y);
           if(wall>.001){
-            vec2 cliff=vec2(vWp.x+.76*vWp.z,vWp.y);
-            float seam=cliff.y*1.23+.23*sin(cliff.x*1.6)+cliff.x*.16+.078*sin(cliff.x*4.9+cliff.y)+.11*det;
-            float band=fract(seam);
-            float ledge=floor(seam);
-            float joint=cliff.x*.51+sin(ledge*31.4+ledge*1.1)*2.+band*.17+.06*det;
-            vec2 cell=vec2(floor(joint),ledge);
-            float tone=fract(sin(dot(cell,vec2(12.73,37.31)))*4328.13);
-            float lip=smoothstep(.62,.94,band+.13*sin(cliff.x*3.1+ledge));
-            float edge=smoothstep(.0,.08,band)*smoothstep(.0,.047,fract(joint));
-            vec3 shale=mix(vec3(.089,.099,.137),vec3(.192,.189,.196),tone)*(.73+.43*band)*(.68+.32*edge);
-            vec3 rim=groundSeason>2.5?vec3(.73,.82,.97):vec3(.27,.39,.144);
-            shale=mix(shale,rim,lip*smoothstep(.32,.73,tone+det*.48));
-            base=mix(base,shale,wall*.97);det=mix(det,.5,wall);
+            vec3 rp=vWp*vec3(.34,.56,.34)+.16*sin(vWp.zxy*vec3(1.1,.9,1.3));
+            vec3 ri=floor(rp-.5);float f1=9.,f2=9.;vec3 near1=vec3(0.),id1=vec3(0.);
+            for(int k=0;k<8;k++){
+              vec3 cell=ri+vec3(float(k&1),float((k>>1)&1),float(k>>2));
+              vec3 h3=fract(sin(vec3(dot(cell,vec3(12.7,31.1,7.4)),dot(cell,vec3(26.9,18.3,24.6)),dot(cell,vec3(11.3,27.1,12.4))))*4375.5);
+              vec3 dv=rp-(cell+.5+(h3-.5)*.62);float dd=length(dv);
+              if(dd<f1){f2=f1;f1=dd;near1=dv;id1=h3;}else if(dd<f2)f2=dd;
+            }
+            // 每塊自己決定要不要露出來：岩壁邊緣是零星的石頭，不是一條切齊的線；石縫裡長草或積雪
+            float show=smoothstep(.40,.52,wall+(id1.z-.5)*.62)*smoothstep(.035,.13,f2-f1);
+            float up1=clamp(.5+near1.y*1.15,0.,1.);
+            vec3 sideN=normalize(near1*vec3(1.,1.3,1.)+slopeN*.42);
+            float lit=.5+.5*dot(sideN,normalize(vec3(-.35,.85,.42)));
+            vec3 stoneC=mix(vec3(.215,.197,.176),vec3(.520,.475,.405),clamp(id1.x*.34+lit*.72,0.,1.));
+            stoneC*=(.62+.38*smoothstep(.03,.30,f2-f1))*(.95+.10*sin(vWp.y*5.+id1.y*30.+vWp.x*.4));
+            float top1=smoothstep(.68,.95,up1+(det-.5)*.4)*(groundSeason>2.5?.95:.42);
+            stoneC=mix(stoneC,groundSeason>2.5?vec3(.80,.87,.98):vec3(.30,.36,.13),top1);
+            wall=show;base*=1.-.34*wall*(1.-show);
+            base=mix(base,stoneC,wall);det=mix(det,.5,wall);
           }
           if(vWp.y< -1.){
             vec2 sea=vWp.xz;
@@ -514,8 +521,8 @@ export function makeEnv(o) {
         #include <fog_pars_fragment>
         ${tintLeaves}
         uniform sampler2D map; uniform vec3 uLight; uniform float uSnow; varying vec2 vUv;
-        void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; vec3 q = c.rgb / max(c.a, .001); float l = dot(q, vec3(.3,.59,.11)), g = smoothstep(.0,.05,q.g - max(q.b, q.r*.83)); q = seasonalLeaf(q);
-          q = mix(q, vec3(.80,.86,.95) * (.62 + l * .8), uSnow * g * smoothstep(.12, .30, l + (vUv.y - .6) * .34)); gl_FragColor = vec4(q * uLight, 1.);
+        void main(){ vec4 c = texture2D(map, vUv); if (c.a < .5) discard; vec3 q = c.rgb / max(c.a, .001); float l = dot(q, vec3(.3,.59,.11)), g = smoothstep(.0,.05,q.g - max(q.b, q.r*.83)); ${/^Fir_/.test(name) ? '' : 'q = seasonalLeaf(q);'}
+          q = mix(q, vec3(.80,.86,.95) * (.62 + l * .8), uSnow * g * ${/^Fir_/.test(name) ? 'smoothstep(.075, .27, l + (vUv.y - .5) * .12)' : 'smoothstep(.12, .30, l + (vUv.y - .6) * .34)'}); gl_FragColor = vec4(q * uLight, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
@@ -529,7 +536,7 @@ export function makeEnv(o) {
     return impCache[name] = { mat, geo };
   }
   const impMats = [];
-  const IMP_KINDS = /CommonTree|CherryBlossom|PalmTree/;
+  const IMP_KINDS = /CommonTree|CherryBlossom|PalmTree|^Fir_|^HillTree_/;
   const FOCUS = { value: new THREE.Vector3(0, 0, 60) }; const shrinkMats = {}; const PK = { x: 1e9, z: 0, yaw: 0, t: 0, cf: 0 }, fwd = new THREE.Vector3();
   function addShrink(mat) { if (mat.userData.shrink) return; mat.userData.shrink = 1; const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
     mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFocus = FOCUS; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFocus;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -541,7 +548,7 @@ export function makeEnv(o) {
   const SEE = { value: new THREE.Vector4(0, 0, -9, 0) }, seeV = new THREE.Vector3();
   function addSee(mat) { if (mat.userData.see) return; mat.userData.see = 1; const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
     mat.onBeforeCompile = (sh, r) => { prev && prev.call(mat, sh, r); sh.uniforms.uFoliage=foliage;
-      sh.fragmentShader=tintLeaves+'\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = seasonalLeaf(diffuseColor.rgb);');
+      sh.fragmentShader=tintLeaves+'\n'+sh.fragmentShader.replace('#include <color_fragment>',mat.name === 'SoftFir' ? '#include <color_fragment>' : '#include <color_fragment>\ndiffuseColor.rgb = seasonalLeaf(diffuseColor.rgb);');
       sh.uniforms.uSee = SEE; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       if (uSee.w > .01) { vec3 sP = -vViewPosition; float sT = dot(sP, uSee.xyz) / dot(uSee.xyz, uSee.xyz), sD = length(sP - uSee.xyz * sT) / max(sT, .05);
         float sF = max((1. - smoothstep(2.1, 2.7, sD)) * (1. - smoothstep(.8, .93, sT)), 1. - smoothstep(3.6, 5., -sP.z)) * uSee.w;
@@ -795,7 +802,7 @@ export function makeEnv(o) {
           if (HIDE.has(G.kind) || WINTER.season.value > 2.5 && /Flower_|Mushroom/.test(G.name)) { compact(G, () => 0); continue; }
           if (G.kind === 'gc') compact(G, (x, z) => Math.hypot(x - fx, z - fz) < nearR && front(x, z) ? 1 : 0);
           else if (G.kind === 'big') compact(G, (x, z) => Math.hypot(x - fx, z - fz) < farR && front(x, z) ? 1 : 0);
-          else compact(G, (x, z) => { const d = Math.hypot(x - fx, z - fz); if (!front(x, z)) return 0; return d < lodD ? 1 : d < farT ? 2 : 0; });
+          else { const far = /^(Fir|HillTree)_/.test(G.name) ? 420 : farT; compact(G, (x, z) => { const d = Math.hypot(x - fx, z - fz); if (!front(x, z)) return 0; return d < lodD ? 1 : d < far ? 2 : 0; }); }   /* 山上的樹從鎮上也要看得到，遠的只畫一張看板 */
         }
       }
     }
@@ -827,7 +834,7 @@ export function makeEnv(o) {
         if (!m.userData.tint) { m.userData.tint = 1; const T = { Wood: '#6b4a30', LightWood: '#a37a50', DarkWood: '#4a3222', String: '#c8b48a', Green: '#6f8a3c', LightGreen: '#93ab55', WoodSide: '#a37a50' }[m.name]; if (T) m.color.set(T); }
         if (/^Fire/i.test(m.name || '')) ob.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .36, .05).multiplyScalar(1.6), name: 'FireGlow' });
       });
-      softLib(lib); windify(SOFTM.leaf, .004);
+      softLib(lib); windify(SOFTM.leaf, .004); windify(SOFTM.fir, .003);
       if (envDirty) updateEnvMap();
       stats = buildInstances(lib); makeGrass();
       for (const f of fires.filter(q => q.k === 1)) { const pl = new THREE.PointLight('#ffad5a', 6 * f.k, f.k === 1 ? 15 : 9, 1.6); pl.position.set(f.x, H(f.x, f.z) + 1.1, f.z); pl.userData.k = f.k; scene.add(pl); fireLights.push(pl); }
