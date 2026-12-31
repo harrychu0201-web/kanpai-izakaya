@@ -64,7 +64,7 @@ export async function resident(spec,p){
  const mat=new MeshLambertMaterial({vertexColors:true,side:2});
  const color=h=>new Color('#'+h);
  const model=base.scene; model.updateMatrixWorld(true);
- for(const name of ['hips','Head','leftUpperArm','rightUpperArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']){
+ for(const name of ['hips','Head','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg']){
    const g=new Bone();g.name=name;g.position.copy(model.getObjectByName(name).getWorldPosition(new Vector3()));
    joints[name]=g;body.add(g);batches.set(g,{P:[],N:[],C:[],I:[]});
  }
@@ -203,7 +203,7 @@ export async function resident(spec,p){
    soft(B,'f0bc62',0,.7,-.321,.046,.04,.012);
    for(const s of [-1,1])tube(B,h,.018,[s*.09,.693,.103],[s*.13,.919,.032],[s*.119,.86,-.14]);
  }
- const hand=joints.leftUpperArm;
+ const hand=joints.leftLowerArm;
  if(has('case')||has('bag')){
    const h=has('case')?'433836':'a6ac72';
    soft(hand,h,.228,.403,0,.097,.203,.268);
@@ -233,6 +233,8 @@ export async function resident(spec,p){
  geo.setIndex(all.I);
  const skin=new SkinnedMesh(geo,mat), inv=bones.map(g=>new Matrix4().makeTranslation(-g.position.x,-g.position.y,-g.position.z));
  body.add(skin);skin.bind(new Skeleton(bones,inv),new Matrix4());
+ // 前臂和手掛在手肘上，走路時手肘才能彎。
+ for(const side of ['left','right'])joints[side+'UpperArm'].attach(joints[side+'LowerArm']);
  fitHead(H, .032, .019);
  // 範圍寫死，免得每人進場時逐點計算；留寬一點，揮手、坐下、拿柺杖都在裡面。
  skin.boundingSphere=new Sphere(new Vector3(0,.85,0),1.35);
@@ -256,7 +258,9 @@ export async function resident(spec,p){
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
    for(const [i,side,s] of [[0,'left',1],[1,'right',-1]]){
      const arm=joints[side+'UpperArm'], a=g.arms[i], held=carry&&i===0, out=p.sit||p.fishing?0:held?.05:a.out*(s<0?1-lift:1);
-     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*(.07+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
+     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*((p.sit||p.fishing||held?.07:-.06)+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
+     // 走路時手肘微彎，往前擺時多彎一點；坐著、釣魚、拿東西、揮手維持原樣。
+     joints[side+'LowerArm'].rotation.x=p.sit||p.fishing||held?0:-g.k*(.25+.35*Math.max(0,a.f))*(s<0?1-lift:1);
      joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
      joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
    }
