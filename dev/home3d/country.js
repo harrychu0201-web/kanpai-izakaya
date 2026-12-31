@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {shape} from './walkScenery.js';
 const ink='#423036',milk='#fff2c9',coat='#c57843',jade='#329991',sun='#ffc457';
-function mount(horse){
+export function mount(horse){
   const body=shape((B,E,C,R)=>{
     if(horse){
       E(coat,0,1,0,.402,.42,.84);

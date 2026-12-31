@@ -1,3 +1,4 @@
+import {journal,parse} from './journal.js';
 import {sector,regions} from './roam.js';
 import {doors} from './villageHomes.js';
 import {crafts,workshop} from './workshop.js';
@@ -18,16 +19,29 @@ const stops=[
  ['風眠坡','躺一會','樹影底下有張條紋吊床。','風吹過去，樹葉的影子也跟著晃。'],
  ['山頂觀星台','乘風回家','沿木台朝南起飛。左右移動可以調整航線。','從雲下飛回了家。']
 ];
-export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,camera,renderer,water,foliage}){
+export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,journalId,restart,camera,renderer,water,foliage}){
   const {sites,wing,skiff,oars}=world;
   const skyTick=skyWalk(wing.parent);
   const species={0:'綿羊',1:'林間粉蝶',2:'稻田粉蝶',3:'海鷗',4:'螢火蟲',7:'山雀'};
-  const key='starlight:walks:1';
-  let diary={pages:{},photos:[],fruit:0},memory=false;
+  let diary={pages:{},photos:[],fruit:0},memory=false,store,locked=false,partial=false;
   if(own)try{
-    const cached=JSON.parse(localStorage.getItem(key));
-    if(cached?.pages&&Array.isArray(cached.photos))diary=cached;
-  }catch{}
+    store=journal(localStorage,journalId);
+    diary=store.load();
+    const old=store.old();
+    if(old&&confirm('這台裝置有舊版手帳。確定是自己的手帳，並複製到目前帳號嗎？')){
+      diary=parse(old);partial=!store.save(diary);
+    }
+  }catch{locked=memory=true;toast('手帳讀取失敗，原檔已保留。這次只會暫存。')}
+  async function restore(file){
+    if(!file||S.dead)return;
+    try{
+      if(file.size>8000000)throw Error();
+      const copy=parse(await file.text());
+      if(S.dead||!confirm('用備份中的 '+Object.keys(copy.pages).length+' 筆記錄、'+copy.photos.length+' 張相片和生活進度取代目前手帳，並重新進島？'))return;
+      store.commit(copy);locked=true;
+    }catch{toast('無法匯入，請檢查備份格式與裝置空間。');return}
+    restart();
+  }
   const display=()=>{
     const favorite=diary.photos.find(q=>q.pin);
     world.display(favorite?.src,home.face.x-3.05,home.face.z-home.inw*.94,home.inw>0?Math.PI:0);
@@ -36,8 +50,8 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   const seen=new Set(diary.seen||[]);
   const save=()=>{
     diary.seen=[...seen];
-    if(!own)return;
-    try{localStorage.setItem(key,JSON.stringify(diary));memory=false}
+    if(!own||locked)return;
+    try{partial=!store.save(diary);memory=false;if(partial)toast('已存文字進度，相簿變更請先匯出備份。')}
     catch{memory=true;toast('本機空間不足，這次只能暫存')}
   };
   function record(i,caption){
@@ -54,7 +68,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   .walkSheet h2{font:bold 21px serif;margin:0;color:#583a26}
   .walkSheet main{padding:14px 18px 22px}
   .walkSheet nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-  .walkSheet section{display:flex;align-items:center;gap:8px;padding:13px 0;border-top:1px dashed #cbac81}
+  .walkSheet button{min-height:44px}.walkSheet section{flex-wrap:wrap;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;padding:13px 0;border-top:1px dashed #cbac81}
   .walkSheet section div{flex:1}.walkSheet b{display:block;font-size:17px}.walkSheet small{display:block;color:#6a6550;font-size:13px}
   .walkSheet img{width:100%;border-radius:13px;margin:10px 0}.walkSheet button.light{background:#eed5ac;color:#563822}
   .walkSheet [data-walk^=walkTo]{background:#f2dbb6;color:#61432a}
@@ -136,7 +150,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
       sheet.getContext('2d').drawImage(c,0,0,720,480);
       diary.photos.unshift({src:sheet.toDataURL('image/jpeg',.78),label,date:new Date().toLocaleString('zh-TW')});
       if(at===7&&label==='林間鳥屋')record(7,stops[7][3]);
-      save();if(!memory)toast('相片收進旅行手帳了');
+      save();if(own&&!memory&&!partial)toast('相片收進旅行手帳了');
     };
   }
   const btn=(action,text)=>'<button type="button" data-walk="'+action+'">'+text+'</button>';
@@ -239,7 +253,11 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(journey||flight||aboard||S.ent||S.mode!=='walk'||S.dead)return;
     S.tgt=null;letGo();closeCard();talkLocal.hidden=act.hidden=true;panel.hidden=false;
     panel.innerHTML='<article role="dialog" aria-label="旅行手帳"><header><h2>星燈鎮旅行手帳</h2>'+btn('close','關閉')+'</header><main><nav>'+btn('woods','林野拾光')+btn('post','信箱'+(forest.unread()?' ✉ '+forest.unread():''))+btn('country','四季生活')+btn('ride1','腳踏車')+btn('ride2','騎馬')+btn('ride0','步行')+btn('route','散步')+btn('snap','拍照')+btn('album','相簿')+btn('weather',['隨天氣','晴天','小雨','薄霧'][weather])+'</nav><small></small><div class="pages"></div></main></article>';
-    panel.querySelector('small').textContent=own&&!memory?'手帳保存在這台裝置的瀏覽器，最多十張照片。':'這次散步的記錄只會暫存。';
+    if(own){
+      const nav=panel.querySelector('nav');
+      nav.insertAdjacentHTML('beforeend',btn('backup','匯出備份')+(store&&restart?btn('restore','匯入備份'):''));
+    }
+    panel.querySelector('small').textContent=partial?'相簿變更尚未儲存，請匯出備份。':own&&!memory?'手帳保存在這台裝置的瀏覽器，最多十張照片。':'這次散步的記錄只會暫存。';
     panel.querySelector(album?'[data-walk=album]':'[data-walk=route]').setAttribute('aria-pressed','true');
     panel.querySelector('article').scrollTop=0;
     const pages=panel.querySelector('.pages');
@@ -270,6 +288,15 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(e.target===panel)return close();
     const b=e.target.closest('[data-walk]');if(!b)return;
     const k=b.dataset.walk;
+    if(own&&k==='backup'){
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(diary)],{type:'application/json'}));
+      a.download='星燈鎮手帳-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return;
+    }
+    if(own&&store&&restart&&k==='restore'){
+      const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+      input.onchange=()=>restore(input.files[0]);input.click();return;
+    }
     if(['country','post','woods'].includes(k)){
       panel.querySelectorAll('main>nav button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
       panel.querySelector('article').scrollTop=0;
@@ -497,7 +524,7 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   }
   return {open,close(){if(journey)back();else close()},fly,tick,
     get exploring(){return !!journey},render(now){journey?.render(now)},
-    get speed(){return [1,1.6,1.88][land.mode]},get mounted(){return !!land.mode},
+    get speed(){return [1,1.6,1.88][land.mode]},get rideMode(){return land.mode},get mounted(){return !!land.mode},
     get busy(){return !!journey||!panel.hidden},get flying(){return !!flight||aboard},get sailing(){return aboard},
     dispose(){journey?.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);style.remove();panel.remove();talkLocal.remove();act.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
 }

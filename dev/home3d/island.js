@@ -790,7 +790,7 @@ export function island(o) {
     }
     if(p===me&&outing.flying&&!outing.sailing)p.hd=p.hd2=Math.atan2(me.x-(me.prevFlightX??me.x),Math.max(.03,me.z-(me.prevFlightZ??me.z)));
     if (p === me && S.lookMe) p.hd2 = S.lookMe.a;
-    if(p===me&&p.climbing)p.hd=p.hd2=p.climbAngle;
+    if(p.climbing)p.hd=p.hd2=p.climbAngle;
     if (p.pose) { p.hd = p.hd2 = p.poseHd; }
     if (!(p.wv > 0)) p.wL = null; else if (p.wL == null) p.wL = -Math.cos(p.hd) * (camPos.x - p.x) + Math.sin(p.hd) * (camPos.z - p.z) < 0;   /* 揮靠鏡頭的那隻手，才不會被頭擋住 */
     p.m.rotation.order = 'YXZ'; p.m.rotation.y = p.hd; p.m.rotation.x = p.pose === 'lie' ? -Math.PI / 2 : 0; p.m.scale.setScalar(p.h * .9); p.ch.update(p.moving, p.ph * .5, t, { d: p.gd, swim:p.swim, stroke:p.stroke, climb:p.climbing,grip:p.grip,incline:p.incline,dive:p.diving, sit: p.pose === 'sit', lie: p.pose === 'lie', hold: p.hold || p.can, can: p.can, joy: p.joy > 0, stride: p === me ? stride : null, run: p === me ? S.fastK : undefined, air: p.air, wave: p.wv, waveL: p.wL });
@@ -1235,7 +1235,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   let nearSeat = null;
   /* 一起逛的朋友（together.js） */
   const standY = (x, z) => { let y = H(x, z); if (x >= PIER[0] && x <= PIER[2] && z >= PIER[1] && z <= PIER[3]) y = Math.max(y, .3); if (Q && Q.onDeck(x, z)) y = Math.max(y, .36); for (const hh of houseObjs) if (+((hh.own ? D.ex : hh.ex).porch) && Math.abs(x - hh.x) < HW / 2 + .3) { const lz = (z - hh.z) * (hh.f === 2 ? -1 : 1); if (lz > 1.42 && lz < 3.15) y = .3; } return y; };
-  const tog = o.net ? makeTogether({ net: o.net, me, S, mkPerson, people, standY, jump, scene }) : null;
+  const tog = o.net ? makeTogether({ outing:()=>outing, world:()=>walks, water:env.water, net: o.net, me, S, mkPerson, people, standY, jump, scene }) : null;
   function sitOn(st) { if (!st || S.ent || S.mode !== 'walk') return; if (tog && tog.taken(st)) { toast('有人坐了～'); return; } if (SEATS.some(q => q !== st && q.who && q.who === me)) return; closeCard(); S.tgt = null; S.seat = st; me.x = st.x; me.z = st.z; me.moving = false; me.poseHd = st.hd;
     if(st.harbor){
       if(!S.fp){
@@ -1322,7 +1322,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   /* 島上的小故事（quests.js） */
   if (own) { Q = makeQuests({ env, scene, camera, root, me, npcs, H, WL, D, save, S, hour: hourNow, findPath, blocked, mkPerson: (src, h, resident) => mkPerson(src, h, { bubble: 1, resident }), walk: o.walk || {}, card, closeCard, right: p => proj(new Vector3(p.x, 1, p.z)).x < rect().left + rect().width / 2, toast, sitOn: st => sitOn(st), seats: SEATS, notice, lampSpots: LAMPSP, regrid: buildGrid, resync: () => { nbSlot = ''; syncNeighbors(); }, nodes: NODES, ctex, GLOW, FONT, myName: o.me.name || '我', mobile, doors: () => DOORS, shadow: () => { shFlag = true; } }); buildGrid(); }
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
-  const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,renderer,water:env.water,foliage:env.foliage});
+  const outing=stroll({newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,journalId:o.journalId,restart:cb.lost,renderer,water:env.water,foliage:env.foliage});
   const roamingWorld=roaming({scene,env,root,S,me,H,toast,blocked});
   const ctl = {
     quality,
@@ -1393,7 +1393,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
       [me.x, me.z, S.t] = k; me.side = 0; return bad; },
     resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
-  function dispose() { if (S.dead) return; budget.dispose(); roamingWorld.dispose(); outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
+  function dispose() { if (S.dead) return; budget.dispose(); tog?.dispose(); roamingWorld.dispose(); outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
     if (W) W.dispose(); if (G) G.dispose(); dia._off(); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); root.removeEventListener('click', onClick); window.removeEventListener('resize', joyRest); ui.forEach(e => e.remove()); if (life) life.dispose(); if (fishing) fishing.dispose();
     scene.traverse(ob => { if (ob.geometry) ob.geometry.dispose(); const ms = ob.material ? (Array.isArray(ob.material) ? ob.material : [ob.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     try { env.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (_) { } }
@@ -1487,7 +1487,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     waterTrail(me,t);
     if(tog){
       tog.update(dt);
-      for(const p of people)if(p.net)updateSwimmer(p,dt,t);
+      for(const p of people)if(p.net){updateSwimmer(p,dt,t);tog.afterSwim(p,t)}
     }
     /* NPC */
 
