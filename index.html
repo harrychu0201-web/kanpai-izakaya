@@ -871,6 +871,18 @@ body:has(#fcRoot) #achBar .ab-tx em{font-size:11px}
 .rnPost{font:inherit;color:#563522;width:100%;border:0;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .rnPost small{color:#76583c;border-bottom:1px solid #d5ba90;padding-bottom:5px}.rnPost b{font-size:14px}
 #rn+.fbcats .btn{flex:auto;min-height:38px;padding:5px 8px}
+</style><style>
+.chatcard .chhead.bdhead .btn.bdpriv[data-act=myre]{margin-left:auto;margin-right:0;order:0}
+.chatcard .chhead.bdhead .btn[data-act=myre] + .btn.bdpriv,.chatcard .chhead.bdhead .btn[data-act=myre] ~ .btn[data-act=closem]{margin:0;order:0}
+.modal.rnCorner{place-items:end end;background:#24140855;box-sizing:border-box;padding:14px max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) 14px;grid-template-rows:minmax(0,1fr)}
+.modal.rnCorner:after{display:none}
+.modal.rnCorner .card{width:340px!important;max-width:100%!important;max-height:100%!important;box-sizing:border-box;padding:17px!important;gap:12px!important;border-width:3px;box-shadow:0 6px 0 #351d1255}
+#rnWelcome{font-size:21px;line-height:1.25;text-align:left}
+.rnSummary{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
+.rnSummary span{background:#f4e3c1;border-radius:9px;padding:6px 9px}
+.rnSummary b{color:#a32c20}
+.rnCorner .btns{justify-content:flex-end;margin:0;gap:9px}
+.rnCorner .btns .btn{padding:7px 12px;font-size:15px;min-height:42px}
 </style></head>
 <body>
 <noscript><div style="padding:16px;font:16px/1.6 sans-serif;color:#f3dfb4;background:#24140c">乾杯！居酒屋 Kanpai Izakaya — 請開啟 JavaScript 來玩 / Please enable JavaScript to play.<br>客服信箱 Email: <a href="mailto:kanpaiizakaya.game@gmail.com" style="color:#f3dfb4">kanpaiizakaya.game@gmail.com</a> ・ <a href="privacy.html" style="color:#f3dfb4">隱私權政策 Privacy</a></div></noscript>
@@ -7745,7 +7757,7 @@ document.addEventListener('click',e=>{
   else if(act==='bddel')bdDel(a.dataset.id);
   else if(act==='bdcdel')bdCDel(a.dataset.id,a.dataset.c);
   else if(act==='bdrefresh'){BRD.cmAt={};bdLoad(true);rnLoad(CL.user,true)}
-  else if(act==='myre'){RPL.open=null;RPL.draft='';showMyReplies()}
+  else if(act==='myre'||act==='rnview'){RPL.open=null;RPL.draft='';showMyReplies()}
   else if(act==='rntab'){RN.tab=+a.dataset.id;replyDraw()}
   else if(act==='rnall'||act==='rnseen'){rnRead(a.dataset.id);replyDraw()}
   else if(act==='rnjump')rnJump(a.dataset.id)
@@ -9291,7 +9303,7 @@ async function cloudLogin(force,kind){kind=kind||CL.last||'g';CL.last=kind;if(IA
 // Chrome severs the sign-in popup when the player picks "Use another account", so the popup seems to close by itself.
 // Workaround: add that account to the browser first, then it shows up in the account list and can be picked directly.
 function loginHelp(){if(!HOME)return;modal(`<h2>${T('登入視窗關掉了')}</h2><p>${T('如果你剛剛是按「使用其他帳戶」，Chrome 會把登入視窗切斷。')}</p><p>${T('先按「新增 Google 帳號」，在新分頁登入你要用的帳號，登好後回到遊戲再按一次登入，那個帳號就會直接出現在清單裡，點它就好。')}</p><div class="btns"><button class="btn" data-act="addacct">${T('新增 Google 帳號')}</button><button class="btn" data-act="login">${T('再試一次')}</button><button class="btn" data-act="closem">${T('知道了')}</button></div>`)}
-function cloudUser(u){CL.user=u;rnReset(u);CL.synced=false;CL.ready=true;CL.status=u?'sync':'';clearTimeout(CL.timer);if(!u)CL.pick=null;acctRefresh();if(NV.id&&$('nvbox')){const n=noticeAll().find(x=>x.id===NV.id);if(n)noticeVoteInit(n)}if(u){CL.isPoster=false;if(CL.api)CL.api.isPoster(u.uid).then(v=>{CL.isPoster=v===true}).catch(()=>{});CL.isStaff=false;if(CL.api)CL.api.isStaff(u.uid).then(v=>{CL.isStaff=v===true;if(CL.isStaff&&typeof coopInvStart==='function')coopInvStart();if(HOME&&typeof AST!=='undefined'&&!AST.on)try{showHome()}catch(e){}}).catch(()=>{});cloudSync();setTimeout(()=>{if(CL.user===u){replyCheck(0);rnLoad(u)}},2500);setTimeout(coopInvStart,3000);setTimeout(()=>{if(typeof coopResume==='function')coopResume().catch(e=>console.warn('coop resume',e))},3200)}else coopInvStop();if(HOME&&document.querySelector('.lbtabs'))showLB();if(HOME&&$('chatlist'))showChat()}
+function cloudUser(u){CL.user=u;rnReset(u);CL.synced=false;CL.ready=true;CL.status=u?'sync':'';clearTimeout(CL.timer);if(!u)CL.pick=null;acctRefresh();if(NV.id&&$('nvbox')){const n=noticeAll().find(x=>x.id===NV.id);if(n)noticeVoteInit(n)}if(u){CL.isPoster=false;if(CL.api)CL.api.isPoster(u.uid).then(v=>{CL.isPoster=v===true}).catch(()=>{});CL.isStaff=false;if(CL.api)CL.api.isStaff(u.uid).then(v=>{CL.isStaff=v===true;if(CL.isStaff&&typeof coopInvStart==='function')coopInvStart();if(HOME&&typeof AST!=='undefined'&&!AST.on)try{showHome()}catch(e){}}).catch(()=>{});cloudSync();setTimeout(()=>{if(CL.user===u){replyCheck()}},1200);setTimeout(coopInvStart,3000);setTimeout(()=>{if(typeof coopResume==='function')coopResume().catch(e=>console.warn('coop resume',e))},3200)}else coopInvStop();if(HOME&&document.querySelector('.lbtabs'))showLB();if(HOME&&$('chatlist'))showChat()}
 /* 找出一個成就讀的是哪個計數器（例如 fa5 讀 ax.fa），補發成就時直接把那個計數補到門檻 */
 function achKeyOf(a){let key=null;try{a.cur({ax:new Proxy({},{get:(t,k)=>{if(key===null&&typeof k==='string')key=k;return 0}})})}catch(e){}return key}
 /* 2026-11-20 補錢：錢加進遊戲存檔（不是 rec）。這台裝置要有存檔、而且天數不落後雲端才領（否則接下來的雲端同步可能整份換成雲端那份，錢就不見了），領不了就留著下次再領 */
@@ -10386,10 +10398,34 @@ async function fbFlush(){if(!CL.api)return;let q;try{q=JSON.parse(localStorage.g
   try{if(left.length)localStorage.setItem(FBQ,JSON.stringify(left));else localStorage.removeItem(FBQ)}catch(e){}}
 /* ===== replies to feedback: the author answers from the in-game inbox; the player sees it next time they open the game ===== */
 const RPL={list:[],shown:{},open:null,draft:'',busy:false,last:0};
-async function replyCheck(n){const u=CL.user;if(!u||!CL.api)return;
-  try{const a=await CL.api.myReplies(u.uid);if(CL.user!==u)return;if($("rn"))return;RPL.list=a;rnBadge();const fresh=a.filter(x=>!x.seen&&!RPL.shown[x.id]);if(!fresh.length)return;
-    if(!HOME||R||CL.pick||document.querySelector('#homeModal .modal,#modalLayer .modal')){if(n<20)setTimeout(()=>{if(CL.user===u)replyCheck(n+1)},6000);return}
-    replyShow(fresh[0])}catch(e){console.warn('replies',e)}}
+async function replyCheck(){
+ const u=CL.user,login=RN.login;
+ if(!u||!CL.api||RN.prompted)return;
+ const [a]=await Promise.allSettled([fbTimeout(CL.api.myReplies(u.uid)),rnLoad(u,true)]);
+ if(CL.user!==u||RN.login!==login||RN.prompted)return;
+ if(a.status==='fulfilled')RPL.list=a.value;
+ rnBadge();
+ function remind(){
+  if(CL.user!==u||RN.login!==login||RN.prompted||!rnCount())return;
+  if(!HOME||R||CL.pick||document.hidden||document.querySelector('#homeModal .modal,#modalLayer .modal')){
+   RN.remindTimer=setTimeout(remind,1500);return
+  }
+  const [title,later,view]=({
+   'zh-Hans':['你有 {0} 则新回复','稍后查看','查看通知'],
+   en:['New replies ({0})','Later','View notifications'],
+   ko:['새 답글 {0}개','나중에','알림 보기'],
+   ja:['新しい返信が{0}件あります','あとで','通知を見る'],
+   id:['Ada {0} balasan baru','Nanti','Lihat notifikasi']
+  })[LANG]||['你有 {0} 則新回覆','稍後查看','查看通知'];
+  const author=RPL.list.filter(x=>!x.seen).length,board=rnCount()-author;
+  RN.prompted=true;
+  modal(`<h2 id="rnWelcome">🔔 ${title.replace('{0}',rnCount())}</h2>
+  <div class="rnSummary">${author?`<span>💌 ${T('作者回覆')} <b>${author}</b></span>`:''}${board?`<span>💬 ${T('留言回覆')} <b>${board}</b></span>`:''}</div>
+  <div class="btns"><button class="btn alt" data-act="closem">${later}</button><button class="btn" data-act="rnview">${view}</button></div>`);
+  $('rnWelcome').closest('.modal').classList.add('rnCorner')
+ }
+ remind()
+}
 function replyMsgs(x){return Object.values(x.msgs||{}).filter(m=>m&&m.text).sort((a,b)=>(a.t||0)-(b.t||0))}
 function replyCard(x,talk){const ms=replyMsgs(x),op=talk&&RPL.open===x.id;
   return `<div class="rplbox"><p class="rplq"><b>${T('你寫的：')}</b>${esc(x.q||'')}</p><p class="rpla"><b>${T('作者回覆：')}</b>${esc(x.text||'')}</p>
@@ -10410,6 +10446,8 @@ Object.assign(I18N['id'],{"通知":"Notifikasi","作者回覆":"Pengembang","留
 // Reply inbox. Keep public thread cursors separate from private feedback.
 const RN={tab:0,posts:[],prefs:{},seq:0,err:false,last:0};
 function rnReset(u){
+ clearTimeout(RN.remindTimer);RN.login=(RN.login||0)+1;RN.prompted=false;
+ if($('rnWelcome'))closeModal();
  RN.seq++; RN.posts=[];RN.prefs={};RN.feed=[];RN.last=0;RN.err=false;
  Object.assign(RPL,{list:[],shown:{},cur:null,open:null,draft:'',busy:false});
  if($('rn')||$('rpltext')||$('rnPopup'))closeModal();
@@ -10452,6 +10490,7 @@ async function rnLoad(u,force=false){
  }catch(e){if(seq===RN.seq)RN.err=true}
 }
 async function showMyReplies(){
+ RN.prompted=true;clearTimeout(RN.remindTimer);
  const u=CL.user;if(!u||!CL.api)return;
  RN.tab=RPL.open?1:0;
  modal(`<h2 id="rn">🔔 ${T('通知')}</h2><p>${ldg(T('載入中…'))}</p>`);
