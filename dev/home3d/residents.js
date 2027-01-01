@@ -258,7 +258,7 @@ export async function resident(spec,p){
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
    for(const [i,side,s] of [[0,'left',1],[1,'right',-1]]){
      const arm=joints[side+'UpperArm'], a=g.arms[i], held=carry&&i===0, out=p.sit||p.fishing?0:held?.05:a.out*(s<0?1-lift:1);
-     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*((p.sit||p.fishing||held?.07:-.06)+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
+     arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*((p.sit||p.fishing||held?.07:-.06+(s<0?.13*lift:0))+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
      // 走路時手肘微彎，往前擺時多彎一點；坐著、釣魚、拿東西、揮手維持原樣。
      joints[side+'LowerArm'].rotation.x=p.sit||p.fishing||held?0:-g.k*(.25+.35*Math.max(0,a.f))*(s<0?1-lift:1);
      joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
