@@ -233,7 +233,8 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
       }]);
     }
   }
-  {const top=summit({parent,H,solidC,glowS,seats});groups.push(top.g);ticks.push([top.g,(t,h)=>top.tick(t,h)])}
+  let hut=null;
+  {const top=summit({parent,H,solidC,glowS,seats});groups.push(top.g);ticks.push([null,(t,h)=>top.tick(t,h)]);hut=top}
   // 南岸的小艇，兩舷逐段收尖，船槳獨立擺動。
   const skiff=place(parent,new T.Group(),165,-.5,46);
   place(skiff,shape((B,E,C,R)=>{
@@ -313,7 +314,13 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
     }
   }));wing.visible=false;
   return {skiff,oars,display,sites,wing,tick(t,h,x,z){
-    for(const g of groups)g.visible=(x-g.position.x)**2+(z-g.position.z)**2<10000;
-    for(const [g,f] of ticks)if(g.visible)f(t,h);
+    // 大的東西遠一點就先出現，不會走到 100 格突然冒出來
+    for(const g of groups){
+      const d=(x-g.position.x)**2+(z-g.position.z)**2;
+      if(!g.userData.far2){const q=new T.Box3().setFromObject(g).getSize(new T.Vector3());g.userData.far2=T.MathUtils.clamp(q.y*40,100,190)**2}
+      g.visible=d<g.userData.far2*(g.visible?1.05:1);
+    }
+    hut.far.visible=!hut.g.visible;
+    for(const [g,f] of ticks)if(!g||g.visible)f(t,h);
   }};
 }

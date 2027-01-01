@@ -91,5 +91,11 @@ export function summit({parent,H,solidC,glowS,seats}){
   const M=new T.Mesh(mergeGeometries(solid),snowy(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'roof'));M.castShadow=M.receiveShadow=true;g.add(M);
   const L=new T.Mesh(mergeGeometries(lit.map(q=>{q.deleteAttribute('normal');return q})),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));g.add(L);
   solidC.push([g.position.x,g.position.z,3.05]);
-  return {g,tick(t,h){const n=h>=17||h<6;L.material.color.setScalar(n?1.02+.04*Math.sin(t*1.7):.84)}};
+  // 遠處用的輕量版：同樣的輪廓和顏色，從鎮上也看得到山頂有間小屋，走近時才換成完整版
+  const fs=[],fl=[];
+  lathe('#b6a68c',[[3.1,0],[3.1,.55],[2.75,.6]],14,fs);lathe(cream,[[2.74,.55],[2.74,2.86]],14,fs);lathe(wood,[[2.78,.55],[2.78,1.42]],14,fs);lathe('#8a5f45',[[3.5,2.72],[2.62,3.12]],14,fs);
+  add(fs,new T.SphereGeometry(R,16,7,0,2*pi,0,pi/2),teal,at(0,Y,0));add(fs,new T.CylinderGeometry(.36,.36,3.6,8),cream,tm.clone().multiply(at(0,.9,0)));box('#8c6242',1.3,2.1,.1,at(0,1.35,2.78),fs);
+  for(const a of [-pi/3,pi/3,-pi*2/3,pi*2/3,pi])box('#ffd48a',.72,.9,.06,ring(2.8,a,2.05),fl);box('#f0a95a',.9,1.9,.5,at(0,Y+1.35,1.75,0,-.75),fl);
+  const far=new T.Group();far.position.copy(g.position);far.visible=false;parent.add(far);far.add(new T.Mesh(mergeGeometries(fs),M.material),new T.Mesh(mergeGeometries(fl.map(q=>{q.deleteAttribute('normal');return q})),L.material));
+  return {g,far,tick(t,h){const n=h>=17||h<6;L.material.color.setScalar(n?1.02+.04*Math.sin(t*1.7):.84)}};
 }
