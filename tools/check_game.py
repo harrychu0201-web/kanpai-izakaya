@@ -30,7 +30,7 @@
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   lblfit    營業畫面的字不能互相蓋住、不能被切掉；淨利不壓星星；晚上天色不蓋窗格和燈籠
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
-  afterhours 打烊後的店：只有作者和管理員看得到卡片、進出、起身走動坐下、離開鈕、不動存檔
+  afterhours 打烊後的店：只有作者和管理員看得到卡片、進出、點餐上菜喝一口、起身、離開鈕、不動存檔
   kitchen   招牌菜工房：本店進出、買菜、切割、旋鈕、淋醬、評分及收藏
   lbedit    排行榜單筆成績編輯（作者限定）：✏️ 改值／清掉／擋上傳、一般玩家看不到
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
@@ -6280,6 +6280,17 @@ def sc_afterhours(b, base):
             r = f.locator(q).bounding_box()
             if min(r['width'], r['height']) < 44: raise AssertionError('%s 不足 44px' % q)
         pg.wait_for_timeout(800); pg.screenshot(path='/tmp/check-afterhours.png')
+        f.locator('#order').wait_for(state='visible', timeout=150000)   # 服務員自己走過來點餐
+        f.locator('[data-k=beer]').tap(); f.locator('[data-k=tamago]').tap()
+        if min(f.locator('[data-k=beer]').bounding_box()[k] for k in ('width', 'height')) < 44: raise AssertionError('菜單按鈕不足 44px')
+        f.locator('#order').tap()
+        fr = [x for x in pg.frames if 'afterhours.html' in x.url][0]
+        fr.wait_for_function('window.AH.dishes.length===2&&window.AH.dishes.every(d=>!d.busy)', timeout=240000)
+        pg.wait_for_timeout(3000)
+        for _ in range(4):                                                        # 點桌上的啤酒喝一口
+            x, y = fr.evaluate("AH.where('beer')"); pg.touchscreen.tap(x, y); pg.wait_for_timeout(1500)
+            if fr.evaluate("AH.dishes.find(d=>d.k==='beer').left") < 5: break
+        else: raise AssertionError('點啤酒沒有喝到')
         f.locator('#act').tap()                       # 起身
         f.locator('#pad').wait_for(state='visible', timeout=30000)
         f.locator('#leave').tap()

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {gunzipSync} from 'fflate'
+import {service,GUESTS} from './service.js'
 // 場景座標：x 向右、y 往吧台、z 離地高度（公尺），與 after-hours-sample 分支的 after-hours-seating/scene.py 相同（做法見 README.md）。
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 const message=$('message'),act=$('act'),pad=$('pad'),knob=$('knob')
@@ -38,6 +39,10 @@ void main(){
   #ifdef CUT
   if(t.a<.5||wp.z<.47)discard;
   #endif
+  float cover=1.;
+  #ifdef FIG
+  cover=clamp((t.a-.5)/max(fwidth(t.a),.001)+.5,0.,1.);if(cover<.02)discard;
+  #endif
   vec3 col=t.rgb*c.rgb*c.rgb*4.;float alpha=1.;
   #ifdef COAL
   float f=sin(wp.x*190.+sin(wp.y*230.)*2.+time*1.3)*sin(wp.y*170.-time*.9);col=mix(vec3(.05,.01,.004),vec3(4.,.85,.12),smoothstep(-.35,.75,f));
@@ -58,7 +63,7 @@ void main(){
   col=col*(1.-g)+e*g;
   #endif
   #endif
-  gl_FragColor=vec4(film(col*1.2),alpha);}`
+  gl_FragColor=vec4(film(col*1.2),alpha*cover);}`
 const look=new URLSearchParams(location.search)
 const lut=new T.Data3DTexture(bytes(data.lut).reduce((o,v,i)=>{o[(i/3|0)*4+i%3]=v;return o},new Uint8Array(32**3*4).fill(255)),32,32,32)
 lut.minFilter=lut.magFilter=T.LinearFilter;lut.unpackAlignment=1;lut.needsUpdate=true;shared.lut={value:lut}
@@ -96,10 +101,11 @@ function makeScene(){
     g.setIndex(new T.BufferAttribute(index,1))
     const map=textures[b.k]||null,glass=b.k==='glass',defines=map?{TEX:1}:glass?{GLASS:1}:b.k==='coal'?{COAL:1,FLAT:1}:{}
     const mesh=new T.Mesh(g,material(defines,map,[b.us,...b.b0],glass?{transparent:true,depthWrite:false}:{}))
+    if(b.g){(groups[b.g]=groups[b.g]||[]).push([g,mesh.material,glass?3:0]);continue}
     mesh.frustumCulled=false;mesh.renderOrder=glass?3:b.k==='floor'?1:0;root.add(mesh)
   }
 }
-const effects=[],P=(x,y,z)=>new T.Vector3(x,z,-y)
+const groups={},effects=[],P=(x,y,z)=>new T.Vector3(x,z,-y)
 function glow(inner,outer){
   const c=document.createElement('canvas');c.width=c.height=128;const p=c.getContext('2d'),g=p.createRadialGradient(64,64,0,64,64,64)
   for(const[n,a]of[[0,1],[.2,.55],[.45,.2],[.72,.05],[1,0]])g.addColorStop(n,`rgba(${inner},${a*outer})`)
@@ -119,6 +125,7 @@ function rain(count,at,length,height){
     g.attributes.position.needsUpdate=true
   })
 }
+const LIT=[.9,.72,.5],ELDER={x:-.45,y:.74,z:.385},red0=()=>glow('255,150,60',.9)
 const LAMPS=[[1.2,6.7,2],[3.02,3.5,2],[3.02,4.95,2],[3.02,6.3,2],[4.98,3.5,2],[4.98,4.95,2],[4.98,6.3,2],[4,2.58,2],[-.5,2.75,2.1],[-.5,5.05,2.1],[6.78,-1.35,2.1],[6.78,3.75,2.1],[3.25,-.75,2.1],[5,.7,2.2],[6.95,.35,2.1],[6.95,2,2.1],[6.95,5.45,2.1],[1,3.9,2.2],[-.23,.02,2.12]]
 function life(){
   const warm=glow('255,190,110',.34),red=glow('255,92,48',.3),puff=glow('255,233,205',.2)
@@ -138,8 +145,7 @@ function life(){
   rain(90,q=>[XL-.09,a+q],b-a,[c,d]);rain(70,q=>[-.05+q,YF+.075],1.6,[.55,1.95])
   // 老伯：遊戲原立繪，永遠面向玩家
   const H=1.22,g=new T.PlaneGeometry(H*652/960,H),n=4,tone=new Float32Array(n*4)
-  const lit=(look.get('elder')||'.9,.72,.5').split(',').map(Number)
-  for(let i=0;i<n;i++){for(let j=0;j<3;j++)tone[i*4+j]=Math.sqrt(lit[j]/4)}
+  for(let i=0;i<n;i++){for(let j=0;j<3;j++)tone[i*4+j]=Math.sqrt(LIT[j]/4)}
   g.setAttribute('tone',new T.BufferAttribute(tone,4))
   const elder=new T.Mesh(g,material({TEX:1,CUT:1,FLAT:1},textures.elder));elder.position.copy(P(-.45,.74,.995));scene.add(elder)
   effects.push(()=>{elder.rotation.y=atan2(camera.position.x+.45,camera.position.z+.74)})
@@ -153,12 +159,13 @@ function reflections(){
   shared.raw.value=0;shared.env.value=target.texture
 }
 // ---- 座位與走動 ----
-const FIRST={x:.17,y:-1.1,h:1.34,yaw:.07,pitch:-.175,stand:{x:1.28,y:-.85}}
+const FIRST={base:{x:.17,y:-.86,yaw:0},elder:true,x:.17,y:-1.1,h:1.34,yaw:.07,pitch:-.175,stand:{x:1.28,y:-.85}}
 const seats=[FIRST]
 for(const[x,y,h,yaw,kind]of S.seats){
   if(abs(y-.8)<.08&&x<0&&x>-.9)continue           // 老伯坐的位子
   if(abs(y+.86)<.05&&abs(x-.17)<.35)continue      // 換成主座的鏡頭
-  seats.push({x,y,h,yaw,pitch:kind==='s'?-.1:-.13})
+  if(GUESTS.some(g=>hypot(g[0]-x,g[1]-y)<.16))continue  // 熟客坐著
+  seats.push({x,y,h,yaw,pitch:kind==='s'?-.16:-.2,bar:kind==='s'&&abs(x-4)<1.5&&y>2&&y<6})
 }
 const walls=[...S.rects,...S.posts,[1.85,-.22,.05,2.5],[-1.3,7.6,.5,1.05],[1.3,8.35,2.1,.55],[3.68,8.3,2.6,.66],[-.55,-2.38,.32,.32]].map(([x,y,w,l])=>[x-w/2,x+w/2,y-l/2,y+l/2])
 const radius=.15
@@ -170,6 +177,7 @@ function canWalk(x,y){
 const player={x:FIRST.x,y:FIRST.y,h:FIRST.h,yaw:FIRST.yaw,pitch:FIRST.pitch}
 const keys=new Set()
 let stick=null,look2=null,side=0,forward=0,seat=FIRST,transition=null,returnPose={...FIRST.stand,h:1.56,yaw:.35,pitch:-.06}
+let crew=null,down=null,hint=true,ears=0
 let active=0,step=0,last=0,clock=0,ready=false
 function nearest(){
   let best=null,score=.95
@@ -187,7 +195,7 @@ function sit(){
   wake();const target=seat?returnPose:nearest();if(!target)return
   release();if(!seat)returnPose={...player,pitch:-.06}
   seat=seat?null:target
-  const angle=target.yaw-player.yaw
+  const angle=target.yaw-player.yaw;crew?.cancel()
   transition={start:{...player},target:{...target,yaw:player.yaw+atan2(sin(angle),cos(angle))},age:0}
   act.hidden=pad.hidden=true
 }
@@ -196,7 +204,7 @@ function move(dt){
     const{start,target}=transition,u=min(1,(transition.age+=dt)/.95),s=u*u*(3-2*u)
     for(const k in player)player[k]=start[k]+(target[k]-start[k])*s
     player.h+=.05*sin(u*PI)
-    if(u===1)transition=null
+    if(u===1){transition=null;if(seat&&!seat.greeted)setTimeout(()=>{if(seat&&!transition)crew.summon()},700)}
     return
   }
   const key=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -225,6 +233,7 @@ act.onclick=()=>{enableAudio();sit()}
 canvas.onpointerdown=e=>{
   if(!ready||transition)return
   wake();enableAudio();canvas.setPointerCapture(e.pointerId)
+  down={x:e.clientX,y:e.clientY,t:e.timeStamp}
   const r=pad.getBoundingClientRect(),entry={id:e.pointerId,x:e.clientX,y:e.clientY}
   if(!seat&&!stick&&e.clientX<innerWidth*.42&&e.clientY>innerHeight*.3){
     stick=entry
@@ -244,6 +253,10 @@ canvas.onpointermove=e=>{
     look2.x=e.clientX;look2.y=e.clientY
   }
 }
+canvas.addEventListener('pointerup',e=>{ // 點一下桌上的東西就吃喝
+  if(down&&seat&&e.timeStamp-down.t<500&&hypot(e.clientX-down.x,e.clientY-down.y)<14)crew.tap(e.clientX,e.clientY)
+  down=null
+})
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
   if(e.pointerId===stick?.id){stick=null;side=forward=0;knob.style.transform=''}
   if(e.pointerId===look2?.id)look2=null
@@ -266,13 +279,18 @@ function frame(ms){
   camera.position.set(player.x,player.h,-player.y);camera.rotation.set(player.pitch,-player.yaw,0,'YXZ')
   shared.eye.value.set(player.x,player.y,player.h);shared.time.value=clock
   for(const f of effects)f(clock,dt)
+  if((ears-=dt)<0){ears=.12;hearing(player)}
   renderer.render(scene,camera)
-  if(ms-active>5200&&!stick&&!look2&&!keys.size&&!document.body.classList.contains('rest')){document.body.classList.add('rest');message.style.opacity=0}
+  if(ms-active>5200&&!stick&&!look2&&!keys.size&&!document.body.classList.contains('ordering')&&!document.body.classList.contains('rest')){document.body.classList.add('rest');message.style.opacity=0}
   if(!look.has('manual'))requestAnimationFrame(frame)
 }
 Promise.all(pictures).then(()=>new Promise(r=>setTimeout(r,30))).then(()=>{
   makeScene();life();reflections()
-  if(look.has('dev'))window.walk={player,frame,seats,walls,canWalk,sit,nearest,stand:()=>{seat=null;transition=null},renderer,get seat(){return seat}}
+  const nudge=()=>{if(hint&&crew.dishes.some(d=>d.seat===seat&&d.left&&!d.busy)){message.textContent='點桌上的東西就能吃喝';message.style.opacity=1}}
+  crew=service({P,scene,world,textures,material,groups,S,player,camera,canWalk,effects,renderer,fx,lit:LIT,sprite,spark:red0(),sight:[[1.8,1.9,-1.47,1.03]],elder:ELDER,seat:()=>transition?null:seat,turning:()=>!!look2,wake,audio:enableAudio,ate:()=>{hint=false;message.style.opacity=0}})
+  setInterval(nudge,1500)
+  setTimeout(()=>{if(seat===FIRST&&!FIRST.greeted&&!look.has('manual'))crew.summon()},2600)
+  if(look.has('dev'))window.walk={crew,cam:camera,player,frame,seats,walls,canWalk,sit,nearest,stand:()=>{seat=null;transition=null},renderer,get seat(){return seat}}
   ready=true;active=performance.now();document.body.classList.add('ready')
   message.textContent=matchMedia('(pointer:coarse)').matches?'拖曳轉頭，按「起身」走走看':'拖曳轉頭，按 E 起身，WASD 走動'
   requestAnimationFrame(frame)
