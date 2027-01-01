@@ -271,6 +271,11 @@ def counter(L,i0,i1):
     for q in range(n):box((L/n*(q+.5),.02,.48),(L/n-.005,.03,.93),wood('bar','z'),.006,seg=1)
     box((L/2,.05,.48),(L,.02,.96),mat('bback','#120906',.9),0)
     cyl((0,-.17,.22),(L,-.17,.22),.02,mat('brass','#a0713a',.3,Metallic=1),14)
+    if L>1.5:   # 店員側：兩層架、隔板
+        a=max(i0,.05);w2=L-a-max(i1,.05);mx=a+w2/2
+        for z in(.12,.55):box((mx,.2,z),(w2,.27,.03),wood('table','x'),.004)
+        k=max(2,round(w2/1.0))
+        for q in range(k+1):box((a+w2*q/k,.2,.5),(.03,.27,.94),wood('table','z'),.004)
 for c in COUNTERS:group(lambda:counter(*c[3:]),(c[0],c[1],0),c[2])
 def stool(x,y):
     cyl((x,y,.66),(x,y,.7),.165,wood('table','x'),28);lathe((x,y,.7),[(.0,.045),(.1,.044),(.15,.035),(.162,.015),(.158,0),(0,0)],mottled('cush0','#1d2c4c','#324a75',60,.95,.5,.003),32)
@@ -327,7 +332,7 @@ for fx in(2.72,3.36,4.0,4.64):
   box((fx,YB-.63,.95),(.57,.008,1.65),glass('fglass','#eef6ff',.02,1.05),0)
 # 內場門口暖簾
 nx=-.62
-box((nx,YB-.075,1.0),(.86,.06,2.0),emit('door','#c57a34',.35),0)
+box((nx,YB-.1,1.0),(.86,.06,2.0),emit('door','#c57a34',.35),0)
 for a in(-1,1):box((nx+a*.46,YB-.1,1.02),(.09,.12,2.05),wood('dark','z'))
 box((nx,YB-.1,2.07),(1.02,.13,.09),wood('dark','x'))
 nm=img(ART+'noren.webp',.05)
@@ -556,6 +561,16 @@ def cond(x,y,z=T):
     lathe((x+.15,y-.1,z),[(0,.004),(.045,0),(.048,.022),(.041,.022),(.04,.007),(0,.007)],mat('ash','#8d9296',.3,Metallic=.7),28)
 for p in((-1.3,2.83),(-1.3,5.13),(X4+.3,R4[0]+.05),(3.5,-.7),(5.05,.68,.925),(-.99,.3)):cond(*p)
 for yy in R2:soy(X2+.2,yy+.06,T);tin(X2+.2,yy-.04,T)
+def under(L,i0,i1):
+    if L<1.5:return
+    x=max(i0,.05)+.14
+    while x<L-max(i1,.05)-.12:
+        q=R.random()
+        if q<.45:stack(x,.2,.565,R.randint(5,11),.06)
+        elif q<.75:bottle(x,.2,.565,.27,.034);bottle(x+.085,.21,.565,.27,.034)
+        elif q<.9:glassup(x,.19,.565);glassup(x+.07,.21,.565)
+        if R.random()<.5:bottle(x,.2,.135,.3,.04)
+        x+=.235
 def clutter(L,i0,i1):
     x=.35
     while x<L-.35:soy(x,-.0,1.03);tin(x+.085,.01,1.03);stack(x+.2,0,1.03,R.randint(4,8),.05);x+=1.2
@@ -569,6 +584,7 @@ def clutter(L,i0,i1):
         elif q<.86:bottle(x,.2,1.19,.38,.05);x+=.13
         else:x+=.25
 for c in COUNTERS:group(lambda:clutter(*c[3:]),(c[0],c[1],0),c[2])
+for c in COUNTERS:group(lambda:under(*c[3:]),(c[0],c[1],0),c[2])
 def crate(x,y,z,c,rot=0):
     m=mat('cr'+c,c,.5);e=bpy.data.objects.new('cr',None);C.objects.link(e);bf=set(C.objects)
     for a in(-1,1):
@@ -639,7 +655,7 @@ light('POINT',(DX-.2,YF+.8,2.25),14,WARM,.15);light('AREA',(.6,1.6,2.5),14,WARM,
 light('AREA',(3.4,7.85,2.0),50,'#ffd9ac',1.6,(0,0,0));light('AREA',(XL+.12,yc,zc),7,'#5f86d8',.9,(0,math.pi/2*-1,0))
 light('AREA',(TX+.2,-1.5,2.3),9,WARM,1.2,(.5,0,0))
 light('POINT',(.6,2.9,2.35),18,WARM,.3);light('AREA',(.75,.6,2.35),16,AMB,.7,(0,.75,0))
-light('POINT',(4.0,5.0,2.6),12,WARM,.2);light('POINT',(5.9,-1.5,2.5),16,WARM,.3)
+light('POINT',(4.0,5.0,2.6),12,WARM,.2);light('POINT',(4.0,3.9,2.0),7,WARM,.15);light('POINT',(4.0,6.2,2.0),7,WARM,.15);light('POINT',(5.9,-1.5,2.5),16,WARM,.3)
 light('POINT',(.7,5.0,2.55),22,WARM,.3);light('POINT',(3.0,3.4,2.55),20,WARM,.3);light('AREA',(1.85,YB-.45,2.28),13,WARM,2.2,(-.5,0,0))
 wd=bpy.data.worlds.new('w');S.world=wd;wd.use_nodes=True;bg=wd.node_tree.nodes.get('Background') or wd.node_tree.nodes.new('ShaderNodeBackground');bg.inputs[0].default_value=lin('#2a2230');bg.inputs[1].default_value=.3
 if VIEW=='plan':light('AREA',(2.9,3,8),560,'#ffe2bd',5)

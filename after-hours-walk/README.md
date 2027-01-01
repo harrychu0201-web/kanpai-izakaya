@@ -1,20 +1,25 @@
-# 雨夜散步
+# 打烊後的店內｜可走動版
 
-用支援 WebGL 2 的 Safari 或 Chrome 開啟 `walk.html`。全部素材與程式在單一檔案內。若手機的檔案預覽不執行 JavaScript，可從電腦在本資料夾啟動僅供本機的測試伺服器。
+用支援 WebGL 2 的 Safari 或 Chrome 開啟 `walk.html`（單一檔案，約 3 MB，不連外部網路）。
+
+- 一開始坐在老伯對面。手機橫向：拖曳畫面轉頭，按「起身」後左下搖桿走路，靠近椅子按「坐下」。
+- 電腦：拖曳或方向鍵轉頭，WASD 走路，E 坐下／起身。
+- 第一次碰畫面會開雨聲和炭火聲，右上角可靜音。
+- 51 個位子能坐，店員側的缺口可走進中央吧台。
+
+## 做法
+
+場景只有一份：`../after-hours-seating/scene.py`（效果圖用的 Blender 場景）。光影先用 Cycles 算好存進每個頂點，手機端不算燈光，只做貼圖、房間反光和色調查表。要改擺設就改 scene.py，再依序重跑：
 
 ```sh
-python3 -m http.server 8080 --bind 127.0.0.1
+pip install bpy pillow numpy
+cd after-hours-seating
+mkdir -p /tmp/walk
+python3 walktex.py /tmp/walk            # 木紋、灰泥、地磚貼圖
+python3 walk_bake.py /tmp/walk 420      # 精簡面數＋烘光（2 核心約 11 分鐘）
+python3 walk_pack.py /tmp/walk ../after-hours-walk/data
+python3 lut.py ../after-hours-walk/data # 色調表，改曝光才要重跑
+cd ../after-hours-walk && npm install && npm run build
 ```
 
-在同一台電腦開啟 http://127.0.0.1:8080/walk.html 。
-
-- 橫向手機左下拖動走路，右側拖動看四周。站在坐墊或凳子旁，點右下角的座位提示。坐著可以轉頭，點「起身」回到剛才的站位。
-- 電腦用 WASD 走動，滑鼠拖動或方向鍵轉頭，E 入座或起身。
-- 第一次接觸場景會開啟雨聲和炭火聲，右上角可靜音。
-- 想找原本的視角，走進包廂，沿桌旁的空位走到桌子另一端的藍坐墊，點「坐下」。入口處的「窗邊坐下」是另一個座位。
-
-## 建置
-
-在此目錄執行 `npm install` 和 `npm run build`。需要 Node.js 18 以上。建置會讀取前版的 `../after-hours/sound.js`，將 Three.js、聲音、場景和貼圖內嵌到 `walk.html`。不需要 Firebase 或外部 CDN。
-
-場景座標依原交接包 room.py、table.py、guest.py，以公尺表示。幾何函式參數依序為水平位置、朝吧台的距離、離地高度，轉成 Three.js 的 X、負 Z、Y。立繪與圖案使用交接包 t/ 的 WebP 轉檔。Three.js 授權見 LICENSE-three.txt。
+`main.js` 是操作、碰撞、座位、雨和煙；`data/` 是烘好的場景；`page.html` 是介面。網址加 `?dev` 會開放 `window.walk` 供測試。座位和碰撞由 walk_bake.py 從桌椅位置自動產生。Three.js 授權見 LICENSE-three.txt，短冊字型 Yuji Boku 為 SIL OFL。
