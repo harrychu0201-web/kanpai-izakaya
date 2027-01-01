@@ -754,9 +754,10 @@ export function island(o) {
   /* 手機記憶體不夠時，常常是整個網頁直接被關掉，連 webglcontextlost 都不會來，下次又用同樣的畫質再當一次（2026/12/24）。
      在島上時留一個記號，正常離開或切到背景就拿掉；進島時發現記號還在＝上次是突然被關掉，這次從低畫質開始 */
   const runMark = on => { try { if (on) localStorage.setItem('h3run', String(Date.now())); else localStorage.removeItem('h3run'); } catch (_) { } };
+  let hushOutside=()=>{};
   const onRun = e => {
     const hidden=e.type==='pagehide'||document.hidden||S.dead||S.indoors;
-    haven.quiet(hidden);
+    haven.quiet(hidden);if(hidden)hushOutside();
     runMark(!hidden);
   };
   try { if (Date.now() - (+localStorage.getItem('h3run') || 0) < 7 * 864e5) { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } } catch (_) { }
@@ -784,7 +785,7 @@ export function island(o) {
     if (p.hd2 !== undefined) { let d = p.hd2 - p.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); p.hd += d * Math.min(1, dt * (p === me && S.lookMe ? 3.5 : 12)); }
     if (p.ch.resident) {
       p.fishing = !!p.rod || !!(p.guest && p.stay && !p.sit && !p.camp);
-      p.greeting = !p.moving && !p.sit && !p.fishing && Math.hypot(p.x-me.x,p.z-me.z)<2.4;
+      p.greeting = !p.converse && p.act!=='chat' && !p.moving && !p.sit && !p.fishing && Math.hypot(p.x-me.x,p.z-me.z)<2.4;
       if (p.greeting) p.hd2 = Math.atan2(me.x-p.x,me.z-p.z);
       if (p.fishing) p.hd2 = (p.rod ? -1 : p.face)*Math.PI/2;
       if (p.sit) p.hd = p.hd2 = Math.atan2(...p.sitF);
@@ -1330,12 +1331,13 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   syncNeighbors();   /* 故事角色就位後，再決定誰站在花旁邊 */
   const outing=stroll({fk,newFriend:(id='w06')=>mkPerson(o.walk?.[id]||o.me.src,1.6,{resident:id}),world:walks,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home:myHouse,blocked,closeCard,hour:hourNow,own,camera,journalId:o.journalId,restart:cb.lost,renderer,water:env.water,foliage:env.foliage,sound:cb.sound});
   const roamingWorld=roaming({fk,scene,env,root,S,me,H,toast,blocked});
+  hushOutside=outing.hush;
   const ctl = {
     newTown: () => nt.info(), town3: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     quality,
     changeOutfit(av) { if(own&&!S.dead)setAv(me,av); },
     pauseOutside() {
-      S.indoors = true;
+      S.indoors = true;hushOutside();
       letGo(); runMark(false); root.classList.remove('czi');
       if (own && cb.save) cb.save(D, true);
     },
@@ -1395,11 +1397,11 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     legInfo(i) { const p = npcs.filter(q => !q.gone)[i]; return p && p.legC ? { cut: +p.legC.cut.toFixed(3), am: +p.legC.am.toFixed(2) } : null; },
     teleport(x, z) { roamingWorld.reset();me.x = x; me.z = z; me.swim=false;S.cam.set(x, Math.max(env.water.position.y+.2,1 + H(x, z)), z); S.camD = null; }, env, H, setQ(t, sc) { env.setScale(sc); }, fps() { return env.QS.fps; }, heights() { return { me: me.h, all: people.filter(q => q.ch).map(q => q.h) }; },
     /* 檢查用：站在每個小東西前面 1.6 格，正對著它走 3 秒，回報走不過去的 */
-    walkFrom(x, z, ux, uz, step, dist) { const k = [me.x, me.z, S.t]; me.x = x; me.z = z; me.side = 0; for (let i = 0; i < dist / step; i++) { S.t += 1 / 30; slide(ux * step, uz * step); } const e = [me.x, me.z]; [me.x, me.z, S.t] = k; return e; },
-    slideTest() { const k = [me.x, me.z, S.t], bad = [], T = solidC.filter(c => Math.hypot(c[0], c[1]) < 22 && c[2] < 4).map(c => [c[0], c[1], c[2]]).concat(solids.filter(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5 && Math.hypot(b[0], b[1]) < 22).map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) / 2]));
+    walkFrom(x, z, ux, uz, step, dist) { const k = [me.x, me.z, S.t, me.side, me.sideT]; me.x = x; me.z = z; me.side = 0; for (let i = 0; i < dist / step; i++) { S.t += 1 / 30; slide(ux * step, uz * step); } const e = [me.x, me.z]; [me.x, me.z, S.t, me.side, me.sideT] = k; return e; },
+    slideTest() { const k = [me.x, me.z, S.t, me.side, me.sideT], bad = [], T = solidC.filter(c => Math.hypot(c[0], c[1]) < 22 && c[2] < 4).map(c => [c[0], c[1], c[2]]).concat(solids.filter(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5 && Math.hypot(b[0], b[1]) < 22).map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) / 2]));
       for (const [x, z, r] of T) for (let a = 0; a < 8; a++) { const ux = Math.cos(a * Math.PI / 4), uz = Math.sin(a * Math.PI / 4), d = r + 1.6; me.x = x - ux * d; me.z = z - uz * d; me.side = 0; if (blocked(me.x, me.z, .3)) continue; let still = 0; for (let i = 0; i < 90 && still < 12; i++) { S.t += 1 / 30; const px = me.x, pz = me.z; slide(ux / 6, uz / 6); still = Math.hypot(me.x - px, me.z - pz) < .02 ? still + 1 : 0; if ((me.x - x) * ux + (me.z - z) * uz > r) break; }
         if (still >= 12 && !solids.some(b => Math.max(b[2] - b[0], b[3] - b[1]) >= 3.5 && me.x + ux * .4 > b[0] - .3 && me.x + ux * .4 < b[2] + .3 && me.z + uz * .4 > b[1] - .3 && me.z + uz * .4 < b[3] + .3)) bad.push([+x.toFixed(1), +z.toFixed(1), a]); }
-      [me.x, me.z, S.t] = k; me.side = 0; return bad; },
+      [me.x, me.z, S.t, me.side, me.sideT] = k; return bad; },
     resParts() { return people.filter(q => q.ch && q.ch.resident).map(q => { let n = 0; q.m.traverse(o => { if (o.isMesh) n++; }); return n; }); }, dbgHouse() { const h = houseObjs.find(q => !q.own); const out = []; h.g.traverse(m => { if (m.isMesh) out.push([m.material.uuid.slice(0, 4), m.material.type, !!m.geometry.attributes.color, !!m.userData.keep, Array.isArray(m.material), m.parent === h.g]); }); return out; }, dbgCount() { const out = {}; const add = (k, n) => out[k] = (out[k] || 0) + n; scene.children.forEach(c => { let n = 0; c.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) n++; }); const k = c.userData.env ? 'env' : houseObjs.some(h => h.g === c) ? 'house' : c.userData.shopG ? 'shop' : people.some(p => p.grp === c) ? 'people' : c.isSprite ? 'sprite' : c.isMesh ? (c.material && c.material.map ? 'texMesh' : 'mesh') : c.type; add(k, n); }); return out; }, walkTo(x, z) { goTo(x, z); return !!S.tgt; }, walkState() { return { x: +me.x.toFixed(2), z: +me.z.toFixed(2), y: +me.y.toFixed(3), g: +H(me.x, me.z).toFixed(3), tgt: !!S.tgt, moving: me.moving, door: doorBtn.classList.contains('on') ? doorBtn.textContent : '', ent: !!S.ent, npcFloat: Math.max(0, ...npcs.filter(p => !p.gone).map(p => Math.abs((p.y || 0) - H(p.x, p.z)))) }; }, doorNow() { doorAct(nearDoor); }, resetEnter() { S.ent = null; S.entering = false; if (me.mat) me.mat.opacity = 1; if (me.tag) me.tag.material.opacity = 1; }, setYaw(y) { S.yaw = S.yawT = y; }, setPitch(p) { S.pitch = S.pitchT = p; }, setDist(d) { S.dist = S.distT = d; }, setHour(h) { PHASES[0][0] = h; lastH = -1; },
   };
   function dispose() { if (S.dead) return; budget.dispose(); tog?.dispose(); roamingWorld.dispose(); outing.dispose(); haven.stop(); board.dispose(); room?.dispose(); S.dead = true; runMark(false); document.removeEventListener('visibilitychange', onRun); window.removeEventListener('pagehide', onRun); window.removeEventListener('pageshow', onRun); root.classList.remove('czi'); try { ld.remove(); } catch (_) { } if (S.avEd) { S.avEd.close(); S.avEd = null; } for (const p of people) if (p.ch && p.ch.dispose) p.ch.dispose(); cancelAnimationFrame(S.raf); clearTimeout(saveT); if (own) { try { cb.save && cb.save(D, true); } catch (_) { } }
@@ -1415,7 +1417,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   function resize() { const W = Math.max(1, cv.clientWidth), Hh = Math.max(1, cv.clientHeight), dpr = window.devicePixelRatio || 1; if (W === cw && Hh === ch && dpr === dprv) return; cw = W; ch = Hh; dprv = dpr; env.resize(W, Hh); }
   /* 手機畫面記憶體不夠時，系統會把 WebGL 收回（畫面卡住或全黑，看起來像當機）：
      記下來（下次從低畫質開始），顯示提示，自動用低畫質重新開島；30 秒內又爆就停下來讓玩家自己按 */
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.lost || S.dead) return; S.lost = true; if (S.indoors) return;
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S.lost || S.dead) return; S.lost = true; hushOutside(); if (S.indoors) return;
     try { localStorage.setItem('h3lost', String(Date.now())); localStorage.removeItem('h3qm'); } catch (_) { }
     let again = false; try { again = Date.now() - (+sessionStorage.getItem('h3lostT') || 0) < 30000; sessionStorage.setItem('h3lostT', String(Date.now())); } catch (_) { }
     const box = document.createElement('div'); box.className = 'h3lost';
@@ -1438,10 +1440,10 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
   { const cb2 = root.querySelector('.i3camp'); if (cb2) dock.appendChild(cb2); if (life) life.act.remove();   /* 舊版島才用的長條鈕 */ { const sea = root.querySelector('.seaControls'); if (sea) dock.appendChild(sea); } pad.appendChild(jumpBtn); dock.appendChild(pad); }
   function frame(now) {
     if (S.dead) return; if (!document.contains(cv)) { dispose(); return; } S.raf = requestAnimationFrame(frame); if (S.indoors || S.lost) { budget.pause(); return; }
-    if(outing.exploring){budget.pause(); outing.render(now);S.last=now;return} if (outing.busy || board.active || (S.avEd && S.warmed) || !book.hidden) { budget.pause(); S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
+    if(outing.exploring){hushOutside();budget.pause(); outing.render(now);S.last=now;return} if (outing.busy || board.active || (S.avEd && S.warmed) || !book.hidden) { hushOutside();budget.pause(); S.last = now; return; }   /* 捏角色畫面開著：島暫停 */
     const frameMs = now - S.last;
     const dt = Math.min(.1, (now - S.last) / 1000); S.last = now; S.t += dt; const t = S.t; resize();
-    if(room){budget.pause(); room.tick(dt,t);return}
+    if(room){hushOutside();budget.pause(); room.tick(dt,t);return}
     survey();
     const h = hourNow(); if (Math.abs(h - lastH) > .02) { applyTime(h); lastH = h; updInfo(); }
     if (shFlag) { env.shadowDirty(); shFlag = false; }

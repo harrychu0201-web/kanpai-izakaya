@@ -1,3 +1,4 @@
+import {showers} from './showers.js';
 import {voices} from './voices.js';
 import {shore,field,routine as schedule,advance,releaseWalk} from './days.js';
 import {journal,parse} from './journal.js';
@@ -27,6 +28,7 @@ const stops=[
 const keys=[['grass','餵羊'],['fruit','搖樹'],['wheat','收稻'],['letter','讀信'],['spark','看螢火'],['bath','泡腳'],['fire','烤果子'],['bird','拍鳥'],['lie','躺下'],['wing','滑翔']];
 export function stroll({fk,newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,letGo,home,blocked,closeCard,hour,own,journalId,restart,camera,renderer,water,foliage,sound}){
   const {sites,wing,skiff,oars}=world;
+  const weatherFx=showers({world,H,sound});
   const skyTick=skyWalk(wing.parent);
   const species={0:'綿羊',1:'林間粉蝶',2:'稻田粉蝶',3:'海鷗',4:'螢火蟲',7:'山雀'};
   let diary={pages:{},photos:[],fruit:0},memory=false,store,locked=false,partial=false;
@@ -509,6 +511,17 @@ export function stroll({fk,newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,
     const bathTalk=bath&&!pause&&!flight&&!aboard&&!me.diving&&[friend,neighbors[2]].every(p=>p&&!p.gone&&Math.hypot(p.x-me.x,p.z-me.z)<8);
     if(panel.hidden)nearbyPair=bathTalk?3:kind;
     const speech=voice.tick(pause||!panel.hidden?-1:nearbyPair,dt);
+    // 只讓正在說話和聽話的兩人接手目光。移動和受邀同行仍由原動作控制。
+    for(const p of [friend,neighbors[1],neighbors[2]])if(p)p.converse=0;
+    if(speech){
+      const other=bathTalk?friend:neighbors[1],bud=neighbors[2];
+      for(const p of [other,bud]){
+        const partner=p===bud?other:bud;
+        p.converse=(p===bud)===speech.startsWith('芽芽')?1:-1;
+        p.glance=Math.sign(partner.x-p.x);
+        if(!p.sit&&!p.moving)p.hd2=Math.atan2(partner.x-p.x,partner.z-p.z);
+      }
+    }
     murmur.hidden=!speech;
     if(speech&&murmur.dataset.line!==speech){murmur.dataset.line=speech;murmur.textContent=speech+'　›';murmur.setAttribute('aria-label',speech+'，點一下聽下去')}
     if(forest.caller===0){friend??=newFriend();forest.putVisitor(friend);return}
@@ -539,6 +552,7 @@ export function stroll({fk,newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,
     const auto=[1,1,1,2,1,3,1,1][Math.floor(Date.now()/1200000)%8];
     const sky=weather||auto;
     forest.homeVisit(free&&!S.ent&&!flight&&!aboard);
+    if(document.hidden||stars.on||journey)weatherFx.stop();else weatherFx.tick(dt,t,h,sky,me,S.seat);
     skyTick(t,h,sky,me.x,me.y,me.z);visit(t,h,sky,dt,free);mist.hidden=sky===1||me.diving;
     const tint=sky===2?'linear-gradient(#30456952,#38536a1c 70%,transparent)':'linear-gradient(#ced8db88,#edf2eb44 55%,transparent)';
     if(mist.dataset.sky!==String(sky)){mist.dataset.sky=sky;mist.style.background=tint}
@@ -598,5 +612,5 @@ export function stroll({fk,newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,
     get exploring(){return !!journey||stars.night},render(now){if(journey)journey.render(now);else stars.render(now)},
     get speed(){return [1,1.6,1.88][land.mode]},get rideMode(){return land.mode},get mounted(){return !!land.mode},
     get busy(){return !!journey||stars.night||!panel.hidden},get flying(){return !!flight||aboard},get sailing(){return aboard},
-    dispose(){journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);murmur.remove();style.remove();panel.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
+    hush:weatherFx.stop,dispose(){weatherFx.dispose();journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);murmur.remove();style.remove();panel.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
 }

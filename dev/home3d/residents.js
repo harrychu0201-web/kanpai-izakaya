@@ -245,7 +245,7 @@ export async function resident(spec,p){
  body.add(upper);
  for(const joint of [B,H,joints.leftUpperArm,joints.rightUpperArm])upper.attach(joint);
  const seed=p.ph;
- let wave=0,cool=0;
+ let wave=0,cool=0,lastTalk=0,beat=0;
  const bb=new Box3().setFromArray(batches.get(joints.leftLowerLeg).P);   // 小腿到鞋底（以膝蓋為原點）的大小，走路要用
  const carry=['cane','case','bag','bouquet'].some(has);
  const gait=makeGait({seed, thigh:-joints.leftLowerLeg.position.y, sole:-bb.min.y, toe:bb.max.z*.8, heel:bb.min.z*.8, unit:body.scale.y,
@@ -255,19 +255,31 @@ export async function resident(spec,p){
    blink.value=Math.max(0,Math.min(1,(.096-Math.abs((t+seed)%4.17-2)) * 30));
    if(p.wv>0)wave=t+p.wv*.68;
    if(p.greeting&&t>cool){wave=t+1.15;cool=t+18}
+   const talk=p.fishing||pose?.air||p.wv>0?0:p.converse||(p.act==='chat'&&p.met&&p.puff>0?1:0);
+   if(talk!==lastTalk){beat=t;lastTalk=talk}
+   const elapsed=t-beat;
+   const emphasis=talk?Math.sin(Math.PI*Math.min(1,elapsed/1.16))**2:0;
+   const turn=talk&&p.converse?Math.min(1,elapsed*4)*(p.glance||0):0;
    const hi=Math.max(0,wave-t), lift=Math.sin(hi*2.73);
    for(const [i,side,s] of [[0,'left',1],[1,'right',-1]]){
      const arm=joints[side+'UpperArm'], a=g.arms[i], held=carry&&i===0, out=p.sit||p.fishing?0:held?.05:a.out*(s<0?1-lift:1);
      arm.rotation.set(p.sit?-.82:p.fishing?-.97:-a.f*(held?.5:1),0,s*((p.sit||p.fishing||held?.07:-.06+(s<0?.13*lift:0))+out+.018*breath+(s<0?lift*(1.86+.19*Math.sin(15*t)):0)),'ZXY');
      // 走路時手肘微彎，往前擺時多彎一點；坐著、釣魚、拿東西、揮手維持原樣。
      joints[side+'LowerArm'].rotation.x=p.sit||p.fishing||held?0:-g.k*(.25+.35*Math.max(0,a.f))*(s<0?1-lift:1);
+     if(i===1&&talk===1&&!move&&!lift){
+       arm.rotation.x-=emphasis*(p.sit?.12:.47);
+       arm.rotation.z-=emphasis*.18;
+       joints[side+'LowerArm'].rotation.x-=emphasis*.64;
+     }
      joints[side+'UpperLeg'].rotation.x=p.sit?-1.5:-g.legs[i].f;
      joints[side+'LowerLeg'].rotation.x=p.sit?p.low?.12:1.5:g.legs[i].knee;
    }
    H.rotation.y=p.greeting||p.nod>0?0:p.sit||p.fishing?.14*Math.sin(t*.94+seed):g.gaze;
    upper.rotation.x=age===1?0:.067*g.k*(1-g.run)*(1-(pose?.air||0));
    H.rotation.x=-chinLift-upper.rotation.x*.45+.022*breath+(p.nod>0?.19*Math.sin(p.nod*3.49):0);
-   H.rotation.z=g.roll;
+   H.rotation.y+=turn*(p.sit?.32:move?.18:0);
+   H.rotation.x+=emphasis*(talk<0?.14:.055);
+   H.rotation.z=g.roll+emphasis*turn*.055;
    B.rotation.y=g.twist;
    body.rotation.set(g.lean,0,g.sway);
    // 走路時由步態決定高度，避免站姿的呼吸位移把鞋底壓進地面。

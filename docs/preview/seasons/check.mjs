@@ -21,7 +21,7 @@ parent.traverse(o=>{if(o.geometry)assert.ok(o.geometry.attributes.position.array
 land.dispose();
 const events={};
 globalThis.window={addEventListener(k,v){events[k]=v},removeEventListener(k){delete events[k]}};
-globalThis.document={createElement(){return {style:{},firstChild:{},lastChild:{},clientWidth:500,clientHeight:500,remove(){},getBoundingClientRect(){return {width:500,height:500,top:0,left:0}}}}};
+globalThis.document={getElementById(){return null},head:{appendChild(){}},createElement(){return {dataset:{},classList:{toggle(){}},appendChild(){},setAttribute(){},closest(){return null},style:{},firstChild:{},lastChild:{},clientWidth:500,clientHeight:500,remove(){},getBoundingClientRect(){return {width:500,height:500,top:0,left:0}}}}};
 let hud;
 const root={append(css,h){hud=h},classList:{add(){},remove(){}}};
 const life={finds:[]};
