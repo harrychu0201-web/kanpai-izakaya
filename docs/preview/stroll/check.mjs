@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 const parent=new T.Group(),seats=[],solidC=[];
 const world=sceneryWalk({parent,H:()=>0,solidC,seats,glowS(){}});
 assert.equal(world.sites.length,10);
-assert.equal(seats.length,2);
+assert.equal(seats.filter(s=>!s.stars).length,2);
+assert.equal(seats.filter(s=>s.stars&&s.k==="lie").length,4);
+assert.equal(seats.length,6);
 const free=(x,z)=>solidC.every(([u,v,r])=>Math.hypot(x-u,z-v)>r+.35);
 for(const s of seats)assert(free(s.ax,s.az));
 for(const [i,p] of world.sites.entries()){

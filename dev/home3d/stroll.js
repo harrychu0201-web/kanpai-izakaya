@@ -1,3 +1,5 @@
+import {voices} from './voices.js';
+import {shore,field,routine as schedule,advance,releaseWalk} from './days.js';
 import {journal,parse} from './journal.js';
 import {sector,regions} from './roam.js';
 import {doors} from './villageHomes.js';
@@ -115,7 +117,6 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     open();
     if(forest.caller===i){forest.action('welcome');return}
     if(forest.companion===i){forest.action('woods');return}
-    if(life.bonds[i]>=2){forest.action('story'+i);return}
     interact('chat'+i);
   };
   let near=-1,flight=null,weather=0,aboard=false;
@@ -162,17 +163,30 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
   function back(){
     journey?.dispose();journey=null;S.last=performance.now();letGo();
   }
-  const local=i=>Math.hypot(me.x-sites[i].x,me.z-sites[i].z)<sites[i].radius;
-  const route=i=>btn('go'+i,'帶路到'+stops[i][0]);
+  const spot=i=>i===10?shore:sites[i],title=i=>i===10?'聽海長椅西側的木亭':stops[i][0];
+  const local=i=>Math.hypot(me.x-spot(i).x,me.z-spot(i).z)<spot(i).radius;
+  const nearby=(s,i)=>{
+    const p=i&&neighbors[i];
+    return local(s)||!!(p&&p.together===s&&!p.gone&&Math.hypot(p.x-me.x,p.z-me.z)<2.8);
+  };
+  const route=i=>btn('go'+i,'帶路到'+title(i));
   const here=(i,k,label)=>local(i)?btn(k,label):route(i);
   const visitors=['小禾','阿澄','芽芽'];
-  const schedule=h=>[h<6?6:h<10?2:h<13?0:h<16?1:h<18?3:h<20?5:9,h<9?3:h<17?7:6,h<10?1:h<18?2:5];
   const forest=familiar({world,H,blocked,me,life,visitors,own,save,panel,btn,S,goTo,standUp,close,toast,land,newFriend,hour,home,local,schedule});
-  const chats=[
-    ['我在每個村子都留了一張椅子，走累了就坐坐。','你又來啦。今天想一起走，還是坐在這裡就好？','今天沒有什麼特別的事。見到你，倒是很開心。'],
-    ['我剛聽見一隻山雀，叫聲像兩顆玻璃珠碰在一起。','你來得正好。我把靠海的位子留著了。','有天海霧很濃，我就想起你說過的那條路。'],
-    ['這一畦留給你。種慢一點也沒關係。','我記得你來過。要不要看看新長的葉子？','明年春天，我們再來這裡一起種點什麼吧。']
-  ];
+  const voice=voices(journalId,own);
+  function listen(i,msg=voice.chat(i,visitors[i])){
+    const box=panel.querySelector('.pages');
+    const section=document.createElement('section');
+    section.style.cssText='display:block;padding:16px;background:#f6ead1;border-radius:16px';
+    const note=document.createElement('p');
+    note.setAttribute('aria-live','polite');
+    note.style.cssText='margin:0 0 16px;line-height:1.7;font-size:17px';
+    note.textContent=msg;
+    const nav=document.createElement('nav');
+    nav.innerHTML=btn('again'+i,'再聽一句')+((life.bonds[i]||0)>=2?btn('story'+i,'聽故事'):'')+btn('country','四季生活')+btn('close','繼續散步');
+    section.append(note,nav);box.replaceChildren(section);
+    panel.querySelector('article').scrollTop=0;
+  }
   const ripe=p=>p?.watered&&Date.now()-p.watered>=60000;
   function village(message=''){
     const box=panel.querySelector('.pages'),k=land.season;
@@ -198,9 +212,9 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(local(2))life.plots.forEach((p,i)=>line('第'+(i+1)+'畦',!p?'鬆軟的泥土':!p.watered?'冒出了嫩芽':ripe(p)?'可以拔囉':'還要約 '+Math.ceil((p.watered+60000-Date.now())/1000)+' 秒',btn('plant'+i,!p?'播種':!p.watered?'澆水':ripe(p)?'採收':'看看')));
     schedule(hour()).forEach((s,i)=>{
       const level=life.bonds[i]||0;
-      if(level>=2&&local(s))line(visitors[i]+'的故事',forest.greet(i)||'有件往事想跟你說。',btn('story'+i,'聽故事'));
+      if(level>=2&&nearby(s,i))line(visitors[i]+'的故事',forest.greet(i)||'有件往事想跟你說。',btn('story'+i,'聽故事'));
       if(forest.companion===i){line(visitors[i]+' · 一起散步','現在就在身邊。',btn('bye','道別'));return}
-      line(visitors[i]+' · '+['初見','認得你','熟人','老朋友'][Math.min(level,3)],'現在在'+stops[s][0],here(s,'chat'+i,'聊聊')+(local(s)&&(life.basket||life.wool)?btn('gift'+i,life.basket?'送蔬菜':'送羊毛'):''));
+      line(visitors[i]+' · '+['初見','認得你','熟人','老朋友'][Math.min(level,3)],'現在在'+title(s)+(i&&s===2&&schedule(hour())[1]===2?' · 水車旁的木亭':''),(nearby(s,i)?btn('chat'+i,'聊聊'):route(s))+(nearby(s,i)&&(life.basket||life.wool)?btn('gift'+i,life.basket?'送蔬菜':'送羊毛'):''));
     });
     panel.querySelector('article').scrollTop=top;
     if(top>90&&message){
@@ -244,12 +258,13 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
       else if(!p.watered){p.watered=Date.now();msg='土裡冒出小小的氣泡。'}
       else if(ripe(p)){life.plots[n]=null;life.basket++;msg='拔起了一根胡蘿蔔，帶去分給朋友吧。'}
       else msg='葉子還在長，去別處逛逛也可以。';
-    }else if((k.startsWith('chat')||k.startsWith('gift'))&&local(schedule(hour())[n])){
+    }else if((k.startsWith('chat')||k.startsWith('gift'))&&nearby(schedule(hour())[n],n)){
       const gift=k.startsWith('gift'),level=life.bonds[n]||0;
       const sent=gift?(life.basket?"basket":"wool"):null;
       if(gift){if(life.basket)life.basket--;else if(life.wool)life.wool--;else return true}
-      msg=visitors[n]+'說「'+(gift?['這份心意，我會好好收著。','謝謝你還記得我。','下次換我準備點東西給你！'][n]:forest.greet(n)||chats[n][Math.min(2,level)])+'」';
+      msg=gift?visitors[n]+'說「'+voice.gift(n,sent)+'」':voice.chat(n,visitors[n]);
       life.bonds[n]=Math.min(3,level+(gift?2:1));forest.remember(n,sent);
+      save();listen(n,msg);return true;
     }else return false;
     save();village(msg);return true;
   }
@@ -257,6 +272,9 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(journey||flight||aboard||S.ent||S.mode!=='walk'||S.dead)return;
     S.tgt=null;letGo();closeCard();talkLocal.hidden=act.hidden=true;panel.hidden=false;
     panel.innerHTML='<article role="dialog" aria-label="旅行手帳"><header><h2>星燈鎮旅行手帳</h2>'+btn('close','關閉')+'</header><main><nav>'+btn('woods','林野拾光')+btn('post','信箱'+(forest.unread()?' ✉ '+forest.unread():''))+btn('country','四季生活')+btn('ride1','腳踏車')+btn('ride2','騎馬')+btn('ride0','步行')+btn('route','散步')+btn('snap','拍照')+btn('album','相簿')+btn('weather',['隨天氣','晴天','小雨','薄霧'][weather])+'</nav><small></small><div class="pages"></div></main></article>';
+    panel.querySelector('nav').insertAdjacentHTML('beforeend',btn('quiet',voice.quiet?'路過對話・關':'路過對話・開'));
+    murmur.hidden=true;
+    if(nearbyPair>=0)panel.querySelector('nav').insertAdjacentHTML('afterbegin',btn('pair'+nearbyPair,'聽他們聊'));
     if(own){
       const nav=panel.querySelector('nav');
       nav.insertAdjacentHTML('beforeend',btn('backup','匯出備份')+(store&&restart?btn('restore','匯入備份'):''));
@@ -292,6 +310,9 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(e.target===panel)return close();
     const b=e.target.closest('[data-walk]');if(!b)return;
     const k=b.dataset.walk;
+    if(/^pair[0-3]$/.test(k)){hearMore(+k.slice(-1));return}
+    if(k==='quiet'){voice.toggle();b.textContent=voice.quiet?'路過對話・關':'路過對話・開';return}
+    if(/^again[012]$/.test(k)){listen(+k.at(-1));return}
     if(own&&k==='backup'){
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([JSON.stringify(diary)],{type:'application/json'}));
@@ -320,8 +341,8 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     close();
     if(k==='snap')photo(stops[near]?.[0]||'星燈鎮');
     if(k.startsWith('go')){
-      const i=+k.slice(2),p=sites[i];if(S.seat)standUp();
-      goTo(p.x,p.z,()=>toast(Math.hypot(me.x-p.x,me.z-p.z)<p.radius?stops[i][2]:'前方有障礙，繞一下吧'));
+      const i=+k.slice(2),p=spot(i);if(S.seat)standUp();
+      goTo(p.x,p.z+(i===10?1.4:0),()=>toast(Math.hypot(me.x-p.x,me.z-p.z)<p.radius?(i===10?'往西邊的燈籠看。':stops[i][2]):'前方有障礙，繞一下吧'));
     }
   };
   // 飛行時沿山脊下滑，側向可控。只在驗過碰撞的家門前降落。
@@ -389,10 +410,10 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(i===9)return launch();
     record(i,message);toast(message);
   };
-  const points=new Float32Array(180*3);
+  const points=new Float32Array(320*6);
   for(let i=0;i<points.length;i++)points[i]=(Math.random()-.5)*19;
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(points,3));
-  const drops=new T.Points(geo,new T.PointsMaterial({size:.048,color:'#d3eaff',transparent:true,opacity:.68,depthWrite:false}));
+  const drops=new T.LineSegments(geo,new T.LineBasicMaterial({color:'#d3eaff',transparent:true,opacity:.5,depthWrite:false}));
   world.wing.parent.add(drops);
   const mist=document.createElement('div');
   mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:linear-gradient(#ced8db88,#edf2eb44 55%,transparent);z-index:1';mist.hidden=true;root.append(mist);
@@ -433,23 +454,65 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     person.y=H(person.x,person.z);
     return d;
   }
-  function visit(t,h,sky,dt){
+  let nearbyPair=-1;
+  function hearMore(k){
+    if(k<0||journey||stars.on||flight||aboard||S.ent||S.dead||S.mode!=='walk')return;
+    if(panel.hidden)open();
+    const box=panel.querySelector('.pages');
+    const card=document.createElement('section');
+    card.style.cssText='display:block;padding:12px 16px;background:#f6ead1;border-radius:16px';
+    for(const line of voice.read(k)){
+      const row=document.createElement('p');row.textContent=line;
+      row.style.cssText='font-size:16px;margin:6px 0;color:'+(line.startsWith('芽芽')?'#834026':'#285446');
+      card.append(row);
+    }
+    const nav=document.createElement('nav');nav.style.margin='14px 0 0';
+    nav.innerHTML=btn('pair'+k,'再聽一段')+btn('close','繼續散步');card.append(nav);
+    box.replaceChildren(card);panel.querySelector('article').scrollTop=0;
+  }
+  const murmur=document.createElement('button');
+  murmur.type='button';murmur.onclick=()=>hearMore(nearbyPair);
+  for(const event of ['pointerdown','touchstart'])murmur.addEventListener(event,e=>e.stopPropagation());
+  murmur.style.cssText='position:absolute;top:19%;left:50%;transform:translateX(-50%);width:max-content;max-width:76%;background:#fff5ddf2;color:#473326;border-radius:16px;padding:9px 16px;box-shadow:0 4px 12px #30231430;line-height:1.55;font:600 15px/1.5 system-ui;border:0;cursor:pointer;touch-action:manipulation;min-height:44px;z-index:4';
+  murmur.hidden=true;root.append(murmur);
+  let clock=0;
+  function visit(t,h,sky,dt,free){
     for(const p of [friend,neighbors[1],neighbors[2]])if(p?.wv>0)p.wv=Math.max(0,p.wv-dt);
     const stopsNow=schedule(h);
+    const pair=stopsNow[1]===stopsNow[2],sea=stopsNow[1]===10;
+    const pause=!free||!!journey||stars.on||!panel.hidden||!!(S.menu||S.talk||S.ent);
+    const bath=stopsNow[0]===5&&stopsNow[2]===5&&![0,2].some(i=>forest.caller===i||forest.companion===i);
+    const both=pair&&![1,2].some(i=>forest.companion===i||forest.caller===i);
+    if(!pause&&sky!==2)clock+=dt;
+    let resting=true;
     for(let i=1;i<=2;i++){
+      if(!pair||forest.companion===i||forest.caller===i)releaseWalk(neighbors[i]);
       if(forest.caller===i){neighbors[i]??=newFriend(i===1?'w07':'w05');forest.putVisitor(neighbors[i]);continue}
       if(forest.companion===i){neighbors[i]??=newFriend(i===1?'w07':'w05');continue}
-      const site=sites[stopsNow[i]];
+      const site=spot(stopsNow[i]);
       if(Math.hypot(site.x-me.x,site.z-me.z)>30){
         if(neighbors[i])neighbors[i].gone=true;
         continue;
       }
       const person=neighbors[i]??=newFriend(i===1?'w07':'w05');
-      const side=i===1?-1:1;
+      if(pair){
+        const settled=advance(person,i,stopsNow[i],dt,clock,sky===2,pause,H,blocked);
+        resting=resting&&settled;
+        continue;
+      }
+      const side=i===1||bath?-1:1;
       const close=wander(person,site,i,side,i===1?.75:2.34,dt,t,sky)<2.4;
-      if(close&&!person.wasNear){person.wv=1.2;toast(visitors[i]+'　'+(forest.greet(i)||'打開手帳的「四季生活」聊聊天。'))}
+      if(close&&!person.wasNear){person.wv=1.2;if(!voice.quiet&&!pause&&!bath)toast(visitors[i]+'　'+(forest.greet(i)||['','這裡光線剛好。','你來得正好，幫我看看。'][i]))}
       person.wasNear=close;
     }
+    const hear=both&&!pause&&!flight&&!aboard&&!me.diving&&neighbors.slice(1,3).length===2&&
+      [1,2].every(i=>neighbors[i]&&!neighbors[i].gone&&Math.hypot(neighbors[i].x-me.x,neighbors[i].z-me.z)<8);
+    const kind=!hear||((sea||sky===2)&&!resting)?-1:sky===2?2:sea?1:0;
+    const bathTalk=bath&&!pause&&!flight&&!aboard&&!me.diving&&[friend,neighbors[2]].every(p=>p&&!p.gone&&Math.hypot(p.x-me.x,p.z-me.z)<8);
+    if(panel.hidden)nearbyPair=bathTalk?3:kind;
+    const speech=voice.tick(pause||!panel.hidden?-1:nearbyPair,dt);
+    murmur.hidden=!speech;
+    if(speech&&murmur.dataset.line!==speech){murmur.dataset.line=speech;murmur.textContent=speech+'　›';murmur.setAttribute('aria-label',speech+'，點一下聽下去')}
     if(forest.caller===0){friend??=newFriend();forest.putVisitor(friend);return}
     if(forest.companion===0){friend??=newFriend();return}
     const dest=stopsNow[0];
@@ -464,12 +527,12 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     if(!friend)friend=newFriend();
     friend.grp.visible=friend.sh.visible=true;
     const d=wander(friend,p,0,1,at===0?.85:1.58,dt,t,sky);
-    if(d<2.8&&!greeted&&!flight){
+    if(d<2.8&&!greeted&&!flight&&!pause){
       greeted=true;friend.wv=1.2;
       const line=sky===2?'雨停以前，陪我在這裡躲一下吧。':[
         '你看，左邊那隻羊總是先跑過來。','紅果子拿去松林烤，香味隔好遠都聞得到。','我早上都來聽水車，你也聽聽。','海邊那張椅子，傍晚坐最舒服。','', '足湯還熱著，我替你留了位子。','天亮以前，火就交給我顧吧。','','','從上面看，家裡的窗戶像星星一樣。'
       ][at]||'我在這裡留了個位子，陪我坐一會吧。';
-      toast('小禾說「'+(forest.greet(0)||line)+'」');
+      if(!voice.quiet&&!pause&&!bath)toast('小禾說「'+(forest.greet(0)||line)+'」');
       diary.met=forest.greet(0)||line;save();
     }
     if(d>7)greeted=false;
@@ -478,10 +541,20 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     const auto=[1,1,1,2,1,3,1,1][Math.floor(Date.now()/1200000)%8];
     const sky=weather||auto;
     forest.homeVisit(free&&!S.ent&&!flight&&!aboard);
-    skyTick(t,h,sky,me.x,me.y,me.z);visit(t,h,sky,dt);mist.hidden=sky!==3||me.diving;drops.visible=sky===2&&!me.diving;
+    skyTick(t,h,sky,me.x,me.y,me.z);visit(t,h,sky,dt,free);mist.hidden=sky===1||me.diving;
+    const tint=sky===2?'linear-gradient(#30456952,#38536a1c 70%,transparent)':'linear-gradient(#ced8db88,#edf2eb44 55%,transparent)';
+    if(mist.dataset.sky!==String(sky)){mist.dataset.sky=sky;mist.style.background=tint}
+    drops.visible=sky===2&&!me.diving;
     if(drops.visible){
       drops.position.set(me.x,me.y+3,me.z);
-      for(let i=1;i<points.length;i+=3){points[i]-=dt*10;if(points[i]<-9)points[i]+=18}
+      for(let i=0;i<points.length;i+=6){
+        points[i+1]-=dt*10;if(points[i+1]<-9)points[i+1]+=18;
+        const x=me.x+points[i],z=me.z+points[i+2];
+        const covered=(Math.abs(x-field.x)<1.73&&Math.abs(z-field.z)<1.36)||
+          (Math.abs(x-shore.x)<1.73&&Math.abs(z-shore.z)<1.36);
+        const length=covered&&points[i+1]+3<3.12?0:.16+(i%7)*.014;
+        points[i+3]=points[i]-.11*length;points[i+4]=points[i+1]+length;points[i+5]=points[i+2];
+      }
       geo.attributes.position.needsUpdate=true;
     }
     if(me.diving&&me.swim&&water.position.y-H(me.x,me.z)>2.05){
@@ -507,14 +580,14 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
       const now=schedule(h);
       for(let n=0;n<3;n++){
         const who=n?neighbors[n]:friend;
-        if(!who||who.gone||!(forest.caller===n||forest.companion===n||local(now[n])))continue;
+        if(!who||who.gone||!(forest.caller===n||forest.companion===n||nearby(now[n],n)))continue;
         const d=Math.hypot(me.x-who.x,me.z-who.z);
         if(d<limit){limit=d;contact=n}
       }
     }
     talkLocal.hidden=contact<0;
     if(contact>=0){
-      const text=forest.caller===contact?'迎接'+visitors[contact]:forest.companion===contact?'同行中 · '+visitors[contact]:life.bonds[contact]>=2?'聽'+visitors[contact]+'說故事':'和'+visitors[contact]+'聊聊';
+      const text=forest.caller===contact?'迎接'+visitors[contact]:forest.companion===contact?'同行中 · '+visitors[contact]:'和'+visitors[contact]+'聊聊';
       if(talkLocal.textContent!==text)talkLocal.textContent=text;
     }
     if(forest.near>=0)near=11;
@@ -533,5 +606,5 @@ export function stroll({newFriend,world,root,S,me,H,toast,goTo,sitOn,standUp,let
     get exploring(){return !!journey||stars.night},render(now){if(journey)journey.render(now);else stars.render(now)},
     get speed(){return [1,1.6,1.88][land.mode]},get rideMode(){return land.mode},get mounted(){return !!land.mode},
     get busy(){return !!journey||stars.night||!panel.hidden},get flying(){return !!flight||aboard},get sailing(){return aboard},
-    dispose(){journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);style.remove();panel.remove();talkLocal.remove();act.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
+    dispose(){journey?.dispose();stars.dispose();forest.dispose();land.dispose();world.display(null,0,0,0);murmur.remove();style.remove();panel.remove();talkLocal.remove();act.remove();mist.remove();drops.removeFromParent();geo.dispose();drops.material.dispose()}};
 }
