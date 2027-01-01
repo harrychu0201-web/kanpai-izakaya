@@ -1,42 +1,35 @@
 {
-  "updatedAt": "2026-12-31T16:34:51.084Z",
+  "updatedAt": "2027-01-01T16:50:28.681Z",
   "source": "monitoring",
   "note": "日期是太平洋時間（跟 Firebase 主控台一樣）；每天 360MB 免費，超過每 GB US$1，NT$ 用匯率 32 換算",
   "limitTwdPerDay": 10,
   "yesterday": {
-    "day": "20261230",
-    "gb": 0.135,
+    "day": "20261231",
+    "gb": 0.094,
     "billedGb": 0,
     "usd": 0,
     "twd": 0
   },
   "todaySoFar": {
-    "day": "20261231",
-    "gb": 0.044,
+    "day": "20270101",
+    "gb": 0.063,
     "billedGb": 0,
     "usd": 0,
     "twd": 0
   },
   "monthToDate": {
+    "month": "202701",
+    "usd": 0,
+    "twd": 0,
+    "gb": 0.06
+  },
+  "previousMonth": {
     "month": "202612",
     "usd": 5.03,
     "twd": 161,
-    "gb": 11.82
-  },
-  "previousMonth": {
-    "month": "202611",
-    "usd": 151.22,
-    "twd": 4838,
-    "gb": 154.72
+    "gb": 11.87
   },
   "last14": [
-    {
-      "day": "20261218",
-      "gb": 0.161,
-      "billedGb": 0,
-      "usd": 0,
-      "twd": 0
-    },
     {
       "day": "20261219",
       "gb": 0.204,
@@ -123,56 +116,67 @@
     },
     {
       "day": "20261231",
-      "gb": 0.044,
+      "gb": 0.094,
+      "billedGb": 0,
+      "usd": 0,
+      "twd": 0
+    },
+    {
+      "day": "20270101",
+      "gb": 0.063,
       "billedGb": 0,
       "usd": 0,
       "twd": 0
     }
   ],
   "dlstatTaipei": {
-    "20261231": {
-      "players": 173,
+    "20270101": {
+      "players": 169,
       "top": [
         [
           "saves",
-          7.5
+          6.8
         ],
         [
           "artov",
-          2.4
+          2.3
         ],
         [
           "notice",
-          2.1
+          2.2
         ],
         [
           "board",
-          1.6
+          1.9
+        ],
+        [
+          "chat",
+          1.4
         ],
         [
           "lb",
-          0.9
-        ],
-        [
-          "chat",
-          0.6
+          1.1
         ]
       ],
-      "mb": 16
+      "mb": 15.9
     },
-    "20270101": {
-      "players": 13,
+    "20270102": {
+      "players": 16,
       "top": [
         [
           "chat",
+          0.7
+        ],
+        [
+          "saves",
           0.2
         ],
         [
-          "saves",
+          "artov",
           0.1
         ],
         [
-          "artov",
+          "board",
           0.1
         ],
         [
@@ -180,15 +184,11 @@
           0
         ],
         [
-          "board",
-          0
-        ],
-        [
-          "lb",
+          "rooms",
           0
         ]
       ],
-      "mb": 0.4
+      "mb": 1.1
     }
   }
 }
