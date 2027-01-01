@@ -28,3 +28,8 @@
 - after-hours-walk/walk.html 是可直接開啟的單人試玩檔。場景來源是 after-hours-seating/scene.py，經 walk_bake.py 烘光後打包，步驟見 [建置說明](after-hours-walk/README.md)。main.js 只管操作、碰撞、座位與雨、煙。不要只改打包後的 HTML。
 - after-hours/ 為另一份固定視角的雙人區網樣品。多人與食物互動尚未移入 3D 版。保留舊版供比對。
 - REPORT.md 由新到舊，含手機模擬畫面、測試與限制。尚未驗證實機流暢度。
+
+
+## 2027-01-02 更新
+
+可走動版已接進正式遊戲（main 的 `dev/afterhours/`，限作者／管理員），之後的玩法、人物、聲音都在那邊改。這個分支只留**場景來源**：`after-hours-seating/scene.py`（房間）、`props.py`（能吃喝的餐點、熟客桌上的東西）、`walk_bake.py`、`walk_pack.py`。重烘後把輸出複製到 main 的 `dev/afterhours/data/`。這個分支的 `after-hours-walk/` 是舊樣品，不再更新。

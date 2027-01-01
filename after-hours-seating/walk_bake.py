@@ -56,11 +56,12 @@ if 'lantern(' in src:src=src.replace("n=60;K=66","n=30;K=24")
 src=src.replace("me=bpy.data.meshes.new('st')","me=bpy.data.meshes.new('st')").replace("vs=[];fs=[];uv=[];K=4;last=-1","vs=[];fs=[];uv=[];K=2;last=-1")
 src=src.replace("n=14;K=26;vs=[]","n=8;K=14;vs=[]")
 sys.argv=['x','walk','10','1','x'];__file__=HERE+'/scene.py'
-T0=time.time();exec(compile(src,'scene','exec'));print('built',len(C.objects),time.time()-T0,flush=True)
+T0=time.time();exec(compile(src,'scene','exec'));exec(compile(open(HERE+'/props.py').read(),'props','exec'));print('built',len(C.objects),time.time()-T0,flush=True)
 bpy.context.view_layer.update()
 # ---------- 蒐集網格 ----------
 dg=bpy.context.evaluated_depsgraph_get()
 SKIP={'pane','fglass','frost','drop','bub','grout'};hidden=[]
+PN=['']+sorted({v for v in PROP.values() if v!='-'});G=[]
 P,Nn,UV,CO,SAM,BK=[],[],[],[],[],[]   # 每個三角形角
 Gl=[]
 keys={};IMG={}
@@ -81,6 +82,7 @@ for o in list(C.objects):
     if o.type not in('MESH','CURVE') or not o.data.materials:continue
     m=o.data.materials[0];n,p=info(m);bn=re.sub(r'\.\d+$','',n)
     if bn in SKIP:o.hide_render=True;continue
+    if PROP.get(o.name)=='-':continue
     ev=o.evaluated_get(dg);me=ev.to_mesh();mw=np.array(o.matrix_world)
     isw=n.startswith('w_');kind=n.split('_')[1] if isw else bn
     L=LEN.get('plaster' if bn=='plaster' else kind,.4)
@@ -121,8 +123,8 @@ for o in list(C.objects):
     else:
         k='solid'
         if n in RAMP:
-            c=RAMP[n];t=rs.random((nl//3,1)) if bn in('meat','leaf') else np.full((nl//3,1),rs.uniform(.3,.7));alb=np.repeat(c[0]*(1-t)+c[-1]*t,3,0)
-            if bn=='meat':h=np.sin(pw*np.array([410,370,520])).sum(1,keepdims=True)*.5;alb=c[0]+(c[-1]-c[0])*np.clip(.5+.4*h,0,1)
+            c=RAMP[n];t=rs.random((nl//3,1)) if bn in('meat','leaf','kara','egg') else np.full((nl//3,1),rs.uniform(.3,.7));alb=np.repeat(c[0]*(1-t)+c[-1]*t,3,0)
+            if bn in('meat','kara'):h=np.sin(pw*np.array([410,370,520])).sum(1,keepdims=True)*.5;alb=c[0]+(c[-1]-c[0])*np.clip(.5+.4*h,0,1)
         else:tint=np.array(p.inputs['Base Color'].default_value[:3])
         s=p.inputs['Emission Strength'].default_value
         if s>0:em=np.array(p.inputs['Emission Color'].default_value[:3])*s
@@ -139,10 +141,10 @@ for o in list(C.objects):
     if not K.any():continue
     d=np.repeat(cen,3,0)-pw;ln=np.linalg.norm(d,axis=1,keepdims=True)+1e-9;sm=pw+d/ln*np.minimum(ln*.22,.018)+nw*.0025
     albf=np.broadcast_to(tint,(nl,3)) if alb is None else alb
-    P.append(pw[K]);Nn.append(nw[K]);UV.append(uv[K]);SAM.append(sm[K]);CO.append(np.concatenate([albf,np.broadcast_to(em,(nl,3)),np.full((nl,1),gloss)],1)[K]);BK.append(np.full(K.sum(),key(k)));tot+=K.sum()//3
+    P.append(pw[K]);Nn.append(nw[K]);UV.append(uv[K]);SAM.append(sm[K]);CO.append(np.concatenate([albf,np.broadcast_to(em,(nl,3)),np.full((nl,1),gloss)],1)[K]);BK.append(np.full(K.sum(),key(k)));tot+=K.sum()//3;G.append(np.full(K.sum(),PN.index(PROP.get(o.name,''))))
     bpy.data.meshes.remove(m2)
-P,Nn,UV,SAM,CO,BK=[np.concatenate(a) for a in(P,Nn,UV,SAM,CO,BK)]
-q=np.concatenate([np.round(P*4000),np.round(Nn*40),np.round(UV*4096),np.round(CO*200),BK[:,None]],1).astype(np.int32)
+P,Nn,UV,SAM,CO,BK,G=[np.concatenate(a) for a in(P,Nn,UV,SAM,CO,BK,G)]
+q=np.concatenate([np.round(P*4000),np.round(Nn*40),np.round(UV*4096),np.round(CO*200),BK[:,None],G[:,None]],1).astype(np.int32)
 q=np.ascontiguousarray(q);vw=q.view(np.dtype((np.void,q.dtype.itemsize*q.shape[1]))).ravel()
 _,first,inv=np.unique(vw,return_index=True,return_inverse=True);inv=inv.ravel()
 V=len(first);print('tris',tot,'verts',V,'batches',{k:int((BK==i).sum()//3) for k,i in keys.items()},'seats',len(SEATS),'rects',len(RECTS),flush=True)
@@ -172,5 +174,5 @@ for x,y,h,yaw,k in SEATS:
     if yaw is None:
         g=min(((min(max(x,c[0]-c[2]/2),c[0]+c[2]/2),min(max(y,c[1]-c[3]/2),c[1]+c[3]/2)) for c in CR),key=lambda g:math.hypot(g[0]-x,g[1]-y));yaw=math.atan2(g[0]-x,g[1]-y)
     SE.append([round(v,3) for v in(x,y,h,yaw)]+[k])
-np.savez(OUTD+'/walk.npz',P=P[first],N=Nn[first],UV=UV[first],C=CO[first],B=BK[first],E=E,I=inv.astype(np.uint32).reshape(-1,3))
-json.dump(dict(keys=keys,img=IMG,seats=SE,rects=[[round(float(v),3) for v in c] for c in RECTS],room=[XL,XR,YF,YB,ZC],posts=[[XS,y,.13,.13] for y in(-1.45,1.11,3.45)],win=LW),open(OUTD+'/walk.json','w'),ensure_ascii=False)
+np.savez(OUTD+'/walk.npz',P=P[first],N=Nn[first],UV=UV[first],C=CO[first],B=BK[first],G=G[first],E=E,I=inv.astype(np.uint32).reshape(-1,3))
+json.dump(dict(groups=PN,origin=ORIGIN,stuff=STUFF,keys=keys,img=IMG,seats=SE,rects=[[round(float(v),3) for v in c] for c in RECTS],room=[XL,XR,YF,YB,ZC],posts=[[XS,y,.13,.13] for y in(-1.45,1.11,3.45)],win=LW),open(OUTD+'/walk.json','w'),ensure_ascii=False)
