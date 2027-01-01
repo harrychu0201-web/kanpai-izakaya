@@ -2,6 +2,8 @@
 
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
+**2027-01-01 · Claude · 星燈鎮動作按鈕統一規格｜Harry 看過對照圖後說上線，v1212，請 Codex 之後照這套做**　走近能做的事都用 `dev/home3d/fkey.js`：單一動作 `fk('代號', 先後)` 圓鈕（同時兩件並排，最多兩顆），同處多選 `fkb` 長鈕，全螢幕離開 `fkdock`。`stroll.js`、`stargaze.js`、`wild.js`、`workshop.js`、`roam.js`、`campfun.js`、`quests.js`、`garden.js` 已換，舊的 `walkAction`、`lfact`、`i3cb` 不再用（舊版島 `island_old.js` 仍用 `lfact`）。`tools/check_buttons.py` 在 `check.sh --fast` 會擋自己做的按鈕。已測：`townbuttons`（14 個地點）、`summit`、`garden`、`islandquest`、`islandmove`。未測：真機、兩顆並排的實際畫面。已知：`check_game.py --only fishing` 的「視角固定」在 v1210 就不過，這次沒動。
+
 **2026-12-31 · Claude · 精簡 `AGENTS.md`（Harry 同意）｜已完成**　從 33,722 縮到 32,507 bytes，回到 32 KiB 上限內，檔尾「離開按鈕」不再被截掉。只刪重複句和事件背景，規則沒有增減，`CLAUDE.md` 與遊戲檔案都沒動。之後加規則前請先看 `wc -c`。
 **2026-12-31 · Claude · C82 近草定位修正，並接回被蓋掉的山頂觀星小屋｜v1210，請 Codex 注意並互審**
 - **首頁檔被舊版蓋過**：`83b93bf`（SEO 介紹文字）把 `index.html` 的 3D 包從 v1209 的 `home3d-3f11643f.js` 改回 v1208 的 `home3d-b40401da.js`，線上的望遠鏡和野餐墊因此消失。本次已接回，SEO 文字保留。請改 `index.html` 前先 `git pull`，用最新檔改，推之前看 `git diff` 有沒有動到自己沒要改的行，改完也要 bump `sw.js`。
