@@ -68,6 +68,47 @@ function limb(pts, rad, c0, c1, n = 6, m = 8) { const cv = new THREE.CatmullRomC
 const firM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftFir' });
 const leafM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftLeaf' }), woodM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftWood' }), stoneM = new THREE.MeshLambertMaterial({ vertexColors: true, name: 'SoftStone' });
 snowy(leafM, 'leaf'); snowy(firM, 'full'); snowy(woodM, 'full'); snowy(stoneM, 'full');
+/* 石頭表面（2027/01/01）。真的海邊大石頭看得到的：一層層斜斜的岩層、層間凹一道；幾條長裂縫；
+   灰白和土黃的地衣一塊一塊；朝天的面長青苔，邊緣碎碎的。全部用材質算，不加面數；紋路大小照實際尺寸，大小石頭一致。 */
+{ const snow = stoneM.onBeforeCompile;
+  stoneM.onBeforeCompile = (s, r) => { snow && snow.call(stoneM, s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRk;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vRk = position;
+      #ifdef USE_INSTANCING
+        vRk *= length(instanceMatrix[0].xyz); vRk += fract(instanceMatrix[3].xzx * .137) * 9.;
+      #endif`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRk; float rkUp;
+      float rkH(vec3 p){ return fract(sin(dot(p, vec3(12.71, 31.17, 7.43))) * 4375.85); }
+      float rkN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(mix(rkH(i), rkH(i + vec3(1,0,0)), f.x), mix(rkH(i + vec3(0,1,0)), rkH(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(rkH(i + vec3(0,0,1)), rkH(i + vec3(1,0,1)), f.x), mix(rkH(i + vec3(0,1,1)), rkH(i + 1.), f.x), f.y), f.z); }`)
+    .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      { float rkF = 1. - smoothstep(22., 60., length(vViewPosition));
+        vec3 rw = normalize((vec4(normal, 0.) * viewMatrix).xyz);
+        if (rkF > .01) {
+          float big = rkN(vRk * .62), mid = rkN(vRk * 1.9 + 4.), fine = rkN(vRk * 6.5);
+          float lay = vRk.y * 1.02 + vRk.x * .34 - vRk.z * .22 + (big - .5) * .62 + (mid - .5) * .10, id = floor(lay), fr = lay - id;
+          float groove = (1. - smoothstep(.0, .085, min(fr, 1. - fr))) * (1. - smoothstep(.72, .92, abs(rw.y))) * smoothstep(.44, .60, rkN(vRk * .7 + 31.)) * (1. - smoothstep(.018, .07, fwidth(lay)));
+          float cr = abs(rkN(vRk * vec3(.62, .30, .62) + 13. + (mid - .5) * .18) - .5);
+          float crack = (1. - smoothstep(.006, .026, cr)) * smoothstep(.40, .54, rkN(vRk * .55 + 57.)) * (1. - smoothstep(.008, .03, fwidth(cr)));
+          if (wSeason > 2.5) { groove *= .12; crack *= .2; }   /* 冬天縫裡填了雪 */
+          float h = mid * .10 + fine * .012 - groove * .034 - crack * .055;
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), R1 = cross(sy, normal), R2 = cross(normal, sx);
+          float dt = dot(sx, R1); rkF *= smoothstep(.10, .38, abs(dot(normal, normalize(vViewPosition)))); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(h) * R1 + dFdy(h) * R2) * rkF);
+          vec3 c = diffuseColor.rgb; float a = rkF;
+          c *= mix(1., .88 + .24 * rkH(vec3(id, 3., 9.)), .7 * (1. - smoothstep(.72, .92, abs(rw.y)))) * (.90 + .20 * big) * (.94 + .12 * fine);
+          c = mix(c, c * vec3(1.10, .99, .84), smoothstep(.5, .75, rkN(vRk * .9 + 77.)) * .6);
+          c *= 1. - groove * .22; c *= 1. - crack * .40;
+          float li = smoothstep(.64, .80, rkN(vRk * 1.05 + 21.) + (fine - .5) * .16);
+          c = mix(c, vec3(.47, .49, .37), li * .26);
+          float oc = smoothstep(.70, .77, rkN(vRk * 2.3 + 41.) + (fine - .5) * .16);
+          c = mix(c, vec3(.50, .30, .085), oc * .14);
+          float ms = smoothstep(.60, .80, rw.y + (mid - .5) * .55 + (fine - .5) * .30);
+          c = mix(c, vec3(.165, .255, .062) * (.8 + .45 * fine), ms * .82);
+          diffuseColor.rgb = mix(diffuseColor.rgb, c, a);
+        } }`); };
+  const key = stoneM.customProgramCacheKey; stoneM.customProgramCacheKey = () => (key ? key.call(stoneM) : '') + '|rock1'; }
 export const triOf = o => { let n = 0; o.traverse(q => { if (q.isMesh) n += q.geometry.index.count / 3; }); return n; };
 export const SOFTM = { fir: firM, leaf: leafM, wood: woodM };
 export const PALS = { pink: { top: '#fccbc8', mid: '#ed95a0', low: '#b25974' }, green: { top: '#b0ce5d', mid: '#72a43e', low: '#3f7836' } };

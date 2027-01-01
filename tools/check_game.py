@@ -30,6 +30,7 @@
   wagashi3d 和果子屋 3D 試作（dev/wagashi3d）：真實點擊做出四種和菓子、自由創作、丟掉、交給客人收錢；打烊存檔、商店買升級與店員、隔天生效（店員自動做與送、招財貓）、英文介面
   lblfit    營業畫面的字不能互相蓋住、不能被切掉；淨利不壓星星；晚上天色不蓋窗格和燈籠
   corner    街角試作（dev/corner）：開得起來、搖桿／點地面走路、白天傍晚夜晚切換、draw call 上限
+  afterhours 打烊後的店：只有作者和管理員看得到卡片、進出、起身走動坐下、離開鈕、不動存檔
   kitchen   招牌菜工房：本店進出、買菜、切割、旋鈕、淋醬、評分及收藏
   lbedit    排行榜單筆成績編輯（作者限定）：✏️ 改值／清掉／擋上傳、一般玩家看不到
   fcsync    點食成金雲端同步：較新的操作勝過離線收益、買完 2.5 秒內上傳、切背景立刻上傳
@@ -257,7 +258,7 @@ def sc_replay(b, base):
 
 
 # 商店頁面中「不能亂點」的按鈕（會離開商店、重開存檔或需要外部登入）
-SHOP_SKIP = {'kitchen', 'yuya', 'back', 'shopback', 'closem', 'home', 'quit', 'asknew', 'newgame', 'restart', 'login', 'logout',
+SHOP_SKIP = {'kitchen', 'afterhours', 'yuya', 'back', 'shopback', 'closem', 'home', 'quit', 'asknew', 'newgame', 'restart', 'login', 'logout',
              'start', 'retut', 'chat', 'fb', 'social', 'share', 'mp', 'town', 'branch', 'where', 'dayshop', 'preprops',
              # 各分店的「開店／教學」按鈕：點了會直接開始營業或進教學，不是商店本身
              'susopen', 'sugopen', 'baropen', 'okoopen', 'tpopen', 'chopen', 'gomatog', 'tstgrantgo', 'tstlookgo'}
@@ -6248,6 +6249,44 @@ def sc_yuya(b, base):
         c.close()
 
 
+def sc_afterhours(b, base):
+    """打烊後的店：一般玩家看不到卡片；作者、管理員看得到，點進去能起身、走動、離開，存檔不變。"""
+    c = Ctx(b, base, profile=dict(has_touch=True, is_mobile=True, user_agent=UA_IOS)).open()
+    try:
+        c.dismiss_modals(8)
+        c.click('[data-act=cont]', wait=1000)
+        pg = c.page
+        who = "([e,s])=>{CL.user={email:e||ADMIN_EMAIL,uid:'t',name:'t',photo:''};CL.isStaff=s;showDayIntro()}"
+        seen = lambda: pg.locator('[data-act=afterhours]').count()
+        if seen(): raise AssertionError('沒登入不該看到打烊後的店')
+        pg.evaluate(who, ['player@example.com', False]); pg.wait_for_timeout(500)
+        if seen(): raise AssertionError('一般玩家不該看到打烊後的店')
+        pg.evaluate('openAfterHours()')
+        if c.has('#ah3'): raise AssertionError('一般玩家不該打得開')
+        pg.evaluate(who, ['staff@example.com', True]); pg.wait_for_timeout(500)
+        if seen() != 1: raise AssertionError('管理員應該看到一張卡片')
+        pg.evaluate(who, ['', False]); pg.wait_for_timeout(500)
+        if seen() != 1: raise AssertionError('作者應該看到一張卡片')
+        before = pg.evaluate("localStorage.getItem('izakaya-cook-v1')")
+        c.click('[data-act=afterhours]')
+        pg.wait_for_selector('#ah3', state='attached')
+        f = pg.frame_locator('#ah3')
+        f.locator('body.ready').wait_for(state='attached', timeout=120000)
+        for q in ('#leave', '#act', '#sound'):
+            r = f.locator(q).bounding_box()
+            if min(r['width'], r['height']) < 44: raise AssertionError('%s 不足 44px' % q)
+        pg.wait_for_timeout(800); pg.screenshot(path='/tmp/check-afterhours.png')
+        f.locator('#act').tap()                       # 起身
+        f.locator('#pad').wait_for(state='visible', timeout=30000)
+        f.locator('#leave').tap()
+        pg.wait_for_selector('#ah3', state='detached')
+        if not c.has('[data-act=afterhours]') or pg.evaluate("localStorage.getItem('izakaya-cook-v1')") != before:
+            raise AssertionError('離開後沒回選店畫面，或存檔被改')
+        c.assert_clean() if hasattr(c, 'assert_clean') else None
+    finally:
+        c.close()
+
+
 def sc_kitchen(b, base):
     """招牌菜工房：本店進出與存檔隔離，另在 844×390 下固定機位驗證手勢——
     開頁有玩法說明 → 市場買菜結帳（預算 600）→ 冰箱拿出來 → 砧板上手指劃線真的切開（不自動切）→ 爐子開火、拖進鍋煎熟
@@ -7170,7 +7209,7 @@ def sc_guests(b, base):
 SCENARIOS = [('firstgo', sc_firstgo), ('guests', sc_guests), ('lblfit', sc_lblfit), ('day1', sc_day1), ('yuya', sc_yuya), ('tapfix', sc_tapfix), ('sharecard', sc_sharecard), ('sharewg', sc_sharewg), ('egghint', sc_egghint), ('catfix', sc_catfix), ('chrestart', sc_chrestart), ('chbar', sc_chbar), ('fblogin', sc_fblogin), ('board', sc_board), ('coicons', sc_coicons), ('coopcpu', sc_coopcpu), ('coopay', sc_coopay), ('cotap', sc_cotap), ('boot', sc_boot), ('styles', sc_styles), ('replay', sc_replay), ('shops', sc_shops),
              ('pick', sc_pick), ('layout', sc_layout), ('rel', sc_rel), ('lyed', sc_lyed), ('saves', sc_saves), ('keepbak', sc_keepbak),
              ('ach_backfill', sc_ach_backfill), ('fcsync', sc_fcsync), ('fcnew', sc_fcnew), ('lbedit', sc_lbedit), ('arcade', sc_arcade), ('achquiet', sc_achquiet), ('sponsor', sc_sponsor), ('homedog', sc_homedog), ('artstatic', sc_artstatic), ('bar', sc_bar), ('barnew', sc_barnew), ('baroff', sc_baroff), ('barext', sc_barext), ('ext', sc_ext), ('barbuy', sc_barbuy), ('oko', sc_oko),
-             ('summit', sc_summit), ('townbuttons', sc_townbuttons), ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('shopname', sc_shopname), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islanddoors', sc_islanddoors), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_stir', sc_kitchen_stir), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
+             ('summit', sc_summit), ('townbuttons', sc_townbuttons), ('tut', sc_tut), ('retut', sc_retut), ('pausewalk', sc_pausewalk), ('breath', sc_breath), ('solo', sc_solo), ('iframeclip', sc_iframeclip), ('gun', sc_gun), ('home3d', sc_home3d), ('crowd', sc_crowd), ('h3smooth', sc_h3smooth), ('h3load', sc_h3load), ('shopname', sc_shopname), ('garden', sc_garden), ('walkers', sc_walkers), ('townkeys', sc_townkeys), ('islandnight', sc_islandnight), ('islandatlas', sc_islandatlas), ('islandbig', sc_islandbig), ('islandquest', sc_islandquest), ('islandmove', sc_islandmove), ('islandkeys', sc_islandkeys), ('islanddoors', sc_islanddoors), ('islandcam', sc_islandcam), ('sit', sc_sit), ('avatar', sc_avatar), ('residents', sc_residents), ('homekeep', sc_homekeep), ('homelife', sc_homelife), ('fishing', sc_fishing), ('fishsound', sc_fishsound), ('wagashi', sc_wagashi), ('tepfix', sc_tepfix), ('keys', sc_keys), ('shopgun', sc_shopgun), ('morph', sc_morph), ('corner', sc_corner), ('afterhours', sc_afterhours), ('kitchen', sc_kitchen), ('nogl', sc_nogl), ('kitchen_boot', sc_kitchen_boot), ('kitchen_mix', sc_kitchen_mix), ('kitchen_stir', sc_kitchen_stir), ('kitchen_plate', sc_kitchen_plate), ('kitchen_steak', sc_kitchen_steak), ('kitchen_hands', sc_kitchen_hands), ('kitchen_guide', sc_kitchen_guide), ('wagashi3d', sc_wagashi3d), ('wagashi3dk', sc_wagashi3dk), ('okf', sc_okf), ('chatemo', sc_chatemo), ('chatfull', sc_chatfull), ('fsask', sc_fsask), ('fslock', sc_fslock)]
 
 
 def main():

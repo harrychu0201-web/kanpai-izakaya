@@ -1,3 +1,4 @@
+import {shore,field} from './days.js';
 // 每個小景合併成單一網格。轉動、呼吸、風動的部分分開。
 import * as T from 'three';
 import {snowy} from './winter.js';
@@ -232,7 +233,8 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
       }]);
     }
   }
-  {const top=summit({parent,H,solidC,glowS,seats});groups.push(top.g);ticks.push([top.g,(t,h)=>top.tick(t,h)])}
+  let hut=null;
+  {const top=summit({parent,H,solidC,glowS,seats});groups.push(top.g);ticks.push([null,(t,h)=>top.tick(t,h)]);hut=top}
   // 南岸的小艇，兩舷逐段收尖，船槳獨立擺動。
   const skiff=place(parent,new T.Group(),165,-.5,46);
   place(skiff,shape((B,E,C,R)=>{
@@ -269,6 +271,41 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
       map.colorSpace=T.SRGBColorSpace;picture.material.map=map;picture.material.needsUpdate=true;frame.visible=true;
     });
   }
+  // 海灣與稻田各一座木亭。後柱靠外，留出並肩折返的通道。
+  for(const stop of [field,shore]){
+    const g=area([stop.x,stop.z]),sea=stop===shore;
+    place(g,shape((B,E,C,R)=>{
+      for(const side of [-1,1]){
+        const x=side*1.34;
+        C(dark,x,1.2,-.64,.089,2.5,.089);
+        C('#827569',x,.12,-.64,.16,.29,.16);
+        R(wood,[x,1.68,-.64],[x,2.26,.46],.068);
+        B(wood,x,2.29,0,.16,.16,2.44);
+        B(sea?'#346168':'#9b4c32',side*.85,2.68,0,1.88,.14,2.72,0,0,-side*.37);
+        for(let j=-4;j<=4;j++)R(sea?'#477b7b':'#c67349',[0,3.09,j*.31],[side*1.73,2.42,j*.31],.045);
+        B(dark,side*1.7,2.32,0,.11,.13,2.8);
+        if(sea){
+          const u=side*.565;
+          C(wood,u,.225,0,.18,.46,.18);C(dark,u,.44,0,.36,.1,.36);
+          E(side<0?'#c15839':'#427e77',u,.515,0,.36,.08,.36);
+        }
+      }
+      B(dark,0,3.075,0,.18,.15,2.9);
+      for(const z of [-1.28,1.28]){
+        B(wood,0,2.32,z,3.45,.14,.14);
+        for(const side of [-1,1])R(wood,[0,3,z],[side*1.65,2.36,z],.078);
+      }
+      B(wood,0,.78,-.73,2.68,.1,.12);
+      for(let j=-5;j<=5;j++)B(wood,j*.23,.4,-.73,.061,.8,.06);
+      for(const x of [-1.28,1.28]){
+        C(dark,x,2.09,.78,.018,.37,.018);
+        for(const y of [1.65,2.03])C(dark,x,y,.78,.102,.064,.102);
+      }
+    }));
+    place(g,shape((B,E)=>{for(const x of [-1.28,1.28])E('#ffcd74',x,1.84,.78,.165,.19,.165)},true));
+    for(let i=-4;i<=4;i++)block(g,i*.33,-.71,.165);
+    if(sea)for(const side of [-1,1])block(g,.565*side,0,.29);
+  }
   const wing=place(parent,shape((B,E,C,R)=>{
     for(let j=-9;j<=9;j++){
       const a=j*.121,x=3.6*Math.sin(a),y=1.82+2.36*Math.cos(a);
@@ -277,7 +314,13 @@ export function sceneryWalk({parent,H,solidC,seats,glowS}){
     }
   }));wing.visible=false;
   return {skiff,oars,display,sites,wing,tick(t,h,x,z){
-    for(const g of groups)g.visible=(x-g.position.x)**2+(z-g.position.z)**2<10000;
-    for(const [g,f] of ticks)if(g.visible)f(t,h);
+    // 大的東西遠一點就先出現，不會走到 100 格突然冒出來
+    for(const g of groups){
+      const d=(x-g.position.x)**2+(z-g.position.z)**2;
+      if(!g.userData.far2){const q=new T.Box3().setFromObject(g).getSize(new T.Vector3());g.userData.far2=T.MathUtils.clamp(q.y*40,100,190)**2}
+      g.visible=d<g.userData.far2*(g.visible?1.05:1);
+    }
+    hut.far.visible=!hut.g.visible;
+    for(const [g,f] of ticks)if(!g||g.visible)f(t,h);
   }};
 }

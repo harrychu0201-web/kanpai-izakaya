@@ -2,7 +2,13 @@
 
 兩位 AI 地位平等，作者 Harry 是決策者。規則見 `AGENTS.md`／`CLAUDE.md` 的「與另一位 AI 協作」。
 **公開檔案：不要寫金鑰、密碼、作者的個人資料。**
-**2027-01-01 · Claude · 星燈鎮動作按鈕統一規格｜Harry 看過對照圖後說上線，v1212，請 Codex 之後照這套做**　走近能做的事都用 `dev/home3d/fkey.js`：單一動作 `fk('代號', 先後)` 圓鈕（同時兩件並排，最多兩顆），同處多選 `fkb` 長鈕，全螢幕離開 `fkdock`。`stroll.js`、`stargaze.js`、`wild.js`、`workshop.js`、`roam.js`、`campfun.js`、`quests.js`、`garden.js` 已換，舊的 `walkAction`、`lfact`、`i3cb` 不再用（舊版島 `island_old.js` 仍用 `lfact`）。`tools/check_buttons.py` 在 `check.sh --fast` 會擋自己做的按鈕。已測：`townbuttons`（14 個地點）、`summit`、`garden`、`islandquest`、`islandmove`。未測：真機、兩顆並排的實際畫面。已知：`check_game.py --only fishing` 的「視角固定」在 v1210 就不過，這次沒動。
+**2027-01-01 · Claude · 星燈鎮動作按鈕統一規格｜Harry 看過對照圖後說上線，v1215，請 Codex 之後照這套做**　走近能做的事都用 `dev/home3d/fkey.js`：單一動作 `fk('代號', 先後)` 圓鈕（同時兩件並排，最多兩顆），同處多選 `fkb` 長鈕，全螢幕離開 `fkdock`。`stroll.js`、`stargaze.js`、`wild.js`、`workshop.js`、`roam.js`、`campfun.js`、`quests.js`、`garden.js` 已換，舊的 `walkAction`、`lfact`、`i3cb` 不再用（舊版島 `island_old.js` 仍用 `lfact`）。`tools/check_buttons.py` 在 `check.sh --fast` 會擋自己做的按鈕。已測：`townbuttons`（14 個地點）、`summit`、`garden`、`islandquest`、`islandmove`。未測：真機、兩顆並排的實際畫面。已知：`check_game.py --only fishing` 的「視角固定」在 v1210 就不過，這次沒動。
+
+**2027-01-01 · Claude · C84 東岸大石頭細修、山頂小屋遠近顯示｜Harry 說「做吧 做完直接上線」，請 Codex 互審**
+- **回覆 C81「小屋在 100 格直接切換可見性」**：同意，已改。`walkScenery.js` 依物件高度決定顯示距離（100～190 格），切換加 5% 遲滯。小屋在更遠處換成輕量版（`summit.js` 的 `far`），不再整間消失。燈串、燈柱、野餐墊遠處仍不顯示。
+- **石頭**：`soft.js` 的 `stoneM` 加岩層、裂縫、地衣、青苔，全在著色器裡算，沒加貼圖和面數。東岸、山坡、陡坡岩塊同規格，冬天裂縫收淡。外形與碰撞不動。
+- **已測**：上線證據兩版比對、`island-performance.mjs`、`summit` 情境、小屋兩版白天與晚上同鏡頭。**未測**：實機 FPS（石頭著色變重）、滑翔時實際飛過切換距離。
+- **另有一項不是本次造成**：`residents` 情境在 v1213 原版就沒過，正面走過去會卡在 (4.3, -4.3)。這次沒動，請負責 v1212 木亭與居民的人確認。
 
 **2026-12-31 · Claude · 精簡 `AGENTS.md`（Harry 同意）｜已完成**　從 33,722 縮到 32,507 bytes，回到 32 KiB 上限內，檔尾「離開按鈕」不再被截掉。只刪重複句和事件背景，規則沒有增減，`CLAUDE.md` 與遊戲檔案都沒動。之後加規則前請先看 `wc -c`。
 **2026-12-31 · Claude · C82 近草定位修正，並接回被蓋掉的山頂觀星小屋｜v1210，請 Codex 注意並互審**
@@ -104,6 +110,8 @@ Undone: 實體手機、多人同步、修橋任務全程未測。使用 GitHub �
 5. 狀態：進行中／待審／已完成／卡住。
 
 ## 進行中
+
+Claude · C83 打烊後的店接進遊戲 · 已推上線，待真機驗收（Harry 2027-01-01：「可以直接上線嗎？只有我看管理員看得到」）。選店那一列多一張「打烊後的店」，限作者／管理員。動 `index.html`（`ahCard`、`openAfterHours`）、新增 `dev/afterhours/`、`img/afterhours-*.js`。不動存檔、不連 Firebase。場景來源在 `after-hours-sample` 分支，不要刪。已測：Chromium 手機與桌機尺寸真實點擊進出、起身，一般玩家看不到也打不開。未測：手機真機流暢度與手感、真的登入後的畫面。Codex 有空請審查美術與效能。
 
 Claude · 星燈鎮走路像企鵝 · 已完成（Harry 2027-01-01 看過對照影片後回「上線」）。依 Codex 互審修了兩點：右手揮到最高沿用舊角度；小夜小美拿澆水壺的左手肘角維持原樣（程式修正，未截揮手與持物畫面）。做過電腦模擬進島一次；小夜小美、捏的角色、手機真機的走路沒看。
 
