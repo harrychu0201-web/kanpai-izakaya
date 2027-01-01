@@ -661,10 +661,8 @@ export function island(o) {
     const wood=lam('#713e26');
     const b=new Mesh(new BoxGeometry(2.8,1.63,.16),[wood,wood,wood,wood,new MeshBasicMaterial({map:t}),wood]);
     b.position.set(0,1.65,.14);b.castShadow=true;notice.add(b);
-    for(let i=-4;i<=4;i++){
-      const x=6.5+i*.24,z=-3.45+i*.24;
-      solids.push([x-.23,z-.23,x+.23,z+.23]);
-    }
+    /* 斜放的板子用一排密的小圓擋路：以前用方塊排成階梯，跟花圃夾角會把人勾住（2027/01/01） */
+    for(let i=-10;i<=10;i++)solidC.push([6.5+i*.1,-3.45+i*.1,.24]);
   }
   // Cherry walk, hill lane and the east promenade.
   for(const [x,z] of [[-68,-3],[-56,-3],[-52.7,-3],[-42,-3],[-68,3],[-56,3],[-42,3],[-57,-13],[-62,12],[-70,-30],[-58,-30],[-43,-30],[-31,-31],[-15,-31],[14,-31],[31,-31],[41,-31],[56,-31],[67,-31],[78,-31],[66,-12],[80,-12],[80,5],[70,12],[76,12],[-31,6],[31,-8],[-31,-8]]) tree(x,z,1.02,x<0?'pink':'green');
@@ -877,10 +875,11 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     const L = Math.hypot(mx, mz); if (L < 1e-6) return false; const ux = mx / L, uz = mz / L, R = .3, free = (x, z) => !blocked(x, z, R, true), go = (x, z) => { me.x = x; me.z = z; return true; };
     if (free(me.x + mx, me.z + mz)) return go(me.x + mx, me.z + mz);
     if (S.t > (me.sideT || 0)) me.side = 0;
-    const turn = (sides, lo) => { for (let a = .2; a <= 2.41; a += .2) for (const q of sides) { const c = Math.cos(a * q), n = Math.sin(a * q), k = Math.max(lo, c), x = me.x + (mx * c - mz * n) * k, z = me.z + (mx * n + mz * c) * k; if (free(x, z)) { me.side = q; me.sideT = S.t + .4; return go(x, z); } } return false; };
+    const turn = (sides, lo, far = 2.41) => { for (let a = .2; a <= far; a += .2) for (const q of sides) { const c = Math.cos(a * q), n = Math.sin(a * q), k = Math.max(lo, c), x = me.x + (mx * c - mz * n) * k, z = me.z + (mx * n + mz * c) * k; if (free(x, z)) { me.side = q; me.sideT = S.t + .4; return go(x, z); } } return false; };
     const both = me.side ? [me.side, -me.side] : [1, -1], px = me.x + mx, pz = me.z + mz;
     const hit = solids.filter(b => px > b[0] - R && px < b[2] + R && pz > b[1] - R && pz < b[3] + R);
-    if (!hit.length) return turn(both, inIsland(px, pz) ? .55 : .25);
+    /* 已經選了一側就先把那一側找完（可以退得更後面），才不會卡在兩個東西的夾角裡左右來回（2027/01/01 花圃和公告板） */
+    if (!hit.length) { const lo = inIsland(px, pz) ? .55 : .25; return me.side && turn([me.side], lo, 2.81) || turn(both, lo); }
     /* 往兩側各找 2 格，前面有路就繞 */
     for (let d = .2; d <= 2; d += .2) for (const q of both) { const x = me.x - uz * q * d, z = me.z + ux * q * d; if (free(x, z) && free(x + ux * .5, z + uz * .5) && free(x + ux, z + uz) && turn([q], .6)) return true; }
     if (hit.every(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5) && turn(both, .55)) return true;
@@ -1396,6 +1395,7 @@ const sh = new Mesh(castG, new MeshBasicMaterial({ map: castT, transparent: true
     legInfo(i) { const p = npcs.filter(q => !q.gone)[i]; return p && p.legC ? { cut: +p.legC.cut.toFixed(3), am: +p.legC.am.toFixed(2) } : null; },
     teleport(x, z) { roamingWorld.reset();me.x = x; me.z = z; me.swim=false;S.cam.set(x, Math.max(env.water.position.y+.2,1 + H(x, z)), z); S.camD = null; }, env, H, setQ(t, sc) { env.setScale(sc); }, fps() { return env.QS.fps; }, heights() { return { me: me.h, all: people.filter(q => q.ch).map(q => q.h) }; },
     /* 檢查用：站在每個小東西前面 1.6 格，正對著它走 3 秒，回報走不過去的 */
+    walkFrom(x, z, ux, uz, step, dist) { const k = [me.x, me.z, S.t]; me.x = x; me.z = z; me.side = 0; for (let i = 0; i < dist / step; i++) { S.t += 1 / 30; slide(ux * step, uz * step); } const e = [me.x, me.z]; [me.x, me.z, S.t] = k; return e; },
     slideTest() { const k = [me.x, me.z, S.t], bad = [], T = solidC.filter(c => Math.hypot(c[0], c[1]) < 22 && c[2] < 4).map(c => [c[0], c[1], c[2]]).concat(solids.filter(b => Math.max(b[2] - b[0], b[3] - b[1]) < 3.5 && Math.hypot(b[0], b[1]) < 22).map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) / 2]));
       for (const [x, z, r] of T) for (let a = 0; a < 8; a++) { const ux = Math.cos(a * Math.PI / 4), uz = Math.sin(a * Math.PI / 4), d = r + 1.6; me.x = x - ux * d; me.z = z - uz * d; me.side = 0; if (blocked(me.x, me.z, .3)) continue; let still = 0; for (let i = 0; i < 90 && still < 12; i++) { S.t += 1 / 30; const px = me.x, pz = me.z; slide(ux / 6, uz / 6); still = Math.hypot(me.x - px, me.z - pz) < .02 ? still + 1 : 0; if ((me.x - x) * ux + (me.z - z) * uz > r) break; }
         if (still >= 12 && !solids.some(b => Math.max(b[2] - b[0], b[3] - b[1]) >= 3.5 && me.x + ux * .4 > b[0] - .3 && me.x + ux * .4 < b[2] + .3 && me.z + uz * .4 > b[1] - .3 && me.z + uz * .4 < b[3] + .3)) bad.push([+x.toFixed(1), +z.toFixed(1), a]); }

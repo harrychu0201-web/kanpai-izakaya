@@ -4440,6 +4440,10 @@ def sc_residents(b, base):
         bad = p.evaluate("HOME3.slideTest()")
         if bad:
             raise AssertionError('正面走過去會卡住的東西：%s' % bad[:6])
+        # 花圃和公告板的夾角（2027/01/01）：上面那項只測一種速度會剛好過，這裡四種速度都要走得出去
+        stuck = p.evaluate("()=>[.06,.12,1/6,.28].map(s=>[s,...HOME3.walkFrom(4.3,-1.65,0,-1,s,14)]).filter(r=>r[2]>-6)")
+        if stuck:
+            raise AssertionError('廣場花圃和公告板的夾角走不出去：%s' % stuck)
         # 效能（2026/12/24 島上卡卡）：一位居民只能畫兩次（身體、臉），不可以又拆成很多塊
         pt = p.evaluate("HOME3.resParts()")
         if not pt or max(pt) > 2:
