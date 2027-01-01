@@ -51,14 +51,14 @@ export function makeGait({ seed = 0, thigh, sole, toe = 0, heel = 0, unit = 1, k
       const L = g.legs[i]; L.f = (f + bend * .46) * k * gr + air * (i ? -.12 : .62); L.knee = (bend + .05) * k * gr + air * (i ? .95 : 1.05);
       const a = L.knee - L.f, y0 = -thigh * Math.cos(L.f) - sole * Math.cos(a); low = Math.min(low, y0 - toe * Math.sin(a), y0 - heel * Math.sin(a));
       const arm = g.arms[i]; arm.f = (Math.cos(TAU * (u - .06 + (i ? 0 : .5))) * (old ? .2 : .4 + .22 * run) * k + .05 * k) * gr + air * .5;
-      arm.out = still ? 0 : .09 + k * (.02 + .03 * run) + air * .55;
+      arm.out = still ? 0 : .04 + k * (.01 + .02 * run) + air * .55;
     }
     // 把換腳時的尖峰壓平，保留腳跟地面的高度關係。
     const ground = (LEG + low) * unit;
     const bounce = Math.sin(TAU * (u - DUTY * .5));
     g.drop = k > .001 ? (ground * (.55 + .20 * run) + k * ((player ? .006 + .004 * run : .012) * bounce * bounce - .010 + .004 * big - .008 * run)) * gr : 0;
-    g.twist = -.12 * c * k; g.sway = -(old ? .025 : .022) * s * k * gr; g.side = .02 * s * k; g.lean = (old ? .05 : .02 + .09 * run) * k;
-    g.roll = (old ? .01 : .015) * Math.sin(TAU * (u - .07)) * k;
+    g.twist = -.12 * c * k; g.sway = -(old ? .008 : .007) * s * k * gr; g.side = .006 * s * k; g.lean = (old ? .05 : .02 + .09 * run) * k;
+    g.roll = (old ? .004 : .005) * Math.sin(TAU * (u - .07)) * k;
     { const q = t * .23 + seed * 3, n = Math.floor(q); g.gaze = (at(n - 1) + (at(n) - at(n - 1)) * ease(Math.min(1, (q - n) * 5))) * (1 - .55 * run) + .04 * c * k; }   /* 邊走邊看旁邊，不要一直盯正前方 */
     return g;
   };
