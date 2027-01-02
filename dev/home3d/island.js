@@ -49,6 +49,7 @@ import { snowy } from './winter.js';
 import { starTower, TOWER } from './startower.js';
 import { makeEnv, H, WL, BOUNDS, PATHS, CABINS } from './env.js';
 import { NATURE_URL, NATURE_SIZE } from './nature.js';
+import { kit } from './kit.js';
 import { cbox, lathe, latheL, pebble, hedge, tileG, dull, SOFTM } from './soft.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -360,6 +361,33 @@ export function island(o) {
     const cap = (R, L, y) => { const q = cyl(R, R, L, tone[0], 0, y, bz, g, 14); q.rotation.z = Math.PI / 2; for (const s of [-1, 1]) sph(R * 1.18, tone[0], s * L / 2, y, bz, g); }; cap(.24, W + .05, top + rise + .08);
     for (const sx of [-1, 1]) for (const sd of [-1, 1]) { const cv = new CatmullRomCurve3([.07, .28, .5, .75, .98].map(t => { const [z, y] = at(t); return new Vector3(sx * W / 2, y - .05, bz + sd * z); })); const pt = cv.getPoints(10), sh = new Shape(); pt.forEach((p, i) => sh[i ? 'lineTo' : 'moveTo']((p.z - bz) * sd, p.y + .13)); pt.slice().reverse().forEach(p => sh.lineTo((p.z - bz) * sd, p.y - .12)); const bg = new ExtrudeGeometry(sh, { depth: .08, bevelEnabled: true, bevelThickness: .035, bevelSize: .035, bevelSegments: 2 }); bg.rotateY(-Math.PI / 2 * sd); const b = new Mesh(bg, lam('#b08c66')); b.position.set(sx * W / 2 + sd * .04, 0, bz); b.castShadow = true; g.add(b); } }
   function footStones(g, w, d, bz, key) { const r = mulberry(key), c = ['#a8967a', '#978468', '#b8a88b'], put = (x, z, al) => { const q = .19 + r() * .16, m = sph(q, c[r() * 3 | 0], x + (r() - .5) * .1, .1, z, g, al ? 1.5 : .8, .8 + r() * .5, al ? .85 : 1.5, true); m.receiveShadow = true; }; for (let x = -w / 2; x <= w / 2 + .1; x += .56) { put(x, bz + d / 2 + .1, 1); put(x, bz - d / 2 - .1, 1); } for (const sx of [-1, 1]) for (let z = -d / 2 + .4; z <= d / 2 - .3; z += .56) put(sx * (w / 2 + .1), bz + z, 0); }
+  function doorPart(g, ex, dz, village) { const dc = lam(ex.doorC);
+    box(1.5, 2.35, .16, '#a87a50', 0, .35 + 1.12, dz, g);
+    const dg = new Group(); { const dark = new Mesh(new PlaneGeometry(1.1, 2.3), new MeshBasicMaterial({ color: '#2a1a10' })); dark.position.set(0, .35 + 1.15, dz + .005); g.add(dark); const warm = new Mesh(new PlaneGeometry(1.0, 2.1), winMat('#5a3a24', '#ffcf7a')); warm.position.set(0, .35 + 1.07, dz + .007); g.add(warm); }
+    if (ex.door === 'arch') { box(1.1, 1.75, .14, dc, 0, .35 + .88, dz + .02, dg); const aa = new Mesh(new CircleGeometry(.55, 20, 0, Math.PI), dc); aa.position.set(0, .35 + 1.75, dz + .1); dg.add(aa); }
+    else box(1.1, 2.05, .14, dc, 0, .35 + 1.02, dz + .02, dg);
+    if (ex.door === 'round') { const pw = new Mesh(new CircleGeometry(.26, 20), winMat('#bfe6ff')); pw.position.set(0, .35 + 1.5, dz + .1); dg.add(pw); const rg = new Mesh(new TorusGeometry(.28, .05, 8, 20), lam('#c8c8d0')); rg.position.set(0, .35 + 1.5, dz + .1); dg.add(rg); }
+    else if (ex.door === 'grid') { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const q = new Mesh(new PlaneGeometry(.38, .4), winMat('#e8f4ff', '#ffe0a0')); q.position.set(-.21 + j * .42, .35 + 1.15 + i * .45, dz + .1); dg.add(q); } }
+    sph(.06, '#e9c34a', .4, .35 + 1.0, dz + .12, dg);
+    { const dp = new Group(); dp.position.set(-.55, 0, dz + .02); g.add(dp); dg.position.set(.55, 0, -(dz + .02)); dp.add(dg); g.userData.doorPivot = dp; g.userData.doorZ = dz; }
+    const doorLamp = sph(.16, emis('#fff4d0'), .95, .35 + 2.3, dz + .2, g); if (!village) glowS(.95, .35 + 2.3, dz + .3, 2.2, g);
+  }
+  function yardPart(g, ex, dz, name, at) {
+    /* 門前平台 */
+    if (+ex.porch) { box(HW + .6, .3, 1.7, '#c8935a', 0, .15, dz + .85, g); for (let i = 0; i < 9; i++) box(.02, .02, 1.7, '#9a6a3a', -HW / 2 - .1 + i * .7, .31, dz + .85, g, false); box(1.6, .15, .5, '#c8935a', 0, .075, dz + 1.95, g); for (const sx of [-1, 1]) { box(.12, .9, .12, '#f4efe2', sx * (HW / 2 + .15), .75, dz + 1.62, g); box(.12, .9, .12, '#f4efe2', sx * 1.0, .75, dz + 1.62, g); box(HW / 2 - .8, .08, .08, '#f4efe2', sx * (HW / 4 + .58), 1.1, dz + 1.62, g); } }
+    /* 信箱 */
+    { const mb = new Group(); mb.position.set(HW / 2 + .2, 0, dz + 2.4); g.add(mb); box(.1, 1, .1, '#6b3f1f', 0, .5, 0, mb); box(.4, .32, .55, ex.doorC === '#f4efe2' ? '#e8553f' : ex.doorC, 0, 1.12, 0, mb); box(.05, .25, .05, '#e8553f', .22, 1.3, .1, mb); }
+    /* 圍籬 */
+    const fz = dz + 2.9, fx = HW / 2 + 1.1;
+    if (ex.fence === 'white' || ex.fence === 'wood') { const fc = ex.fence === 'white' ? '#f3ead6' : '#c2a274'; for (const sx of [-1, 1]) { for (let i = 0; i < 6; i++) { const x = sx * (1.3 + i * .55); box(.12, .8, .06, fc, x, .4, fz, g); if (ex.fence === 'white') { sph(.09, fc, x, .8, fz, g, 1, 1, .7); } } box(2.9, .08, .05, fc, sx * 2.65, .55, fz - .04, g, false); box(2.9, .08, .05, fc, sx * 2.65, .25, fz - .04, g, false); } }
+    else if (ex.fence === 'hedge') { for (const sx of [-1, 1]) { const h = hedge(2.9, .85, .72); h.position.set(sx * 2.6, 0, fz); h.castShadow = h.receiveShadow = true; g.add(h); } }
+    /* 庭院 */
+    if (ex.garden === 'flower') { for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) { bloom(sx * (2.1 + (i % 3) * .5), .42, dz + 2.0 + Math.floor(i / 3) * .4, ['#f6efe2', '#e8a0a0', '#f0cf7a', '#c9a6cf', '#f6efe2'][i], g, .24); sph(.12, '#3f8a2f', sx * (2.1 + (i % 3) * .5), .14, dz + 2.0 + Math.floor(i / 3) * .4, g); } }
+    else if (ex.garden === 'pots') { for (const sx of [-1, 1]) { cyl(.28, .22, .45, '#c8704a', sx * 2.3, .22, dz + 2.1, g); sph(.38, '#8aa85e', sx * 2.3, .7, dz + 2.1, g, 1, 1, 1, true); } }
+    else if (ex.garden === 'tree') { cyl(.12, .16, 1.5, '#7a5034', -HW / 2 - .6, .75, dz + 1.6, g); sph(.95, '#93b066', -HW / 2 - .6, 2.0, dz + 1.6, g, 1, 1, 1, true); sph(.6, '#a0ba70', -HW / 2 - .2, 2.4, dz + 1.9, g, 1, 1, 1, true); }
+    /* 名牌 */
+    if (name) { const nm = new Mesh(new PlaneGeometry(1.8, .45), new MeshBasicMaterial({ map: signTex(name), transparent: true })); if (at) { nm.position.set(at[0], at[1], at[2] + .05); box(1.94, .58, .07, '#8a6040', at[0], at[1], at[2], g); } else nm.position.set(0, .35 + 2.5, dz + .09); g.add(nm); }
+  }
   function buildHouse(ex, name, village = false) {
     ex = Object.assign({}, ex, { wall: softC('wall', ex.wall), roofC: softC('roofC', ex.roofC), doorC: softC('doorC', ex.doorC) });
     const g = new Group(); const W = ex.wall, wallM = new MeshLambertMaterial({ map: houseTex(W) });
@@ -391,17 +419,7 @@ export function island(o) {
     else if (ex.roof === 'round') { const tn = tones(ex.roofC), r = mulberry(21), R = HD / 2 + .5, n = 11, nx = 12, wd = (HW + .6) / nx; for (let j = 0; j < n; j++) { const a = (j + .5) / n * Math.PI; for (let i = 0; i < nx; i++) { const m = box(wd * .97, .09, R * Math.PI / n * 1.16, tn[r() * 4 | 0], -(HW + .6) / 2 + (i + .5) * wd, top + Math.sin(a) * R * .72 + .04, bz + Math.cos(a) * R, g); m.rotation.x = Math.atan2(Math.cos(a), Math.sin(a) * .72); } } }
     if (ex.roof !== 'flat' && ex.roof !== 'round' && ex.roof !== 'hip') {
       box(.75, 1.5, .75, '#d6b993', HW / 2 - 1, top + 1.5, bz - .7, g); box(.95, .2, .95, '#a89d8c', HW / 2 - 1, top + 2.3, bz - .7, g); }
-    /* 門 */
-    const dz = bz + HD / 2 + .02, dc = lam(ex.doorC);
-    box(1.5, 2.35, .16, '#a87a50', 0, .35 + 1.12, dz, g);
-    const dg = new Group(); { const dark = new Mesh(new PlaneGeometry(1.1, 2.3), new MeshBasicMaterial({ color: '#2a1a10' })); dark.position.set(0, .35 + 1.15, dz + .005); g.add(dark); const warm = new Mesh(new PlaneGeometry(1.0, 2.1), winMat('#5a3a24', '#ffcf7a')); warm.position.set(0, .35 + 1.07, dz + .007); g.add(warm); }
-    if (ex.door === 'arch') { box(1.1, 1.75, .14, dc, 0, .35 + .88, dz + .02, dg); const aa = new Mesh(new CircleGeometry(.55, 20, 0, Math.PI), dc); aa.position.set(0, .35 + 1.75, dz + .1); dg.add(aa); }
-    else box(1.1, 2.05, .14, dc, 0, .35 + 1.02, dz + .02, dg);
-    if (ex.door === 'round') { const pw = new Mesh(new CircleGeometry(.26, 20), winMat('#bfe6ff')); pw.position.set(0, .35 + 1.5, dz + .1); dg.add(pw); const rg = new Mesh(new TorusGeometry(.28, .05, 8, 20), lam('#c8c8d0')); rg.position.set(0, .35 + 1.5, dz + .1); dg.add(rg); }
-    else if (ex.door === 'grid') { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const q = new Mesh(new PlaneGeometry(.38, .4), winMat('#e8f4ff', '#ffe0a0')); q.position.set(-.21 + j * .42, .35 + 1.15 + i * .45, dz + .1); dg.add(q); } }
-    sph(.06, '#e9c34a', .4, .35 + 1.0, dz + .12, dg);
-    { const dp = new Group(); dp.position.set(-.55, 0, dz + .02); g.add(dp); dg.position.set(.55, 0, -(dz + .02)); dp.add(dg); g.userData.doorPivot = dp; g.userData.doorZ = dz; }
-    const doorLamp = sph(.16, emis('#fff4d0'), .95, .35 + 2.3, dz + .2, g); if (!village) glowS(.95, .35 + 2.3, dz + .3, 2.2, g);
+    const dz = bz + HD / 2 + .02; doorPart(g, ex, dz, village);
     /* 窗 */
     for (const sx of [-1.75, 1.75]) {
       const y = .35 + 1.7;
@@ -412,24 +430,16 @@ export function island(o) {
       /* 窗台花箱 */
       if (ex.garden !== 'none') { box(1.0, .2, .25, '#8a5a34', sx, y - .78, dz + .2, g); for (let i = 0; i < 4; i++) { leafy(sx - .36 + i * .24, y - .66, dz + .2, .13, g); bloom(sx - .36 + i * .24, y - .5, dz + .24, ['#f6efe2', '#e8a0a0', '#f6efe2', '#f0cf7a'][i], g, .17); } }
     }
-    /* 門前平台 */
-    if (+ex.porch) { box(HW + .6, .3, 1.7, '#c8935a', 0, .15, dz + .85, g); for (let i = 0; i < 9; i++) box(.02, .02, 1.7, '#9a6a3a', -HW / 2 - .1 + i * .7, .31, dz + .85, g, false); box(1.6, .15, .5, '#c8935a', 0, .075, dz + 1.95, g); for (const sx of [-1, 1]) { box(.12, .9, .12, '#f4efe2', sx * (HW / 2 + .15), .75, dz + 1.62, g); box(.12, .9, .12, '#f4efe2', sx * 1.0, .75, dz + 1.62, g); box(HW / 2 - .8, .08, .08, '#f4efe2', sx * (HW / 4 + .58), 1.1, dz + 1.62, g); } }
-    /* 信箱 */
-    { const mb = new Group(); mb.position.set(HW / 2 + .2, 0, dz + 2.4); g.add(mb); box(.1, 1, .1, '#6b3f1f', 0, .5, 0, mb); box(.4, .32, .55, ex.doorC === '#f4efe2' ? '#e8553f' : ex.doorC, 0, 1.12, 0, mb); box(.05, .25, .05, '#e8553f', .22, 1.3, .1, mb); }
-    /* 圍籬 */
-    const fz = dz + 2.9, fx = HW / 2 + 1.1;
-    if (ex.fence === 'white' || ex.fence === 'wood') { const fc = ex.fence === 'white' ? '#f3ead6' : '#c2a274'; for (const sx of [-1, 1]) { for (let i = 0; i < 6; i++) { const x = sx * (1.3 + i * .55); box(.12, .8, .06, fc, x, .4, fz, g); if (ex.fence === 'white') { sph(.09, fc, x, .8, fz, g, 1, 1, .7); } } box(2.9, .08, .05, fc, sx * 2.65, .55, fz - .04, g, false); box(2.9, .08, .05, fc, sx * 2.65, .25, fz - .04, g, false); } }
-    else if (ex.fence === 'hedge') { for (const sx of [-1, 1]) { const h = hedge(2.9, .85, .72); h.position.set(sx * 2.6, 0, fz); h.castShadow = h.receiveShadow = true; g.add(h); } }
-    /* 庭院 */
-    if (ex.garden === 'flower') { for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) { bloom(sx * (2.1 + (i % 3) * .5), .42, dz + 2.0 + Math.floor(i / 3) * .4, ['#f6efe2', '#e8a0a0', '#f0cf7a', '#c9a6cf', '#f6efe2'][i], g, .24); sph(.12, '#3f8a2f', sx * (2.1 + (i % 3) * .5), .14, dz + 2.0 + Math.floor(i / 3) * .4, g); } }
-    else if (ex.garden === 'pots') { for (const sx of [-1, 1]) { cyl(.28, .22, .45, '#c8704a', sx * 2.3, .22, dz + 2.1, g); sph(.38, '#8aa85e', sx * 2.3, .7, dz + 2.1, g, 1, 1, 1, true); } }
-    else if (ex.garden === 'tree') { cyl(.12, .16, 1.5, '#7a5034', -HW / 2 - .6, .75, dz + 1.6, g); sph(.95, '#93b066', -HW / 2 - .6, 2.0, dz + 1.6, g, 1, 1, 1, true); sph(.6, '#a0ba70', -HW / 2 - .2, 2.4, dz + 1.9, g, 1, 1, 1, true); }
-    /* 名牌 */
-    if (name) { const nm = new Mesh(new PlaneGeometry(1.8, .45), new MeshBasicMaterial({ map: signTex(name), transparent: true })); nm.position.set(0, .35 + 2.5, dz + .09); g.add(nm); }
+    yardPart(g, ex, dz, name);
     g.traverse(m => { if (m.isMesh) { m.castShadow = m.castShadow || false; m.receiveShadow = true; } });
     g.userData.door = new Vector3(0, 0, dz + 2.4);
     return g;
   }
+
+  /* 用零件拼的房子（kit.js）：有設計圖的住戶才用，門、信箱、圍籬沿用同一套 */
+  const KIT = kit({ box, cyl, sph, lam, winMat, emis, leafy, bloom, footStones, tileGable, houseTex, tones, wallMat: c => new MeshLambertMaterial({ map: houseTex(c) }) });
+  function kitHouse(id, ex0, name) { const ex = Object.assign({}, ex0, { wall: softC('wall', ex0.wall), roofC: softC('roofC', ex0.roofC), doorC: softC('doorC', ex0.doorC) });
+    return KIT.make(id, ex, { finish(g, dz, at) { doorPart(g, ex, dz, false); yardPart(g, ex, dz, name, at); g.traverse(m => { if (m.isMesh) m.receiveShadow = true; }); g.userData.door = new Vector3(0, 0, dz + 2.4); } }); }
 
   /* ───────── 住家、店鋪 ───────── */
   const houseObjs = [], walls = camWalls();   /* walls：鏡頭會被擋住的房子 */
@@ -439,7 +449,7 @@ export function island(o) {
   function placeHouse(h) {
     if (h.g) { scene.remove(h.g); h.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
     const ex = h.own ? D.ex : h.ex, name = h.own ? (o.houseName || '我的家') : h.label;
-    h.g = buildHouse(ex, name); h.g.position.set(h.x, 0, h.z); h.g.rotation.y = h.f === 2 ? Math.PI : 0; scene.add(h.g);
+    h.g = (!h.own && KIT.has(h.npc) && kitHouse(h.npc, ex, name)) || buildHouse(ex, name); h.g.position.set(h.x, 0, h.z); h.g.rotation.y = h.f === 2 ? Math.PI : 0; scene.add(h.g);
     h.g.traverse(m => { if (m.isMesh) m.userData.house = h; });
     { const ms = []; collectStatic(h.g, new Set([h.g.userData.doorPivot].filter(Boolean)), ms);
       if (h.own) { colorMerge(h.g, ms.filter(isPlain), () => ''); mergeStatic(h.g, ms.filter(m => !isPlain(m)), matKey); h.g.traverse(m => { if (m.isMesh) m.userData.house = h; }); }   /* 自己的家會改外觀，不能跟整座島併在一起；自己這棟先併（原本要畫 44 次） */
@@ -449,7 +459,7 @@ export function island(o) {
     const sg = h.f === 2 ? -1 : 1, fz = h.g.userData.doorZ + .6; h.face = { x: h.x, z: h.z + sg * fz }; h.inw = -sg; h.pivot = h.g.userData.doorPivot; walls.add('h' + h.x + ',' + h.z, h.g);
   }
   HOUSES.forEach(h => { const hh = Object.assign({}, h); if (!hh.own) { hh.ex = randEx(r0); const d = NPCS.find(n => n.spr === h.npc || n.id === h.npc); if (h.yard) [hh.ex.wall, hh.ex.fence, hh.ex.garden] = h.yard;
-    else hh.label = (d ? d.name.split(' ').pop() : '鄰居') + '的家'; } houseObjs.push(hh); placeHouse(hh); });
+    else hh.label = (d ? d.name.split(' ').pop() : '鄰居') + '的家'; const mo = KIT.more(h.npc); if (mo && mo.porch != null) hh.ex.porch = mo.porch; } houseObjs.push(hh); placeHouse(hh); });
   const myHouse = houseObjs.find(h => h.own);
   function shopBuild(s) {
     const g = new Group(); g.position.set(s.x, 0, s.z); scene.add(g); g.userData.shopG = 1;
@@ -606,7 +616,7 @@ export function island(o) {
   const POT = [myHouse.x - 1.9, myHouse.door.z + 1.0];   // 家門口的朝顏盆（garden.js）
   const solidC = [];   // 擋路的圓 [x,z,r]（噴水池、花壇：圓的東西用圓形碰撞，才不會在斜角卡住）
   if (own || D.pot) solidC.push([POT[0], POT[1], .5]);
-  houseObjs.forEach(h => { solids.push([h.x - HW / 2 - .2, h.z - (h.f === 2 ? -.6 : .6) - HD / 2 - .2, h.x + HW / 2 + .2, h.z - (h.f === 2 ? -.6 : .6) + HD / 2 + .2]); });
+  houseObjs.forEach(h => { const ft = h.g.userData.foot, sg = h.f === 2 ? -1 : 1; if (ft) { for (const [x, z, w, d] of ft) solids.push([h.x + sg * x - w / 2 - .2, h.z + sg * z - d / 2 - .2, h.x + sg * x + w / 2 + .2, h.z + sg * z + d / 2 + .2]); return; } solids.push([h.x - HW / 2 - .2, h.z - (h.f === 2 ? -.6 : .6) - HD / 2 - .2, h.x + HW / 2 + .2, h.z - (h.f === 2 ? -.6 : .6) + HD / 2 + .2]); });
   SHOPS.forEach(s => solids.push([s.x - 3.5, s.z - 3, s.x + 3.5, s.z + 2.4]));
   for(const [site,r] of [[FASHION,2.7],[STALL,2.7],[MUSEUM,3.5]]) solids.push([site.x-r,site.z-2.85,site.x+r,site.z+1.53]);
   solidC.push([0, 0, 3.6]);
