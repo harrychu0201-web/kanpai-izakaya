@@ -160,3 +160,9 @@ for m in bpy.data.materials:
         a=N.new('ShaderNodeMapRange');a.inputs[3].default_value=.55;a.inputs[4].default_value=1.25;L.new(oi.outputs['Random'],a.inputs[0]);b=N.new('ShaderNodeMapRange');b.inputs[1].default_value=.35;b.inputs[2].default_value=.65;b.inputs[3].default_value=.5;b.inputs[4].default_value=1.15;L.new(nz.outputs[0],b.inputs[0])
         c=N.new('ShaderNodeMath');c.operation='MULTIPLY';L.new(a.outputs[0],c.inputs[0]);L.new(b.outputs[0],c.inputs[1]);h=N.new('ShaderNodeHueSaturation');L.new(c.outputs[0],h.inputs['Value']);L.new(s,h.inputs['Color']);grime(tt,h.outputs[0],pp,.12,.25)
         d=N.new('ShaderNodeMapRange');d.inputs[1].default_value=.35;d.inputs[2].default_value=.65;d.inputs[3].default_value=.62;d.inputs[4].default_value=.28;L.new(nz.outputs[0],d.inputs[0]);L.new(d.outputs[0],pp.inputs['Roughness'])
+# 補光：BR=0 原本；角落、走道、右邊桌區都看得清楚
+BR=float(os.environ.get('BR','0'))
+if BR:
+    bg.inputs[0].default_value=lin('#3a3430');bg.inputs[1].default_value=.45+.5*BR
+    for x,y,e,s in((.3,.9,26,1.8),(-.3,4.2,26,2.0),(1.9,2.6,20,1.6),(1.3,6.0,20,1.6),(6.2,1.2,34,2.4),(6.2,4.6,34,2.4),(3.6,.6,24,2.0)):light('AREA',(x,y,ZC-.2),e*BR,'#ffd9b0',s)
+    for x,y in((.6,2.6),(5.9,2.8)):light('AREA',(x,y,.9),7*BR,'#ffd2a4',2.2,(math.pi,0,0))
