@@ -33,6 +33,11 @@ lin=lambda h:np.array([(c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4) for c i
 bq=np.abs(C[:,3:6]-lin('#f09a14')*.28*.8).max(1)<2e-3;print('beer',bq.sum());C[bq,:3]*=np.array([.55,.34,.1]);C[bq,3:6]*=.8
 fb=np.abs(C[:,:3]-lin('#6d93a6')).max(1)<2e-3;print('fan',fb.sum());C[fb,:3]*=np.array([.42,.36,.34])
 E=E*np.array([.97,1,1.05])
+# 暗處提亮：越暗補越多，亮處不動（作者 2027-01-03 說有些地方太黑）
+rm=G==0;l=np.maximum(E.mean(1),1e-4);pv=.55;g_=np.where(l<pv,(l/pv)**(.52-1),1)*1.;g_=np.minimum(g_,6)
+E[rm]=E[rm]*g_[rm,None]+np.array([.021,.018,.0155])*np.clip(1-l[rm]/.3,0,1)[:,None]
+dr=np.abs(C[:,:3]-lin('#1a0f08')).max(1)<1.5e-3;print('door',dr.sum());C[dr,:3]=lin('#4a3424')
+bb=np.abs(C[:,:3]-lin('#120906')).max(1)<1e-3;print('bback',bb.sum());C[bb,:3]=lin('#4a2c1c')
 col=C[:,:3]*E+C[:,3:6];mx=col.max(1,keepdims=True);col=col*np.minimum(1,4/np.maximum(mx,1e-6));cb=np.round(np.sqrt(np.clip(col/4,0,1))*255).astype(np.uint8);gl=np.round(np.clip(C[:,6:7],0,1)*255).astype(np.uint8)
 lo=P.min(0)-.01;sc=(P.max(0)+.01-lo).max();blob=[];off=0;bat=[]
 def put(a,comp=True):

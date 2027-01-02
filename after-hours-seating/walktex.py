@@ -21,7 +21,7 @@ for k,c in P.items():
     warp=.042*noise(w,h,1.1,2.2,2)+.006*noise(w,h,9,9,2);ring=np.mod(c[3]*(y+warp),1.)
     fib=noise(w,h,10,90,3);big=noise(w,h,2.5,3,3)
     v=np.clip(1+.17*fib+.16*big,.45,1.6)
-    a=ramp(ring,[(0,c[0]),(.3,c[0]),(.78,c[1]),(.93,tuple_mix(c[1],c[2])),(1,c[0])])*v[...,None];g=a.mean(2,keepdims=True);save((g+(a-g)*.74)*{'table':.62,'panel':.6,'pale':.72,'bar':.9}.get(k,.95),'w_'+k,80)
+    a=ramp(ring,[(0,c[0]),(.3,c[0]),(.78,c[1]),(.93,tuple_mix(c[1],c[2])),(1,c[0])])*v[...,None];g=a.mean(2,keepdims=True);save((g+(a-g)*.74)*{'table':.62,'panel':.84,'pale':.72,'bar':1.05,'dark':1.3,'ceil':1.35}.get(k,.95),'w_'+k,80)
 n=noise(512,512,3,3,6);save(ramp(.5+.042*n,[(.35,'#857767'),(.68,'#b5a892')]),'plaster',80)
 n=noise(256,256,22,22,3);g=np.indices((256,256)).sum(0)%4<2;save(ramp(.5+.07*n,[(.35,'#1d2c4c'),(.68,'#324a75')])*(.86+.28*g[...,None])*.62+.004,'cloth',80)
 # 地磚 4×4 片＝1.2m
@@ -29,4 +29,4 @@ N=1024;im=np.zeros((N,N,3));s=N//4;C=[('#29241f','#4a4139'),('#2e2822','#51473d'
 for i in range(4):
     for j in range(4):
         c=C[rng.integers(3)];sl=(slice(i*s,i*s+s),slice(j*s,j*s+s));im[sl]=ramp(.5+.036*np.roll(n,(37*i,91*j),(0,1))[sl],[(.35,c[0]),(.68,c[1])])*rng.uniform(.62,1.2)
-y,x=np.indices((N,N));d=np.minimum(np.minimum(x%s,s-1-x%s),np.minimum(y%s,s-1-y%s));k=np.clip((d-3.2+.5*n)/2.2,0,1)[...,None];save(im*k+lin('#14110f')*(1-k),'floor',80)
+y,x=np.indices((N,N));d=np.minimum(np.minimum(x%s,s-1-x%s),np.minimum(y%s,s-1-y%s));k=np.clip((d-3.2+.5*n)/2.2,0,1)[...,None];save((im*k+lin('#14110f')*(1-k))*1.4,'floor',80)
