@@ -1,6 +1,7 @@
 blk=M['wire']
 # ---------- 燈：小燈泡、搪瓷傘，高低不齊，電線從樑上垂下 ----------
 def hangbulb(x,y,z,e,shade=0,sw=0):
+    BULBS.append([x,y,z+.03,1 if shade else 0]);
     top=(x+sw,y,ZC-.02);tube([top,(x+sw*.5+.004,y+.006,(z+ZC)/2),(x,y,z+.13)],.0032,blk)
     cyl((x,y,z+.07),(x,y,z+.135),.0165,mat('sock','#17110d',.5),16)
     b=bpy.data.materials.get('bulbm') or emit('bulbm','#ffc683',20)
@@ -71,12 +72,9 @@ def tags(p0_,p1_,n,z,rot,flip=(3,8)):
         t=(k+.5)/n;x=p0_[0]+(p1_[0]-p0_[0])*t;y=p0_[1]+(p1_[1]-p0_[1])*t;a=Q.gauss(0,.03)
         e=bpy.data.objects.new('tg',None);C.objects.link(e);bf=set(C.objects)
         box((0,0,0),(.075,.012,.3),tag,.003)
-        if k%11 not in flip:quad((0,-.0075,0),.066,.27,TAG[Q.randrange(6)])
+        if k%11 not in flip:quad((0,-.0075,0),.072,.292,img(TEX+'tagw%d.png'%Q.randrange(6)))
         for o in set(C.objects)-bf:o.parent=e
         e.location=(x,y,z+Q.uniform(-.004,.004));e.rotation_euler=(0,a,rot)
-TAG=[]
-for k in range(6):
-    m,tt,pp=base('tag%d'%k);im=tt.nodes.new('ShaderNodeTexImage');im.image=bpy.data.images.load(TEX+'tag%d.png'%k);tt.links.new(im.outputs[1],pp.inputs['Alpha']);pp.inputs['Base Color'].default_value=lin('#120a06');pp.inputs['Roughness'].default_value=.6;TAG.append(m)
 hb=-.02
 tags((3.10,6.75),(3.10,3.35),24,2.33,-Y90);tags((3.35,2.97),(4.65,2.97),10,2.33,0);tags((4.9,3.3),(4.9,6.9),24,2.33,Y90)
 # 後牆高處：匾額一塊、幾張黃掉的紙
@@ -122,13 +120,13 @@ def bbottle(x,y,z=T,rot=0,lev=.5):
     """大瓶啤酒：直身、圓肩、長頸、瓶蓋已開"""
     g=mat('amber','#3a1704',.05,Transmission_Weight=.55,Coat_Weight=.6)
     lathe((x,y,z),[(0,.003),(.03,0),(.037,.006),(.0375,.16),(.035,.182),(.022,.212),(.0145,.235),(.0135,.28),(.0155,.283),(.0155,.292),(.012,.293)],g,40)
-    wrap((x,y,z+.045),.0379,.085,img(ART+'lab1.webp'),rot,32,.62);wrap((x,y,z+.222),.0188,.03,mat('neckl','#b79a4a',.4),rot,24,1,lambda v:.0192-.0042*v)
+    wrap((x,y,z+.045),.0397,.085,img(ART+'lab1.webp'),rot,32,.62);wrap((x,y,z+.222),.0188,.03,mat('neckl','#b79a4a',.4),rot,24,1,lambda v:.0212-.0046*v)
 def glassb(x,y,lev=.5,z=T):
     lathe((x,y,z),[(0,.004),(.024,.004),(.027,0),(.0335,.1),(.0325,.1),(.0255,.008)],M['thin'],40)
     h=.008+.088*lev;r=.0255+.007*lev
     if lev>.05:lathe((x,y,z),[(0,.007),(.0245,.008),(r,h),(0,h)],M['beer'],36);lathe((x,y,z+h),[(r,0),(r,.006),(r-.006,.004),(0,.0025)],M['foam'],36,.02)
 mug(.43,-.12,.72,-.5);bbottle(.1,.37,rot=.5);glassb(.02,.31,.5)
-bbottle(-.2,2.95,rot=.2);glassb(-.05,2.8,.3);bbottle(-.75,5.1);glassb(-.6,5.0,.6)
+bbottle(-.2,2.95,rot=.2);glassb(-.25,2.72,.3);bbottle(-.45,5.05);glassb(-.28,4.92,.6)
 def crumple(x,y,s=1,z=T):
     from mathutils import noise
     m=mottled('towel','#d9d4c6','#f1ede2',120,.95,.6,.002);vs=[];fs=[];n=46

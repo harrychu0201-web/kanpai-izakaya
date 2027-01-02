@@ -13,16 +13,20 @@ def noise(w,h,fx,fy,oct=5):
 def ramp(x,cols):
     p=[c[0] for c in cols];v=np.array([lin(c[1]) for c in cols]);return np.stack([np.interp(x,p,v[:,i]) for i in range(3)],-1)
 def save(a,n,q=82):Image.fromarray(np.uint8(srgb(a)*255+.5)).save(f'{out}/{n}.webp',quality=q,method=6)
-P={'table':('#6b4325','#94623a','#b07f50'),'dark':('#1c0f08','#3a2012','#54301a'),'log':('#5b3b22','#85603c','#a5805a'),'bar':('#3a160a','#74331a','#964a26'),'ceil':('#4a2f1a','#70492a','#8d6239'),'panel':('#5f4830','#866a48','#a58a64'),'pale':('#7a5230','#b58850','#d3ab72')}
+# 木頭：年輪切面（一圈 8mm 左右，硬的晚材是細深線）＋細纖維；顏色跟 roomify.py 的 _PW 一樣
+P={'table':('#9a6a42','#80522f','#4f2c17',60),'dark':('#3f281a','#2e1b10','#170b06',54),'log':('#6b4526','#4c2e18','#22110a',30),'bar':('#6f3a20','#572914','#31130a',58),'ceil':('#4a2e1a','#33200f','#130a05',46),'panel':('#765437','#5c3e26','#3a2314',44),'pale':('#c09a62','#a27a46','#6e4c28',36)}
+def tuple_mix(a,b):return '#'+''.join('%02x'%round(int(a[i:i+2],16)*.5+int(b[i:i+2],16)*.5) for i in(1,3,5))
 for k,c in P.items():
-    w,h=1024,256;a=noise(w,h,1.6,4.5,4);b=noise(w,h,7,44,3);f={'dark':.5,'bar':.62,'table':.85,'ceil':.8}.get(k,1);x=.5+f*(.058*a+.045*b)
-    y=np.arange(h)[:,None]/h*2*np.pi;x+=.018*np.sin(9*y+2.2*a*.5)
-    save(ramp(x,[(.36,c[0]),(.52,c[1]),(.68,c[2])]),'w_'+k)
-n=noise(512,512,3,3,6);save(ramp(.5+.042*n,[(.35,'#8d775a'),(.68,'#bfa883')]),'plaster',80)
-n=noise(256,256,22,22,3);g=np.indices((256,256)).sum(0)%4<2;save(ramp(.5+.07*n,[(.35,'#1d2c4c'),(.68,'#324a75')])*(.86+.28*g[...,None]),'cloth',80)
+    w,h=2048,512;y=np.arange(h)[:,None]/h
+    warp=.042*noise(w,h,1.1,2.2,2)+.006*noise(w,h,9,9,2);ring=np.mod(c[3]*(y+warp),1.)
+    fib=noise(w,h,10,90,3);big=noise(w,h,2.5,3,3)
+    v=np.clip(1+.17*fib+.16*big,.45,1.6)
+    a=ramp(ring,[(0,c[0]),(.3,c[0]),(.78,c[1]),(.93,tuple_mix(c[1],c[2])),(1,c[0])])*v[...,None];g=a.mean(2,keepdims=True);save((g+(a-g)*.74)*{'table':.62,'panel':.6,'pale':.72,'bar':.9}.get(k,.95),'w_'+k,80)
+n=noise(512,512,3,3,6);save(ramp(.5+.042*n,[(.35,'#857767'),(.68,'#b5a892')]),'plaster',80)
+n=noise(256,256,22,22,3);g=np.indices((256,256)).sum(0)%4<2;save(ramp(.5+.07*n,[(.35,'#1d2c4c'),(.68,'#324a75')])*(.86+.28*g[...,None])*.62+.004,'cloth',80)
 # 地磚 4×4 片＝1.2m
 N=1024;im=np.zeros((N,N,3));s=N//4;C=[('#29241f','#4a4139'),('#2e2822','#51473d'),('#251f1b','#433a32')];n=noise(N,N,6,6,6)
 for i in range(4):
     for j in range(4):
-        c=C[rng.integers(3)];sl=(slice(i*s,i*s+s),slice(j*s,j*s+s));im[sl]=ramp(.5+.036*np.roll(n,(37*i,91*j),(0,1))[sl],[(.35,c[0]),(.68,c[1])])*rng.uniform(.9,1.12)
+        c=C[rng.integers(3)];sl=(slice(i*s,i*s+s),slice(j*s,j*s+s));im[sl]=ramp(.5+.036*np.roll(n,(37*i,91*j),(0,1))[sl],[(.35,c[0]),(.68,c[1])])*rng.uniform(.62,1.2)
 y,x=np.indices((N,N));d=np.minimum(np.minimum(x%s,s-1-x%s),np.minimum(y%s,s-1-y%s));k=np.clip((d-3.2+.5*n)/2.2,0,1)[...,None];save(im*k+lin('#14110f')*(1-k),'floor',80)

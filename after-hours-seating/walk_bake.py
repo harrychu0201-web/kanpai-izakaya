@@ -29,7 +29,7 @@ me=bpy.data.meshes.new('floor');NX,NY=112,140;me.from_pydata([(XL+(XR-XL)*i/NX,Y
 """) if "x=XL-.1\nwhile x<XR:   # 地板" in src else cut("while x<XR:   # 地板","plaster=","""pass
 me=bpy.data.meshes.new('floor');NX,NY=112,140;me.from_pydata([(XL+(XR-XL)*i/NX,YF+(YB-YF)*j/NY,0) for j in range(NY+1) for i in range(NX+1)],[],[(j*(NX+1)+i,j*(NX+1)+i+1,(j+1)*(NX+1)+i+1,(j+1)*(NX+1)+i) for j in range(NY) for i in range(NX)]);obj(me,mottled('floor','#29241f','#4a4139',7,.42))
 """)
-r("yc+.5,zc+.1),3.4,2.3","yc+.15,zc+.1),6.2,3.1")
+r("if VIEW!='plan':quad((XL-.75,yc+.5,zc+.1),3.4,2.3,img(ART+'night.webp',1.7)","if 1:quad((XL-.75,yc+.75,zc+.1),6.4,3.2,img(TEX+'alley.png',.8)")
 r("for i in range(230):","for i in range(0):");r("for i in range(22):\n    yy=","for i in range(0):\n    yy=")
 r("TX,TW=-.33,2.2","""_table,_bench,_chair=table,bench,chair
 def table(cx,cy,w,d,h=.72):RECTS.append((cx,cy,w,d));return _table(cx,cy,w,d,h)
@@ -56,11 +56,19 @@ if 'lantern(' in src:src=src.replace("n=60;K=66","n=30;K=24")
 src=src.replace("me=bpy.data.meshes.new('st')","me=bpy.data.meshes.new('st')").replace("vs=[];fs=[];uv=[];K=4;last=-1","vs=[];fs=[];uv=[];K=2;last=-1")
 src=src.replace("n=14;K=26;vs=[]","n=8;K=14;vs=[]")
 sys.argv=['x','walk','10','1','x'];__file__=HERE+'/scene.py'
-T0=time.time();exec(compile(src,'scene','exec'));exec(compile(open(HERE+'/props.py').read(),'props','exec'));print('built',len(C.objects),time.time()-T0,flush=True)
+head=src;exec(compile(open(HERE+'/roomify.py').read().replace("rep(\"if VIEW!='plan':quad((XL-.75,yc+.5,zc+.1)","0 and rep(\""),'roomify','exec'));src=head
+T0=time.time();exec(compile(src,'scene','exec'))
+# 燈、牆上和桌上的新東西：room_add.py；窗外改貼 alley.png（window.py）
+for o in list(C.objects):
+    if o.type=='LIGHT':bpy.data.objects.remove(o)
+T=.72;Q=random.Random(5);BULBS=[];DET[0]=1
+ra=open(HERE+'/room_add.py').read();i=ra.index('# ---------- 窗外');j=ra.index('# ---------- 牆：');ra=ra[:i]+"light('AREA',(XL+.1,yc,zc),6,'#7fa0d8',.9,(0,-math.pi/2,0))\n"+ra[j:]
+os.environ.setdefault('BR','1.35');exec(compile(ra,'room_add','exec'));DET[0]=0
+exec(compile(open(HERE+'/props.py').read(),'props','exec'));print('built',len(C.objects),time.time()-T0,flush=True)
 bpy.context.view_layer.update()
 # ---------- 蒐集網格 ----------
 dg=bpy.context.evaluated_depsgraph_get()
-SKIP={'pane','fglass','frost','drop','bub','grout'};hidden=[]
+SKIP={'fog','pane','fglass','frost','drop','bub','grout'};hidden=[]
 PN=['']+sorted({v for v in PROP.values() if v!='-'});G=[]
 P,Nn,UV,CO,SAM,BK=[],[],[],[],[],[]   # 每個三角形角
 Gl=[]
@@ -108,15 +116,17 @@ for o in list(C.objects):
         end=an[:,ax]>.7;uv[:,0]=np.where(end,co[:,a],co[:,ax]);uv[:,1]=np.where(end,co[:,b],np.where(an[:,a]>an[:,b],co[:,b],co[:,a]))
         uv=uv/np.array([2.,.5])+rs.random(2);tint=np.ones(3)*rs.uniform(.78,1.16);k='w_'+kind;gloss={'table':.5,'bar':.75,'dark':.3,'ceil':.2,'panel':.35}.get(kind,.25)
     elif bn=='plaster':
-        an=np.abs(nw);uv[:,0]=np.where(an[:,0]>.6,pw[:,1],pw[:,0])/2.4;uv[:,1]=pw[:,2]/2.4;k='plaster';gloss=.05
-    elif bn=='floor':uv=pw[:,:2]/1.2;k='floor';gloss=.5
+        an=np.abs(nw);uv[:,0]=np.where(an[:,0]>.6,pw[:,1],pw[:,0])/2.4;uv[:,1]=pw[:,2]/2.4;k='plaster';gloss=.05;wv=sum(np.sin(pw@np.array(f)+h) for f,h in(((2.1,1.7,.6),0),((1.1,-3.3,1.9),2),((5.2,4.1,3.),4)))/3;h_=np.clip((pw[:,2]+.45*wv-1.1)/1.9,0,1)[:,None];alb=(1-h_)*np.array(lin('#f0ebe4')[:3])+h_*np.array(lin('#75624a')[:3])
+    elif bn=='floor':uv=pw[:,:2]/1.2;k='floor';wv=sum(np.sin(pw@np.array(f)+h) for f,h in(((1.3,.9,0),0),((-.8,2.2,0),2),((3.1,1.7,0),4),((2.3,-3.6,0),1)))/4;gloss=.55;alb=np.repeat((.82+.3*wv)[:,None],3,1)
     elif bn.startswith('cush'):
         uv=co[:,:2]/.22+rs.random(2);k='cloth';tint=np.ones(3)*rs.uniform(.85,1.15)
-    elif n.startswith('i_'):
+    elif n.startswith(('i_','pp')) and any(x.type=='TEX_IMAGE' for x in m.node_tree.nodes):
         q=np.empty(nl*2,np.float32);m2.uv_layers[0].data.foreach_get('uv',q);uv=q.reshape(-1,2)
         ip=[x for x in m.node_tree.nodes if x.type=='TEX_IMAGE'][0].image.filepath;ip=os.path.realpath(ip);k='strips' if ip.endswith('strips.png') else 'atlas'
         if k=='atlas':IMG.setdefault(ip,len(IMG));uv=uv+np.array([IMG[ip]*10,0])
-        em=np.ones(3)*p.inputs['Emission Strength'].default_value
+        em=np.ones(3)*p.inputs['Emission Strength'].default_value*(p.inputs['Emission Color'].is_linked)
+        for nd in m.node_tree.nodes:
+            if nd.type=='MIX' and nd.blend_type=='MULTIPLY':tint=np.array(nd.inputs[7].default_value[:3])
         if 'lan_sake' in ip:lz=(co[:,2]-co[:,2].min())/np.ptp(co[:,2]);em=em*(.38+1.05*np.exp(-((lz-.42)/.3)**2))[:,None]
     elif bn=='thin' or bn.startswith('g') and p and p.inputs['Transmission Weight'].default_value>.5:k='glass';gloss=1
     elif bn=='coal':k='coal';em=np.ones(3)
@@ -175,4 +185,4 @@ for x,y,h,yaw,k in SEATS:
         g=min(((min(max(x,c[0]-c[2]/2),c[0]+c[2]/2),min(max(y,c[1]-c[3]/2),c[1]+c[3]/2)) for c in CR),key=lambda g:math.hypot(g[0]-x,g[1]-y));yaw=math.atan2(g[0]-x,g[1]-y)
     SE.append([round(v,3) for v in(x,y,h,yaw)]+[k])
 np.savez(OUTD+'/walk.npz',P=P[first],N=Nn[first],UV=UV[first],C=CO[first],B=BK[first],G=G[first],E=E,I=inv.astype(np.uint32).reshape(-1,3))
-json.dump(dict(groups=PN,origin=ORIGIN,stuff=STUFF,keys=keys,img=IMG,seats=SE,rects=[[round(float(v),3) for v in c] for c in RECTS],room=[XL,XR,YF,YB,ZC],posts=[[XS,y,.13,.13] for y in(-1.45,1.11,3.45)],win=LW),open(OUTD+'/walk.json','w'),ensure_ascii=False)
+json.dump(dict(groups=PN,origin=ORIGIN,stuff=STUFF,keys=keys,img=IMG,seats=SE,rects=[[round(float(v),3) for v in c] for c in RECTS],room=[XL,XR,YF,YB,ZC],bulbs=BULBS,posts=[[XS,y,.13,.13] for y in(-1.45,1.11,3.45)],win=LW),open(OUTD+'/walk.json','w'),ensure_ascii=False)
