@@ -84,7 +84,7 @@ if __name__=='__main__':
         b.close()
     W.save(OD+'p_staff.webp',quality=88,method=6)
     # 熟客：正面、笑、側面
-    who=['nakamura','mob2','mob3','mob1','misaki','ren','w11','kazuo','mob5','taizo']
+    who=['nakamura','mob2','mob4','mob1','misaki','ren','w11','kazuo','mob5','taizo']
     K=RT+'/img/';Q=Image.new('RGBA',(360*len(who),1350),(0,0,0,0))
     for i,n in enumerate(who):
         for j,m in enumerate(('ok','happy','walk')):

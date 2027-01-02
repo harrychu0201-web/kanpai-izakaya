@@ -246,7 +246,7 @@ export function service(o){
     }
     waiter.happy=max(0,(waiter.happy||0)-dt);const tray=waiter.tray.length>0,sheet=tray?4:0
     if(moving)waiter.step+=dt*5.2;const foot=waiter.step%2|0
-    const look=facing(waiter,...(moving?dx?[dx,dy]:[0,1]:[player.x-waiter.x,player.y-waiter.y].map(v=>v/(hypot(player.x-waiter.x,player.y-waiter.y)||1)))),view=!moving||look.d>.62?'f':look.d<-.66?'b':'s'
+    const look=facing(waiter,...(moving?[dx,dy]:[player.x-waiter.x,player.y-waiter.y].map(v=>v/(hypot(player.x-waiter.x,player.y-waiter.y)||1)))),view=!moving||look.d>.62?'f':look.d<-.66?'b':'s'
     if(view==='f')fig.show(moving?sheet+1+foot:waiter.happy>0&&(t*5|0)%3?sheet+3:sheet);else if(view==='b')fig.show(12+foot);else fig.show((tray?10:8)+foot,look.flip)
     fig.at(waiter.x,waiter.y,moving?.018*abs(sin(waiter.step*PI)):0)
     if(tray){const rx=cos(player.yaw),ry=-sin(player.yaw),cx=player.x-waiter.x,cy=player.y-waiter.y,c=hypot(cx,cy)||1,rX=-cy/c,rY=cx/c,sx=view==='s'?(look.flip?-1:1)*.275:0,n=waiter.tray.length
