@@ -63,7 +63,7 @@ void main(){
   col=col*(1.-g)+e*g;
   #endif
   #endif
-  gl_FragColor=vec4(film(col*1.2),alpha*cover);}`
+  gl_FragColor=vec4(film(col*1.36),alpha*cover);}`
 const look=new URLSearchParams(location.search)
 const lut=new T.Data3DTexture(bytes(data.lut).reduce((o,v,i)=>{o[(i/3|0)*4+i%3]=v;return o},new Uint8Array(32**3*4).fill(255)),32,32,32)
 lut.minFilter=lut.magFilter=T.LinearFilter;lut.unpackAlignment=1;lut.needsUpdate=true;shared.lut={value:lut}
@@ -75,7 +75,7 @@ const textures={},loader=new T.TextureLoader()
 const pictures=Object.entries(data.art).map(async([k,url])=>{
   const t=await loader.loadAsync(url)
   t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping
-  t.anisotropy=min(k==='strips'||k==='floor'||k==='atlas'?8:4,renderer.capabilities.getMaxAnisotropy())
+  t.anisotropy=min(k==='strips'||k==='floor'||k==='atlas'||k.startsWith('w_')?8:4,renderer.capabilities.getMaxAnisotropy())
   textures[k]=t
 })
 // ---- 解開場景 ----
@@ -125,15 +125,16 @@ function rain(count,at,length,height){
     g.attributes.position.needsUpdate=true
   })
 }
-const LIT=[.9,.72,.5],ELDER={x:-.45,y:.74,z:.385},red0=()=>glow('255,150,60',.9)
-const LAMPS=[[1.2,6.7,2],[3.02,3.5,2],[3.02,4.95,2],[3.02,6.3,2],[4.98,3.5,2],[4.98,4.95,2],[4.98,6.3,2],[4,2.58,2],[-.5,2.75,2.1],[-.5,5.05,2.1],[6.78,-1.35,2.1],[6.78,3.75,2.1],[3.25,-.75,2.1],[5,.7,2.2],[6.95,.35,2.1],[6.95,2,2.1],[6.95,5.45,2.1],[1,3.9,2.2],[-.23,.02,2.12]]
+const LIT=[.66,.54,.4],ELDER={x:-.45,y:.74,z:.385},red0=()=>glow('255,150,60',.9)
+const LAMPS=S.bulbs // 小燈泡位置，由 room_add.py 的 hangbulb() 帶出來
 function life(){
   const warm=glow('255,190,110',.34),red=glow('255,92,48',.3),puff=glow('255,233,205',.2)
-  // 圓燈泡近看要圓，另外用細一點的球蓋住烘光用的粗球
-  const ball=new T.SphereGeometry(1,40,26),count=ball.attributes.position.count,hot=new Float32Array(count*4)
-  for(let i=0;i<count;i++){const k=.9+.1*ball.attributes.position.getY(i);hot[i*4]=1;hot[i*4+1]=.93*k;hot[i*4+2]=.72*k}
+  // 燈泡近看要圓：蓋一顆細一點的在烘光用的粗燈泡外面
+  const ball=new T.SphereGeometry(1,28,20),n0=ball.attributes.position.count,hot=new Float32Array(n0*4)
+  for(let i=0;i<n0;i++){const k=.9+.1*ball.attributes.position.getY(i);hot[i*4]=1;hot[i*4+1]=.93*k;hot[i*4+2]=.72*k}
   ball.setAttribute('tone',new T.BufferAttribute(hot,4));const shine=material({FLAT:1})
-  for(const[x,y,z]of LAMPS){const m=new T.Mesh(ball,shine);m.position.copy(P(x,y,z));m.scale.setScalar(z===2?.0975:.1075);scene.add(m);sprite(warm,x,y,z,1.05)}
+  for(const[x,y,z]of LAMPS){const m=new T.Mesh(ball,shine);m.position.copy(P(x,y,z+.001));m.scale.set(.0315,.035,.0315);scene.add(m)}
+  for(const[x,y,z,shade]of LAMPS)sprite(warm,x,y,z-(shade?.05:0),shade?.8:.5,shade?.8:.9)
   sprite(red,0,6.75,1.79,1.1)
   const ember=sprite(red,.36,.2,.87,.42)
   effects.push(t=>{ember.material.opacity=.75+.16*sin(t*2.1)+.09*sin(t*5.3)})
@@ -162,12 +163,12 @@ function reflections(){
 const FIRST={base:{x:.17,y:-.86,yaw:0},elder:true,x:.17,y:-1.1,h:1.34,yaw:.07,pitch:-.175,stand:{x:1.28,y:-.85}}
 const seats=[FIRST]
 for(const[x,y,h,yaw,kind]of S.seats){
-  if(abs(y-.8)<.08&&x<0&&x>-.9)continue           // 老伯坐的位子
+  if(hypot(x-ELDER.x,y-ELDER.y)<.3)continue      // 老伯坐的位子
   if(abs(y+.86)<.05&&abs(x-.17)<.35)continue      // 換成主座的鏡頭
   if(GUESTS.some(g=>hypot(g[0]-x,g[1]-y)<.16))continue  // 熟客坐著
   seats.push({x,y,h,yaw,pitch:kind==='s'?-.16:-.2,bar:kind==='s'&&abs(x-4)<1.5&&y>2&&y<6})
 }
-const walls=[...S.rects,...S.posts,[1.85,-.22,.05,2.5],[-1.3,7.6,.5,1.05],[1.3,8.35,2.1,.55],[3.68,8.3,2.6,.66],[-.55,-2.38,.32,.32]].map(([x,y,w,l])=>[x-w/2,x+w/2,y-l/2,y+l/2])
+const walls=[...S.rects,...S.posts,[-1.3,7.6,.5,1.05],[1.3,8.35,2.1,.55],[3.68,8.3,2.6,.66],[-.55,-2.38,.32,.32]].map(([x,y,w,l])=>[x-w/2,x+w/2,y-l/2,y+l/2])
 const radius=.15
 function canWalk(x,y){
   if(x<XL+.08+radius||x>XR-.08-radius||y<YF+.15+radius||y>YB-.2-radius)return false
@@ -287,7 +288,7 @@ function frame(ms){
 Promise.all(pictures).then(()=>new Promise(r=>setTimeout(r,30))).then(()=>{
   makeScene();life();reflections()
   const nudge=()=>{if(hint&&crew.dishes.some(d=>d.seat===seat&&d.left&&!d.busy)){message.textContent='點桌上的東西就能吃喝';message.style.opacity=1}}
-  crew=service({P,scene,world,textures,material,groups,S,player,camera,canWalk,effects,renderer,fx,lit:LIT,sprite,spark:red0(),sight:[[1.8,1.9,-1.47,1.03]],elder:ELDER,seat:()=>transition?null:seat,turning:()=>!!look2,wake,audio:enableAudio,ate:()=>{hint=false;message.style.opacity=0}})
+  crew=service({P,scene,world,textures,material,groups,S,player,camera,canWalk,effects,renderer,fx,lit:LIT,sprite,spark:red0(),sight:[],elder:ELDER,seat:()=>transition?null:seat,turning:()=>!!look2,wake,audio:enableAudio,ate:()=>{hint=false;message.style.opacity=0}})
   setInterval(nudge,1500)
   setTimeout(()=>{if(seat===FIRST&&!FIRST.greeted&&!look.has('manual'))crew.summon()},2600)
   if(look.has('dev'))window.walk={crew,cam:camera,player,frame,seats,walls,canWalk,sit,nearest,stand:()=>{seat=null;transition=null},renderer,get seat(){return seat}}
